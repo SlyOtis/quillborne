@@ -14,6 +14,7 @@
     rollDamage,
     rollDamageWithAmmo
   } from "$lib/engine";
+  import {getAmmunition, getAmmunitionType} from "$lib/rules/sheet";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -50,13 +51,12 @@
     return feat ? {title: feat.title, left: getFeatLeft($feats, feat)} : undefined
   })
 
-  let isRanged = $derived(!!action.itemId && (action.range?.normal ?? 0) > 5)
+  let weapon = $derived(action.itemId ? $inventory.find(item => item.id === action.itemId) : undefined)
+  let spends = $derived(weapon && $rules.system ? getAmmunitionType(weapon, $rules.system) : '')
+  let equippedAmmo = $derived(weapon && $rules.system ? getAmmunition($inventory, weapon, $rules.system) : null)
+  let spent = $derived(($rules.system?.items?.categories?.find(one => one.id === spends)?.title ?? spends).toLowerCase())
 
-  let equippedAmmo = $derived(isRanged
-    ? $inventory.find(item => item.equipped && item.quantity > 0 && (item.type === 'ammunition' || item.title.toLowerCase().includes('ammunition')))
-    : undefined)
-
-  const dry = $derived(!ready || (isRanged && !equippedAmmo))
+  const dry = $derived(!ready || (Boolean(spends) && !equippedAmmo))
   const sign = (value: number) => `${value >= 0 ? '+' : ''}${value}`
   const renderDamage = (damage: Damage) =>
     `${damage.amount}d${damage.dice}${damage.bonus ? `${damage.bonus > 0 ? '+' : ''}${damage.bonus}` : ''}${damage.type ? ` ${damage.type}` : ''}`
@@ -65,14 +65,14 @@
   async function rollToHit() {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(action.name, true)
-    if (isRanged && equippedAmmo) await rollAttackWithAmmo(action.name, toHit, equippedAmmo.id)
+    if (equippedAmmo) await rollAttackWithAmmo(action.name, toHit, equippedAmmo.id)
     else await rollAttack(action.name, toHit)
   }
 
   async function rollHurt(damage: Damage, name = action.name) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(action.name, true)
-    if (isRanged && equippedAmmo) await rollDamageWithAmmo(name, damage.dice, damage.amount, damage.bonus, equippedAmmo.id)
+    if (equippedAmmo) await rollDamageWithAmmo(name, damage.dice, damage.amount, damage.bonus, equippedAmmo.id)
     else await rollDamage(name, damage.dice, damage.amount, damage.bonus)
   }
 
@@ -105,7 +105,7 @@
             {#if save}
                 <span class="dnd-action-save"><b>DC {save.dc}</b> {saveWord} save</span>
             {:else}
-                <Button variant="secondary" size="sm" disabled={dry} title={isRanged && !equippedAmmo ? 'No ammo' : `Roll ${action.name} to hit`} onclick={rollToHit}>
+                <Button variant="secondary" size="sm" disabled={dry} title={spends && !equippedAmmo ? `No ${spent} left` : `Roll ${action.name} to hit`} onclick={rollToHit}>
                     {sign(toHit)} to hit
                 </Button>
             {/if}

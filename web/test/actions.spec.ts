@@ -27,10 +27,10 @@ describe('the actions lay out as cards, as the sheet document draws them', () =>
 })
 
 describe('an action that cannot be taken is greyed', () => {
-  it('greys the card while what it requires is not held, or a ranged weapon has no ammo', () => {
+  it('greys the card while what it requires is not held, or a weapon that spends ammunition has none left', () => {
     expect(card.source).toContain('class:dnd-action-dry={dry}')
-    expect(card.source).toContain('const dry = $derived(!ready || (isRanged && !equippedAmmo))')
-    expect(card.source).toContain("'No ammo'")
+    expect(card.source).toContain('const dry = $derived(!ready || (Boolean(spends) && !equippedAmmo))')
+    expect(card.source).toContain('`No ${spent} left`')
   })
 
   it('carries no absolute wrapper, which is what put the old badge over the row above', () => {
