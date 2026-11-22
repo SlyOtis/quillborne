@@ -100,9 +100,11 @@ export type ItemRules = {
   weaponCategories?: TitledSpec[]
   armorCategories?: ArmorCategorySpec[]
   attack?: AttackSpec
+  /** What using an item that rolls may do with the roll: `heal`, `temporary` hit points or `damage`. */
+  uses?: TitledSpec[]
 }
 
-/** A recharge, and the rests that bring back what spends it. */
+/** A recharge, and the rests that bring back what spends it; one without rests, such as dawn, is called for at the table. */
 export type RechargeSpec = TitledSpec & {
   rests?: Rest[]
 }

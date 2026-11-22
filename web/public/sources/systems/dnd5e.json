@@ -180,7 +180,12 @@
       "ability": "finesse ? max(mod.str, mod.dex) : ranged ? mod.dex : mod.str",
       "hit": "ability + prof * proficient + magic",
       "damage": "ability + magic"
-    }
+    },
+    "uses": [
+      { "id": "heal", "title": "Heals" },
+      { "id": "temporary", "title": "Temporary hit points" },
+      { "id": "damage", "title": "Damage" }
+    ]
   },
   "spellcasting": { "saveDc": "8 + prof + casting.mod + casting.bonus", "attack": "prof + casting.mod + casting.bonus" },
   "concentration": { "save": "con", "dc": "max(10, floor(damage / 2))" },

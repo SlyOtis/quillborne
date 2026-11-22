@@ -2,7 +2,7 @@ import type { Character, CharacterAction, CharacterCurrency, CharacterInventoryI
 import { getResolvedCharacter } from './derive'
 import { getExpressionNames, getExpressionValue } from './expression'
 import type { ItemGrants } from './item.types'
-import type { ArmorCategorySpec, CharacterSheet, ProficiencyTier, ResolvedCharacter, RuleSystem } from './spec.types'
+import type { ArmorCategorySpec, CharacterSheet, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from './spec.types'
 
 export type AppliedItem = CharacterInventoryItem & { grants: ItemGrants }
 
@@ -232,6 +232,33 @@ export function getAttackActions(actions: CharacterAction[], inventory: Characte
   if (!resolved?.system.items?.attack) return actions
   const built = (action: CharacterAction) => inventory.some((item) => item.id === action.itemId && item.properties?.damage)
   return [...getWeaponAttacks(inventory, proficients, resolved), ...actions.filter((action) => !built(action))]
+}
+
+/** Whether an item is used up when it is used: by its own flag, or else by its category. */
+export function isConsumable(item: CharacterInventoryItem, system: RuleSystem): boolean {
+  return item.consumable ?? Boolean(system.items?.categories?.find((one) => one.id === item.type)?.consumable)
+}
+
+/** How many of the charges an item's grants hold are left. */
+export function getChargesLeft(item: CharacterInventoryItem): number {
+  return Math.max(0, (item.grants?.charges.max ?? 0) - (item.spent ?? 0))
+}
+
+/** The inventory with charges of one item spent, or null when fewer than that are left. */
+export function getSpentInventory(inventory: CharacterInventoryItem[], id: string, charges: number): CharacterInventoryItem[] | null {
+  const item = inventory.find((one) => one.id === id)
+  if (!item || getChargesLeft(item) < charges) return null
+  return inventory.map((one) => (one.id === id ? { ...one, spent: (one.spent ?? 0) + charges } : one))
+}
+
+/** The recharges of the system a rest brings about. */
+export function getRestRecharges(recharges: RechargeSpec[], rest: Rest): string[] {
+  return recharges.filter((one) => one.rests?.includes(rest)).map((one) => one.id)
+}
+
+/** The carried items with charges spent that regain them at one of the recharges. */
+export function getRecharging(inventory: CharacterInventoryItem[], at: string[]): CharacterInventoryItem[] {
+  return inventory.filter((item) => (item.spent ?? 0) > 0 && item.grants && at.includes(item.grants.charges.at))
 }
 
 /** What everything carried weighs, each item as many times as there are of it. */
