@@ -52,6 +52,19 @@ export type SpeedSpec = MeasureSpec & {
   value?: Expression
 }
 
+/** A coin of the system and what one is worth in the coin its prices are written in. */
+export type CoinSpec = TitledSpec & {
+  value: number
+}
+
+/** A load past which carrying slows or hinders. */
+export type EncumbranceSpec = TitledSpec & {
+  /** The pounds past which it applies, against the resolved character. */
+  over: Expression
+  /** What it does, as the table reads it. */
+  effect: string
+}
+
 /** A kind of item, with the glyph its row draws. */
 export type ItemCategorySpec = TitledSpec & {
   glyph?: string
@@ -102,6 +115,10 @@ export type ItemRules = {
   attack?: AttackSpec
   /** What using an item that rolls may do with the roll: `heal`, `temporary` hit points or `damage`. */
   uses?: TitledSpec[]
+  /** What carried coins weigh in pounds, against `coins`, how many are carried. */
+  coinWeight?: Expression
+  /** The loads, lightest first. */
+  encumbrance?: EncumbranceSpec[]
 }
 
 /** A recharge, and the rests that bring back what spends it; one without rests, such as dawn, is called for at the table. */
@@ -238,6 +255,8 @@ export type RuleSystem = {
   concentration?: ConcentrationSpec
   /** The forms a feature can put a character in, and what each changes while held. */
   forms?: FormSpec[]
+  /** The coins, worth the most first. */
+  coins?: CoinSpec[]
 }
 
 export type RuleSystemOverlay = Partial<Omit<RuleSystem, 'id' | 'title' | 'version'>> & {
