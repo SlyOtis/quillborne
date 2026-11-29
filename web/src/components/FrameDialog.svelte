@@ -19,7 +19,7 @@
     alt: string;
   } = $props();
 
-  const taken = $derived((frame as PortraitFrame) ?? 'lancet');
+  const taken = $derived((frame as PortraitFrame) ?? 'shield');
 </script>
 
 <BaseDialog bind:isOpen title="Choose Your Frame" width="600px">

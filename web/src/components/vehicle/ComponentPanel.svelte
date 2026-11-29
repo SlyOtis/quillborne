@@ -484,10 +484,8 @@
 
   .vc-warning {
     margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-inline-start: var(--border-width) solid var(--state-warn);
     font-size: var(--text-sm);
-    color: var(--ink-dim);
+    color: var(--state-warn);
   }
 
   .vc-details {

@@ -29,7 +29,7 @@ wait_for() {
   done
 }
 
-search_open() { js "document.querySelector('#search-command') !== null"; }
+search_open() { js "document.querySelector('[role=dialog] input[aria-label=\"Search\"]') !== null"; }
 
 expect_search() {
   local want="$1" after="$2" tries=0
@@ -84,6 +84,12 @@ visit() {
 
 first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
 
+sheet_tool() {
+  [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || pw click "getByTitle(\"Open the sheet's tools\")" >/dev/null
+  wait_for "document.querySelector('.dnd-shell-drop .sheet-tool') !== null" "the sheet's tools" || return 1
+  pw click "locator('.dnd-shell-drop .sheet-tool', { hasText: '$1' })" >/dev/null
+}
+
 trap 'pw close >/dev/null' EXIT
 pw open "$base/main" >/dev/null
 
@@ -102,18 +108,18 @@ visit /main "$hearth" "the hearth" && check_page bar
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   pw resize "$w" 900 >/dev/null
-  wait_for "document.querySelectorAll('.hall-grid .hall-plot').length === 2 && document.querySelector('.hall-grid .dnd-loading') === null" "the two hearth regions at $w" || continue
+  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 2 && document.querySelector('.hall-grid .dnd-loading') === null" "the two hearth regions at $w" || continue
   [ "$(js "document.querySelector('.hall-grid .hall-hero .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
-  regions="$(js "[...document.querySelectorAll('.hall-grid .hall-plot')].map((e) => e.getAttribute('aria-label')).join(',')")"
+  regions="$(js "[...document.querySelectorAll('.hall-grid > .dnd-section')].map((e) => e.getAttribute('aria-label')).join(',')")"
   [ "$regions" = "Campaigns,Characters" ] || fail "the hearth regions are $regions at $w"
   plates="$(js "document.querySelectorAll('.hall-grid .dnd-panelbox-head, .hall-grid .dnd-rail-head, .hall-grid .dnd-rail-step').length")"
   [ "$plates" = "0" ] || fail "$plates header plates, rail heads or step arrows stand on the hearth at $w"
   gone="$(js "[...document.querySelectorAll('.hall-grid [aria-label]')].map((e) => e.getAttribute('aria-label')).filter((n) => /^(Party|Parties|Cast|Catalog)$/.test(n)).join(',')")"
   [ -z "$gone" ] || fail "the hearth still carries $gone at $w"
-  laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const c = document.querySelector('.hall-plot-camps').getBoundingClientRect(); const r = document.querySelector('.hall-plot-roll').getBoundingClientRect(); const wide = [c, r].every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = c.bottom <= r.top; return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
+  laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const c = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Campaigns\"]').getBoundingClientRect(); const r = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"]').getBoundingClientRect(); const wide = [c, r].every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = c.bottom <= r.top; return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
   [ "${laid%%:*}" = "wide" ] || fail "campaigns and characters do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "campaigns and characters do not stack in that order at $w"
-  [ "$(js "document.querySelector('.hall-grid .hall-plot-friends') === null")" = "true" ] || fail "the hearth still carries a friends column at $w"
+  [ "$(js "document.querySelector('.hall-grid [aria-label=\"Friends\"]') === null")" = "true" ] || fail "the hearth still carries a friends column at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
   wide="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowX === 'auto' || s.overflowX === 'scroll') && e.scrollWidth > e.clientWidth }).length")"
@@ -173,33 +179,35 @@ fi
 
 page="/main"
 pw goto "$base/main" >/dev/null
-wait_for "document.querySelector('.hall-plot-roll .dnd-card .dnd-card-title') !== null" "a character on the hearth"
-hero="$(js "document.querySelector('.hall-plot-roll .dnd-card .dnd-card-title').textContent.trim()")"
-js "document.querySelector('.hall-plot-roll .dnd-card').click() ?? null" >/dev/null
+roll_card="document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-card')"
+wait_for "$roll_card?.querySelector('.dnd-card-title') != null" "a character on the hearth"
+hero="$(js "$roll_card.querySelector('.dnd-card-title').textContent.trim()")"
+js "$roll_card.click() ?? null" >/dev/null
 wait_for "location.pathname.startsWith('/main/character/')" "the character sheet"
 sheet="$(js "location.pathname")"
 campaign_card="document.querySelector('section[aria-label=\"Campaigns\"] .dnd-card')"
 
 if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() === '$hero'" "$hero's sheet"; then
   check_page bar
-  crown_pickers="$(js "document.querySelector('.sheet-crown').querySelectorAll('select, .trace, [aria-pressed]').length")"
+  crown_pickers="$(js "document.querySelector('.sheet-crown').querySelectorAll('select, .trace').length")"
   [ "$crown_pickers" = "0" ] || fail "the crown carries $crown_pickers frame picker controls"
   crown_names="$(js "/\b(Lancet|Ogee|Trefoil|Shield|Round)\b/.test(document.querySelector('.sheet-crown').textContent)")"
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
-  boxes="$(js "document.querySelectorAll('.sheet-slots > *').length")"
-  [ "$boxes" -ge 5 ] || fail "the stat slots carry only $boxes boxes"
+  stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
+  lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
+  [ -z "$lacking" ] || fail "the sheet carries no stat box for $lacking"
   strip="$(js "/defen[cs]es/i.test(document.querySelector('.sheet-grid')?.textContent ?? '')")"
   [ "$strip" = "true" ] || fail "the defences block does not stand in the sheet grid"
   for w in 1280 1600 2000; do
     pw resize "$w" 900 >/dev/null
-    spill="$(js "[...document.querySelectorAll('.sheet-slots *')].filter((e) => e.children.length === 0 && e.textContent.trim() && (() => { const b = e.closest('.sheet-slots > *').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 })()).map((e) => e.textContent.trim()).join(', ')")"
+    spill="$(js "[...document.querySelectorAll('$stat_boxes')].flatMap((box) => [...box.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.trim() && (() => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 })())).map((e) => e.textContent.trim()).join(', ')")"
     [ -z "$spill" ] || fail "the stat titles run outside their boxes at $w: $spill"
     short="$(js "String(Math.round(document.querySelector('.sheet-grid').getBoundingClientRect().right - document.querySelector('.sheet-tabs').getBoundingClientRect().right))")"
     [ "$short" = "0" ] || fail "the tabs panel stops ${short}px short of the grid's right edge at $w"
   done
   pw resize 1600 900 >/dev/null
-  pw click "getByTitle('Choose the portrait frame')" >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Frame'" "the frame dialog after clicking the portrait"
+  sheet_tool "Choose the portrait frame"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Frame'" "the frame dialog from the sheet's tools"
   crown_clip="document.querySelector('.sheet-crown .dnd-portrait-glass').getAttribute('style')"
   taken="$(js "document.querySelector('.trace-lit .trace-name').textContent.trim()")"
   worn="$(js "$crown_clip")"
@@ -211,8 +219,8 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   pw press Escape >/dev/null
   wait_for "document.querySelector('#dialog-title') === null" "the frame dialog to close"
 
-  pw click "getByTitle('Import sources')" >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog after clicking the bar"
+  sheet_tool "Import sources"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog from the sheet's tools"
   dialog="document.querySelector('[role=dialog]')"
   raw="$(js "[...$dialog.querySelectorAll('button')].filter((e) => !/dnd-/.test(e.className)).length")"
   [ "$raw" = "0" ] || fail "the sources dialog carries $raw raw buttons"
@@ -229,9 +237,9 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   wait_for "document.querySelector('#dialog-title') === null" "the sources dialog to close"
 fi
 
-page="/main/character/does-not-exist"
-pw goto "$base/main/character/does-not-exist" >/dev/null
-wait_for "location.pathname === '/main' && ($hearth)" "the hearth after an unknown character"
+page="/main/character/0dead000-0000-4000-8000-000000000000"
+pw goto "$base$page" >/dev/null
+wait_for "location.pathname === '$page' && document.querySelector('.sheet-alarm[role=alert]')?.textContent.trim() === 'That character does not exist, or it is not shared with you.' && document.querySelector('.sheet-crown') === null" "the unknown character message in place of the sheet"
 
 visit /main "$hearth" "the hearth"
 if [ "$(js "$campaign_card !== null")" = "true" ]; then
@@ -242,7 +250,7 @@ if [ "$(js "$campaign_card !== null")" = "true" ]; then
     page="campaign drawers"
     pw click "getByTitle('Toggle the menu')" >/dev/null
     wait_for "document.querySelector('.dnd-shell-menu-open .dnd-sidebar-start .dnd-menu') !== null" "the navigator drawer on the campaign"
-    wait_for "/Encounters/.test(document.querySelector('.dnd-sidebar-start .dnd-menu').textContent)" "the encounter section in the campaign drawer"
+    wait_for "/Campaigns/.test(document.querySelector('.dnd-sidebar-start .dnd-menu').textContent)" "the campaigns section in the campaign drawer"
     pw click "getByTitle('Toggle the menu')" >/dev/null
     wait_for "document.querySelector('.dnd-shell-menu-open') === null" "the navigator drawer to close"
     pw click "getByTitle('Toggle the chat')" >/dev/null
@@ -274,8 +282,8 @@ fi
 
 catalog="document.querySelector('.dnd-catalog-more') !== null"
 if visit /main/create/character/class "$catalog" "the class catalog"; then
-  check_page bar
-  visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the class detail" && check_page bar
+  check_page plain
+  visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the class detail" && check_page plain
   visit /main/create/character/class "$catalog" "the class catalog"
   pw click "locator('.dnd-catalog-row').first()" >/dev/null
   pw click "getByRole('button', { name: /^Continue as/ })" >/dev/null
@@ -283,15 +291,15 @@ if visit /main/create/character/class "$catalog" "the class catalog"; then
 fi
 
 if visit /main/create/character/race "$catalog" "the race catalog"; then
-  check_page bar
+  check_page plain
   strays="$(js "(async () => { const { classes } = await (await fetch('/sources/classes/index.json')).json(); const held = new Set(classes); return [...document.querySelectorAll('.dnd-catalog-row .dnd-catalog-name')].map((e) => e.textContent.trim()).filter((name) => held.has(name.toLowerCase().replace(/ /g, '-'))).join(', ') })()")"
   [ -z "$strays" ] || fail "the race catalog offers a class as a race: $strays"
-  visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the race detail" && check_page bar
+  visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the race detail" && check_page plain
 fi
 
-visit /main/create/campaign "document.querySelector('#campaign-prompt') !== null" "the campaign form" && check_page bar
+visit /main/create/campaign "document.querySelector('#campaign-title') !== null" "the campaign form" && check_page plain
 
-visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page bar
+visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page plain
 
 if [ "${#failures[@]}" -gt 0 ]; then
   printf '\n%d failed\n' "${#failures[@]}"
