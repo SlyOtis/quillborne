@@ -470,6 +470,7 @@ export interface ObjectAsset {
   mime_type: string;
   size?: number /* int64 */;
   index: number /* int */;
+  properties?: any;
   owner_id: string;
   created_by?: string;
   deleted_at?: string;

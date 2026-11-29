@@ -324,17 +324,27 @@ func PutCampaign(ctx echo.Context) error {
 		columns = append(columns, "settings")
 	}
 	campaign.UpdatedAt = time.Now()
+	var organizationAccess *sdb.AccessClaim
+	if body.Name != nil || body.Description != nil {
+		organizationAccess, err = sdb.Instance().MutationAccess(rctx, actorID, campaign.ID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_OWNER)
+		if err != nil || organizationAccess == nil {
+			if errors.Is(err, sdb.ErrNotFound) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Errorf("PutCampaign: %v", err)
+			return respond.ErrorInternal(ctx)
+		}
+	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model(&campaign).Column(columns...).WherePK().Exec(tctx); err != nil {
 			return err
 		}
 		if body.Name != nil || body.Description != nil {
-			w, err := postWriter(tctx, actorID, &campaign.ID)
-			if err != nil {
-				return err
-			}
 			organization := sdb.Organization{ID: campaign.ID, Name: campaign.Name, Description: &campaign.Description}
-			if _, err := sdb.Instance().NewUpdate().Model(&organization).Access(w.Access).ID(organization.ID).Column("name", "description").Conn(tx).Returning("*").Exec(tctx); err != nil {
+			if _, err := sdb.Instance().NewUpdate().Model(&organization).Access(organizationAccess).ID(organization.ID).Column("name", "description").Conn(tx).Returning("*").Exec(tctx); err != nil {
 				return err
 			}
 		}
@@ -388,6 +398,17 @@ func DeleteCampaign(ctx echo.Context) error {
 		ctx.Logger().Errorf("DeleteCampaign: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
+	organizationAccess, err := sdb.Instance().MutationAccess(rctx, actorID, campaign.ID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_OWNER)
+	if err != nil || organizationAccess == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		held := make([]db.Character, 0)
 		if err := tx.NewSelect().Model(&held).Where("sa_owner_id = ?", campaignID).Scan(tctx); err != nil {
@@ -413,7 +434,7 @@ func DeleteCampaign(ctx echo.Context) error {
 			return err
 		}
 		organization := sdb.Organization{ID: campaign.ID}
-		if err := sdb.Instance().NewDelete().Model(&organization).Access(w.Access).Conn(tx).Scan(tctx, &organization); err != nil {
+		if err := sdb.Instance().NewDelete().Model(&organization).Access(organizationAccess).Conn(tx).Scan(tctx, &organization); err != nil {
 			return err
 		}
 		return sdb.Write(tctx, tx, "DeleteCampaign", "delete", db.OBJECT_TYPE_CAMPAIGN, campaign.ID, campaign.OwnerID, ac.UserClaimID, campaign.Name)
