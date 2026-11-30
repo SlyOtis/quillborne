@@ -211,7 +211,7 @@ func PostCampaign(ctx echo.Context) error {
 		campaign.Settings = *body.Settings
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		organization := sdb.Organization{Name: campaign.Name, Description: &campaign.Description, Kind: &kind, Type: sdb.ORGANIZATION_TYPE_ENTITY, OwnerID: home.ID, RootID: home.RootID, Level: home.Level + 1}
+		organization := sdb.Organization{Name: campaign.Name, Description: &campaign.Description, Kind: &kind, OwnerID: home.ID, RootID: home.RootID, Level: home.Level + 1}
 		if err := sdb.Instance().NewInsert().Model(&organization).Access(w.Access).Conn(tx).Scan(tctx, &organization); err != nil {
 			return err
 		}

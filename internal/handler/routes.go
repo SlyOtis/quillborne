@@ -45,6 +45,13 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	monster.PUT("/:id", PutMonster)
 	monster.DELETE("/:id", DeleteMonster)
 
+	spell := api.Group("/spell", userAuth)
+	spell.GET("", GetSpells)
+	spell.POST("", PostSpell)
+	spell.GET("/:id", GetSpell)
+	spell.PUT("/:id", PutSpell)
+	spell.DELETE("/:id", DeleteSpell)
+
 	song := api.Group("/song", userAuth)
 	song.GET("", GetSongs)
 	song.POST("", PostSong)

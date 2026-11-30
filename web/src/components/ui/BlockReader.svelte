@@ -1,5 +1,7 @@
 <script lang="ts">
   import { getFileUrl } from '$lib/api'
+  import type { CampaignMap, MapMarker } from '$lib/api/types'
+  import MapCanvas from '$components/campaign/MapCanvas.svelte'
   import {
     getColumns,
     getDocument,
@@ -96,8 +98,30 @@
     return block.options.wrap === 'balance' ? 'balance' : null
   }
 
+  function chartOf(block: Block): CampaignMap {
+    return {
+      id: block.id,
+      user_id: '',
+      owner_id: '',
+      title: block.text,
+      image_url: block.options.src ?? '',
+      layers: [],
+      markers: block.options.markers ?? [],
+      is_visible: true,
+      min_zoom: 1,
+      max_zoom: 8,
+      created_at: '',
+      updated_at: ''
+    }
+  }
+
+  function follow(marker: MapMarker) {
+    onopen?.({ mark: '@', label: marker.title.replace(/\s+/g, '') })
+  }
+
   function address(block: Block): string {
     if (block.kind === 'bookmark' || block.kind === 'file') return block.options.url ?? ''
+    if (block.kind === 'map' && block.options.src) return block.options.src
     if (block.kind === 'embed' || block.kind === 'map') return block.text.trim()
     if (block.kind === 'page') return block.options.page ?? ''
     return block.options.src ?? ''
@@ -320,7 +344,17 @@
           <iframe src={block.text.trim()} title="Embedded page" loading="lazy" referrerpolicy="no-referrer"></iframe>
         </div>
       {:else if block.kind === 'map'}
-        {#if isAddress(block.text)}
+        {#if block.options.src}
+          <figure class="dnd-read-figure">
+            <MapCanvas
+              map={chartOf(block)}
+              lookup={(marker) => ({ name: marker.title, note: marker.kind, body: marker.description ?? '', href: onopen ? marker.title : undefined })}
+              onSelect={follow}
+              onOpen={follow}
+            />
+            {#if block.text}<figcaption>{block.text}</figcaption>{/if}
+          </figure>
+        {:else if isAddress(block.text)}
           <div class="dnd-read-frame">
             <iframe src={block.text.trim()} title="Map" loading="lazy" referrerpolicy="no-referrer"></iframe>
           </div>

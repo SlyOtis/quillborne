@@ -24,6 +24,7 @@ const (
 	OBJECT_TYPE_CATALOG_ENTRY = "public.catalog_entry"
 	OBJECT_TYPE_VEHICLE       = "public.vehicle"
 	OBJECT_TYPE_MONSTER       = "public.monster"
+	OBJECT_TYPE_SPELL         = "public.spell"
 )
 
 const (
@@ -160,6 +161,38 @@ type Monster struct {
 	CreatedAt   time.Time       `bun:"sa_created_at,nullzero,default:now()" json:"created_at"`
 	UpdatedAt   time.Time       `bun:"sa_updated_at,nullzero,default:now()" json:"updated_at"`
 	DeletedAt   bun.NullTime    `bun:"sa_deleted_at,soft_delete,nullzero" json:"-"`
+}
+
+type Spell struct {
+	bun.BaseModel `json:"-" bun:"table:spell"`
+
+	ID              uuid.UUID    `bun:"id,pk,default:gen_random_uuid()" json:"id"`
+	UserID          uuid.UUID    `bun:"user_id" json:"user_id"`
+	IsPublic        bool         `bun:"is_public" json:"is_public"`
+	Name            string       `bun:"name" json:"name"`
+	Level           int          `bun:"level" json:"level"`
+	CastingTime     string       `bun:"casting_time" json:"casting_time"`
+	RangeArea       string       `bun:"range_area" json:"range_area"`
+	Components      []string     `bun:"components,array" json:"components"`
+	Material        string       `bun:"material" json:"material"`
+	Duration        string       `bun:"duration" json:"duration"`
+	IsConcentration bool         `bun:"is_concentration" json:"is_concentration"`
+	IsRitual        bool         `bun:"is_ritual" json:"is_ritual"`
+	School          string       `bun:"school" json:"school"`
+	AttackSave      string       `bun:"attack_save" json:"attack_save"`
+	DamageEffect    string       `bun:"damage_effect" json:"damage_effect"`
+	Description     string       `bun:"description" json:"description"`
+	HigherLevels    string       `bun:"higher_levels" json:"higher_levels"`
+	Tags            []string     `bun:"tags,array" json:"tags"`
+	Classes         []string     `bun:"classes,array" json:"classes"`
+	Source          string       `bun:"source" json:"source"`
+	SourcePage      int          `bun:"source_page" json:"source_page"`
+	SourceURL       string       `bun:"source_url" json:"source_url"`
+	OwnerID         uuid.UUID    `bun:"sa_owner_id" json:"owner_id"`
+	CreatedBy       *uuid.UUID   `bun:"sa_created_by" json:"-"`
+	CreatedAt       time.Time    `bun:"sa_created_at,nullzero,default:now()" json:"created_at"`
+	UpdatedAt       time.Time    `bun:"sa_updated_at,nullzero,default:now()" json:"updated_at"`
+	DeletedAt       bun.NullTime `bun:"sa_deleted_at,soft_delete,nullzero" json:"-"`
 }
 
 type ChatEntry struct {
