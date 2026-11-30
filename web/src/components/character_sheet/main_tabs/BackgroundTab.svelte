@@ -7,9 +7,11 @@
   import MediaDialog from "$components/MediaDialog.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
+  import Field from "$components/ui/Field.svelte";
+  import { putNotes } from "$lib/engine";
   import { navigate } from "sly-svelte-location-router";
 
-  const {background} = getContext<CharacterContext>('character')
+  const {background, info} = getContext<CharacterContext>('character')
 
   let media = $state<{kind: MediaKind, current?: string, resolve: (asset: MediaAsset | null) => void} | null>(null)
 
@@ -84,6 +86,11 @@
                         {/each}
                     </ul>
                 {/if}
+            </li>
+            <li>
+                <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
+                    <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
+                </Field>
             </li>
         </ul>
     </div>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
-import type { Character } from './character.types'
+import type { Character, Feat } from './character.types'
 
 const wire = vi.hoisted(() => {
   const values: Record<string, string> = {}
@@ -46,7 +46,26 @@ import {
   deleteItem,
   getCharacterStore,
   getEmptyCharacter,
+  deleteHeld,
+  getArmorLine,
+  getCastDice,
+  getCastingLines,
+  getConcentrationDc,
+  getFeatLeft,
+  getHeld,
+  getHeldAfterCast,
+  getLeast,
+  getRestedFeats,
+  getSpellCasting,
+  getSpentFeats,
+  isActionReady,
   postCast,
+  postFeatureUse,
+  postTurn,
+  putActionUsed,
+  putNotes,
+  putSpell,
+  rollConcentration,
   postItem,
   postLongRest,
   postShortRest,
@@ -280,15 +299,15 @@ describe('spell slots spent and restored', () => {
     const store = caster()
     const spell = { id: 'bless', title: 'Bless', level: 1, prepared: true }
 
-    expect(await postCast(spell, 2, 0)).toBe(true)
-    expect(await postCast(spell, 2, 0)).toBe(false)
+    expect(await postCast(spell, 2, null)).toBe(true)
+    expect(await postCast(spell, 2, null)).toBe(false)
     expect(get(store.info).spells?.expended).toEqual({ 2: 1 })
   })
 
   it('spends no slot for a cantrip', async () => {
     const store = caster()
 
-    expect(await postCast({ id: 'light', title: 'Light', level: 0, prepared: true }, 0, 0)).toBe(true)
+    expect(await postCast({ id: 'light', title: 'Light', level: 0, prepared: true }, 0, null)).toBe(true)
     expect(get(store.info).spells?.expended).toBeUndefined()
   })
 
@@ -384,5 +403,259 @@ describe('conditions and items', () => {
     deleteItem('torch')
 
     expect(get(store.inventory)).toEqual([])
+  })
+})
+
+describe('a druid and cleric casting through two classes', () => {
+  const george = () => {
+    const opening = opened()
+    opening.store.info.update((info) => ({
+      ...info,
+      level: 9,
+      spells: {
+        modifier: 'wis',
+        slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 1 },
+        classes: [
+          { id: 'druid', title: 'Druid', ability: 'wis' },
+          { id: 'cleric', title: 'Cleric', ability: 'wis', bonus: 1, note: 'Amulet of the Devout' }
+        ]
+      }
+    }))
+    opening.store.abilities.set([
+      { id: 'con', title: 'Constitution', score: 14, modifier: 2 },
+      { id: 'wis', title: 'Wisdom', score: 19, modifier: 4 }
+    ])
+    return opening.store
+  }
+
+  it('reads a save DC and an attack for each class, the amulet raising the cleric alone', () => {
+    const store = george()
+    const lines = getCastingLines(get(store.info).spells, rules(store))
+
+    expect(lines.map(({ id, saveDc, attack }) => ({ id, saveDc, attack }))).toEqual([
+      { id: 'druid', saveDc: 16, attack: 8 },
+      { id: 'cleric', saveDc: 17, attack: 9 }
+    ])
+  })
+
+  it('casts a spell with its class, and a spell of no class with the one the system derives', () => {
+    const store = george()
+    const resolved = rules(store)
+    const lines = getCastingLines(get(store.info).spells, resolved)
+
+    expect(getSpellCasting({ class: 'cleric' }, lines, resolved.scope)).toEqual({ saveDc: 17, attack: 9 })
+    expect(getSpellCasting({}, lines, resolved.scope)).toEqual({ saveDc: 16, attack: 8 })
+  })
+
+  it('adds the higher level dice once for each slot level above the spell', () => {
+    const cure = [{ amount: 1, dice: 8, type: '', bonus: 4 }]
+    const higher = [{ amount: 1, dice: 8, type: '', bonus: 0 }]
+
+    expect(getCastDice(cure, higher, 1, 5)).toEqual([{ amount: 5, dice: 8, type: '', bonus: 4 }])
+    expect(getCastDice(cure, higher, 1, 1)).toEqual(cure)
+    expect(getCastDice(cure, undefined, 1, 5)).toEqual(cure)
+  })
+
+  it('spends a slot of the level picked, not the spell level', async () => {
+    const store = george()
+    const bolt = { id: 'guiding-bolt', title: 'Guiding Bolt', level: 1, prepared: true }
+
+    expect(await postCast(bolt, 3, null)).toBe(true)
+    expect(get(store.info).spells?.expended).toEqual({ 3: 1 })
+  })
+
+  it('keeps an always prepared spell prepared', () => {
+    const store = george()
+    const sanctuary = { id: 'sanctuary', title: 'Sanctuary', level: 1, prepared: true, alwaysPrepared: true }
+    store.spells.set([sanctuary])
+    putSpell({ ...sanctuary, prepared: false })
+
+    expect(get(store.spells)[0].prepared).toBe(true)
+  })
+})
+
+describe('concentration held and lost', () => {
+  const heroism = { id: 'heroism', title: 'Heroism', level: 1, prepared: true, concentration: true }
+  const bless = { id: 'bless', title: 'Bless', level: 1, prepared: true, concentration: true }
+
+  it('holds one concentration spell, the next cast ending the one before', () => {
+    const held = getHeldAfterCast(getHeldAfterCast([], heroism), bless)
+
+    expect(held).toEqual([{ id: 'bless', title: 'Bless', kind: 'concentration' }])
+  })
+
+  it('keeps a lasting spell beside concentration, and leaves the held list alone for an instant spell', () => {
+    const shillelagh = { id: 'shillelagh', title: 'Shillelagh', level: 0, prepared: true, lasts: true }
+    const held = getHeldAfterCast(getHeldAfterCast([], heroism), shillelagh)
+
+    expect(held.map((one) => one.kind)).toEqual(['concentration', 'spell'])
+    expect(getHeldAfterCast(held, { id: 'guidance', title: 'Guidance', level: 0, prepared: true })).toBe(held)
+  })
+
+  it('sets the DC at 10 or half the damage, whichever is higher', () => {
+    
+
+    expect(getConcentrationDc(system, 14)).toBe(10)
+    expect(getConcentrationDc(system, 23)).toBe(11)
+    expect(getConcentrationDc(system, 30)).toBe(15)
+  })
+
+  it('drops the spell by hand', () => {
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, held: [{ id: 'heroism', title: 'Heroism', kind: 'concentration' }] }))
+    deleteHeld('heroism')
+
+    expect(get(store.info).held).toEqual([])
+  })
+
+  it('waits on a save after damage, and drops the spell when a 7 plus Constitution misses DC 10', async () => {
+    const { store } = opened()
+    store.abilities.set([{ id: 'con', title: 'Constitution', score: 14, modifier: 2 }])
+    store.info.update((info) => ({ ...info, held: [{ id: 'heroism', title: 'Heroism', kind: 'concentration' }] }))
+    putDamage(14)
+    expect(get(store.info).held?.[0].damage).toBe(14)
+
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => '7\n' })))
+    const kept = await rollConcentration(rules(store))
+    vi.unstubAllGlobals()
+
+    expect(kept).toBe(false)
+    expect(get(store.info).held).toEqual([])
+  })
+
+  it('keeps the spell in Dragon form, where the 7 counts as 10', async () => {
+    const { store } = opened()
+    store.abilities.set([{ id: 'con', title: 'Constitution', score: 14, modifier: 2 }])
+    store.info.update((info) => ({
+      ...info,
+      held: [
+        { id: 'heroism', title: 'Heroism', kind: 'concentration', damage: 14 },
+        { id: 'starryDragon', title: 'Dragon', kind: 'form', until: Date.now() + 60000 }
+      ]
+    }))
+
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => '7\n' })))
+    const kept = await rollConcentration(rules(store))
+    vi.unstubAllGlobals()
+
+    expect(kept).toBe(true)
+    expect(get(store.info).held?.[0]).toEqual({ id: 'heroism', title: 'Heroism', kind: 'concentration' })
+  })
+})
+
+describe('limited features spent and regained', () => {
+  const feats = (): Feat[] => [
+    { id: 'wild-shape', level: 2, source: 'class', title: 'Wild Shape', description: '', uses: { max: 2, spent: 0, recharge: 'shortRest' } },
+    {
+      id: 'starry-form', level: 2, source: 'subclass', title: 'Starry Form', description: '',
+      uses: { max: 0, spent: 0, recharge: 'shortRest', pool: 'wild-shape', options: [{ id: 'dragon', title: 'Dragon', form: 'starryDragon' }] }
+    },
+    {
+      id: 'firbolg-magic', level: 1, source: 'base', title: 'Firbolg Magic', description: '',
+      uses: { max: 0, spent: 0, recharge: 'shortRest', options: [{ id: 'detect-magic', title: 'Detect Magic', max: 1, spent: 0 }, { id: 'disguise-self', title: 'Disguise Self', max: 1, spent: 0 }] }
+    },
+    { id: 'hidden-step', level: 1, source: 'base', title: 'Hidden Step', description: '', uses: { max: 4, spent: 3, recharge: 'longRest' } }
+  ]
+
+  it('spends a use until none is left', () => {
+    const once = getSpentFeats(feats(), 'hidden-step')!
+
+    expect(getFeatLeft(once, once[3])).toBe(0)
+    expect(getSpentFeats(once, 'hidden-step')).toBeNull()
+  })
+
+  it('spends a Wild Shape use when Starry Form is taken', () => {
+    const next = getSpentFeats(feats(), 'starry-form', 'dragon')!
+
+    expect(next[0].uses?.spent).toBe(1)
+    expect(getFeatLeft(next, next[1])).toBe(1)
+  })
+
+  it('spends an option of its own uses apart from its sibling', () => {
+    const next = getSpentFeats(feats(), 'firbolg-magic', 'detect-magic')!
+    const [detect, disguise] = next[2].uses!.options!
+
+    expect(getFeatLeft(next, next[2], detect)).toBe(0)
+    expect(getFeatLeft(next, next[2], disguise)).toBe(1)
+    expect(getSpentFeats(next, 'firbolg-magic', 'detect-magic')).toBeNull()
+  })
+
+  it('brings back short rest features on a short rest and every feature on a long rest', () => {
+    const recharges = (system).recharges ?? []
+    const spent = getSpentFeats(getSpentFeats(feats(), 'wild-shape')!, 'firbolg-magic', 'disguise-self')!
+
+    const short = getRestedFeats(spent, 'short', recharges)
+    expect(short[0].uses?.spent).toBe(0)
+    expect(short[2].uses?.options?.[1].spent).toBe(0)
+    expect(short[3].uses?.spent).toBe(3)
+
+    expect(getRestedFeats(spent, 'long', recharges)[3].uses?.spent).toBe(0)
+  })
+
+  it('regains the uses on the rests the engine runs', () => {
+    const { store } = opened()
+    store.feats.set(getSpentFeats(feats(), 'hidden-step')!)
+    postLongRest(rules(store))
+
+    expect(get(store.feats)[3].uses?.spent).toBe(0)
+  })
+
+  it('takes Dragon form for ten minutes on a Wild Shape use, lifting a Wisdom check of 9 to 10', () => {
+    const { store } = opened()
+    store.feats.set(feats())
+    
+    vi.setSystemTime(new Date('2026-11-30T12:00:00Z'))
+
+    expect(postFeatureUse('starry-form', 'dragon', system)).toBe(true)
+    const held = getHeld(get(store.info), Date.now())
+
+    expect(held).toEqual([{ id: 'starryDragon', title: 'Dragon', kind: 'form', until: Date.now() + 600000 }])
+    expect(get(store.feats)[0].uses?.spent).toBe(1)
+    expect(getLeast(system, held, 'check.wis', {})).toBe(10)
+    expect(getLeast(system, held, 'check.str', {})).toBe(0)
+    expect(getHeld(get(store.info), Date.now() + 600001)).toEqual([])
+  })
+})
+
+describe('the action cards', () => {
+  it('readies an action only while what it requires is held', () => {
+    const shot = { requires: 'starryArcher' }
+
+    expect(isActionReady(shot, [])).toBe(false)
+    expect(isActionReady(shot, [{ id: 'starryArcher', title: 'Archer', kind: 'form' }])).toBe(true)
+    expect(isActionReady({}, [])).toBe(true)
+  })
+
+  it('marks an action used this turn until the next turn', () => {
+    const { store } = opened()
+    putActionUsed('Produce Flame', true)
+    putActionUsed('Thorn Whip', true)
+    putActionUsed('Thorn Whip', false)
+    expect(get(store.info).used).toEqual(['Produce Flame'])
+
+    postTurn()
+    expect(get(store.info).used).toEqual([])
+  })
+})
+
+describe('the armour class line and the notes', () => {
+  it('names the worn armour, the shield and an attuned item that grants armour class', () => {
+    const item = { rarity: 'common' as const, attributes: [], description: '', value: { amount: 1, currency: 'gp' as const }, weight: 1, quantity: 1, equippable: true }
+    const empty = { attributes: [], bonuses: [], proficiencies: [], advantages: [], defences: [], senses: [], speeds: [], damage: [], spells: [], features: [], charges: { max: 0, regain: '', at: '', last: '' } }
+    const line = getArmorLine([
+      { ...item, id: 'hide', title: 'Patched Hellhide Armor', subtype: 'Hide', type: 'armor', equipped: true, properties: { ac: { base: 12, bonus: 0, dexModifier: true, maxDexBonus: 2 } } },
+      { ...item, id: 'shield', title: 'Warded Wooden Shield', subtype: 'Shield', type: 'armor', equipped: true, properties: { ac: { base: 0, bonus: 2, dexModifier: false, maxDexBonus: 0 } } },
+      { ...item, id: 'cloak', title: 'Cloak of Protection', type: 'misc', equipped: true, attunement: { required: true, attuned: true }, grants: { ...empty, bonuses: [{ id: 'armorClass', value: 1 }] } },
+      { ...item, id: 'spare', title: 'Spare Shield', type: 'armor', equipped: false, properties: { ac: { base: 0, bonus: 2, dexModifier: false, maxDexBonus: 0 } } }
+    ], system)
+
+    expect(line).toEqual(['Hide', 'Shield', 'Cloak of Protection'])
+  })
+
+  it('keeps what the player writes on the character', () => {
+    const { store } = opened()
+    putNotes('Ask Pip about the gate.')
+
+    expect(get(store.info).notes).toBe('Ask Pip about the gate.')
   })
 })

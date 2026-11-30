@@ -515,6 +515,7 @@ export function getCarriedSpell(one: Spell, system: Pick<RuleSystem, 'attributes
     entries.find((entry) => [entry.id, entry.title].some((word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)))?.id ?? ''
   const attack = /\battack\b/i.test(one.attack_save)
   const dice = /(\d+)\s*d\s*(\d+)(?:\s*\+\s*(\d+))?/i.exec(one.damage_effect)
+  const higher = /(\d+)\s*d\s*(\d+)/i.exec(one.higher_levels ?? '')
   return {
     id: crypto.randomUUID(),
     spell_id: one.id,
@@ -527,7 +528,9 @@ export function getCarriedSpell(one: Spell, system: Pick<RuleSystem, 'attributes
     save: attack ? '' : named(one.attack_save, system.attributes),
     damage: dice
       ? [{ amount: Number(dice[1]), dice: Number(dice[2]), bonus: Number(dice[3] ?? 0), type: named(one.damage_effect, system.damageTypes ?? []) }]
-      : []
+      : [],
+    concentration: one.is_concentration,
+    higherLevel: higher ? [{ amount: Number(higher[1]), dice: Number(higher[2]), bonus: 0, type: '' }] : []
   }
 }
 

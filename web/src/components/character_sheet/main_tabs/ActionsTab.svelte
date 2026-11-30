@@ -1,174 +1,182 @@
 <script lang="ts">
   import {getContext} from "svelte";
+  import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
-  import type {CharacterAction} from "$lib/character.types";
+  import type {RulesState} from "$lib/rules/store";
+  import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
+  import FeatureUses from "./FeatureUses.svelte";
+  import Button from "$components/ui/Button.svelte";
+  import Row from "$components/ui/Row.svelte";
 
-  const {actions} = getContext<CharacterContext>('character')
+  const {actions, info, feats} = getContext<CharacterContext>('character')
+  const rules = getContext<Readable<RulesState>>('rules')
 
-  const groupActions = (items: CharacterAction[]): { attack: CharacterAction[], special: CharacterAction[] } => {
-    return items.reduce((prev, curr) => {
-      if (curr.layout === 'Attack') {
-        return {
-          ...prev,
-          attack: [...prev.attack, curr],
-        }
-      }
+  const ORDER = ['Action', 'Bonus', 'Reaction', 'Other']
 
-      return {
-        ...prev,
-        special: [...prev.special, curr],
-      }
-    }, {attack: [] as CharacterAction[], special: [] as CharacterAction[]})
-  }
+  let now = $state(Date.now())
 
-  let primary = $derived(groupActions($actions.filter(a => a.type === 'Action')))
-  let bonus = $derived(groupActions($actions.filter(a => a.type === 'Bonus')))
-  let reaction = $derived(groupActions($actions.filter(a => a.type === 'Reaction')))
-  let other = $derived(groupActions($actions.filter(a => a.type === 'Other')))
+  $effect(() => {
+    const tick = setInterval(() => (now = Date.now()), 15000)
+    return () => clearInterval(tick)
+  })
 
+  const held = $derived(getHeld($info, now))
+  const cards = $derived($actions.filter(a => a.layout === 'Attack').toSorted((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)))
+  const specials = $derived($actions.filter(a => a.layout !== 'Attack'))
+  const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
+  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat)))
+  const casting = $derived.by(() => {
+    if (!$rules.resolved) return ''
+    const lines = getCastingLines($info.spells, $rules.resolved)
+    if (lines.length) return lines.map(line => `${line.title} ${line.attack >= 0 ? '+' : ''}${line.attack}, DC ${line.saveDc}`).join(' · ')
+    if (!$info.spells?.modifier) return ''
+    const attack = $rules.resolved.scope['derived.spellAttack'] ?? 0
+    return `Spell attack ${attack >= 0 ? '+' : ''}${attack}, spell save DC ${$rules.resolved.scope['derived.spellSaveDc'] ?? 0}`
+  })
+  const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
 <div class="root">
-    <div class="actions">
-        {#if primary.attack.length || primary.special.length}
-            <div class="divider">
-                <span>Actions</span>
-            </div>
-        {/if}
-        {#if primary.attack.length}
-            <ul class="attack">
-                <li class="attack-header">
-                    <span>Name</span>
-                    <span>Range</span>
-                    <span>Hit/Dc</span>
-                    <span>Damage</span>
-                    <span>Properties</span>
-                </li>
-                {#each primary.attack as action}
-                    <ActionAttack {action}/>
+    <header class="head">
+        <span class="casting">{casting}</span>
+        <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
+    </header>
+
+    <div class="main">
+        <ul class="cards">
+            {#each cards as action (action.name)}
+                <ActionAttack {action} {now} />
+            {:else}
+                <li class="note">No actions yet.</li>
+            {/each}
+        </ul>
+
+        {#if shaping.length}
+            <aside class="forms">
+                {#each shaping as feat (feat.id)}
+                    {@const left = getFeatLeft($feats, feat)}
+                    {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
+                    <section class="form-group" aria-label={feat.title}>
+                        <h3 class="dnd-heading form-title">{feat.title}</h3>
+                        <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
+                        {#each feat.uses?.options ?? [] as option (option.id)}
+                            {@const form = formOf(option.form)}
+                            {@const on = held.some(one => one.kind === 'form' && one.id === option.form)}
+                            <Row
+                                title={option.title}
+                                sub={option.description ?? form?.description}
+                                mark={on ? 'Held' : undefined}
+                                tone="ember"
+                                {on}
+                                onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
+                            />
+                        {/each}
+                    </section>
                 {/each}
-            </ul>
-        {/if}
-        {#if primary.special.length}
-            <ul class="special">
-                {#each primary.special as action}
-                    <ActionSpecial {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if bonus.attack.length || bonus.special.length}
-            <div class="divider">
-                <span>Bonus Actions</span>
-            </div>
-        {/if}
-        {#if bonus.attack.length}
-            <ul class="attack">
-                <li class="attack-header">
-                    <span>Name</span>
-                    <span>Range</span>
-                    <span>Hit/Dc</span>
-                    <span>Damage</span>
-                    <span>Properties</span>
-                </li>
-                {#each bonus.attack as action}
-                    <ActionAttack {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if bonus.special.length}
-            <ul class="special">
-                {#each bonus.special as action}
-                    <ActionSpecial {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if bonus.attack.length || bonus.special.length}
-            <div class="divider">
-                <span>Reactions</span>
-            </div>
-        {/if}
-        {#if reaction.attack.length}
-            <ul class="attack">
-                <li class="attack-header">
-                    <span>Name</span>
-                    <span>Range</span>
-                    <span>Hit/Dc</span>
-                    <span>Damage</span>
-                    <span>Properties</span>
-                </li>
-                {#each reaction.attack as action}
-                    <ActionAttack {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if bonus.special.length}
-            <ul class="special">
-                {#each reaction.special as action}
-                    <ActionSpecial {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if other.attack.length || other.special.length}
-            <div class="divider">
-                <span>Other</span>
-            </div>
-        {/if}
-        {#if other.attack.length}
-            <ul class="attack">
-                <li class="attack-header">
-                    <span>Name</span>
-                    <span>Range</span>
-                    <span>Hit/Dc</span>
-                    <span>Damage</span>
-                    <span>Properties</span>
-                </li>
-                {#each other.attack as action}
-                    <ActionAttack {action}/>
-                {/each}
-            </ul>
-        {/if}
-        {#if other.special.length}
-            <ul class="special">
-                {#each other.special as action}
-                    <ActionSpecial {action}/>
-                {/each}
-            </ul>
+            </aside>
         {/if}
     </div>
+
+    {#if limited.length}
+        <div class="divider"><span>Limited use features</span></div>
+        <ul class="uses">
+            {#each limited as feat (feat.id)}
+                <FeatureUses {feat} />
+            {/each}
+        </ul>
+    {/if}
+
+    {#if specials.length}
+        <div class="divider"><span>Other actions</span></div>
+        <ul class="special">
+            {#each specials as action (action.name)}
+                <ActionSpecial {action}/>
+            {/each}
+        </ul>
+    {/if}
 </div>
 
 <style>
     .root {
         position: relative;
-        width: 100%;
-        height: 100%;
-        max-height: 100%;
         display: flex;
-        justify-content: start;
-        align-items: start;
         flex-direction: column;
-        overflow: hidden;
+        gap: var(--space-4);
+        width: 100%;
+        min-width: 0;
+        padding: 0 var(--space-3);
     }
 
-    .actions {
-        position: relative;
-        width: 100%;
-        height: auto;
-        flex: 1;
-        min-height: 0;
+    .head {
         display: flex;
-        justify-content: start;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
+    .casting {
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(min(16rem, 100%), 30%);
         align-items: start;
+        gap: var(--space-4);
+    }
+
+    .main:not(:has(.forms)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cards, .uses, .special {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+        gap: var(--space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .uses {
+        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    }
+
+    .forms {
+        display: flex;
         flex-direction: column;
-        overflow-y: auto;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .form-title {
+        margin: 0;
+        font-size: var(--text-lg);
+    }
+
+    .form-note {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .note {
+        font-size: var(--text-sm);
+        font-style: italic;
+        color: var(--ink-dim);
     }
 
     .divider {
-        position: relative;
-        width: 100%;
-        height: auto;
         padding: var(--space-1) var(--space-3);
         background:
             linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
@@ -185,58 +193,9 @@
         text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
-    .divider:not(:first-of-type) {
-        margin-top: var(--space-4);
-    }
-
-    ul {
-        position: relative;
-        width: 100%;
-        height: auto;
-        margin: 0;
-        padding: 0 var(--space-3);
-        list-style: none;
-    }
-
-    .attack {
-        position: relative;
-        display: grid;
-        grid-template-columns: 2fr auto auto auto 2fr;
-        grid-column-gap: var(--space-4);
-        grid-row-gap: var(--space-2);
-        grid-auto-rows: auto;
-
-        align-items: center;
-        justify-content: start;
-    }
-
-    .attack-header {
-        display: contents;
-        height: auto;
-    }
-
-    .attack-header span {
-        padding-bottom: var(--space-1);
-        border-bottom: var(--border-hair) solid var(--metal-dim);
-        font-family: var(--font-display);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        white-space: nowrap;
-        color: var(--metal);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    .special {
-        position: relative;
-        display: flex;
-        justify-content: start;
-        align-items: start;
-        flex-direction: column;
-    }
-
-    .attack, .special {
-        padding-top: var(--space-4);
+    @container page (max-width: 760px) {
+        .main {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 </style>
