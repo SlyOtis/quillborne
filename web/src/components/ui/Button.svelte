@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { getRarityInk, type Rarity } from '$lib/resources'
 
   const {
     variant = 'primary',
@@ -10,6 +11,7 @@
     loading = false,
     title,
     label,
+    rarity,
     onclick,
     children
   }: {
@@ -29,6 +31,8 @@
     title?: string
     /** The accessible name, for when the words alone do not say what is pressed; it holds the words. */
     label?: string
+    /** Writes the words in the tone of their rarity. */
+    rarity?: Rarity
     /** Runs when the button is pressed. */
     onclick?: (event: MouseEvent) => void
     /** The label content. */
@@ -43,6 +47,7 @@
   class="dnd-button dnd-button-{variant} dnd-button-{size}"
   class:dnd-button-fill={fill}
   class:dnd-button-loading={loading}
+  style:--button-ink={rarity ? getRarityInk(rarity) : undefined}
   disabled={disabled || loading}
   {onclick}
 >

@@ -69,12 +69,12 @@ describe('an item name occupies one line', () => {
     })
   })
 
-  it('keeps the whole name on the title', () => {
+  it('keeps the whole name on the title, the name itself the button that opens the item', () => {
     const heading = tab.elements('h4')
 
     expect(heading).toHaveLength(1)
     expect(tab.attribute(heading[0], 'title')).toBe('{item.title}')
-    expect(tab.content(heading[0])).toBe('{item.title}')
+    expect(tab.content(heading[0])).toContain('onclick={() => openDrawer(item)}>{item.title}</Button>')
   })
 })
 
@@ -94,7 +94,7 @@ describe('a note occupies one line', () => {
   })
 
   it('keeps the whole note on the title', () => {
-    const note = tab.elements('p')
+    const note = tab.elements('p').filter((one) => tab.attribute(one, 'title') !== null)
 
     expect(note).toHaveLength(1)
     expect(tab.attribute(note[0], 'title')).toBe('{item.description}')

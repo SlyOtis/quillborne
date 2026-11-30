@@ -454,7 +454,7 @@ describe('the quick filter an item falls under', () => {
   })
 
   it('files a Potion of Healing under Potions', () => {
-    expect(filter(potion)).toBe('potion')
+    expect(filter(potion)).toBe('potions')
   })
 
   it('files Acid, a consumable, under Misc and not Potions', () => {
@@ -462,7 +462,7 @@ describe('the quick filter an item falls under', () => {
   })
 
   it('files a Spell Scroll under Scrolls', () => {
-    expect(filter({ name: 'Spell Scroll', category: 'scroll', consumable: true })).toBe('scroll')
+    expect(filter({ name: 'Spell Scroll', category: 'scroll', consumable: true })).toBe('scrolls')
   })
 
   it("files a Cloak of Protection, an Explorer's Pack and Arrows under Misc", () => {

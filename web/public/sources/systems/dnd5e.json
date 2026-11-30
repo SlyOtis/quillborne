@@ -190,8 +190,8 @@
       { "id": "weapon", "title": "Weapon", "categories": ["weapon"] },
       { "id": "armor", "title": "Armor", "categories": ["armor"], "shield": false },
       { "id": "shield", "title": "Shield", "categories": ["armor"], "shield": true },
-      { "id": "scroll", "title": "Scrolls", "categories": ["scroll"] },
-      { "id": "potion", "title": "Potions", "categories": ["potion"] },
+      { "id": "scrolls", "title": "Scrolls", "categories": ["scroll"] },
+      { "id": "potions", "title": "Potions", "categories": ["potion"] },
       { "id": "misc", "title": "Misc" }
     ],
     "coinWeight": "coins / 50",
