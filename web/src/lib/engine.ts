@@ -3,12 +3,13 @@ import * as api from './api'
 import type { ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterCurrency, CharacterInfo, CharacterSpell, ConditionInfo, DefenceInfo, SpellsInfo} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
-import { getAttunedInventory, getReplacedAttunement, getSheet } from "./rules/sheet";
+import { getAppliedItems, getAttributeId, getAttunedInventory, getReplacedAttunement, getSheet } from "./rules/sheet";
+import { getExpressionValue } from "./rules/expression";
 import { getSystemStack } from "./rules/system";
-import type { ResolvedCharacter } from "./rules/spec.types";
+import type { RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import { user, userProfile } from "./stores/auth.store";
 import { currentCampaignId } from "./stores/campaign.store";
 
@@ -84,11 +85,12 @@ export async function rollD20(): Promise<RollResult & { formula: string }> {
   return { sum: kept, rolls: res.rolls, formula: mode === 'advantage' ? '2d20kh1' : '2d20kl1' }
 }
 
-export async function rollAbility(name: string, modifier: number) {
+export async function rollAbility(name: string, modifier: number, least = 0) {
   const res = await rollD20();
-  const total = res.sum + modifier;
-  
-  writeRollLog('ability', `Rolled ${name} ${res.formula}`, res.formula, res.sum, total, res.rolls.join(','));
+  const kept = Math.max(res.sum, least);
+  const total = kept + modifier;
+
+  writeRollLog('ability', `Rolled ${name} ${res.formula}${getLeastNote(res.sum, least)}`, res.formula, kept, total, res.rolls.join(','));
   
   // Trigger sound and visual feedback for ability checks
   if (typeof window !== 'undefined') {
@@ -116,11 +118,12 @@ export async function rollAbility(name: string, modifier: number) {
   }
 }
 
-export async function rollSkill(name: string, modifier: number, proficiency: number, x?: number, y?: number) {
+export async function rollSkill(name: string, modifier: number, proficiency: number, x?: number, y?: number, least = 0) {
   const res = await rollD20();
-  const total = res.sum + modifier;
-  
-  writeRollLog('skill', `Rolled ${name} ${res.formula}`, res.formula, res.sum, total, res.rolls.join(','));
+  const kept = Math.max(res.sum, least);
+  const total = kept + modifier;
+
+  writeRollLog('skill', `Rolled ${name} ${res.formula}${getLeastNote(res.sum, least)}`, res.formula, kept, total, res.rolls.join(','));
   
   // Trigger sound and visual feedback for skill checks
   if (typeof window !== 'undefined') {
@@ -798,7 +801,8 @@ export function putDamage(amount: number) {
           ...info.hp,
           temporary: temporary - absorbed,
           current: Math.max(0, info.hp.current - (amount - absorbed))
-        }
+        },
+        held: info.held?.map((one) => one.kind === 'concentration' ? { ...one, damage: Math.max(one.damage ?? 0, amount) } : one)
       }
     },
     ChangeActions.HP_CHANGE,
@@ -929,7 +933,7 @@ export function postSpell(spell: CharacterSpell) {
 export function putSpell(spell: CharacterSpell) {
   updateCharacterWithChangeLog(
     'spells',
-    spells => (spells ?? []).map(entry => entry.id === spell.id ? spell : entry),
+    spells => (spells ?? []).map(entry => entry.id === spell.id ? { ...spell, prepared: spell.prepared || Boolean(spell.alwaysPrepared) } : entry),
     ChangeActions.SPELL_CHANGE,
     `Changed spell: ${spell.title}`
   )
@@ -944,17 +948,308 @@ export function deleteSpell(id: string) {
   )
 }
 
-export async function postCast(spell: CharacterSpell, level: number, attack: number): Promise<boolean> {
-  if (level > 0) {
-    const spells = get(getCharacterStore().info).spells
-    const spent = spells?.expended?.[level] ?? 0
-    if (spent >= (spells?.slots?.[level] ?? 0)) return false
-    putSlots(spent + 1, level)
+export type CastingLine = {
+  id: string
+  title: string
+  ability: string
+  saveDc: number
+  attack: number
+  note?: string
+}
+
+/** The save DC and the attack of each class the character casts through, by the system's spellcasting rule. */
+export function getCastingLines(spells: SpellsInfo | undefined, resolved: ResolvedCharacter): CastingLine[] {
+  const rule = resolved.system.spellcasting
+  if (!rule) return []
+  const own = spells?.modifier ? resolved.scope[`mod.${getAttributeId(spells.modifier)}`] ?? 0 : 0
+  const worn = (resolved.scope['bonus.spellcasting'] ?? 0) - own
+
+  return (spells?.classes ?? []).map((one) => {
+    const scope = {
+      ...resolved.scope,
+      'casting.mod': resolved.scope[`mod.${getAttributeId(one.ability)}`] ?? 0,
+      'casting.bonus': (one.bonus ?? 0) + worn
+    }
+    return {
+      id: one.id,
+      title: one.title,
+      ability: getAttributeId(one.ability),
+      saveDc: getExpressionValue(rule.saveDc, scope),
+      attack: getExpressionValue(rule.attack, scope),
+      ...(one.note ? { note: one.note } : {})
+    }
+  })
+}
+
+/** The save DC and the attack a spell is cast with: its class's, or the one the system derives when it names none. */
+export function getSpellCasting(spell: Pick<CharacterSpell, 'class'>, lines: CastingLine[], scope: Record<string, number>): { saveDc: number, attack: number } {
+  const line = lines.find((one) => one.id === spell.class)
+  if (line) return { saveDc: line.saveDc, attack: line.attack }
+  return { saveDc: scope['derived.spellSaveDc'] ?? 0, attack: scope['derived.spellAttack'] ?? 0 }
+}
+
+/** A spell's dice cast with a slot: its own, with the higher level dice added once for each level the slot is above the spell. */
+export function getCastDice(dice: Damage[] | undefined, higher: Damage[] | undefined, level: number, slot: number): Damage[] {
+  const above = Math.max(0, slot - level)
+  const cast = (dice ?? []).map((one) => ({ ...one }))
+  if (!above || !cast.length) return cast
+
+  for (const more of higher ?? []) {
+    const same = cast.find((one) => one.dice === more.dice && (!more.type || one.type === more.type))
+    if (same) same.amount += more.amount * above
+    else cast.push({ ...more, amount: more.amount * above, bonus: 0 })
+  }
+  return cast
+}
+
+/** What the character holds running now: what has no end of its own, and what ends after `now`. */
+export function getHeld(info: Pick<CharacterInfo, 'held'>, now: number): CharacterHeld[] {
+  return (info.held ?? []).filter((one) => one.until === undefined || one.until > now)
+}
+
+/** What is held once a spell is cast: a concentration spell ends the one held before it, and a lasting spell starts again. */
+export function getHeldAfterCast(held: CharacterHeld[], spell: CharacterSpell): CharacterHeld[] {
+  if (spell.concentration) return [...held.filter((one) => one.kind !== 'concentration'), { id: spell.id, title: spell.title, kind: 'concentration' }]
+  if (spell.lasts) return [...held.filter((one) => one.id !== spell.id), { id: spell.id, title: spell.title, kind: 'spell' }]
+  return held
+}
+
+/** Whether an action can be taken: what it requires, a spell or a form, is held. */
+export function isActionReady(action: Pick<CharacterAction, 'requires'>, held: CharacterHeld[]): boolean {
+  return !action.requires || held.some((one) => one.id === action.requires)
+}
+
+/** The DC of a concentration save against the damage taken, by the system's concentration rule. */
+export function getConcentrationDc(system: RuleSystem, damage: number): number {
+  return system.concentration ? getExpressionValue(system.concentration.dc, { damage }) : 0
+}
+
+/** The least a d20 counts as on a roll, from the forms held: `check.<attribute>` or `concentration`. Zero when nothing lifts it. */
+export function getLeast(system: RuleSystem, held: CharacterHeld[], roll: string, scope: Record<string, number>): number {
+  return (system.forms ?? [])
+    .filter((form) => form.least?.rolls.includes(roll) && held.some((one) => one.kind === 'form' && one.id === form.id))
+    .reduce((least, form) => Math.max(least, getExpressionValue(form.least!.value, scope)), 0)
+}
+
+function getLeastNote(roll: number, least: number): string {
+  return roll < least ? `, ${roll} counts as ${least}` : ''
+}
+
+/** How many uses are left: an option's own, the pool's the feature spends, or the feature's. */
+export function getFeatLeft(feats: Feat[], feat: Feat, option?: FeatOption): number {
+  if (option && option.max !== undefined) return Math.max(0, option.max - (option.spent ?? 0))
+  const pool = feat.uses?.pool ? feats.find((one) => one.id === feat.uses?.pool) : undefined
+  const uses = pool?.uses ?? feat.uses
+  return uses ? Math.max(0, uses.max - uses.spent) : 0
+}
+
+/** The features with one use spent, or null when none is left. An option with uses of its own spends those; a feature with a pool spends the pool's. */
+export function getSpentFeats(feats: Feat[], id: string, optionId?: string): Feat[] | null {
+  const feat = feats.find((one) => one.id === id)
+  if (!feat?.uses) return null
+  const option = feat.uses.options?.find((one) => one.id === optionId)
+  if (getFeatLeft(feats, feat, option) <= 0) return null
+
+  if (option && option.max !== undefined) {
+    return feats.map((one) => one.id !== id ? one : {
+      ...one,
+      uses: { ...feat.uses!, options: feat.uses!.options!.map((entry) => entry.id === option.id ? { ...entry, spent: (entry.spent ?? 0) + 1 } : entry) }
+    })
   }
 
+  const spends = feat.uses.pool ?? id
+  return feats.map((one) => one.id === spends && one.uses ? { ...one, uses: { ...one.uses, spent: one.uses.spent + 1 } } : one)
+}
+
+/** The features with what a rest brings back regained, by the rests each of the system's recharges answers to. */
+export function getRestedFeats(feats: Feat[], rest: Rest, recharges: RechargeSpec[]): Feat[] {
+  const regained = new Set(recharges.filter((one) => one.rests?.includes(rest)).map((one) => one.id))
+  return feats.map((feat) => {
+    if (!feat.uses || !regained.has(feat.uses.recharge)) return feat
+    return {
+      ...feat,
+      uses: {
+        ...feat.uses,
+        spent: 0,
+        ...(feat.uses.options ? { options: feat.uses.options.map((one) => one.max === undefined ? one : { ...one, spent: 0 }) } : {})
+      }
+    }
+  })
+}
+
+/** The worn pieces that make up the armour class: what is equipped with an armour value, and what applies with an armour bonus. */
+export function getArmorLine(inventory: Character['inventory'], system: RuleSystem): string[] {
+  const granted = new Set(getAppliedItems(inventory, system).filter((item) => item.grants.bonuses.some((one) => one.id === 'armorClass')).map((item) => item.id))
+  return inventory
+    .filter((item) => (item.equipped && item.properties?.ac) || granted.has(item.id))
+    .map((item) => item.subtype || item.title)
+}
+
+export function putHeld(held: CharacterHeld[]) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, held }),
+    ChangeActions.SPELL_CHANGE,
+    'Changed what is held'
+  )
+}
+
+export function deleteHeld(id: string) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, held: (info.held ?? []).filter((one) => one.id !== id) }),
+    ChangeActions.SPELL_CHANGE,
+    'Dropped a held spell or form'
+  )
+}
+
+/** Spends one use of a feature, or of one of its options, and puts the character in the form the option names. Answers false when none is left. */
+export function postFeatureUse(id: string, optionId?: string, system?: RuleSystem | null): boolean {
+  const store = getCharacterStore()
+  const feats = get(store.feats)
+  const next = getSpentFeats(feats, id, optionId)
+  if (!next) return false
+
+  const feat = feats.find((one) => one.id === id)
+  const option = feat?.uses?.options?.find((one) => one.id === optionId)
+  updateCharacterWithChangeLog(
+    'feats',
+    () => next,
+    ChangeActions.SPELL_SLOT_CHANGE,
+    `Used ${feat?.title ?? 'a feature'}${option ? `: ${option.title}` : ''}`
+  )
+
+  const form = option?.form ? system?.forms?.find((one) => one.id === option.form) : undefined
+  if (form) {
+    const now = Date.now()
+    putHeld([
+      ...getHeld(get(store.info), now).filter((one) => one.kind !== 'form'),
+      { id: form.id, title: form.title, kind: 'form', until: now + form.minutes * 60000 }
+    ])
+  }
+  return true
+}
+
+/** Sets how many uses of a feature, or of one of its options, are spent. */
+export function putFeatureSpent(id: string, spent: number, optionId?: string) {
+  updateCharacterWithChangeLog(
+    'feats',
+    feats => feats.map((feat) => {
+      if (feat.id !== id || !feat.uses) return feat
+      if (optionId === undefined) return { ...feat, uses: { ...feat.uses, spent: Math.max(0, Math.min(feat.uses.max, spent)) } }
+      return {
+        ...feat,
+        uses: {
+          ...feat.uses,
+          options: (feat.uses.options ?? []).map((one) => one.id === optionId ? { ...one, spent: Math.max(0, Math.min(one.max ?? 0, spent)) } : one)
+        }
+      }
+    }),
+    ChangeActions.SPELL_SLOT_CHANGE,
+    `Set ${spent} uses spent`
+  )
+}
+
+/** Marks an action taken this turn, or not. */
+export function putActionUsed(name: string, used: boolean) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => {
+      const rest = (info.used ?? []).filter((one) => one !== name)
+      return { ...info, used: used ? [...rest, name] : rest }
+    },
+    ChangeActions.SPELL_CHANGE,
+    `${used ? 'Took' : 'Took back'} ${name}`
+  )
+}
+
+/** Starts a new turn: no action is taken yet. */
+export function postTurn() {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, used: [] }),
+    ChangeActions.SPELL_CHANGE,
+    'New turn'
+  )
+}
+
+export function putNotes(notes: string) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, notes }),
+    ChangeActions.SPELL_CHANGE,
+    'Changed the notes'
+  )
+}
+
+async function rollFormula(type: string, name: string, formula: string): Promise<number> {
+  const parsed = getFormula(formula)
+  if (!parsed) return 0
+  const dice = parsed.terms.filter((term): term is Extract<FormulaTerm, { die: number }> => 'die' in term)
+  const rolled = await rollDice(dice.map((term) => ({ die: term.die, amount: term.amount })))
+  const { roll, total } = getFormulaTotal(parsed.terms, rolled)
+  writeRollLog(type, `Rolled ${name} ${parsed.text}`, parsed.text, roll, total, rolled.flat().join(','))
+  return total
+}
+
+function getDamageFormula(one: Damage): string {
+  return `${one.amount}d${one.dice}${one.bonus ? `${one.bonus > 0 ? '+' : ''}${one.bonus}` : ''}`
+}
+
+/** Rolls the save that keeps a concentration spell after damage. A failure drops it; either way the save no longer waits. */
+export async function rollConcentration(resolved: ResolvedCharacter): Promise<boolean | undefined> {
+  const store = getCharacterStore()
+  const rule = resolved.system.concentration
+  const held = getHeld(get(store.info), Date.now())
+  const holding = held.find((one) => one.kind === 'concentration' && one.damage !== undefined)
+  if (!rule || !holding) return undefined
+
+  const dc = getConcentrationDc(resolved.system, holding.damage ?? 0)
+  const least = getLeast(resolved.system, held, 'concentration', resolved.scope)
+  const res = await rollD20()
+  const kept = Math.max(res.sum, least)
+  const total = kept + (resolved.scope[`save.${rule.save}`] ?? 0)
+  const passed = total >= dc
+
+  writeRollLog('save', `Rolled concentration on ${holding.title}, DC ${dc} ${res.formula}${getLeastNote(res.sum, least)}`, res.formula, kept, total, res.rolls.join(','))
+  putHeld(passed
+    ? held.map((one) => one === holding ? { id: one.id, title: one.title, kind: one.kind } : one)
+    : held.filter((one) => one !== holding))
+  return passed
+}
+
+/** Casts a spell with a slot of the level given, or without one through the use of the feature that grants it, then rolls its attack, damage and healing scaled to the slot. */
+export async function postCast(spell: CharacterSpell, slot: number, resolved: ResolvedCharacter | null, free = false): Promise<boolean> {
+  const store = getCharacterStore()
+  if (free) {
+    if (!spell.feature || !postFeatureUse(spell.feature)) return false
+  } else if (slot > 0) {
+    const spells = get(store.info).spells
+    const spent = spells?.expended?.[slot] ?? 0
+    if (spent >= (spells?.slots?.[slot] ?? 0)) return false
+    putSlots(spent + 1, slot)
+  }
+
+  const info = get(store.info)
+  const now = Date.now()
+  const held = getHeld(info, now)
+  const next = getHeldAfterCast(held, spell)
+  if (next !== held) putHeld(next)
+
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('playSpellCast'))
-  if (spell.attack) await rollAttack(spell.title, attack)
-  for (const damage of spell.damage ?? []) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus)
+  const casting = resolved ? getSpellCasting(spell, getCastingLines(info.spells, resolved), resolved.scope) : { attack: 0, saveDc: 0 }
+  const level = free ? spell.level : Math.max(slot, spell.level)
+
+  if (spell.attack) await rollAttack(spell.title, casting.attack)
+  for (const damage of getCastDice(spell.damage, spell.higherLevel, spell.level, level)) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus)
+  for (const healing of getCastDice(spell.healing, spell.higherLevel, spell.level, level)) await rollFormula('heal', `${spell.title} healing`, getDamageFormula(healing))
+
+  if (!resolved || free || slot === 0 || !spell.healing?.length) return true
+  for (const form of resolved.system.forms ?? []) {
+    if (!form.healing || !next.some((one) => one.kind === 'form' && one.id === form.id)) continue
+    const bonus = getExpressionValue(form.healing.bonus, resolved.scope)
+    await rollFormula('heal', `${form.title} healing`, `${form.healing.dice}${bonus ? `${bonus > 0 ? '+' : ''}${bonus}` : ''}`)
+  }
   return true
 }
 
@@ -995,6 +1290,13 @@ export async function postShortRest(dice: number, resolved: ResolvedCharacter) {
     'Short rest'
   )
 
+  updateCharacterWithChangeLog(
+    'feats',
+    feats => getRestedFeats(feats ?? [], 'short', resolved.system.recharges ?? []),
+    ChangeActions.SHORT_REST,
+    'Short rest'
+  )
+
   return { spend, healing }
 }
 
@@ -1022,6 +1324,13 @@ export function postLongRest(resolved: ResolvedCharacter) {
   updateCharacterWithChangeLog(
     'special',
     special => isRegainedAt(special.regain, 'long') ? { ...special, current: special.max } : special,
+    ChangeActions.LONG_REST,
+    'Long rest'
+  )
+
+  updateCharacterWithChangeLog(
+    'feats',
+    feats => getRestedFeats(feats ?? [], 'long', resolved.system.recharges ?? []),
     ChangeActions.LONG_REST,
     'Long rest'
   )

@@ -24,7 +24,8 @@
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { applyStateToCharacter, characterWriteError, getCharacterStore, postLongRest, setCharacterReadOnly } from "$lib/engine";
+  import { applyStateToCharacter, characterWriteError, getArmorLine, getCharacterStore, postLongRest, setCharacterReadOnly } from "$lib/engine";
+  import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import Fold from "$components/ui/Fold.svelte";
@@ -87,7 +88,7 @@
     setDialogState: uiStore.setDialogState
   });
 
-  const {info} = chStore;
+  const {info, inventory} = chStore;
 
   let loaded = $state(false);
   let missing = $state("");
@@ -287,12 +288,12 @@
   })
 
   const sheetPlaces: DynamicGridItem[] = [
-    { id: 'saves', x: 0, y: 0, w: 3, h: 4, minW: 2, minH: 3 },
-    { id: 'senses', x: 0, y: 4, w: 3, h: 7, minW: 2, minH: 3 },
-    { id: 'proficiencies', x: 0, y: 11, w: 3, h: 8, minW: 2, minH: 3 },
-    { id: 'skills', x: 3, y: 0, w: 3, h: 26, minW: 2, minH: 6 },
-    { id: 'actions', x: 6, y: 4, w: 6, h: 22, minW: 4, minH: 8 },
-    { id: 'rules', x: 3, y: 26, w: 9, h: 7, minW: 3, minH: 3 }
+    { id: 'saves', x: 0, y: 0, w: 3, h: 8, minW: 2, minH: 3 },
+    { id: 'skills', x: 3, y: 0, w: 5, h: 26, minW: 2, minH: 6 },
+    { id: 'senses', x: 8, y: 0, w: 4, h: 6, minW: 2, minH: 3 },
+    { id: 'proficiencies', x: 8, y: 6, w: 4, h: 8, minW: 2, minH: 3 },
+    { id: 'defences', x: 0, y: 8, w: 3, h: 6, minW: 2, minH: 3 },
+    { id: 'rules', x: 0, y: 26, w: 12, h: 7, minW: 3, minH: 3 }
   ]
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
@@ -331,13 +332,10 @@
   const slots = $derived($rules.resolved?.derived.filter((entry) => !bespokeSlots.includes(entry.id)) ?? [])
   const bespoke = (id: string) => $rules.resolved?.derived.find((entry) => entry.id === id)?.value
   const speed = $derived($rules.resolved?.speeds[0])
-  const slotPlaces = $derived<DynamicGridItem[]>([
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 6 + at, y: 0, w: 1, h: 4, minW: 1, minH: 3 })),
-    slots.length > 2
-      ? { id: 'defences', x: 6, y: 4, w: 6, h: 4, minW: 2, minH: 3 }
-      : { id: 'defences', x: 8 + slots.length, y: 0, w: 4 - slots.length, h: 4, minW: 2, minH: 3 }
-  ])
-  const places = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  const perception = $derived($rules.resolved?.senses.find((entry) => entry.id === 'passivePerception'))
+  const insight = $derived($rules.resolved?.senses.find((entry) => entry.id === 'passiveInsight'))
+  const armorLine = $derived($rules.system ? getArmorLine($inventory, $rules.system).join(', ') : '')
+  const places = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
     const grown = natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
@@ -369,28 +367,6 @@
   <DefensesNConditions />
 {/snippet}
 {#snippet skills()}<Skills/>{/snippet}
-{#snippet tabs()}
-  <MainTabs initialTab="actionsTab">
-    {#snippet actionsTab()}
-      <ActionsTab/>
-    {/snippet}
-    {#snippet spellsTab()}
-      <SpellsTab/>
-    {/snippet}
-    {#snippet inventoryTab()}
-      <InventoryTab/>
-    {/snippet}
-    {#snippet featsTab()}
-      <FeaturesTab/>
-    {/snippet}
-    {#snippet backgroundTab()}
-      <BackgroundTab />
-    {/snippet}
-    {#snippet bestiaryTab()}
-      <BestiaryTab />
-    {/snippet}
-  </MainTabs>
-{/snippet}
 
 {#snippet group(id: string, title: string, body: Snippet)}
   {#if tight}
@@ -540,7 +516,7 @@
             </span>
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">{$info.race?.name || 'Unknown'} {$info.class?.name || 'Unknown'}</span>
+            <span class="sheet-kin">{[[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', ')}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -566,78 +542,100 @@
       </header>
 
       <ShortRestDialog bind:isOpen={shortResting} />
-
-      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <HitPoints onrest={() => (shortResting = true)} />
-      </div>
     </div>
 
     {#if $characterWriteError}
       <p class="sheet-alarm" role="alert">{$characterWriteError}</p>
     {/if}
 
-    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-
-    <div class="sheet-stats">
-      <Abilities/>
-      <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus}
-                title="Proficiency"
-                subTitle="bonus"
-                prefix="+"
-      />
-      {#if speed}
-        <Stat shape="cut" over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
-      {:else}
-        <Stat shape="cut" over="Walking" value={$info.speed} label="Speed" />
-      {/if}
-    </div>
-
-    <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
-      <DynamicGrid
-        items={places}
-        columns={12}
-        mode={gridMode}
-        minColWidth={60}
-        rowHeight={ROW}
-        margin={[GAP, GAP]}
-        padding={[0, 0]}
-        draggable={arranging}
-        resizable={arranging}
-        onmove={(placements) => putLayout(placements)}
-        onresize={(placements) => putLayout(placements, true)}
-      >
-        {#snippet item(placed)}
-          <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} bind:offsetHeight={heights[placed.id]}>
-          {#if placed.id === 'saves'}
-            {@render group('saves', 'Saving throws', saves)}
-          {:else if placed.id === 'senses'}
-            {@render group('senses', 'Senses', senses)}
-          {:else if placed.id === 'proficiencies'}
-            {@render group('proficiencies', 'Proficiencies', proficiencies)}
-          {:else if placed.id === 'rules'}
-            {@render group('rules', 'Rules', ruleBlocks)}
-          {:else if placed.id === 'skills'}
-            {@render group('skills', 'Skills', skills)}
-          {:else if placed.id === 'defences'}
-            {@render group('defences', 'Defences and conditions', defences)}
-          {:else if placed.id === 'slot/initiative'}
-            <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-          {:else if placed.id === 'slot/armor'}
-            <PlainBox value={bespoke('armorClass') ?? $info.ac} title="Armor" subTitle="class" />
-          {:else if placed.id.startsWith('slot/')}
-            {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
-            {#if slot}
-              <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-            {/if}
-          {:else if placed.id === 'actions'}
-            <div class="sheet-tabs">
-              {@render group('actions', 'Actions and inventory', tabs)}
+    {#snippet tabs()}
+      <MainTabs initialTab="overviewTab">
+        {#snippet overviewTab()}
+          <div class="sheet-overview">
+            <div class="sheet-band">
+              <HitPoints onrest={() => (shortResting = true)} />
+              <div class="sheet-plates">
+                <PlainBox value={bespoke('armorClass') ?? $info.ac} title="Armor class" subTitle={armorLine || 'class'} />
+                <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+                {#if speed}
+                  <Stat shape="cut" over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
+                {:else}
+                  <Stat shape="cut" over="Walking" value={$info.speed} label="Speed" />
+                {/if}
+                <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus} title="Proficiency" subTitle="bonus" prefix="+" />
+                {#if perception}
+                  <PlainBox value={perception.value} title={perception.title} subTitle={insight ? `${insight.title.replace(/^Passive /, '')} ${insight.value}` : undefined} />
+                {/if}
+                {#each slots as slot (slot.id)}
+                  <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit} />
+                {/each}
+              </div>
             </div>
-          {/if}
+    
+            <div class="sheet-stats">
+              <Abilities/>
+            </div>
+    
+            <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
+              <DynamicGrid
+                items={places}
+                columns={12}
+                mode={gridMode}
+                minColWidth={60}
+                rowHeight={ROW}
+                margin={[GAP, GAP]}
+                padding={[0, 0]}
+                draggable={arranging}
+                resizable={arranging}
+                onmove={(placements) => putLayout(placements)}
+                onresize={(placements) => putLayout(placements, true)}
+              >
+                {#snippet item(placed)}
+                  <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0} bind:offsetHeight={heights[placed.id]}>
+                  {#if placed.id === 'saves'}
+                    {@render group('saves', 'Saving throws', saves)}
+                  {:else if placed.id === 'senses'}
+                    {@render group('senses', 'Senses', senses)}
+                  {:else if placed.id === 'proficiencies'}
+                    {@render group('proficiencies', 'Proficiencies', proficiencies)}
+                  {:else if placed.id === 'rules'}
+                    {@render group('rules', 'Rules', ruleBlocks)}
+                  {:else if placed.id === 'skills'}
+                    {@render group('skills', 'Skills', skills)}
+                  {:else if placed.id === 'defences'}
+                    {@render group('defences', 'Defences and conditions', defences)}
+                  {/if}
+                  </div>
+                {/snippet}
+              </DynamicGrid>
+            </div>
           </div>
         {/snippet}
-      </DynamicGrid>
-    </div>
+        {#snippet actionsTab()}
+          <ActionsTab/>
+        {/snippet}
+        {#snippet spellsTab()}
+          <SpellsTab/>
+        {/snippet}
+        {#snippet featsTab()}
+          <FeaturesTab/>
+        {/snippet}
+        {#snippet inventoryTab()}
+          <InventoryTab/>
+        {/snippet}
+        {#snippet backgroundTab()}
+          <BackgroundTab />
+        {/snippet}
+        {#snippet bestiaryTab()}
+          <BestiaryTab />
+        {/snippet}
+      </MainTabs>
+    {/snippet}
+    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+      <Held />
+      <div class="sheet-tabs">
+        {@render tabs()}
+      </div>
     </div>
   {/if}
 </Shell>
@@ -763,6 +761,23 @@
   }
 
   .sheet-dock {
+    min-width: 0;
+  }
+
+  .sheet-overview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-width: 0;
+  }
+
+  .sheet-plates {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+    align-items: stretch;
+    gap: var(--space-2);
     min-width: 0;
   }
 
@@ -1150,7 +1165,7 @@
 
   @container page (max-width: 760px) {
     .sheet-band {
-      grid-template-columns: minmax(0, 1fr);
+      flex-direction: column;
     }
 
     .sheet-crown {
@@ -1159,7 +1174,7 @@
         'face name name'
         'face meta meta'
         'rule rule rule'
-        '. . rest';
+        'rest rest rest';
     }
   }
 </style>

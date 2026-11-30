@@ -60,6 +60,46 @@ export type ItemRules = {
   applies: Expression
 }
 
+/** A recharge, and the rests that bring back what spends it. */
+export type RechargeSpec = TitledSpec & {
+  rests?: Rest[]
+}
+
+export type Rest = 'short' | 'long'
+
+/** Read against the resolved scope with `casting.mod`, the class ability's modifier, and `casting.bonus`, the class's own bonus with what worn items add to spellcasting. */
+export type SpellcastingSpec = {
+  saveDc: Expression
+  attack: Expression
+}
+
+export type ConcentrationSpec = {
+  /** The save rolled, one of the system's `saves`. */
+  save: string
+  /** The DC against `damage`, the damage taken. */
+  dc: Expression
+}
+
+/** A die and a bonus read against the resolved scope, such as `1d8` and `mod.wis`. */
+export type DiceSpec = {
+  dice: string
+  bonus: Expression
+}
+
+/** The least a d20 counts as on the rolls it names: `check.<attribute>` for an ability check, `concentration` for a concentration save; a lower roll counts as `value`. */
+export type LeastSpec = {
+  value: Expression
+  rolls: string[]
+}
+
+export type FormSpec = TitledSpec & {
+  /** How long it is held before it ends on its own. */
+  minutes: number
+  /** Healing added to every healing spell cast with a slot while it is held. */
+  healing?: DiceSpec
+  least?: LeastSpec
+}
+
 export type ConditionSpec = TitledSpec & {
   levels?: number
 }
@@ -146,8 +186,14 @@ export type RuleSystem = {
   bonuses?: TitledSpec[]
   speeds?: SpeedSpec[]
   /** When a thing that spends charges gets them back. */
-  recharges?: TitledSpec[]
+  recharges?: RechargeSpec[]
   items?: ItemRules
+  /** How a spellcasting class reaches its save DC and attack. */
+  spellcasting?: SpellcastingSpec
+  /** How a spell held by concentration is kept when the caster is hurt. */
+  concentration?: ConcentrationSpec
+  /** The forms a feature can put a character in, and what each changes while held. */
+  forms?: FormSpec[]
 }
 
 export type RuleSystemOverlay = Partial<Omit<RuleSystem, 'id' | 'title' | 'version'>> & {

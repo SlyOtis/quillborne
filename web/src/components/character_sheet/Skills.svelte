@@ -1,11 +1,13 @@
 <script lang="ts">
     import type {RulesState} from "$lib/rules/store";
-    import {rollSkill} from "$lib/engine";
+    import type {CharacterContext} from "$lib/types";
+    import {getHeld, getLeast, rollSkill} from "$lib/engine";
     import {getContext} from "svelte";
     import type {Readable} from "svelte/store";
     import Button from "$components/ui/Button.svelte";
 
     const rules = getContext<Readable<RulesState>>('rules')
+    const {info} = getContext<CharacterContext>('character')
 
     const resolved = $derived.by(() => {
         const state = $rules.resolved
@@ -13,20 +15,22 @@
         return state.skills.map((skill) => ({
             id: skill.id,
             name: skill.title,
+            attribute: skill.attribute,
             ability: state.attributes.find((entry) => entry.id === skill.attribute)?.short ?? skill.attribute,
             modifier: skill.value,
             proficiency: skill.multiplier
         }))
     })
 
-    async function rollSkillCheck(event: MouseEvent, name: string, modifier: number, proficiency: number) {
+    async function rollSkillCheck(event: MouseEvent, name: string, modifier: number, proficiency: number, attribute: string) {
         event.preventDefault();
         event.stopPropagation();
 
         const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
         window.dispatchEvent(new CustomEvent('playButtonClick'));
 
-        await rollSkill(name, modifier, proficiency, rect.left + rect.width / 2, rect.top + rect.height / 2);
+        const least = $rules.system ? getLeast($rules.system, getHeld($info, Date.now()), `check.${attribute}`, $rules.resolved?.scope ?? {}) : 0
+        await rollSkill(name, modifier, proficiency, rect.left + rect.width / 2, rect.top + rect.height / 2, least);
     }
 
 </script>
@@ -45,7 +49,7 @@
                 variant={skill.proficiency > 0 ? 'secondary' : 'ghost'}
                 size="sm"
                 title="Roll {skill.name}"
-                onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency)}
+                onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency, skill.attribute)}
             >
                 {skill.modifier < 0 ? '' : '+'}{skill.modifier}
             </Button>

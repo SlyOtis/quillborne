@@ -128,10 +128,34 @@
   "recharges": [
     { "id": "dawn", "title": "Dawn" },
     { "id": "dusk", "title": "Dusk" },
-    { "id": "shortRest", "title": "Short Rest" },
-    { "id": "longRest", "title": "Long Rest" }
+    { "id": "shortRest", "title": "Short Rest", "rests": ["short", "long"] },
+    { "id": "longRest", "title": "Long Rest", "rests": ["long"] }
   ],
   "items": { "attunement": "3", "applies": "equipped && (attuned || !attunement)" },
+  "spellcasting": { "saveDc": "8 + prof + casting.mod + casting.bonus", "attack": "prof + casting.mod + casting.bonus" },
+  "concentration": { "save": "con", "dc": "max(10, floor(damage / 2))" },
+  "forms": [
+    {
+      "id": "starryArcher",
+      "title": "Archer",
+      "description": "A constellation of an archer. As a bonus action, a ranged spell attack at 60 ft for 1d8 radiant damage plus your Wisdom modifier.",
+      "minutes": 10
+    },
+    {
+      "id": "starryChalice",
+      "title": "Chalice",
+      "description": "A constellation of a life-giving goblet. When a healing spell is cast with a slot, you or a creature within 30 ft also regains 1d8 plus your Wisdom modifier.",
+      "minutes": 10,
+      "healing": { "dice": "1d8", "bonus": "mod.wis" }
+    },
+    {
+      "id": "starryDragon",
+      "title": "Dragon",
+      "description": "A constellation of a wise dragon. A roll of 9 or lower on an Intelligence or Wisdom check, or on a concentration save, counts as 10.",
+      "minutes": 10,
+      "least": { "value": "10", "rolls": ["check.int", "check.wis", "concentration"] }
+    }
+  ],
   "progression": {
     "maxLevel": 20,
     "proficiency": "2 + floor((level - 1) / 4)",

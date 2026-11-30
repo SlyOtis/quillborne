@@ -166,6 +166,18 @@ export interface CharacterAction {
   spellId?: string        // Reference to spell source
   effects?: Effect[]
   usesSlots?: boolean     // Whether uses spell slots
+  /** Taken as often as wanted, with nothing spent */
+  atWill?: boolean
+  /** The id of a held spell or form the action needs before it can be taken */
+  requires?: string
+  /** A second damage dealt in place of the first when its note holds */
+  alternate?: AlternateDamage
+}
+
+/** Damage dealt in place of an action's own when the note holds, such as on a wounded target */
+export interface AlternateDamage {
+  note: string
+  damage: Damage[]
 }
 
 /** Character saving throw proficiency */
@@ -223,6 +235,46 @@ export interface Feat {
   source: FeatureSource // Where does the feat come from, gained at a class level, taken when leveling up, or earned outside of leveling up
   title: string
   description: string
+  /** What taking it costs in a turn */
+  action?: ActionType
+  /** How often it can be used before a rest brings it back */
+  uses?: FeatUses
+}
+
+/** The uses of a limited feature */
+export interface FeatUses {
+  max: number
+  spent: number
+  /** One of the rule system's `recharges` */
+  recharge: string
+  /** The id of another feature whose uses this one spends in place of its own */
+  pool?: string
+  /** The ways it can be used, one picked each time */
+  options?: FeatOption[]
+}
+
+/** One way to use a limited feature */
+export interface FeatOption {
+  id: string
+  title: string
+  description?: string
+  /** Its own uses, apart from the feature's */
+  max?: number
+  spent?: number
+  /** A form of the rule system's `forms` the option puts the character in */
+  form?: string
+}
+
+/** A spell or a form the character holds running */
+export interface CharacterHeld {
+  /** The spell's id on the sheet, or the form's id in the rule system */
+  id: string
+  title: string
+  kind: 'concentration' | 'spell' | 'form'
+  /** When it ends on its own, in milliseconds since the epoch */
+  until?: number
+  /** Damage taken while concentrating, waiting on its save */
+  damage?: number
 }
 
 /** Skill proficiency definition */
@@ -249,6 +301,20 @@ export interface SpellsInfo {
   expended?: {
     [level: number]: number
   }
+  /** The classes the character casts through, each on its own ability */
+  classes?: SpellcastingClass[]
+}
+
+/** A class the character casts spells through */
+export interface SpellcastingClass {
+  id: string
+  title: string
+  /** The attribute id its save DC and attack are read from */
+  ability: string
+  /** Added to its save DC and attack, such as an amulet that serves this class alone */
+  bonus?: number
+  /** Where the bonus comes from */
+  note?: string
 }
 
 /** Known/prepared spell */
@@ -264,6 +330,20 @@ export interface CharacterSpell {
   attack?: boolean
   save?: string
   damage?: Array<Damage>
+  /** The id of the spellcasting class that grants it */
+  class?: string
+  /** Prepared by a feature, so it stays prepared and counts against nothing */
+  alwaysPrepared?: boolean
+  /** Held by concentration once cast */
+  concentration?: boolean
+  /** Keeps running once cast, until dropped, without concentration */
+  lasts?: boolean
+  /** Healing it gives */
+  healing?: Array<Damage>
+  /** Dice added to its damage or healing for each slot level above its own */
+  higherLevel?: Array<Damage>
+  /** The id of a feature whose use casts it without a slot */
+  feature?: string
 }
 
 /** Group of proficiencies */
@@ -348,6 +428,10 @@ export interface CharacterInfo {
   ac: number
   initiative: number
   speed: string
+  /** Small, Medium, Large and so on */
+  size?: string
+  /** Humanoid, Fey, Fiend and so on */
+  creatureType?: string
   proficiencyBonus: number
   weight: number
   carry_capacity: number
@@ -358,6 +442,12 @@ export interface CharacterInfo {
   conditions: ConditionInfo[]
   defences: DefenceInfo[]
   state: StateInfo
+  /** The spells and forms the character holds running */
+  held?: CharacterHeld[]
+  /** The names of the actions taken this turn */
+  used?: string[]
+  /** What the player writes down */
+  notes?: string
 }
 
 /** Character's currency amounts */

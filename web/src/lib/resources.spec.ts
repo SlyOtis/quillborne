@@ -253,6 +253,14 @@ describe('getCarriedSpell', () => {
     expect(carried.id).not.toBe('spell-1')
   })
 
+  it('carries concentration and the dice a higher slot adds', () => {
+    expect(getCarriedSpell(spell({ is_concentration: true }), system)).toMatchObject({
+      concentration: true,
+      higherLevel: [{ amount: 1, dice: 6, bonus: 0, type: '' }]
+    })
+    expect(getCarriedSpell(spell({ higher_levels: '' }), system)).toMatchObject({ concentration: false, higherLevel: [] })
+  })
+
   it('carries a spell attack with its bonus and no save, and no damage when the effect names no dice', () => {
     expect(getCarriedSpell(spell({ attack_save: 'Ranged spell attack', damage_effect: '2d10 + 3 force' }), system)).toMatchObject({
       attack: true,
