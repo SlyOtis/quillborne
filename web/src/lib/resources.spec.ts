@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const wire = vi.hoisted(() => ({
   steps: [] as string[],
   stored: {} as Record<string, Array<Record<string, unknown>>>,
+  spells: {} as Record<string, unknown[]>,
   puts: [] as Array<{ id: string, values: Record<string, unknown> }>
 }))
 
 vi.mock('./api', () => ({
+  getSpells: (filter: { owner_id?: string } = {}) => Promise.resolve(wire.spells[filter.owner_id ?? 'mine'] ?? []),
   getResources: (owner: { at: string, id: string }, kind: string) =>
     Promise.resolve(wire.stored[`${owner.at}/${owner.id}/${kind}`] ?? []),
   putResource: (id: string, values: Record<string, unknown>) => {
@@ -33,7 +35,22 @@ vi.mock('./collab', () => ({
 
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import type { RuleSystem } from './rules/spec.types'
-import { deleteOne, deleteResources, getBlank, getGrantLines, getItemGrants, getItemLine, type Resource } from './resources'
+import type { Spell } from './api/types'
+import {
+  deleteOne,
+  deleteResources,
+  getBlank,
+  getCarriedSpell,
+  getEmptySpellFilter,
+  getGrantLines,
+  getItemGrants,
+  getItemLine,
+  getReachedSpells,
+  getSpellLevel,
+  getSpellWords,
+  isSpellShown,
+  type Resource
+} from './resources'
 
 
 const one = (fields: Partial<Resource> = {}): Resource => ({ ...getBlank('entries', 'lars'), id: 'res-1', ...fields })
@@ -42,6 +59,7 @@ beforeEach(() => {
   wire.steps.length = 0
   wire.puts.length = 0
   wire.stored = {}
+  wire.spells = {}
 })
 
 describe('deleteOne', () => {
@@ -132,5 +150,115 @@ describe('getItemGrants', () => {
       { label: 'Web', value: 'Level 2, 2 charges, save DC 15' },
       { label: 'Charges', value: '10, regains 1d6 + 4 at dusk' }
     ])
+  })
+})
+
+const spell = (fields: Partial<Spell> = {}): Spell => ({
+  id: 'spell-1',
+  user_id: 'testy',
+  is_public: false,
+  name: 'Fireball',
+  level: 3,
+  casting_time: '1 action',
+  range_area: '150 ft (20 ft sphere)',
+  components: ['V', 'S', 'M'],
+  material: 'A tiny ball of bat guano and sulfur',
+  duration: 'Instantaneous',
+  is_concentration: false,
+  is_ritual: false,
+  school: 'Evocation',
+  attack_save: 'DEX Save',
+  damage_effect: 'Fire (8d6)',
+  description: 'A bright streak flashes.',
+  higher_levels: '1d6 more per slot level above 3rd.',
+  tags: ['Damage'],
+  classes: ['Sorcerer', 'Wizard'],
+  source: "Player's Handbook",
+  source_page: 241,
+  source_url: '',
+  owner_id: 'knights',
+  created_at: '',
+  updated_at: '',
+  ...fields
+})
+
+describe('getReachedSpells', () => {
+  it('lists the reader own spells and each campaign spells once, by level and then by name', async () => {
+    wire.spells = {
+      mine: [spell({ id: 'a', name: 'Shield', level: 1 }), spell({ id: 'b', name: 'Fireball', level: 3 })],
+      'camp-1': [spell({ id: 'c', name: 'Bless', level: 1, owner_id: 'camp-1' }), spell({ id: 'b', name: 'Fireball', level: 3 })]
+    }
+
+    const found = await getReachedSpells([{ id: 'camp-1' }])
+
+    expect(found.map((one) => one.id)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('answers the reader own spells alone when they sit at no campaign', async () => {
+    wire.spells = { mine: [spell({ id: 'a' })] }
+
+    expect((await getReachedSpells([])).map((one) => one.id)).toEqual(['a'])
+  })
+})
+
+describe('getSpellLevel', () => {
+  it('writes a levelled spell by its level', () => {
+    expect(getSpellLevel(3)).toBe('Level 3')
+  })
+
+  it('writes level 0 as a cantrip', () => {
+    expect(getSpellLevel(0)).toBe('Cantrip')
+  })
+})
+
+describe('getSpellWords', () => {
+  it('lists the classes the spells carry once each, in order', () => {
+    const words = getSpellWords([spell({ classes: ['Wizard', 'Sorcerer'] }), spell({ classes: ['Cleric', 'wizard'] })], 'classes')
+
+    expect(words).toEqual(['Cleric', 'Sorcerer', 'Wizard'])
+  })
+
+  it('leaves out an empty school', () => {
+    expect(getSpellWords([spell({ school: '' }), spell({ school: ' Abjuration ' })], 'school')).toEqual(['Abjuration'])
+  })
+})
+
+describe('isSpellShown', () => {
+  it('shows a spell that answers to its level, its school and one of its classes whatever their case', () => {
+    expect(isSpellShown(spell(), { ...getEmptySpellFilter(), name: 'fire', level: '3', school: 'evocation', class: 'WIZARD' })).toBe(true)
+  })
+
+  it('hides a cantrip from the level 3 filter and a spell no class it is not available for', () => {
+    expect(isSpellShown(spell({ level: 0 }), { ...getEmptySpellFilter(), level: '3' })).toBe(false)
+    expect(isSpellShown(spell(), { ...getEmptySpellFilter(), class: 'Cleric' })).toBe(false)
+  })
+})
+
+describe('getCarriedSpell', () => {
+  const system = dnd5e as unknown as RuleSystem
+
+  it('carries Fireball prepared, with its spell_id, a Dexterity save and 8d6 fire', () => {
+    const carried = getCarriedSpell(spell(), system)
+
+    expect(carried).toMatchObject({
+      spell_id: 'spell-1',
+      title: 'Fireball',
+      level: 3,
+      school: 'Evocation',
+      prepared: true,
+      attack: false,
+      save: 'dex',
+      damage: [{ amount: 8, dice: 6, bonus: 0, type: 'fire' }]
+    })
+    expect(carried.id).not.toBe('spell-1')
+  })
+
+  it('carries a spell attack with its bonus and no save, and no damage when the effect names no dice', () => {
+    expect(getCarriedSpell(spell({ attack_save: 'Ranged spell attack', damage_effect: '2d10 + 3 force' }), system)).toMatchObject({
+      attack: true,
+      save: '',
+      damage: [{ amount: 2, dice: 10, bonus: 3, type: 'force' }]
+    })
+    expect(getCarriedSpell(spell({ attack_save: 'None', damage_effect: 'Buff' }), system)).toMatchObject({ save: '', damage: [] })
   })
 })

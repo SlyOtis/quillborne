@@ -140,6 +140,27 @@
       name: "monster-build",
       component: page("MonsterBuildPage", () => import("./pages/MonsterBuildPage.svelte")),
       guard: requireSignIn
+    },
+    "/main/spell": "/main/spells",
+    "/main/spells": {
+      name: "spells-list",
+      component: page("SpellsPage", () => import("./pages/SpellsPage.svelte")),
+      guard: requireSignIn
+    },
+    "/main/spells/new": {
+      name: "spell-new",
+      component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
+      guard: requireSignIn
+    },
+    "/main/spells/:id": {
+      name: "spell-view",
+      component: page("SpellPage", () => import("./pages/SpellPage.svelte")),
+      guard: requireSignIn
+    },
+    "/main/spells/:id/build": {
+      name: "spell-build",
+      component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
+      guard: requireSignIn
     }
   }
 
