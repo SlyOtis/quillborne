@@ -1,0 +1,13 @@
+SELECT claimius.upsert_table_info('public.campaign_map');
+SELECT claimius.upsert_table_info('public.campaign');
+SELECT claimius.upsert_table_info('public.catalog_entry');
+SELECT claimius.upsert_table_info('public.character');
+SELECT claimius.upsert_table_info('public.chat_entry');
+SELECT claimius.upsert_table_info('public.encounter');
+SELECT claimius.upsert_table_info('public.monster');
+SELECT claimius.upsert_table_info('public.profile');
+SELECT claimius.upsert_table_info('public.resource');
+SELECT claimius.upsert_table_info('public.song');
+SELECT claimius.upsert_table_info('public.spell');
+SELECT claimius.upsert_table_info('public.vehicle');
+SELECT claimius.upsert_table_info('public.asset', 'public.object_asset', 'public.tag', 'public.tag_object');
