@@ -161,6 +161,14 @@ export function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSy
   }
 }
 
+/** The system's quick filter a carried item falls under, or empty when the system has none. */
+export function getItemFilter(item: CharacterInventoryItem, system: RuleSystem): string {
+  const filters = system.items?.filters ?? []
+  const shield = Boolean(getArmorCategory(item, system)?.shield)
+  const taken = filters.find((one) => one.categories?.includes(item.type) && (one.shield === undefined || one.shield === shield))
+  return (taken ?? filters.find((one) => !one.categories?.length))?.id ?? ''
+}
+
 /** The item category one attack with a weapon uses up, by the system's weapon properties, or empty when it uses none. */
 export function getAmmunitionType(weapon: CharacterInventoryItem, system: RuleSystem): string {
   return system.items?.weaponProperties?.find((one) => one.spends && weapon.attributes.includes(one.id))?.spends ?? ''

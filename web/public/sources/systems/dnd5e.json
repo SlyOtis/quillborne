@@ -186,6 +186,14 @@
       { "id": "temporary", "title": "Temporary hit points" },
       { "id": "damage", "title": "Damage" }
     ],
+    "filters": [
+      { "id": "weapon", "title": "Weapon", "categories": ["weapon"] },
+      { "id": "armor", "title": "Armor", "categories": ["armor"], "shield": false },
+      { "id": "shield", "title": "Shield", "categories": ["armor"], "shield": true },
+      { "id": "scroll", "title": "Scrolls", "categories": ["scroll"] },
+      { "id": "potion", "title": "Potions", "categories": ["potion"] },
+      { "id": "misc", "title": "Misc" }
+    ],
     "coinWeight": "coins / 50",
     "encumbrance": [
       { "id": "encumbered", "title": "Encumbered", "over": "attr.str * 5", "effect": "Speed drops by 10 feet." },

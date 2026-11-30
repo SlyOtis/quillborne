@@ -5,9 +5,16 @@ import gauntlets from '../../../public/sources/items/gauntlets-of-ogre-power.jso
 import dnd5e from '../../../public/sources/systems/dnd5e.json'
 import type { Character, CharacterInventoryItem } from '../character.types'
 import lars from '../character.fixture'
-import { getItemGrants } from '../resources'
+import { getCarriedItem, getItemGrants, type Item } from '../resources'
+import acid from '../../../public/sources/items/acid.json'
+import arrows from '../../../public/sources/items/arrows.json'
+import chainMail from '../../../public/sources/items/chain-mail.json'
+import explorersPack from '../../../public/sources/items/explorers-pack.json'
+import longswordDocument from '../../../public/sources/items/longsword.json'
+import potion from '../../../public/sources/items/potion-of-healing.json'
+import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
 import type { RuleSystem } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -416,5 +423,53 @@ describe('coin shared at a table', () => {
 
   it('shares nothing among nobody', () => {
     expect(getCoinShares({ gp: 10 }, 0, core)).toEqual([])
+  })
+})
+
+describe('the quick filter an item falls under', () => {
+  const carry = (document: Record<string, unknown>): CharacterInventoryItem =>
+    getCarriedItem({
+      id: String(document.name), title: String(document.name), description: '', tags: (document.tags as string[]) ?? [], facts: [], images: [], image: '', frame: '',
+      content: '', group: false, group_id: '', parent_id: '', owner_id: '', user_id: '', share_campaigns: [], share_users: [], created_at: null,
+      category: String(document.category), subtype: '', rarity: 'common', attunement: false, attuned_by: '', consumable: Boolean(document.consumable),
+      weight: 0, value: 0, notes: '', system: 'dnd5e', grants: getItemGrants({}), source: 'general', book: '', locked: false,
+      properties: (document.properties as Item['properties']) ?? {}, pack: []
+    })
+  const filter = (document: Record<string, unknown>) => getItemFilter(carry(document), core)
+
+  it("files Brann's Chain Mail under Armor", () => {
+    expect(filter(chainMail)).toBe('armor')
+  })
+
+  it('files a Shield under Shield, not Armor', () => {
+    expect(filter(shieldDocument)).toBe('shield')
+  })
+
+  it('files a shield known only by its shield tag under Shield', () => {
+    expect(filter({ name: 'Shield', category: 'armor', tags: ['shield'], properties: { ac: { base: 0, bonus: 2, dexModifier: false, maxDexBonus: 0 } } })).toBe('shield')
+  })
+
+  it('files a Longsword under Weapon', () => {
+    expect(filter(longswordDocument)).toBe('weapon')
+  })
+
+  it('files a Potion of Healing under Potions', () => {
+    expect(filter(potion)).toBe('potion')
+  })
+
+  it('files Acid, a consumable, under Misc and not Potions', () => {
+    expect(filter(acid)).toBe('misc')
+  })
+
+  it('files a Spell Scroll under Scrolls', () => {
+    expect(filter({ name: 'Spell Scroll', category: 'scroll', consumable: true })).toBe('scroll')
+  })
+
+  it("files a Cloak of Protection, an Explorer's Pack and Arrows under Misc", () => {
+    expect([cloak, explorersPack, arrows].map((one) => filter(one))).toEqual(['misc', 'misc', 'misc'])
+  })
+
+  it('files an item whose category the system does not name under Misc', () => {
+    expect(filter({ name: 'Odd thing', category: 'relic' })).toBe('misc')
   })
 })

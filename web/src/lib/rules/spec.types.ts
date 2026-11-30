@@ -65,6 +65,12 @@ export type EncumbranceSpec = TitledSpec & {
   effect: string
 }
 
+/** A quick filter of the inventory, by item category and, for armor, whether it is a shield; one naming no categories takes what no other does. */
+export type InventoryFilterSpec = TitledSpec & {
+  categories?: string[]
+  shield?: boolean
+}
+
 /** A kind of item, with the glyph its row draws. */
 export type ItemCategorySpec = TitledSpec & {
   glyph?: string
@@ -115,6 +121,7 @@ export type ItemRules = {
   attack?: AttackSpec
   /** What using an item that rolls may do with the roll: `heal`, `temporary` hit points or `damage`. */
   uses?: TitledSpec[]
+  filters?: InventoryFilterSpec[]
   /** What carried coins weigh in pounds, against `coins`, how many are carried. */
   coinWeight?: Expression
   /** The loads, lightest first. */
