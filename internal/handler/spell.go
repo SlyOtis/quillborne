@@ -156,20 +156,19 @@ func GetSpells(ctx echo.Context) error {
 		}
 		q = q.Where("spell.sa_owner_id = ?", ownerID)
 	} else {
-		userID := actorID
-		if raw := ctx.QueryParam("user_id"); raw != "" {
-			parsed, err := uuid.Parse(raw)
-			if err != nil {
-				return respond.Error(ctx, http.StatusBadRequest, "Invalid user_id, expected UUID")
-			}
-			userID = parsed
-		}
 		home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 		if err != nil {
 			ctx.Logger().Error(errNoOwner)
 			return respond.ErrorInternal(ctx)
 		}
-		q = q.Where("spell.sa_owner_id = ?", home).Where("user_id = ?", userID)
+		q = q.Where("spell.sa_owner_id = ?", home)
+		if raw := ctx.QueryParam("user_id"); raw != "" {
+			userID, err := uuid.Parse(raw)
+			if err != nil {
+				return respond.Error(ctx, http.StatusBadRequest, "Invalid user_id, expected UUID")
+			}
+			q = q.Where("user_id = ?", userID)
+		}
 	}
 	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ, nil, nil, 0)
 	if err := q.OrderExpr("spell.name ASC, spell.id ASC").Scan(rctx); err != nil {

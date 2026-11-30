@@ -132,7 +132,8 @@
   }
 
   .dnd-dropdown-pick {
-    min-width: 0;
+    flex: none;
+    field-sizing: content;
     padding: var(--space-1) 0;
     border: none;
     background: none;
