@@ -18,6 +18,7 @@ export const OBJECT_TYPE_TAG_OBJECT = "public.tag_object";
 export const OBJECT_TYPE_CATALOG_ENTRY = "public.catalog_entry";
 export const OBJECT_TYPE_VEHICLE = "public.vehicle";
 export const OBJECT_TYPE_MONSTER = "public.monster";
+export const OBJECT_TYPE_SPELL = "public.spell";
 export const MIME_TYPE_FOLDER = "inode/directory";
 export const MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json";
 export interface Profile {
@@ -109,6 +110,33 @@ export interface Monster {
   stats: any;
   description: string;
   image: string;
+  owner_id: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface Spell {
+  id: string;
+  user_id: string;
+  is_public: boolean;
+  name: string;
+  level: number /* int */;
+  casting_time: string;
+  range_area: string;
+  components: string[];
+  material: string;
+  duration: string;
+  is_concentration: boolean;
+  is_ritual: boolean;
+  school: string;
+  attack_save: string;
+  damage_effect: string;
+  description: string;
+  higher_levels: string;
+  tags: string[];
+  classes: string[];
+  source: string;
+  source_page: number /* int */;
+  source_url: string;
   owner_id: string;
   created_at: string;
   updated_at: string;

@@ -596,39 +596,6 @@ export interface Consent {
   created_at: string;
   updated_at: string;
 }
-export interface AnalyticsSession {
-  BaseModel: any /* bun.BaseModel */;
-  id: string;
-  app_id: string;
-  user_id?: string;
-  anonymous_id: string;
-  session_key: string;
-  entry_path?: string;
-  referrer?: string;
-  user_agent?: string;
-  ip?: string;
-  language?: string;
-  timezone?: string;
-  platform?: string;
-  screen_width?: number /* int */;
-  screen_height?: number /* int */;
-  device_pixel_ratio?: number /* float32 */;
-  context: any;
-  started_at: string;
-  last_seen_at: string;
-}
-export interface AnalyticsEvent {
-  BaseModel: any /* bun.BaseModel */;
-  id: string;
-  app_id: string;
-  session_id: string;
-  user_id?: string;
-  type: string;
-  path: string;
-  payload: any;
-  occurred_at: string;
-  received_at: string;
-}
 export interface ConsentCategories {
   necessary: boolean;
   preferences: boolean;
@@ -660,54 +627,6 @@ export interface AnalyticsBatch {
   session_key: string;
   context: any;
   events: AnalyticsEventInput[];
-}
-export interface AnalyticsApp {
-  id: string;
-  slug: string;
-  name: string;
-  app_image?: string;
-  origin?: string;
-  sessions: number /* int64 */;
-  events: number /* int64 */;
-  visitors: number /* int64 */;
-  last_seen?: string;
-}
-export interface AnalyticsCapture {
-  BaseModel: any /* bun.BaseModel */;
-  id: string;
-  app_id: string;
-  path: string;
-  content_type: string;
-  body: any;
-  captured_at: string;
-}
-export interface AnalyticsActor {
-  id: string;
-  user_id?: string;
-  anonymous_id: string;
-  ip?: string;
-  user_agent?: string;
-  sessions: number /* int64 */;
-  events: number /* int64 */;
-  last_seen?: string;
-  path?: string;
-}
-export interface AnalyticsPath {
-  path: string;
-  events: number /* int64 */;
-  sessions: number /* int64 */;
-  viewport_width?: number /* int */;
-}
-export interface AnalyticsSummary {
-  actors: AnalyticsActor[];
-  paths: AnalyticsPath[];
-  types: string[];
-}
-export interface AnalyticsHeatPoint {
-  x: number /* int */;
-  y: number /* int */;
-  weight: number /* int64 */;
-  sessions: number /* int64 */;
 }
 export interface SyncEvent {
   BaseModel: any /* bun.BaseModel */;

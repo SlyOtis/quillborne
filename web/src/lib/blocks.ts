@@ -1,3 +1,5 @@
+import type { MapMarker } from './api/types'
+
 export type BlockKind =
   | 'paragraph'
   | 'heading'
@@ -87,13 +89,15 @@ export interface BlockOptions {
   name?: string
   /** The type of what a file block holds. */
   mimeType?: string
+  /** The pins a map block drawn from a picture carries, placed relative to the picture. */
+  markers?: MapMarker[]
 }
 
 /** The options a block keeps in the fence, which markdown has no form for. */
 const KEPT: (keyof BlockOptions)[] = [
   'align', 'size', 'width', 'wrap', 'leading', 'font', 'own', 'open', 'level', 'language', 'src', 'alt',
   'done', 'votes', 'assetId', 'name', 'url', 'mimeType', 'depth', 'view', 'description', 'image', 'page', 'placement',
-  'showTitle', 'bare'
+  'showTitle', 'bare', 'markers'
 ]
 
 /** The options a block's plain markdown form already carries. */
@@ -1235,6 +1239,7 @@ function getBlockHtml(block: Block, number: string | undefined, blocks: Block[])
     case 'embed':
       return `<iframe src="${escape(block.text.trim())}" loading="lazy"></iframe>`
     case 'map':
+      if (block.options.src) return `<figure><img src="${escape(block.options.src)}" alt="" />${block.text ? `<figcaption>${escape(block.text)}</figcaption>` : ''}</figure>`
       return isAddress(block.text)
         ? `<iframe src="${escape(block.text.trim())}" loading="lazy"></iframe>`
         : `<figure><img src="${escape(block.text.trim())}" alt="" /></figure>`
@@ -1369,7 +1374,7 @@ export function getBlockEmailHtml(block: Block): string {
   }
 
   if (block.kind === 'embed' || block.kind === 'map') {
-    const src = escape(block.text.trim())
+    const src = escape(block.kind === 'map' && block.options.src ? block.options.src : block.text.trim())
     return `<div style="${body}"><a href="${src}" style="color:${MAIL.metal}">${src}</a></div>`
   }
 

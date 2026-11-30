@@ -11,7 +11,7 @@ require (
 	github.com/labstack/gommon v0.5.0
 	github.com/nimling/nimbody v1.34.0
 	github.com/nimling/nimtel v1.0.0
-	github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0148
+	github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0149
 	github.com/spf13/cobra v1.10.2
 	github.com/uptrace/bun v1.2.18
 	github.com/uptrace/bun/dialect/pgdialect v1.2.18

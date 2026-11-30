@@ -147,6 +147,16 @@ func Resources() []cli.Resource {
 			},
 		},
 		{
+			Name:  "spell",
+			Short: "Spells: each player's own and each campaign's",
+			Verbs: []cli.Verb{
+				getOp("List your own spells, or a campaign's with --query owner_id=..., or read one", apiPrefix+"/spell", apiPrefix+"/spell/{id}"),
+				createOp("Write a spell, body {name, level, casting_time, range_area, components, material, duration, is_concentration, is_ritual, school, attack_save, damage_effect, description, higher_levels, tags, classes, source, source_page, source_url, owner_id}", apiPrefix+"/spell"),
+				replaceOp("Change a spell", "", apiPrefix+"/spell/{id}"),
+				deleteOp("Delete a spell", "", apiPrefix+"/spell/{id}"),
+			},
+		},
+		{
 			Name:  "song",
 			Short: "The music library: a campaign's songs and each player's own",
 			Verbs: []cli.Verb{

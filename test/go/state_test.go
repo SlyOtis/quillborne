@@ -41,8 +41,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 15 {
-		t.Fatalf("state carries %d groups, not 15", len(names))
+	if len(names) != 16 {
+		t.Fatalf("state carries %d groups, not 16", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {
@@ -180,4 +180,43 @@ func TestAPlayerExportsOnlyWhatTheirClaimsBind(t *testing.T) {
 			t.Fatalf("a player who is not seated exports the campaign")
 		}
 	}
+}
+
+func TestAnImportedCharacterAddsTheImportedSpellByItsKey(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-spell-" + uuid.NewString()[:8]
+	spell := `{"group":"spell","key":"` + key + `","data":{"user_id":"` + dungeonMaster.String() + `","name":"Imported Spark","level":0,"components":["V"],"tags":[],"classes":["Sorcerer"]}}`
+	character := `{"group":"character","key":"` + key + `-pc","data":{"user_id":"` + dungeonMaster.String() + `","character":{"info":{"name":"Caster"},"spells":[{"spell_id":"` + key + `"}]},"metadata":{"name":"Caster"},"is_public":false}}`
+	first := server.importLines(character, spell)
+	if first.Counts[nstate.OutcomeCreated] != 2 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(character, spell)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	var spellID string
+	for _, line := range server.export(state.GroupSpell) {
+		if line.Key == key {
+			spellID = line.ID
+		}
+	}
+	if spellID == "" {
+		t.Fatalf("the spell %s is not in the export", key)
+	}
+	for _, line := range server.export(state.GroupCharacter) {
+		if line.Key != key+"-pc" {
+			continue
+		}
+		sheet, _ := line.Data["character"].(map[string]any)
+		spells, _ := sheet["spells"].([]any)
+		if len(spells) != 1 {
+			t.Fatalf("the character carries no spell: %v", sheet["spells"])
+		}
+		if entry, _ := spells[0].(map[string]any); entry["spell_id"] != spellID {
+			t.Fatalf("the character's spell is %v, not the imported spell %s", entry["spell_id"], spellID)
+		}
+		return
+	}
+	t.Fatalf("the character %s-pc is not in the export", key)
 }

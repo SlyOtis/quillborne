@@ -27,11 +27,11 @@ func getCharacterGroup() nstate.Group[CharacterData] {
 		Schema: getSchema(map[string]any{
 			"user_id":   getOwner("The player the character belongs to."),
 			"owner_id":  getRef(GroupCampaign),
-			"character": getJSON("The whole sheet as the rules engine reads it."),
+			"character": getJSON("The whole sheet as the rules engine reads it; the spell_id of each entry of spells is the export's and is mapped on import."),
 			"metadata":  getJSON("Name, level, class, race, status, tags, version and the template flag shown in lists."),
 			"is_public": getProperty("boolean", "Whether anyone signed in may read the sheet."),
 		}, "user_id", "character"),
-		DependsOn: []string{GroupCampaign},
+		DependsOn: []string{GroupCampaign, GroupSpell},
 		Refs:      map[string]string{"owner_id": GroupCampaign},
 		Filters:   []string{"owner_id", "user_id"},
 		Export:    exportCharacters,
@@ -91,7 +91,19 @@ func importCharacter(ctx *nstate.Context, record nstate.Record[CharacterData]) (
 		return "", err
 	}
 	rctx := ctx.Request().Context()
-	body := map[string]any{"character": record.Data.Character, "metadata": metadata}
+	character := record.Data.Character
+	sheet := map[string]json.RawMessage{}
+	if err := json.Unmarshal(character, &sheet); err == nil && sheet["spells"] != nil {
+		spells, err := putIDs(rctx, sheet["spells"], "spell_id", func(map[string]any) string { return GroupSpell })
+		if err != nil {
+			return "", err
+		}
+		sheet["spells"] = spells
+		if character, err = json.Marshal(sheet); err != nil {
+			return "", err
+		}
+	}
+	body := map[string]any{"character": character, "metadata": metadata}
 	if record.ID == "" {
 		if campaignID != nil {
 			body["owner_id"] = campaignID

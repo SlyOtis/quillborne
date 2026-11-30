@@ -68,6 +68,16 @@
 
   const sheets = new Map<string, HTMLImageElement>()
 
+  const picture = $derived.by(() => {
+    void inked
+    const base = sheets.get(image)
+    if (!base?.naturalWidth || !vw || !vh) return { left: 0, top: 0, width: vw, height: vh }
+    const fit = Math.min(vw / base.naturalWidth, vh / base.naturalHeight)
+    const width = base.naturalWidth * fit
+    const height = base.naturalHeight * fit
+    return { left: (vw - width) / 2, top: (vh - height) / 2, width, height }
+  })
+
   async function fetchSheet(address: string) {
     if (!address || sheets.has(address)) return
     const url = await getFileUrl(address).catch(() => '')
@@ -97,22 +107,17 @@
     ground.translate(-vw / 2, -vh / 2)
 
     const base = sheets.get(image)
-    if (base?.naturalWidth) {
-      const fit = Math.min(vw / base.naturalWidth, vh / base.naturalHeight)
-      const width = base.naturalWidth * fit
-      const height = base.naturalHeight * fit
-      ground.drawImage(base, (vw - width) / 2, (vh - height) / 2, width, height)
-    }
+    if (base?.naturalWidth) ground.drawImage(base, picture.left, picture.top, picture.width, picture.height)
 
     for (const area of areas) {
       const over = sheets.get(area.image_url)
       if (!over?.naturalWidth) continue
       ground.drawImage(
         over,
-        (area.x ?? 0) * vw,
-        (area.y ?? 0) * vh,
-        (area.width ?? 1) * vw,
-        (area.height ?? 1) * vh
+        picture.left + (area.x ?? 0) * picture.width,
+        picture.top + (area.y ?? 0) * picture.height,
+        (area.width ?? 1) * picture.width,
+        (area.height ?? 1) * picture.height
       )
     }
   }
@@ -128,8 +133,8 @@
 
   function screen(marker: MapMarker) {
     return {
-      x: vw / 2 + (marker.x * vw - vw / 2) * zoom + panX,
-      y: vh / 2 + (marker.y * vh - vh / 2) * zoom + panY
+      x: vw / 2 + (picture.left + marker.x * picture.width - vw / 2) * zoom + panX,
+      y: vh / 2 + (picture.top + marker.y * picture.height - vh / 2) * zoom + panY
     }
   }
 
@@ -156,10 +161,10 @@
   }
 
   const frame = $derived({
-    left: vw ? hold(0.5 - (vw / 2 + panX) / (zoom * vw)) : 0,
-    right: vw ? hold(0.5 + (vw / 2 - panX) / (zoom * vw)) : 1,
-    top: vh ? hold(0.5 - (vh / 2 + panY) / (zoom * vh)) : 0,
-    bottom: vh ? hold(0.5 + (vh / 2 - panY) / (zoom * vh)) : 1
+    left: picture.width ? hold((vw / 2 - (vw / 2 + panX) / zoom - picture.left) / picture.width) : 0,
+    right: picture.width ? hold((vw / 2 + (vw / 2 - panX) / zoom - picture.left) / picture.width) : 1,
+    top: picture.height ? hold((vh / 2 - (vh / 2 + panY) / zoom - picture.top) / picture.height) : 0,
+    bottom: picture.height ? hold((vh / 2 + (vh / 2 - panY) / zoom - picture.top) / picture.height) : 1
   })
 
   const centre = $derived({ x: (frame.left + frame.right) / 2, y: (frame.top + frame.bottom) / 2 })
@@ -251,8 +256,8 @@
     const sx = event.clientX - box.left
     const sy = event.clientY - box.top
     onPlace(
-      ((sx - panX - vw / 2) / zoom + vw / 2) / vw,
-      ((sy - panY - vh / 2) / zoom + vh / 2) / vh
+      hold(((sx - panX - vw / 2) / zoom + vw / 2 - picture.left) / picture.width),
+      hold(((sy - panY - vh / 2) / zoom + vh / 2 - picture.top) / picture.height)
     )
   }
 

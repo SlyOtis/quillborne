@@ -50,6 +50,7 @@ var keyTables = map[string]string{
 	GroupCharacter:    "character",
 	GroupVehicle:      "vehicle",
 	GroupMonster:      "monster",
+	GroupSpell:        "spell",
 	GroupCampaignMap:  "campaign_map",
 	GroupEncounter:    "encounter",
 	GroupSong:         "song",
@@ -76,6 +77,7 @@ var objectGroups = map[string]string{
 	db.OBJECT_TYPE_CATALOG_ENTRY: GroupCatalogEntry,
 	db.OBJECT_TYPE_VEHICLE:       GroupVehicle,
 	db.OBJECT_TYPE_MONSTER:       GroupMonster,
+	db.OBJECT_TYPE_SPELL:         GroupSpell,
 }
 
 type resolver struct{}
@@ -429,6 +431,7 @@ func GetGroups() []nstate.Definition {
 		getCharacterGroup(),
 		getVehicleGroup(),
 		getMonsterGroup(),
+		getSpellGroup(),
 		getCampaignMapGroup(),
 		getEncounterGroup(),
 		getSongGroup(),
