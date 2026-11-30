@@ -30,6 +30,8 @@ import type {
   ResourceUpdate,
   SamnaUser,
   Song,
+  Spell,
+  SpellFields,
   UserPreferences,
   Vehicle,
   VehicleFields
@@ -278,6 +280,17 @@ export const postMonster = (fields: MonsterFields) => apiPost<Monster>('monster'
 export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<Monster>(`monster/${monsterId}`, updates)
 
 export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
+
+export const getSpells = (filter: { owner_id?: string; user_id?: string } = {}) => apiGet<Spell[]>(path('spell', filter))
+
+export const getSpell = (spellId: string) =>
+  apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
+
+export const postSpell = (fields: SpellFields) => apiPost<Spell>('spell', fields)
+
+export const putSpell = (spellId: string, updates: SpellFields) => apiPut<Spell>(`spell/${spellId}`, updates)
+
+export const deleteSpell = (spellId: string) => apiDelete(`spell/${spellId}`)
 
 export async function postCampaign(fields: Omit<Campaign, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<string> {
   const created = await apiPost<Campaign>('campaign', {

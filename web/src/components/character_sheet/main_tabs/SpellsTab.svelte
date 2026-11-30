@@ -7,12 +7,16 @@
   import {getAppliedItems} from "$lib/rules/sheet";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
   import {deleteSpell, postCast, postSpell, putSpell, putSpellcasting} from "$lib/engine";
+  import {getCampaigns} from "$lib/api";
+  import type {Spell} from "$lib/api/types";
+  import {getCarriedSpell, getReachedSpells, getSpellLevel} from "$lib/resources";
   import AdditionalSlots from "./AdditionalSlots.svelte";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Picker, {type Pick} from "$components/ui/Picker.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
 
   const {info, spells, inventory} = getContext<CharacterContext>('character')
@@ -22,6 +26,7 @@
 
   type Draft = {
     id: string
+    spell_id: string
     title: string
     level: number
     school: string
@@ -36,6 +41,7 @@
 
   const blank = (): Draft => ({
     id: '',
+    spell_id: '',
     title: '',
     level: 0,
     school: '',
@@ -49,6 +55,7 @@
   let draft = $state<Draft | null>(null)
   let slotsOpen = $state(false)
   let note = $state('')
+  let reached = $state<Spell[]>([])
 
   const attributes = $derived($rules.system?.attributes ?? [])
   const saveDc = $derived($rules.resolved?.scope['derived.spellSaveDc'])
@@ -82,6 +89,7 @@
   function openSpell(spell: CharacterSpell) {
     draft = {
       id: spell.id,
+      spell_id: spell.spell_id ?? '',
       title: spell.title,
       level: spell.level ?? 0,
       school: spell.school ?? '',
@@ -97,6 +105,7 @@
     if (!draft || !draft.title.trim()) return
     const spell: CharacterSpell = {
       id: draft.id || crypto.randomUUID(),
+      ...(draft.spell_id ? {spell_id: draft.spell_id} : {}),
       title: draft.title.trim(),
       level: Math.max(0, Math.min(9, Number(draft.level) || 0)),
       school: draft.school.trim(),
@@ -108,6 +117,29 @@
     }
     if (draft.id) putSpell(spell)
     else postSpell(spell)
+    draft = null
+  }
+
+  const pickable = $derived<Pick[]>(
+    reached
+      .filter(one => !($spells ?? []).some(spell => spell.spell_id === one.id))
+      .map(one => ({id: one.id, mark: 'spell', word: getSpellLevel(one.level), name: one.name}))
+  )
+
+  async function openBlank() {
+    draft = blank()
+    note = ''
+    try {
+      reached = await getReachedSpells(await getCampaigns())
+    } catch (reason) {
+      note = `Your spells did not load: ${reason instanceof Error ? reason.message : String(reason)}`
+    }
+  }
+
+  function pickSpell(picked: Pick[]) {
+    const one = reached.find(spell => spell.id === picked.at(-1)?.id)
+    if (!one) return
+    postSpell(getCarriedSpell(one, {attributes, damageTypes: $rules.system?.damageTypes ?? []}))
     draft = null
   }
 
@@ -132,9 +164,15 @@
                 {/each}
             </select>
         </Field>
-        <span class="figure"><span class="dnd-label">Save DC</span><b>{saveDc ?? '--'}</b></span>
-        <span class="figure"><span class="dnd-label">Attack</span><b>{attack >= 0 ? '+' : ''}{attack}</b></span>
-        <Button variant="secondary" size="sm" title="Add a spell" onclick={() => (draft = blank())}>Add spell</Button>
+        <Field label="Save DC" id="spell-dc">
+            <input id="spell-dc" size="3" readonly value={saveDc ?? '--'} />
+        </Field>
+        <Field label="Attack" id="spell-attack">
+            <input id="spell-attack" size="3" readonly value="{attack >= 0 ? '+' : ''}{attack}" />
+            {#snippet action()}
+                <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
+            {/snippet}
+        </Field>
     </div>
 
     <div class="slots">
@@ -159,6 +197,18 @@
             {/each}
         </div>
     </Fold>
+
+    {#if draft && !draft.id}
+        <Picker
+            id="spell-pick"
+            label="Pick a spell"
+            note="From your own spells and those of the tables you sit at, or write one by hand below."
+            picked={[]}
+            options={pickable}
+            placeholder="Type a spell's name"
+            onchange={pickSpell}
+        />
+    {/if}
 
     {#if draft}
         <form class="draft" onsubmit={event => { event.preventDefault(); saveDraft() }}>
@@ -298,27 +348,6 @@
         align-items: flex-end;
         gap: var(--space-3);
         min-width: 0;
-    }
-
-    .figure {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-0);
-        min-width: 4.5rem;
-        padding: var(--space-1) var(--space-3);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-        border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down);
-    }
-
-    .figure b {
-        font-family: var(--font-figures);
-        font-size: var(--text-lg);
-        font-variant-numeric: lining-nums tabular-nums;
-        line-height: 1.1;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.6rem var(--ember-glow);
     }
 
     .slots {

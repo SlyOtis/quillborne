@@ -211,3 +211,5 @@ export interface Monster extends Omit<generated.Monster, 'stats'> {
 }
 
 export type MonsterFields = Partial<Omit<Monster, 'id' | 'user_id' | 'owner_id' | 'created_at' | 'updated_at'>>
+
+export type SpellFields = Partial<Omit<generated.Spell, 'id' | 'user_id' | 'created_at' | 'updated_at'>>

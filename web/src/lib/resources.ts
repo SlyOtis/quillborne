@@ -1,6 +1,6 @@
-import { deleteFile, deleteResource, getReachedResources, getResources, isStoredFile, postResource, putResource } from './api'
-import type { Access, Owner } from './api/types'
-import type { CharacterInventoryItem } from './character.types'
+import { deleteFile, deleteResource, getReachedResources, getResources, getSpells, isStoredFile, postResource, putResource } from './api'
+import type { Access, Campaign, Owner, Spell } from './api/types'
+import type { CharacterInventoryItem, CharacterSpell } from './character.types'
 import { dropDoc } from './collab'
 import type { ItemAttribute, ItemCharges, ItemGrants, ItemSpell } from './rules/item.types'
 import type { RuleSystem } from './rules/spec.types'
@@ -453,6 +453,82 @@ export function getCarriedItem(one: Item): CharacterInventoryItem {
 /** The token a rarity is written in under the active theme. */
 export function getRarityInk(rarity: Rarity): string {
   return `var(--rarity-${rarity.replace(' ', '-')})`
+}
+
+// Spells
+
+/** Every spell the reader reaches: their own, then those of each campaign given, once each, by level and then by name. */
+export async function getReachedSpells(campaigns: Pick<Campaign, 'id'>[]): Promise<Spell[]> {
+  const found = await Promise.all([getSpells(), ...campaigns.map((one) => getSpells({ owner_id: one.id }))])
+  const held = new Map(found.flat().map((one) => [one.id, one]))
+  return [...held.values()].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+}
+
+/** A spell's level as the table says it: a cantrip, or the level. */
+export function getSpellLevel(level: number): string {
+  return level === 0 ? 'Cantrip' : `Level ${level}`
+}
+
+/** The words the spells carry under one field, each once whatever its case, in order. */
+export function getSpellWords(spells: Spell[], key: 'school' | 'classes' | 'tags'): string[] {
+  const held = new Map<string, string>()
+  for (const one of spells) {
+    for (const word of ([] as string[]).concat(one[key])) {
+      const trimmed = word.trim()
+      if (trimmed && !held.has(trimmed.toLowerCase())) held.set(trimmed.toLowerCase(), trimmed)
+    }
+  }
+  return [...held.values()].sort((a, b) => a.localeCompare(b))
+}
+
+/** What the spell list is narrowed by. An empty field narrows nothing. */
+export interface SpellFilter {
+  /** Words the name holds. */
+  name: string
+  /** The level, written as its number. */
+  level: string
+  school: string
+  /** A class the spell is available for. */
+  class: string
+}
+
+/** A filter that narrows nothing. */
+export function getEmptySpellFilter(): SpellFilter {
+  return { name: '', level: '', school: '', class: '' }
+}
+
+/** Whether a spell answers to every field of the filter. */
+export function isSpellShown(one: Spell, filter: SpellFilter): boolean {
+  const asked = filter.name.trim().toLowerCase()
+  const same = (left: string, right: string) => left.trim().toLowerCase() === right.trim().toLowerCase()
+  return (
+    (!asked || one.name.toLowerCase().includes(asked)) &&
+    (!filter.level || String(one.level) === filter.level) &&
+    (!filter.school || same(one.school, filter.school)) &&
+    (!filter.class || one.classes.some((name) => same(name, filter.class)))
+  )
+}
+
+/** A spell as the sheet carries it: what the sheet shows of it, prepared, and the spell it came from; its save and damage are read with the system's own words. */
+export function getCarriedSpell(one: Spell, system: Pick<RuleSystem, 'attributes' | 'damageTypes'>): CharacterSpell {
+  const named = (text: string, entries: { id: string; title: string }[]) =>
+    entries.find((entry) => [entry.id, entry.title].some((word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)))?.id ?? ''
+  const attack = /\battack\b/i.test(one.attack_save)
+  const dice = /(\d+)\s*d\s*(\d+)(?:\s*\+\s*(\d+))?/i.exec(one.damage_effect)
+  return {
+    id: crypto.randomUUID(),
+    spell_id: one.id,
+    title: one.name,
+    level: one.level,
+    school: one.school,
+    description: one.description,
+    prepared: true,
+    attack,
+    save: attack ? '' : named(one.attack_save, system.attributes),
+    damage: dice
+      ? [{ amount: Number(dice[1]), dice: Number(dice[2]), bonus: Number(dice[3] ?? 0), type: named(one.damage_effect, system.damageTypes ?? []) }]
+      : []
+  }
 }
 
 // Weapons

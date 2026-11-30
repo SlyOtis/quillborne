@@ -254,6 +254,8 @@ export interface SpellsInfo {
 /** Known/prepared spell */
 export interface CharacterSpell {
   id: string
+  /** The spell row it was picked from, when it came from one. */
+  spell_id?: string
   title: string
   level: number
   school?: string

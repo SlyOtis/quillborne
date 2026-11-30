@@ -239,6 +239,9 @@
           onopen={() => navigate('/main/monsters')}
         />
       </div>
+      <div class="dnd-menu-tree dnd-menu-entry">
+        <Tree rows={[{ id: 'spells', title: 'Spells', glyph: 'sparkles' }]} on={steps[0] === 'spells' ? 'spells' : ''} onopen={() => navigate('/main/spells')} />
+      </div>
       {#if mine.length > 1}
         {@render section('characters', 'Characters', mine.length, roster)}
       {/if}
