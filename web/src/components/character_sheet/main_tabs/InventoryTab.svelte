@@ -969,6 +969,29 @@
         gap: var(--space-2);
     }
 
+    @container page (max-width: 760px) {
+        ul {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+
+        .items-header span:nth-child(n + 4) {
+            display: none;
+        }
+
+        .item > .cost {
+            display: none;
+        }
+
+        .item > .notes {
+            grid-column: 2 / -1;
+            padding-block-end: var(--space-1);
+        }
+
+        .notes > p {
+            display: none;
+        }
+    }
+
     .picker {
         display: flex;
         flex-direction: column;
