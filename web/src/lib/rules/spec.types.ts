@@ -74,6 +74,8 @@ export type InventoryFilterSpec = TitledSpec & {
 /** A kind of item, with the glyph its row draws. */
 export type ItemCategorySpec = TitledSpec & {
   glyph?: string
+  /** The picture an item of this kind shows when it has none of its own. */
+  art?: string
   /** The figures an item of this kind is written with beside the ones every item has. */
   stats?: 'weapon' | 'armor' | 'container'
   /** An item of this kind is used up when it is used, unless it says otherwise. */

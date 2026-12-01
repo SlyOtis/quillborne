@@ -30,6 +30,7 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stops from '$components/ui/Stops.svelte'
+  import StoredImage from '$components/ui/StoredImage.svelte'
 
   const campaignId = $derived($resolvedRoute.path.split('/').filter(Boolean)[2] ?? '')
 
@@ -59,6 +60,7 @@
   const takers = $derived(isDm ? party : mine)
   const coins = $derived((system?.coins ?? []).map((one) => ({ ...one, id: one.id as Currency })))
   const drawn = $derived(stash?.items.find((one) => one.id === drawnId) ?? null)
+  const face = $derived(system?.items?.categories?.find((one) => one.id === drawn?.type)?.art ?? '')
   const shown = $derived(
     (room ?? []).filter((one) => !one.locked && one.title.toLowerCase().includes(hunt.trim().toLowerCase())).sort((a, b) => a.title.localeCompare(b.title))
   )
@@ -228,6 +230,9 @@
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
   {#if drawn}
     <div class="stash-drawn">
+      {#if face}
+        <span class="stash-drawn-face"><StoredImage src={face} alt={drawn.title} /></span>
+      {/if}
       <span class="stash-drawn-line">
         <span>{drawn.subtype ?? drawn.type}</span>
         <Chip still rarity={drawn.rarity}>{drawn.rarity}</Chip>
@@ -397,6 +402,20 @@
 
   .stash-form {
     padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+
+  .stash-drawn-face {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    box-shadow: var(--bevel-down);
+  }
+
+  .stash-drawn-face :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .stash-drawn-line {

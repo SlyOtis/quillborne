@@ -187,6 +187,7 @@
   let drawnId = $state('')
   let picture = $state('')
   let drawn = $derived($inventory.find(item => item.id === drawnId) ?? null)
+  let face = $derived(picture || categories.find(one => one.id === drawn?.type)?.art || '')
 
   function openDrawer(item: InventoryItem) {
     drawnId = item.id
@@ -383,8 +384,8 @@
         {@const lines = drawn.grants && $rules.system ? getGrantLines(drawn.grants, $rules.system) : []}
         {@const props = drawn.properties}
         <div class="sheet-item">
-            {#if picture}
-                <span class="sheet-item-face"><StoredImage src={picture} alt={drawn.title} /></span>
+            {#if face}
+                <span class="sheet-item-face"><StoredImage src={face} alt={drawn.title} /></span>
             {/if}
             <span class="sheet-item-line">
                 <span>{getTypeLine(drawn)}</span>
