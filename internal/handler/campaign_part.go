@@ -17,6 +17,7 @@ import (
 	"github.com/nimling/nimbody/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 type BodyMap struct {
@@ -1565,6 +1566,10 @@ func postStash(ctx echo.Context, actorID, campaignID uuid.UUID, revision int, it
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_STASH, stash.ID, want, nil)
 	}); err != nil {
+		var pgErr pgdriver.Error
+		if errors.As(err, &pgErr) && pgErr.Field('C') == "23505" && pgErr.Field('n') == "idx_stash_owner" {
+			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+		}
 		ctx.Logger().Errorf("PutStash: %v", err)
 		return respond.ErrorInternal(ctx)
 	}

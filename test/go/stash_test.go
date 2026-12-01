@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/SlyOtis/quillborne/internal/handler"
@@ -69,6 +70,40 @@ func TestTheDungeonMasterDropsLootAndCoinInTheStashAndTheTableReadsIt(t *testing
 	}
 	if status, put := putStash(t, player, campaignID, `{"revision":1,"coin":{"cp":7}}`); status != http.StatusOK || put.Revision != 2 || put.Coin["cp"] != 7 || put.Coin["gp"] != 120 || len(put.Items) != 2 {
 		t.Fatalf("a seated player could not put coin in: %d %+v", status, put)
+	}
+}
+
+func TestTwoDungeonMastersOpeningANewStashAtOnceGetTheStashOrAConflictNeverAFault(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	start := make(chan struct{})
+	statuses := make([]int, 2)
+	var wg sync.WaitGroup
+	for i := range statuses {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			statuses[i], _ = putStash(t, dungeonMaster, campaignID, stashLoot)
+		}()
+	}
+	close(start)
+	wg.Wait()
+	made := 0
+	for _, status := range statuses {
+		switch status {
+		case http.StatusCreated:
+			made++
+		case http.StatusOK, http.StatusConflict:
+		default:
+			t.Fatalf("two opens at once answered %v", statuses)
+		}
+	}
+	if made != 1 {
+		t.Fatalf("two opens at once made %d stashes: %v", made, statuses)
+	}
+	if status, read := getStash(t, dungeonMaster, campaignID); status != http.StatusOK || read.Revision != 1 || len(read.Items) != 2 {
+		t.Fatalf("the stash is not the one that was opened: %d %+v", status, read)
 	}
 }
 
