@@ -177,8 +177,10 @@
 
   function putFilter(id: string) {
     const next = new URLSearchParams($resolvedRoute.search ?? '')
-    next.set('filter', id === quick ? '' : id)
-    navigate(`${$resolvedRoute.path}?${next.toString()}`)
+    if (id && id !== quick) next.set('filter', id)
+    else next.delete('filter')
+    const search = next.toString()
+    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
   }
 
   let drawerOpen = $state(false)
