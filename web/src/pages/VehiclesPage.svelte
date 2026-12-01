@@ -201,6 +201,10 @@
 
   function openStop(where: string) {
     if (where === 'vehicles') return
+    if (where === 'stash') {
+      navigate(`/main/campaign/${campaignId}/stash`)
+      return
+    }
     if (isResourceKind(where)) {
       navigate(`/main/campaign/${campaignId}/${where}`)
       return

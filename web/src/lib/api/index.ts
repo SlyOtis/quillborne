@@ -31,6 +31,7 @@ import type {
   SamnaUser,
   Song,
   Spell,
+  Stash,
   SpellFields,
   UserPreferences,
   Vehicle,
@@ -227,6 +228,32 @@ export const deleteCharacterInventory = (characterId: string, itemId: string, re
 
 export const putCharacterCurrency = (characterId: string, currency: CharacterCurrency, revision: number) =>
   apiPut<Character>(`character/${characterId}/currency`, { currency, revision })
+
+/** A campaign's stash: the items and coin of its party, with the revision every write sends back. */
+export interface PartyStash extends Omit<Stash, 'items' | 'coin'> {
+  items: CharacterInventoryItem[]
+  coin: CharacterCurrency
+}
+
+/** What a move between the stash and a sheet carries: one item or some of it, or an amount of coin. */
+export interface StashMove {
+  character_id: string
+  character_revision: number
+  item_id?: string
+  quantity?: number
+  coin?: CharacterCurrency
+}
+
+export const getStash = (campaignId: string) => apiGet<PartyStash>(`campaign/${campaignId}/stash`)
+
+export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | 'coin'>, revision: number) =>
+  apiPut<PartyStash>(`campaign/${campaignId}/stash`, { ...stash, revision })
+
+export const postStashTake = (campaignId: string, move: StashMove, revision: number) =>
+  apiPost<PartyStash>(`campaign/${campaignId}/stash/take`, { ...move, revision })
+
+export const postStashGive = (campaignId: string, move: StashMove, revision: number) =>
+  apiPost<PartyStash>(`campaign/${campaignId}/stash/give`, { ...move, revision })
 
 export async function postCharacterCopy(characterId: string): Promise<string> {
   const held = await getCharacter(characterId)

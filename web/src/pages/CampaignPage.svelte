@@ -83,8 +83,8 @@
   )
 
   function openRoll(where: string) {
-    if (where === 'vehicles') {
-      navigate(`/main/campaign/${campaignId}/vehicles`)
+    if (where === 'vehicles' || where === 'stash') {
+      navigate(`/main/campaign/${campaignId}/${where}`)
       return
     }
     if (isResourceKind(where)) {
