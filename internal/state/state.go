@@ -32,7 +32,7 @@ const (
 	envAuthorizationServer = "SAUTH_ENDPOINT"
 	envDebugUser           = "SAUTH_DEBUG_USER_ID"
 	actorHeader            = "State-Actor-ID"
-	instructions           = "The qubo tools operate Quillborne: the table's profiles, campaigns with their maps, encounters, songs and chat, characters, vehicles, monsters, lore pages, files, tags and the catalog. Reach for them to read or change what Quillborne manages. Every tool runs as the signed in player and reaches only what their claims bind; a tool that changes data needs the user's confirmation first."
+	instructions           = "The qubo tools operate Quillborne: the table's profiles, campaigns with their maps, encounters, songs, chat and stash, characters, vehicles, monsters, lore pages, files, tags and the catalog. Reach for them to read or change what Quillborne manages. Every tool runs as the signed in player and reaches only what their claims bind; a tool that changes data needs the user's confirmation first."
 )
 
 type StateKey struct {
@@ -55,6 +55,7 @@ var keyTables = map[string]string{
 	GroupEncounter:    "encounter",
 	GroupSong:         "song",
 	GroupChatEntry:    "chat_entry",
+	GroupStash:        "stash",
 	GroupResource:     "resource",
 	GroupAsset:        "asset",
 	GroupObjectAsset:  "object_asset",
@@ -78,6 +79,7 @@ var objectGroups = map[string]string{
 	db.OBJECT_TYPE_VEHICLE:       GroupVehicle,
 	db.OBJECT_TYPE_MONSTER:       GroupMonster,
 	db.OBJECT_TYPE_SPELL:         GroupSpell,
+	db.OBJECT_TYPE_STASH:         GroupStash,
 }
 
 type resolver struct{}
@@ -437,6 +439,7 @@ func GetGroups() []nstate.Definition {
 		getSongGroup(),
 		getChatEntryGroup(),
 		getResourceGroup(),
+		getStashGroup(),
 		getAssetGroup(),
 		getObjectAssetGroup(),
 		getTagObjectGroup(),

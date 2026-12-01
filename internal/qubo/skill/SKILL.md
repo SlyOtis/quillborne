@@ -39,7 +39,7 @@ Every resource command is `qubo <resource> <verb> [id...] [--data '{...}' | --fi
 
 1. `profile get [user_id]`, `profile create`, `profile replace`, `profile list --query email=...`, `profile stream`; `profile details get|replace`; `profile friend create|delete`.
 
-2. `character get [id]`, `create`, `replace <id>`, `delete <id>`, `played <id>`, `stream <id>`; `character sources get|replace <character_id>`.
+2. `character get [id]`, `create`, `replace <id>`, `delete <id>`, `played <id>`, `stream <id>`; `character sources get|replace <character_id>`; `character inventory add <character_id>` with `{revision, item}`, `character inventory set|remove <character_id> <item_id>`, `set` with `{revision, quantity, equipped, attuned, charges, container}`; `character currency set <character_id>` with `{revision, currency}`. Every write of the sheet carries the `revision` it read, a `replace` that changes `character` included, answers 400 without one and 409 when stale; the inventory and currency verbs answer the whole character with its new `revision`.
 
 3. `vehicle get [id]`, `create`, `replace <id>`, `delete <id>`, `stream <id>`. A `components` change carries the `revision` it was drafted on and answers 409 when stale.
 
@@ -49,7 +49,7 @@ Every resource command is `qubo <resource> <verb> [id...] [--data '{...}' | --fi
 
 6. `song get`, `song get --query owner_id=<campaign_id>`, `create`, `replace <id>`, `delete <id>`. Without `owner_id` the list is your own songs; with it, the songs of that campaign you read. A body is `title`, `address`, `duration`, `share_users`, `share_campaigns`, and `owner_id` on create to keep the song in a campaign you are seated at.
 
-7. `campaign get [id]`, `create`, `replace <id>`, `delete <id>`, `stream <id>`; `campaign player create <campaign_id>` with `{email}`, `campaign player delete <campaign_id> <user_id>`; `campaign character get|create|delete <campaign_id> [character_id]`; `campaign map|encounter|chat get|create|replace|delete <campaign_id> [id]`.
+7. `campaign get [id]`, `create`, `replace <id>`, `delete <id>`, `stream <id>`; `campaign player create <campaign_id>` with `{email}`, `campaign player delete <campaign_id> <user_id>`; `campaign character get|create|delete <campaign_id> [character_id]`; `campaign map|encounter|chat get|create|replace|delete <campaign_id> [id]`. `campaign stash get|replace|take|give <campaign_id>`: the party stash, one per campaign, its `items` and its `coin`. It reads as revision 0 until the dungeon master's first `replace` opens it; a seated player reads it and writes it too. `take` moves an item (whole, or `quantity` of it) or `coin` from the stash into a sheet at this table, `give` the other way, with `{revision, character_id, character_revision, item_id, quantity, coin}`; both revisions are checked and a move past what is held answers 400.
 
 8. `resource get [id] --query kind=items --query owner_id=...`, `create`, `replace <id>`, `delete <id>`, `stream <id>`; `resource update get|create|replace|delete <resource_id>`. A page body is its columns, `kind`, `name`, `description`, `owner_id`, `parent_id`, `share_users`, `share_campaigns`, and every other key lands in `fields`; an item's `grants` is one of them. `--query reach=all` lists every page of the kind you read wherever it is kept, and with `kind=items` also each item a table you sit at keeps from you, as its head alone with `locked` true.
 

@@ -412,6 +412,7 @@ const sheet = (name: string, imageUrl = '') =>
 
 const row = (fields: Partial<Character> = {}): Character => ({
   id: 'char-1',
+  revision: 1,
   user_id: 'lars',
   owner_id: 'home',
   name: 'Lyra',

@@ -251,8 +251,8 @@
   async function putPerks(level: number, perks: CrewPerk[]) {
     if (!sheet || !system) return
     const character = { ...sheet.character, crew: { ...(sheet.character.crew ?? {}), [system.id]: { level, perks } } }
-    await putCharacter(sheet.id, character)
-    mine = mine.map((entry) => (entry.id === sheet.id ? { ...entry, character } : entry))
+    const written = await putCharacter(sheet.id, character, sheet.revision)
+    mine = mine.map((entry) => (entry.id === sheet.id ? { ...entry, character, revision: written.revision } : entry))
   }
 
   function rule(id: string, option: string) {

@@ -3,6 +3,7 @@ package test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/state"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	"github.com/nimling/nimbody/cli"
+	"github.com/nimling/nimbody/mcp"
 	nstate "github.com/nimling/nimbody/state"
 )
 
@@ -41,8 +44,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 16 {
-		t.Fatalf("state carries %d groups, not 16", len(names))
+	if len(names) != 17 {
+		t.Fatalf("state carries %d groups, not 17", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {
@@ -267,4 +270,103 @@ func TestABestiaryMonsterAndTheFightThatMetItImportIntoTheirCampaign(t *testing.
 		return
 	}
 	t.Fatalf("the encounter %s-fight is not in the export", key)
+}
+
+func TestTheStashImportUpsertsByKeyAndAPlayerAwayFromTheTableExportsNone(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-stash-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Stash Test","description":"","is_active":true,"player_ids":[]}}`
+	page := `{"group":"resource","key":"` + key + `-ring","data":{"kind":"items","user_id":"` + dungeonMaster.String() + `","name":"Plain Iron Ring","description":"","share_users":[],"share_campaigns":[],"fields":{"category":"ring"}},"refs":{"owner_id":"` + key + `"}}`
+	stash := `{"group":"stash","key":"` + key + `-stash","data":{"user_id":"` + dungeonMaster.String() + `","coin":{"gp":120,"sp":35},"items":[{"id":"ring","title":"Plain Iron Ring","type":"ring","quantity":1,"unidentified":true,"origin":{"source":"homebrew","id":"` + key + `-ring"}}]},"refs":{"owner_id":"` + key + `"}}`
+	first := server.importLines(campaign, page, stash)
+	if first.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, page, stash)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	var pageID string
+	for _, line := range server.export(state.GroupResource) {
+		if line.Key == key+"-ring" {
+			pageID = line.ID
+		}
+	}
+	found := false
+	for _, line := range server.export(state.GroupStash) {
+		if line.Key != key+"-stash" {
+			continue
+		}
+		found = true
+		if line.Refs["owner_id"] != key {
+			t.Fatalf("the stash is not the campaign's: %v", line.Refs)
+		}
+		coin, _ := line.Data["coin"].(map[string]any)
+		items, _ := line.Data["items"].([]any)
+		if fmt.Sprint(coin["gp"]) != "120" || len(items) != 1 {
+			t.Fatalf("the stash does not hold what was imported: %v", line.Data)
+		}
+		origin, _ := items[0].(map[string]any)["origin"].(map[string]any)
+		if pageID == "" || origin["id"] != pageID {
+			t.Fatalf("the ring's origin is %v, not the imported page %s", origin["id"], pageID)
+		}
+	}
+	if !found {
+		t.Fatalf("the stash %s-stash is not in the export", key)
+	}
+	asPlayer := requireStateServer(t, player)
+	for _, line := range asPlayer.export(state.GroupStash) {
+		if line.Key == key+"-stash" {
+			t.Fatalf("a player who is not seated exports the stash")
+		}
+	}
+}
+
+func TestTheInventoryCurrencyAndStashVerbsReachTheirRoutesAsTools(t *testing.T) {
+	want := map[string]struct {
+		method string
+		path   string
+		access string
+	}{
+		"character_inventory_add":    {http.MethodPost, "/api/character/{character_id}/inventory", mcp.AccessWrite},
+		"character_inventory_set":    {http.MethodPut, "/api/character/{character_id}/inventory/{item_id}", mcp.AccessWrite},
+		"character_inventory_remove": {http.MethodDelete, "/api/character/{character_id}/inventory/{item_id}", mcp.AccessDestructive},
+		"character_currency_set":     {http.MethodPut, "/api/character/{character_id}/currency", mcp.AccessWrite},
+		"campaign_stash_get":         {http.MethodGet, "/api/campaign/{campaign_id}/stash", mcp.AccessRead},
+		"campaign_stash_replace":     {http.MethodPut, "/api/campaign/{campaign_id}/stash", mcp.AccessWrite},
+		"campaign_stash_take":        {http.MethodPost, "/api/campaign/{campaign_id}/stash/take", mcp.AccessWrite},
+		"campaign_stash_give":        {http.MethodPost, "/api/campaign/{campaign_id}/stash/give", mcp.AccessWrite},
+	}
+	seen := map[string]bool{}
+	var walk func(parents []string, resources []cli.Resource)
+	walk = func(parents []string, resources []cli.Resource) {
+		for _, resource := range resources {
+			path := append(append([]string{}, parents...), resource.Name)
+			for _, verb := range resource.Verbs {
+				name := strings.Join(append(append([]string{}, path...), verb.Name), "_")
+				expected, ok := want[name]
+				if !ok {
+					continue
+				}
+				seen[name] = true
+				if verb.Method != expected.method || verb.Paths[len(verb.Paths)-1] != expected.path || verb.Access != expected.access || verb.Example == "" || verb.Short == "" {
+					t.Fatalf("%s is %s %v %q with example %q", name, verb.Method, verb.Paths, verb.Access, verb.Example)
+				}
+			}
+			walk(path, resource.Children)
+		}
+	}
+	walk(nil, qubo.Resources())
+	tools := map[string]string{}
+	for _, operation := range qubo.Table().Operations() {
+		tools[operation.Name] = operation.Access
+	}
+	for name, expected := range want {
+		if !seen[name] {
+			t.Fatalf("the verb %s is missing", name)
+		}
+		if access, ok := tools[name]; !ok || access != expected.access {
+			t.Fatalf("the tool %s is served as %q", name, access)
+		}
+	}
 }

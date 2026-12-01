@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/nimling/nimbody/cli"
+	"github.com/nimling/nimbody/mcp"
 )
 
 const (
@@ -18,6 +19,11 @@ const (
 	verbMove    = "move"
 	verbPlayed  = "played"
 	verbSearch  = "search"
+	verbAdd     = "add"
+	verbSet     = "set"
+	verbRemove  = "remove"
+	verbTake    = "take"
+	verbGive    = "give"
 )
 
 const (
@@ -109,7 +115,7 @@ func Resources() []cli.Resource {
 			Verbs: []cli.Verb{
 				getOp("List your characters, or read one", apiPrefix+"/character", apiPrefix+"/character/{id}"),
 				createOp("Create a character, body {character, metadata, owner_id}", apiPrefix+"/character"),
-				replaceOp("Change a character, body {character, metadata}", "", apiPrefix+"/character/{id}"),
+				replaceOp("Change a character, body {character, metadata, revision}; a sheet change carries the revision it read and answers 409 when stale", "", apiPrefix+"/character/{id}"),
 				deleteOp("Delete a character", "", apiPrefix+"/character/{id}"),
 				putOp(verbPlayed, "Mark a character as played now", "", apiPrefix+"/character/{id}/played"),
 				streamOp("Follow a character's events", "", apiPrefix+"/character/{id}/stream"),
@@ -121,6 +127,22 @@ func Resources() []cli.Resource {
 					Verbs: []cli.Verb{
 						getOp("Read the sources of a character", "", apiPrefix+"/character/{character_id}/sources"),
 						replaceOp("Set the sources of a character, body {sources}", "", apiPrefix+"/character/{character_id}/sources"),
+					},
+				},
+				{
+					Name:  "inventory",
+					Short: "The items a character carries, one at a time",
+					Verbs: []cli.Verb{
+						{Name: verbAdd, Short: "Give a character an item, body {revision, item}; answers the whole character", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/character/{character_id}/inventory"}, Body: true, Access: mcp.AccessWrite, Example: `qubo character inventory add <character_id> --data '{"revision":3,"item":{"id":"potion-1","title":"Potion of Healing","type":"potion","quantity":1}}'`},
+						{Name: verbSet, Short: "Change a carried item, body {revision, quantity, equipped, attuned, charges, container}; answers the whole character", Method: http.MethodPut, Paths: []string{"", "", apiPrefix + "/character/{character_id}/inventory/{item_id}"}, Body: true, Access: mcp.AccessWrite, Example: `qubo character inventory set <character_id> <item_id> --data '{"revision":4,"quantity":2,"equipped":true}'`},
+						{Name: verbRemove, Short: "Take an item from a character, body {revision}; answers the whole character", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/character/{character_id}/inventory/{item_id}"}, Body: true, Access: mcp.AccessDestructive, Example: `qubo character inventory remove <character_id> <item_id> --data '{"revision":5}'`},
+					},
+				},
+				{
+					Name:  "currency",
+					Short: "The coin a character carries",
+					Verbs: []cli.Verb{
+						{Name: verbSet, Short: "Set a character's coin, body {revision, currency {pp, gp, ep, sp, cp}}; answers the whole character", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/character/{character_id}/currency"}, Body: true, Access: mcp.AccessWrite, Example: `qubo character currency set <character_id> --data '{"revision":6,"currency":{"gp":40,"sp":12}}'`},
 					},
 				},
 			},
@@ -222,6 +244,16 @@ func Resources() []cli.Resource {
 						createOp("Post a message or a roll, body {kind, body, is_hidden, formula, dice, roll, total}", "", apiPrefix+"/campaign/{campaign_id}/chat"),
 						replaceOp("Edit your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
 						deleteOp("Delete your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
+					},
+				},
+				{
+					Name:  "stash",
+					Short: "The party stash of a campaign: the loot and coin the table shares",
+					Verbs: []cli.Verb{
+						{Name: verbGet, Short: "Read the stash of a campaign; revision 0 until the dungeon master opens it", Method: http.MethodGet, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash"}, Access: mcp.AccessRead, Example: `qubo campaign stash get <campaign_id>`},
+						{Name: verbReplace, Short: "Set the stash's items and coin, body {revision, items, coin {pp, gp, ep, sp, cp}}; the dungeon master's first write opens it", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash replace <campaign_id> --data '{"revision":1,"coin":{"gp":120}}'`},
+						{Name: verbTake, Short: "Move an item or coin from the stash into a sheet at this table, body {revision, character_id, character_revision, item_id, quantity, coin}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/take"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash take <campaign_id> --data '{"revision":2,"character_id":"<character_id>","character_revision":7,"item_id":"potion-1","quantity":1}'`},
+						{Name: verbGive, Short: "Move an item or coin from a sheet at this table into the stash, body {revision, character_id, character_revision, item_id, quantity, coin}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/give"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash give <campaign_id> --data '{"revision":3,"character_id":"<character_id>","character_revision":8,"coin":{"gp":10}}'`},
 					},
 				},
 			},

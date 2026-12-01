@@ -26,6 +26,7 @@ const (
 	KindUpdate    = "update"
 	KindCharacter = "character"
 	KindVehicle   = "vehicle"
+	KindStash     = "stash"
 )
 
 const (

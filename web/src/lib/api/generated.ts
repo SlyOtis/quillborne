@@ -19,6 +19,7 @@ export const OBJECT_TYPE_CATALOG_ENTRY = "public.catalog_entry";
 export const OBJECT_TYPE_VEHICLE = "public.vehicle";
 export const OBJECT_TYPE_MONSTER = "public.monster";
 export const OBJECT_TYPE_SPELL = "public.spell";
+export const OBJECT_TYPE_STASH = "public.stash";
 export const MIME_TYPE_FOLDER = "inode/directory";
 export const MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json";
 export interface Profile {
@@ -176,7 +177,17 @@ export interface Character {
   description: string;
   character: any;
   metadata: any;
+  revision: number /* int */;
   owner_id: string;
+}
+export interface Stash {
+  id: string;
+  items: any;
+  coin: any;
+  revision: number /* int */;
+  owner_id: string;
+  created_at: string;
+  updated_at: string;
 }
 export interface Resource extends Share {
   id: string;

@@ -24,7 +24,7 @@
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { applyStateToCharacter, characterWriteError, getArmorLine, getCharacterStore, postLongRest, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getArmorLine, getCharacterStore, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
@@ -104,7 +104,7 @@
         }
 
         setCharacterReadOnly(document.user_id !== $user?.user_id);
-        applyStateToCharacter(document.character, true);
+        putLoadedCharacter(document.character, document.revision);
         layout = document.metadata.layout ?? {};
         ownerId = document.user_id;
         currentCharacterId.set(characterId);

@@ -16,20 +16,45 @@ const wire = vi.hoisted(() => {
   }
 
   return {
-    updates: [] as Array<{ id: string, character: Character }>,
-    refuse: false
+    updates: [] as Array<{ id: string, character: Character, revision?: number }>,
+    items: [] as Array<{ route: string, id: string, revision: number, body?: unknown }>,
+    refuse: false,
+    stale: 0,
+    stored: 4
   }
 })
 
-vi.mock('./api', () => ({
-  putCharacter: (id: string, character: Character) => {
-    if (wire.refuse) return Promise.reject(new Error('permission-denied'))
-    wire.updates.push({ id, character })
-    return Promise.resolve()
-  },
-  postCampaignChat: () => Promise.resolve('entry-1'),
-  getUserName: () => ''
-}))
+vi.mock('./api', () => {
+  class ApiError extends Error {
+    constructor(public status: number, message: string) {
+      super(message)
+    }
+  }
+  const answer = (route: string, id: string, revision: number, body?: unknown) => {
+    if (wire.stale > 0) {
+      wire.stale -= 1
+      return Promise.reject(new ApiError(409, 'The sheet changed since you opened it'))
+    }
+    wire.items.push({ route, id, revision, body })
+    return Promise.resolve({ revision: revision + 1 })
+  }
+  return {
+    ApiError,
+    putCharacter: (id: string, character: Character, revision: number) => {
+      if (wire.refuse) return Promise.reject(new Error('permission-denied'))
+      if (wire.stale > 0) return answer('sheet', id, revision)
+      wire.updates.push({ id, character, revision })
+      return Promise.resolve({ revision: revision + 1 })
+    },
+    getCharacter: () => Promise.resolve({ revision: wire.stored }),
+    postCharacterInventory: (id: string, item: unknown, revision: number) => answer('add', id, revision, item),
+    putCharacterInventory: (id: string, itemId: string, change: unknown, revision: number) => answer('set', id, revision, { itemId, change }),
+    deleteCharacterInventory: (id: string, itemId: string, revision: number) => answer('remove', id, revision, itemId),
+    putCharacterCurrency: (id: string, currency: unknown, revision: number) => answer('currency', id, revision, currency),
+    postCampaignChat: () => Promise.resolve('entry-1'),
+    getUserName: () => ''
+  }
+})
 
 vi.mock('./dice', () => ({
   postThrow: () => Promise.resolve()
@@ -69,6 +94,8 @@ import {
   rollConcentration,
   postItem,
   postItemCast,
+  putEquipped,
+  putLoadedCharacter,
   postItemUse,
   postLongRest,
   postRecharge,
@@ -104,7 +131,9 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   getCharacterStore('local')
   wire.updates.length = 0
+  wire.items.length = 0
   wire.refuse = false
+  wire.stale = 0
 })
 
 afterEach(() => {
@@ -727,5 +756,54 @@ describe('charges and what an item does when used', () => {
     await postItemUse(potion({ roll: '1d4', effect: 'damage' }), core)
     vi.unstubAllGlobals()
     expect(hp(store)).toMatchObject({ temporary: 0, current: 21 })
+  })
+})
+
+describe('a carried item written through its own route', () => {
+  const rope = {
+    id: 'rope', title: 'Rope', type: 'misc', rarity: 'common' as const, attributes: [], description: '',
+    value: { amount: 1, currency: 'gp' as const }, weight: 10, quantity: 2, equippable: true, equipped: false
+  }
+  const flush = async () => {
+    for (let at = 0; at < 60; at += 1) await Promise.resolve()
+  }
+  const loaded = () => {
+    const opening = opened()
+    putLoadedCharacter(vault(), 0)
+    return opening
+  }
+
+  it('adds, changes and removes an item one route each, sending the revision the last answer gave', async () => {
+    const { id } = loaded()
+    postItem(rope)
+    putEquipped(rope, true)
+    deleteItem('rope')
+    await flush()
+
+    expect(wire.items.map(({ route, revision }) => [route, revision])).toEqual([['add', 0], ['set', 1], ['remove', 2]])
+    expect(wire.items[1].body).toEqual({ itemId: 'rope', change: { equipped: true } })
+    expect(wire.items.every((one) => one.id === id)).toBe(true)
+    vi.advanceTimersByTime(2000)
+    expect(wire.updates).toEqual([])
+  })
+
+  it('reloads a sheet whose write was stale and sends the write once more against the revision it read', async () => {
+    loaded()
+    wire.stale = 1
+    postItem(rope)
+    await flush()
+
+    expect(wire.items).toEqual([{ route: 'add', id: expect.any(String), revision: 4, body: rope }])
+  })
+
+  it('stops after a second stale answer rather than overwriting', async () => {
+    const { store } = loaded()
+    wire.stale = 2
+    postItem(rope)
+    await flush()
+
+    expect(wire.items).toEqual([])
+    expect(get(characterWriteError)).not.toBe('')
+    expect(get(store.inventory)).toEqual([rope])
   })
 })

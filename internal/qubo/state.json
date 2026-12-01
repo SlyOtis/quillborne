@@ -900,6 +900,48 @@
       }
     },
     {
+      "name": "stash",
+      "schema": {
+        "properties": {
+          "coin": {
+            "description": "The coin in the stash by pp, gp, ep, sp and cp."
+          },
+          "items": {
+            "description": "The items in the stash, each in the shape of a carried item; the origin id of a homebrew item is the export's and is mapped on import."
+          },
+          "owner_id": {
+            "description": "The key of the campaign record.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The dungeon master a local import opens the stash as; not exported.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner_id"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "campaign",
+        "resource"
+      ],
+      "refs": {
+        "owner_id": "campaign"
+      },
+      "filters": [
+        "owner_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
       "name": "asset",
       "schema": {
         "properties": {

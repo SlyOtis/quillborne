@@ -122,15 +122,16 @@ func importCharacter(ctx *nstate.Context, record nstate.Record[CharacterData]) (
 	if err != nil {
 		return "", err
 	}
+	current := db.Character{ID: id}
+	if err := db.Instance().NewSelect().Model(&current).Column("revision", "sa_owner_id").WherePK().Scan(rctx); err != nil {
+		return "", echo.NewHTTPError(http.StatusNotFound, "Not found")
+	}
+	body["revision"] = current.Revision
 	if _, err := call(ctx, actor, http.MethodPut, "/api/character/"+record.ID, body); err != nil {
 		return "", err
 	}
 	home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 	if err != nil {
-		return "", err
-	}
-	current := db.Character{ID: id}
-	if err := db.Instance().NewSelect().Model(&current).Column("sa_owner_id").WherePK().Scan(rctx); err != nil {
 		return "", err
 	}
 	switch {

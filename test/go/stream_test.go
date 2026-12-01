@@ -260,7 +260,7 @@ func TestACharacterStreamCarriesChangesToThoseWhoReadTheSheet(t *testing.T) {
 	postCampaignCharacter(t, dungeonMaster, campaignID, characterID)
 	owner := openStream(t, server, dungeonMaster, "/api/character/"+characterID+"/stream")
 	table := openStream(t, server, player, "/api/character/"+characterID+"/stream")
-	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"character":{"info":{"name":"Brann the Streamed"}}}`, params, handler.PutCharacter); status != http.StatusOK {
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"character":{"info":{"name":"Brann the Streamed"}},"revision":1}`, params, handler.PutCharacter); status != http.StatusOK {
 		t.Fatalf("PutCharacter: %d %+v", status, answer.Error)
 	}
 	for name, lines := range map[string]<-chan string{"owner": owner, "seated player": table} {
