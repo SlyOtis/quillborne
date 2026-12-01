@@ -4,12 +4,16 @@ import dnd5e from '../../../public/sources/systems/dnd5e.json'
 import gunslinger from '../../../public/sources/systems/gunslinger.json'
 import nimble from '../../../public/sources/systems/nimble.json'
 import index from '../../../public/sources/systems/index.json'
+import barbarian from '../../../public/sources/systems/barbarian-unarmored-defence.json'
+import defense from '../../../public/sources/systems/fighting-style-defense.json'
+import monk from '../../../public/sources/systems/monk-unarmored-defence.json'
+import natural from '../../../public/sources/systems/natural-armor.json'
 import lars from '../character.fixture'
 import type { CharacterContext } from '../types'
 import { getRulesStore } from './store'
 import { clearSystemCache, getSystemStack, getSystems } from './system'
 
-const DOCUMENTS: Record<string, unknown> = { dnd5e, nimble, gunslinger, index }
+const DOCUMENTS: Record<string, unknown> = { dnd5e, nimble, gunslinger, index, 'barbarian-unarmored-defence': barbarian, 'monk-unarmored-defence': monk, 'natural-armor': natural, 'fighting-style-defense': defense }
 
 function getContextStub(systems: string[] = ['dnd5e']): CharacterContext {
   return {
@@ -80,7 +84,7 @@ describe('getSystemStack', () => {
 describe('getSystems', () => {
   it('loads every system the index names, each resolved through its extends chain', async () => {
     const systems = await getSystems()
-    expect(systems.map((system) => system.id)).toEqual(['dnd5e', 'gunslinger', 'nimble'])
+    expect(systems.map((system) => system.id)).toEqual(['dnd5e', 'gunslinger', 'nimble', 'barbarian-unarmored-defence', 'monk-unarmored-defence', 'natural-armor', 'fighting-style-defense'])
     expect(systems[1].attributes.map((attribute) => attribute.id)).toEqual(['str', 'dex', 'con', 'int', 'wis', 'cha', 'grt'])
   })
 })

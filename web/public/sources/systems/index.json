@@ -2,6 +2,10 @@
   "systems": [
     "dnd5e",
     "gunslinger",
-    "nimble"
+    "nimble",
+    "barbarian-unarmored-defence",
+    "monk-unarmored-defence",
+    "natural-armor",
+    "fighting-style-defense"
   ]
 }

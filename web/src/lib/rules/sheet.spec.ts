@@ -3,6 +3,10 @@ import belt from '../../../public/sources/items/belt-of-dwarvenkind.json'
 import cloak from '../../../public/sources/items/cloak-of-protection.json'
 import gauntlets from '../../../public/sources/items/gauntlets-of-ogre-power.json'
 import dnd5e from '../../../public/sources/systems/dnd5e.json'
+import barbarian from '../../../public/sources/systems/barbarian-unarmored-defence.json'
+import defense from '../../../public/sources/systems/fighting-style-defense.json'
+import monk from '../../../public/sources/systems/monk-unarmored-defence.json'
+import natural from '../../../public/sources/systems/natural-armor.json'
 import type { Character, CharacterInventoryItem } from '../character.types'
 import lars from '../character.fixture'
 import { getCarriedItem, getItemGrants, type Item } from '../resources'
@@ -15,7 +19,7 @@ import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
 import { getAmmunition, getAmmunitionType, getAppliedItems, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
-import type { RuleSystem } from './spec.types'
+import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
 const core = dnd5e as RuleSystem
@@ -471,5 +475,44 @@ describe('the quick filter an item falls under', () => {
 
   it('files an item whose category the system does not name under Misc', () => {
     expect(filter({ name: 'Odd thing', category: 'relic' })).toBe('misc')
+  })
+})
+
+describe('armor class features carried by overlays', () => {
+  const scores = (values: Record<string, number>) => Object.entries(values).map(([title, score]) => ({ id: title, title, score, modifier: Math.floor((score - 10) / 2) }))
+  const piece = (id: string, properties: CharacterInventoryItem['properties'], tags: string[] = []): CharacterInventoryItem => ({
+    id, title: id, type: 'armor', rarity: 'common', attributes: tags, description: '', value: { amount: 0, currency: 'gp' },
+    weight: 0, quantity: 1, equippable: true, equipped: true, properties
+  })
+  const shield = piece('Shield', { armor: 'shield', ac: { base: 2, bonus: 0, dexModifier: false, maxDexBonus: 0 } })
+  const chainMail = piece('Chain Mail', { armor: 'heavy', ac: { base: 16, bonus: 0, dexModifier: false, maxDexBonus: 0 } })
+  const leather = piece('Leather Armor', { armor: 'light', ac: { base: 11, bonus: 0, dexModifier: true, maxDexBonus: 0 } })
+  const ac = (overlay: object, abilities: Record<string, number>, inventory: CharacterInventoryItem[]) => {
+    const system = getMergedSystem(core, overlay as RuleSystemOverlay)
+    const character = { ...lars, abilities: scores(abilities), inventory, info: { ...lars.info, ac: 0 } }
+    return getResolvedCharacter(system, getSheet(character, system)).scope['derived.armorClass']
+  }
+
+  it('gives a barbarian with Dexterity 14 and Constitution 16 armor class 15 unarmored, 17 with a shield, and leather armor its own 13', () => {
+    expect(ac(barbarian, { Dexterity: 14, Constitution: 16 }, [])).toBe(15)
+    expect(ac(barbarian, { Dexterity: 14, Constitution: 16 }, [shield])).toBe(17)
+    expect(ac(barbarian, { Dexterity: 14, Constitution: 16 }, [leather])).toBe(13)
+  })
+
+  it('gives a monk with Dexterity 16 and Wisdom 15 armor class 15 unarmored, and loses the Wisdom with a shield, 15 then 15', () => {
+    expect(ac(monk, { Dexterity: 16, Wisdom: 15 }, [])).toBe(15)
+    expect(ac(monk, { Dexterity: 16, Wisdom: 15 }, [shield])).toBe(15)
+    expect(ac(monk, { Dexterity: 16, Wisdom: 18 }, [shield])).toBe(15)
+  })
+
+  it('gives natural armor 13 and Dexterity, 15 at Dexterity 14, and lets worn armor replace it', () => {
+    expect(ac(natural, { Dexterity: 14 }, [])).toBe(15)
+    expect(ac(natural, { Dexterity: 14 }, [chainMail])).toBe(16)
+  })
+
+  it('raises Brann in Chain Mail with a Shield from 18 to 19 with the Defense style, and leaves him unarmored as he was', () => {
+    expect(ac({ id: 'none', title: 'None', version: '1' }, { Dexterity: 12 }, [chainMail, shield])).toBe(18)
+    expect(ac(defense, { Dexterity: 12 }, [chainMail, shield])).toBe(19)
+    expect(ac(defense, { Dexterity: 12 }, [])).toBe(11)
   })
 })

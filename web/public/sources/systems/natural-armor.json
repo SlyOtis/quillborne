@@ -1,0 +1,10 @@
+{
+  "id": "natural-armor",
+  "title": "Natural Armor",
+  "version": "1.0.0",
+  "description": "A hide tough enough that, without body armor, armor class is 13 plus the Dexterity modifier. A shield still adds to it.",
+  "extends": ["dnd5e"],
+  "derived": [
+    { "id": "unarmored", "title": "Unarmored Defence", "value": "13 + mod.dex", "hidden": true }
+  ]
+}

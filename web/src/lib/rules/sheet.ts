@@ -144,7 +144,8 @@ export function getArmorCategory(item: CharacterInventoryItem, system: RuleSyste
 
 /**
  * The armor and shields worn, as the `armor.` names the system's armor class reads: `worn` when body armor is on,
- * its `base`, whether its `dex` counts and the `cap` on it, its `strength`, and the `bonus` of it and every shield.
+ * `shield` when a shield is, the body armor's `base`, whether its `dex` counts and the `cap` on it, its `strength`, and
+ * the `bonus` of it and every shield.
  */
 export function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSystem): Record<string, number> {
   const worn = inventory.filter((item) => item.equipped && item.properties?.ac)
@@ -153,6 +154,7 @@ export function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSy
   const ac = body?.properties?.ac
   return {
     worn: body ? 1 : 0,
+    shield: shields.length > 0 ? 1 : 0,
     base: ac?.base ?? 0,
     dex: ac?.dexModifier ? 1 : 0,
     cap: ac?.maxDexBonus ?? 0,

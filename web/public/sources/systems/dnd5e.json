@@ -59,7 +59,8 @@
   "derived": [
     { "id": "initiative", "title": "Initiative", "value": "mod.dex + bonus.initiative" },
     { "id": "unarmored", "title": "Unarmored Defence", "value": "10 + mod.dex", "hidden": true },
-    { "id": "armorClass", "title": "Armor Class", "value": "(armor.worn ? armor.base + armor.dex * (armor.cap > 0 ? min(mod.dex, armor.cap) : mod.dex) : derived.unarmored) + armor.bonus + bonus.armorClass" },
+    { "id": "armoredBonus", "title": "Armored Bonus", "value": "0", "hidden": true },
+    { "id": "armorClass", "title": "Armor Class", "value": "(armor.worn ? armor.base + armor.dex * (armor.cap > 0 ? min(mod.dex, armor.cap) : mod.dex) + derived.armoredBonus : derived.unarmored) + armor.bonus + bonus.armorClass" },
     { "id": "carryCapacity", "title": "Carry Capacity", "value": "attr.str * 15", "unit": "lb", "hidden": true },
     { "id": "speed", "title": "Speed", "value": "30 + bonus.speed - (armor.strength > attr.str ? 10 : 0)", "unit": "ft" },
     { "id": "maxHitPoints", "title": "Maximum Hit Points", "value": "max(1, bonus.hitPoints + mod.con * level)" },

@@ -1,0 +1,10 @@
+{
+  "id": "fighting-style-defense",
+  "title": "Fighting Style: Defense",
+  "version": "1.0.0",
+  "description": "While wearing body armor, armor class rises by 1.",
+  "extends": ["dnd5e"],
+  "derived": [
+    { "id": "armoredBonus", "title": "Defense", "value": "1", "hidden": true }
+  ]
+}
