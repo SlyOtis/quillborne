@@ -71,7 +71,7 @@
   const paddingY = $derived(padding[1])
 
   const effectiveColumns = $derived.by(() => {
-    if (mode === 'fixed' || minColWidth <= 0 || settledWidth <= 0) return columns
+    if (minColWidth <= 0 || settledWidth <= 0) return columns
     const usable = settledWidth - paddingX * 2 + marginX
     return clamp(Math.floor(usable / (minColWidth + marginX)), 1, columns)
   })
