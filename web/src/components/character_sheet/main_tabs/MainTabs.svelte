@@ -7,7 +7,6 @@
     initialTab,
     ...tabs
   }: {
-    overviewTab: Snippet,
     inventoryTab: Snippet,
     actionsTab: Snippet,
     spellsTab: Snippet,
@@ -28,12 +27,11 @@
   onDestroy(() => unsubscribe())
 
   const tabList: { id: Tabs, title: string }[] = [
-    {id: 'overviewTab', title: 'Overview'},
     {id: 'actionsTab', title: 'Actions'},
     {id: 'spellsTab', title: 'Spells'},
+    {id: 'inventoryTab', title: 'Inventory'},
     {id: 'featsTab', title: 'Features'},
-    {id: 'inventoryTab', title: 'Gear'},
-    {id: 'backgroundTab', title: 'Story'},
+    {id: 'backgroundTab', title: 'Background'},
     {id: 'bestiaryTab', title: 'Bestiary'}
   ]
 
@@ -102,7 +100,6 @@
         position: relative;
         z-index: 2;
         display: flex;
-        flex-wrap: wrap;
         align-items: flex-end;
         gap: var(--space-1);
         padding: var(--space-1) var(--space-2) 0;
@@ -113,7 +110,7 @@
     .tab {
         position: relative;
         flex: 1 1 auto;
-        min-width: min-content;
+        min-width: 0;
         padding: var(--space-2);
         border: none;
         border-radius: var(--radius-sm) var(--radius-sm) 0 0;
