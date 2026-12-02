@@ -12,13 +12,13 @@
     spellsTab: Snippet,
     featsTab: Snippet,
     backgroundTab: Snippet,
-    bestiaryTab: Snippet,
     initialTab: string,
   } = $props();
 
   type Tabs = keyof typeof tabs
 
-  const selectedTab = writable((localStorage.getItem('selectedTab') || untrack(() => initialTab)) as Tabs);
+  const stored = localStorage.getItem('selectedTab')
+  const selectedTab = writable(untrack(() => (stored && stored in tabs ? stored : initialTab)) as Tabs);
 
   const unsubscribe = selectedTab.subscribe(state => {
     localStorage.setItem('selectedTab', state)
@@ -31,8 +31,7 @@
     {id: 'spellsTab', title: 'Spells'},
     {id: 'inventoryTab', title: 'Inventory'},
     {id: 'featsTab', title: 'Features'},
-    {id: 'backgroundTab', title: 'Background'},
-    {id: 'bestiaryTab', title: 'Bestiary'}
+    {id: 'backgroundTab', title: 'Background'}
   ]
 
   function selectTab(e: Event, tab: Tabs) {

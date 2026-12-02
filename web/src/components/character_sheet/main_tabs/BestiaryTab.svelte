@@ -45,7 +45,7 @@
 <div class="root">
   <header class="head">
     <span class="crest dnd-arch"><Ornament name="dragon" size="md" tone="ember" /></span>
-    <h4 class="dnd-heading title">Bestiary</h4>
+    <h1 class="dnd-heading title">Bestiary</h1>
     <p class="lede">Every creature this character faces is written here, page by page, as the campaign goes on.</p>
     <span class="rule"><Ornament name="divider" tone="metal" /></span>
   </header>
@@ -77,12 +77,10 @@
 <style>
   .root {
     display: flex;
-    flex: 1;
     flex-direction: column;
     align-items: center;
     gap: var(--space-5);
     min-width: 0;
-    padding: var(--space-4) var(--space-3) var(--space-5);
   }
 
   .head {

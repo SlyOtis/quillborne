@@ -55,14 +55,16 @@
   let campaign = $state<{ id: string, name: string } | null>(null);
   let fleet = $state<number | null>(null);
 
-  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
-  const dockPath = `/main/character/${characterId}/dock`;
+  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'bestiary', label: 'Bestiary', glyph: 'bestiary' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
+  const sheetPath = `/main/character/${characterId}`;
+  const dockPath = `${sheetPath}/dock`;
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
-  const view = $derived(tail[0] === 'dock' ? 'dock' : 'sheet');
+  const view = $derived(tail[0] === 'dock' || tail[0] === 'bestiary' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
+  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || (one.id === 'bestiary' ? Boolean(campaign) : Boolean(fleet))));
 
   function openView(next: string) {
-    if (next !== view || vessel) navigate(next === 'dock' ? dockPath : `/main/character/${characterId}`);
+    if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
 
   $effect(() => {
@@ -72,6 +74,7 @@
 
   $effect(() => {
     if (view === 'dock' && fleet === 0) openView('sheet');
+    if (view === 'bestiary' && fleet === 0 && !campaign) openView('sheet');
   });
   const {unsubscribe, ...chStore} = getCharacterStore(characterId)
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -386,9 +389,6 @@
     {#snippet backgroundTab()}
       <BackgroundTab />
     {/snippet}
-    {#snippet bestiaryTab()}
-      <BestiaryTab />
-    {/snippet}
   </MainTabs>
 {/snippet}
 
@@ -472,9 +472,9 @@
     <Background />
   {/snippet}
 
-  {#if loaded && fleet}
+  {#if loaded && views.length > 1}
     <nav class="sheet-marks" aria-label="Character views">
-      {#each VIEWS as one (one.id)}
+      {#each views as one (one.id)}
         <button
           type="button"
           class="sheet-mark"
@@ -499,6 +499,10 @@
       {:else}
         <VehiclesPage dock={{ campaignId: campaign.id, base: dockPath }} />
       {/if}
+    </div>
+  {:else if loaded && view === 'bestiary' && campaign}
+    <div class="sheet-bestiary">
+      <BestiaryTab />
     </div>
   {:else if loaded}
     <div class="sheet-band">
@@ -774,7 +778,8 @@
     outline: none;
   }
 
-  .sheet-dock {
+  .sheet-dock,
+  .sheet-bestiary {
     min-width: 0;
   }
 
