@@ -28,6 +28,7 @@
 </script>
 
 <div class="root dnd-panel dnd-keyline">
+    <div class="boxes">
     <div class="box">
         <span class="title">Defences</span>
         {#each $info.defences ?? [] as defence (defence.title)}
@@ -54,22 +55,29 @@
             <span class="none">None</span>
         {/each}
     </div>
-    <span class="dnd-caption">Defences and conditions</span>
+    </div>
 </div>
 
 <style>
     .root {
         position: relative;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-        align-items: start;
+        display: flex;
+        flex-direction: column;
         min-width: 0;
         gap: var(--space-3);
-        padding: 0;
+        padding: 0 0 var(--space-2);
         z-index: 1;
         color: var(--ink);
         background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
         box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
+    }
+
+    .boxes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        align-items: start;
+        gap: var(--space-3);
+        min-width: 0;
     }
 
     .box {
@@ -133,18 +141,5 @@
         color: var(--metal-bright);
     }
 
-    .root > .dnd-caption {
-        grid-column: 1 / -1;
-        margin: auto var(--space-1) var(--space-1);
-        padding: var(--space-1) var(--space-3);
-        border-radius: 0 0 calc(var(--radius-lg) - var(--space-1)) calc(var(--radius-lg) - var(--space-1));
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        box-shadow: var(--bevel-up), inset 0 1px 0 var(--metal-dim), inset 0 2px 0 var(--keyline);
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
 
 </style>
