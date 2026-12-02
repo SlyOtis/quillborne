@@ -342,12 +342,21 @@
       : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 12, minW: 2, minH: 9 },
     { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
   ])
-  const places = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = natural[place.id]
+    const grown = place.id === 'actions' ? undefined : natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
   }))
+  const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
+  const actionsTop = $derived.by(() => {
+    const above = grownPlaces.filter((place) => place.x >= 3 && place.id !== 'actions' && place.id !== 'rules')
+    const first = Math.max(0, ...above.filter((place) => place.y === 0).map((place) => place.h))
+    return first + Math.max(0, ...above.filter((place) => place.y > 0).map((place) => place.h))
+  })
+  const places = $derived(grownPlaces.map((place) =>
+    place.id === 'actions' && !(layout.actions?.h > 0) ? { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) } : place
+  ))
 
   let imageUrl = $derived.by(() => {
     if ($info.state?.image?.overlay === false) {
