@@ -119,6 +119,7 @@
     | 'pane'
     | 'split'
     | 'cube'
+    | 'bestiary'
 
   export function getMimeGlyph(mimeType: string): GlyphName {
     if (mimeType.startsWith('image/')) return 'picture'
@@ -455,6 +456,13 @@
   {:else if name === 'cube'}
     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
     <path d="m3.3 7 8.7 5 8.7-5M12 22V12" opacity="0.7" />
+  {:else if name === 'bestiary'}
+    <path d="M12 12.5c-2.6 0-4.6 2.3-4.6 4.6 0 1.6 1.2 2.6 2.7 2.6.7 0 1.3-.3 1.9-.3s1.2.3 1.9.3c1.5 0 2.7-1 2.7-2.6 0-2.3-2-4.6-4.6-4.6Z" />
+    <ellipse cx="5.6" cy="11" rx="1.5" ry="1.9" />
+    <ellipse cx="9.3" cy="7.6" rx="1.5" ry="1.9" />
+    <ellipse cx="14.7" cy="7.6" rx="1.5" ry="1.9" />
+    <ellipse cx="18.4" cy="11" rx="1.5" ry="1.9" />
+    <path d="M4.9 9.2C4.2 8 4.3 6.7 5.3 5.8M8.7 5.8C8.1 4.6 8.4 3.3 9.4 2.5M15.3 5.8c.6-1.2 1.6-2 2.8-2.2M19.1 9.2c.7-1.1 1.7-1.7 2.9-1.6" />
   {/if}
 </svg>
 

@@ -7,19 +7,18 @@
     initialTab,
     ...tabs
   }: {
-    overviewTab: Snippet,
     inventoryTab: Snippet,
     actionsTab: Snippet,
     spellsTab: Snippet,
     featsTab: Snippet,
     backgroundTab: Snippet,
-    bestiaryTab: Snippet,
     initialTab: string,
   } = $props();
 
   type Tabs = keyof typeof tabs
 
-  const selectedTab = writable((localStorage.getItem('selectedTab') || untrack(() => initialTab)) as Tabs);
+  const stored = localStorage.getItem('selectedTab')
+  const selectedTab = writable(untrack(() => (stored && stored in tabs ? stored : initialTab)) as Tabs);
 
   const unsubscribe = selectedTab.subscribe(state => {
     localStorage.setItem('selectedTab', state)
@@ -28,13 +27,11 @@
   onDestroy(() => unsubscribe())
 
   const tabList: { id: Tabs, title: string }[] = [
-    {id: 'overviewTab', title: 'Overview'},
     {id: 'actionsTab', title: 'Actions'},
     {id: 'spellsTab', title: 'Spells'},
+    {id: 'inventoryTab', title: 'Inventory'},
     {id: 'featsTab', title: 'Features'},
-    {id: 'inventoryTab', title: 'Gear'},
-    {id: 'backgroundTab', title: 'Story'},
-    {id: 'bestiaryTab', title: 'Bestiary'}
+    {id: 'backgroundTab', title: 'Background'}
   ]
 
   function selectTab(e: Event, tab: Tabs) {
@@ -102,7 +99,6 @@
         position: relative;
         z-index: 2;
         display: flex;
-        flex-wrap: wrap;
         align-items: flex-end;
         gap: var(--space-1);
         padding: var(--space-1) var(--space-2) 0;
@@ -113,7 +109,7 @@
     .tab {
         position: relative;
         flex: 1 1 auto;
-        min-width: min-content;
+        min-width: 0;
         padding: var(--space-2);
         border: none;
         border-radius: var(--radius-sm) var(--radius-sm) 0 0;

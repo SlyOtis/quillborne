@@ -6,6 +6,8 @@
   import {getSkillId} from "$lib/rules/sheet";
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
+  import Senses from "../Senses.svelte";
+  import Proficiencies from "../Proficiencies.svelte";
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -19,6 +21,10 @@
 
 <div class="root">
     <div class="scroll">
+        <div class="lead">
+            <Senses/>
+            <Proficiencies/>
+        </div>
         {#if $special.max > 0}
             <Special/>
         {/if}
@@ -75,6 +81,13 @@
         margin: 0;
         width: 100%;
         height: auto;
+    }
+
+    .lead {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding: var(--space-1) var(--space-2);
     }
 
     ul {

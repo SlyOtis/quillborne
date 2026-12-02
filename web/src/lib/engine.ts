@@ -6,7 +6,7 @@ import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
 import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
-import { getAppliedItems, getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
+import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
@@ -1100,14 +1100,6 @@ export function getRestedFeats(feats: Feat[], rest: Rest, recharges: RechargeSpe
       }
     }
   })
-}
-
-/** The worn pieces that make up the armour class: what is equipped with an armour value, and what applies with an armour bonus. */
-export function getArmorLine(inventory: Character['inventory'], system: RuleSystem): string[] {
-  const granted = new Set(getAppliedItems(inventory, system).filter((item) => item.grants.bonuses.some((one) => one.id === 'armorClass')).map((item) => item.id))
-  return inventory
-    .filter((item) => (item.equipped && item.properties?.ac) || granted.has(item.id))
-    .map((item) => item.subtype || item.title)
 }
 
 export function putHeld(held: CharacterHeld[]) {

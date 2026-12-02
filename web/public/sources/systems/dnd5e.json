@@ -171,10 +171,10 @@
       { "id": "martial", "title": "Martial Weapons" }
     ],
     "armorCategories": [
-      { "id": "light", "title": "Light Armor", "dex": true, "cap": 0 },
-      { "id": "medium", "title": "Medium Armor", "dex": true, "cap": 2 },
-      { "id": "heavy", "title": "Heavy Armor", "dex": false, "cap": 0 },
-      { "id": "shield", "title": "Shield", "shield": true }
+      { "id": "light", "title": "Light Armor", "description": "Padded or leather. Your full Dexterity modifier adds to it.", "dex": true, "cap": 0 },
+      { "id": "medium", "title": "Medium Armor", "description": "Hide, mail or scale. Your Dexterity adds, up to +2.", "dex": true, "cap": 2 },
+      { "id": "heavy", "title": "Heavy Armor", "description": "Mail or plate. Dexterity adds nothing, and some need Strength to move freely.", "dex": false, "cap": 0 },
+      { "id": "shield", "title": "Shield", "description": "Held in one hand, adds its bonus on top of whatever you wear.", "shield": true }
     ],
     "attack": {
       "reach": "reach ? 10 : 5",

@@ -3,7 +3,6 @@
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfileRecentCharacters } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import { getTheme, setTheme } from "$lib/dialogs/theme";
-  import Senses from "$character-sheet/Senses.svelte";
   import PlainBox from "$character-sheet/PlainBox.svelte";
   import Skills from "$character-sheet/Skills.svelte";
   import DefensesNConditions from "$character-sheet/DefensesNConditions.svelte";
@@ -11,7 +10,6 @@
   import Inspiration from "$character-sheet/Inspiration.svelte";
   import SavingThrows from "$character-sheet/SavingThrows.svelte";
   import Abilities from "$character-sheet/Abilities.svelte";
-  import Proficiencies from "$character-sheet/Proficiencies.svelte";
   import RulePanels from "$character-sheet/RulePanels.svelte";
   import HitPoints from "$character-sheet/HitPoints.svelte";
   import ShortRestDialog from "$components/ShortRestDialog.svelte";
@@ -19,14 +17,15 @@
   import InventoryTab from "$character-sheet/main_tabs/InventoryTab.svelte";
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
-  import BestiaryTab from "$character-sheet/main_tabs/BestiaryTab.svelte";
+  import Bestiary from "$character-sheet/Bestiary.svelte";
   import MainTabs from "$character-sheet/main_tabs/MainTabs.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getArmorLine, getCharacterStore, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
+  import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import Fold from "$components/ui/Fold.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
@@ -40,6 +39,7 @@
   import VehiclePage from "./VehiclePage.svelte";
   import Portrait, { type PortraitFrame } from "$components/ui/Portrait.svelte";
   import Stat from "$components/ui/Stat.svelte";
+  import Drawer from "$components/ui/Drawer.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -55,14 +55,16 @@
   let campaign = $state<{ id: string, name: string } | null>(null);
   let fleet = $state<number | null>(null);
 
-  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
-  const dockPath = `/main/character/${characterId}/dock`;
+  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'bestiary', label: 'Bestiary', glyph: 'bestiary' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
+  const sheetPath = `/main/character/${characterId}`;
+  const dockPath = `${sheetPath}/dock`;
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
-  const view = $derived(tail[0] === 'dock' ? 'dock' : 'sheet');
+  const view = $derived(tail[0] === 'dock' || tail[0] === 'bestiary' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
+  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || (one.id === 'bestiary' ? Boolean(campaign) : Boolean(fleet))));
 
   function openView(next: string) {
-    if (next !== view || vessel) navigate(next === 'dock' ? dockPath : `/main/character/${characterId}`);
+    if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
 
   $effect(() => {
@@ -72,6 +74,7 @@
 
   $effect(() => {
     if (view === 'dock' && fleet === 0) openView('sheet');
+    if (view === 'bestiary' && fleet === 0 && !campaign) openView('sheet');
   });
   const {unsubscribe, ...chStore} = getCharacterStore(characterId)
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -275,8 +278,8 @@
 
   const tight = $derived(room > 0 && room < 760)
 
-  const ROW = 24
-  const GAP = 12
+  const ROW = 4
+  const GAP = 8
   let heights = $state<Record<string, number>>({})
   let natural = $state<Record<string, number>>({})
 
@@ -288,12 +291,9 @@
   })
 
   const sheetPlaces: DynamicGridItem[] = [
-    { id: 'saves', x: 0, y: 0, w: 3, h: 8, minW: 2, minH: 3 },
-    { id: 'skills', x: 3, y: 0, w: 5, h: 26, minW: 2, minH: 6 },
-    { id: 'senses', x: 8, y: 0, w: 4, h: 6, minW: 2, minH: 3 },
-    { id: 'proficiencies', x: 8, y: 6, w: 4, h: 8, minW: 2, minH: 3 },
-    { id: 'defences', x: 0, y: 8, w: 3, h: 6, minW: 2, minH: 3 },
-    { id: 'rules', x: 0, y: 26, w: 12, h: 7, minW: 3, minH: 3 }
+    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 9 },
+    { id: 'skills', x: 0, y: 12, w: 3, h: 78, minW: 2, minH: 18 },
+    { id: 'rules', x: 3, y: 78, w: 9, h: 21, minW: 3, minH: 9 }
   ]
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
@@ -332,14 +332,29 @@
   const slots = $derived($rules.resolved?.derived.filter((entry) => !bespokeSlots.includes(entry.id)) ?? [])
   const bespoke = (id: string) => $rules.resolved?.derived.find((entry) => entry.id === id)?.value
   const speed = $derived($rules.resolved?.speeds[0])
-  const perception = $derived($rules.resolved?.senses.find((entry) => entry.id === 'passivePerception'))
-  const insight = $derived($rules.resolved?.senses.find((entry) => entry.id === 'passiveInsight'))
-  const armorLine = $derived($rules.system ? getArmorLine($inventory, $rules.system).join(', ') : '')
-  const places = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
+  let armorOpen = $state(false)
+  const wrapped = $derived(7 - slots.length < 2)
+  const slotPlaces = $derived<DynamicGridItem[]>([
+    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
+    wrapped
+      ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
+      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 12, minW: 2, minH: 9 },
+    { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
+  ])
+  const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = natural[place.id]
+    const grown = place.id === 'actions' || (place.id === 'defences' && !wrapped) ? undefined : natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
+  }))
+  const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
+  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => place.id.startsWith('slot/')).map((place) => place.h)))
+  const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
+  const places = $derived(grownPlaces.map((place) => {
+    if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
+    if (place.id === 'defences' && !wrapped && !(layout.defences?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
+    return place
   }))
 
   let imageUrl = $derived.by(() => {
@@ -360,13 +375,30 @@
 <Overlay />
 
 {#snippet saves()}<SavingThrows/>{/snippet}
-{#snippet senses()}<Senses/>{/snippet}
-{#snippet proficiencies()}<Proficiencies/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
 {#snippet defences()}
   <DefensesNConditions />
 {/snippet}
 {#snippet skills()}<Skills/>{/snippet}
+{#snippet tabs()}
+  <MainTabs initialTab="actionsTab">
+    {#snippet actionsTab()}
+      <ActionsTab/>
+    {/snippet}
+    {#snippet spellsTab()}
+      <SpellsTab/>
+    {/snippet}
+    {#snippet inventoryTab()}
+      <InventoryTab/>
+    {/snippet}
+    {#snippet featsTab()}
+      <FeaturesTab/>
+    {/snippet}
+    {#snippet backgroundTab()}
+      <BackgroundTab />
+    {/snippet}
+  </MainTabs>
+{/snippet}
 
 {#snippet group(id: string, title: string, body: Snippet)}
   {#if tight}
@@ -448,9 +480,9 @@
     <Background />
   {/snippet}
 
-  {#if loaded && fleet}
+  {#if loaded && views.length > 1}
     <nav class="sheet-marks" aria-label="Character views">
-      {#each VIEWS as one (one.id)}
+      {#each views as one (one.id)}
         <button
           type="button"
           class="sheet-mark"
@@ -475,6 +507,10 @@
       {:else}
         <VehiclesPage dock={{ campaignId: campaign.id, base: dockPath }} />
       {/if}
+    </div>
+  {:else if loaded && view === 'bestiary' && campaign}
+    <div class="sheet-bestiary">
+      <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
     <div class="sheet-band">
@@ -542,100 +578,76 @@
       </header>
 
       <ShortRestDialog bind:isOpen={shortResting} />
+
+      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+        <HitPoints onrest={() => (shortResting = true)} />
+      </div>
     </div>
 
     {#if $characterWriteError}
       <p class="sheet-alarm" role="alert">{$characterWriteError}</p>
     {/if}
 
-    {#snippet tabs()}
-      <MainTabs initialTab="overviewTab">
-        {#snippet overviewTab()}
-          <div class="sheet-overview">
-            <div class="sheet-band">
-              <HitPoints onrest={() => (shortResting = true)} />
-              <div class="sheet-plates">
-                <PlainBox value={bespoke('armorClass') ?? $info.ac} title="Armor class" subTitle={armorLine || 'class'} />
-                <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-                {#if speed}
-                  <Stat shape="cut" over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
-                {:else}
-                  <Stat shape="cut" over="Walking" value={$info.speed} label="Speed" />
-                {/if}
-                <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus} title="Proficiency" subTitle="bonus" prefix="+" />
-                {#if perception}
-                  <PlainBox value={perception.value} title={perception.title} subTitle={insight ? `${insight.title.replace(/^Passive /, '')} ${insight.value}` : undefined} />
-                {/if}
-                {#each slots as slot (slot.id)}
-                  <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit} />
-                {/each}
-              </div>
+    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+
+    <Held />
+
+    <div class="sheet-stats">
+      <Abilities/>
+      <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus}
+                title="Proficiency"
+                subTitle="bonus"
+                prefix="+"
+      />
+      {#if speed}
+        <Stat shape="cut" over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
+      {:else}
+        <Stat shape="cut" over="Walking" value={$info.speed} label="Speed" />
+      {/if}
+    </div>
+
+    <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
+      <DynamicGrid
+        items={places}
+        columns={12}
+        mode={gridMode}
+        minColWidth={60}
+        rowHeight={ROW}
+        margin={[GAP, GAP]}
+        padding={[0, 0]}
+        draggable={arranging}
+        resizable={arranging}
+        onmove={(placements) => putLayout(placements)}
+        onresize={(placements) => putLayout(placements, true)}
+      >
+        {#snippet item(placed)}
+          <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions' || (placed.id === 'defences' && !wrapped)} bind:offsetHeight={heights[placed.id]}>
+          {#if placed.id === 'saves'}
+            {@render group('saves', 'Saving throws', saves)}
+          {:else if placed.id === 'rules'}
+            {@render group('rules', 'Rules', ruleBlocks)}
+          {:else if placed.id === 'skills'}
+            {@render group('skills', 'Skills', skills)}
+          {:else if placed.id === 'defences'}
+            {@render group('defences', 'Defences and conditions', defences)}
+          {:else if placed.id === 'slot/initiative'}
+            <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+          {:else if placed.id === 'slot/armor'}
+            <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} sub="class" tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
+          {:else if placed.id.startsWith('slot/')}
+            {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
+            {#if slot}
+              <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
+            {/if}
+          {:else if placed.id === 'actions'}
+            <div class="sheet-tabs">
+              {@render group('actions', 'Actions and inventory', tabs)}
             </div>
-    
-            <div class="sheet-stats">
-              <Abilities/>
-            </div>
-    
-            <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
-              <DynamicGrid
-                items={places}
-                columns={12}
-                mode={gridMode}
-                minColWidth={60}
-                rowHeight={ROW}
-                margin={[GAP, GAP]}
-                padding={[0, 0]}
-                draggable={arranging}
-                resizable={arranging}
-                onmove={(placements) => putLayout(placements)}
-                onresize={(placements) => putLayout(placements, true)}
-              >
-                {#snippet item(placed)}
-                  <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0} bind:offsetHeight={heights[placed.id]}>
-                  {#if placed.id === 'saves'}
-                    {@render group('saves', 'Saving throws', saves)}
-                  {:else if placed.id === 'senses'}
-                    {@render group('senses', 'Senses', senses)}
-                  {:else if placed.id === 'proficiencies'}
-                    {@render group('proficiencies', 'Proficiencies', proficiencies)}
-                  {:else if placed.id === 'rules'}
-                    {@render group('rules', 'Rules', ruleBlocks)}
-                  {:else if placed.id === 'skills'}
-                    {@render group('skills', 'Skills', skills)}
-                  {:else if placed.id === 'defences'}
-                    {@render group('defences', 'Defences and conditions', defences)}
-                  {/if}
-                  </div>
-                {/snippet}
-              </DynamicGrid>
-            </div>
+          {/if}
           </div>
         {/snippet}
-        {#snippet actionsTab()}
-          <ActionsTab/>
-        {/snippet}
-        {#snippet spellsTab()}
-          <SpellsTab/>
-        {/snippet}
-        {#snippet featsTab()}
-          <FeaturesTab/>
-        {/snippet}
-        {#snippet inventoryTab()}
-          <InventoryTab/>
-        {/snippet}
-        {#snippet backgroundTab()}
-          <BackgroundTab />
-        {/snippet}
-        {#snippet bestiaryTab()}
-          <BestiaryTab />
-        {/snippet}
-      </MainTabs>
-    {/snippet}
-    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-      <Held />
-      <div class="sheet-tabs">
-        {@render tabs()}
-      </div>
+      </DynamicGrid>
+    </div>
     </div>
   {/if}
 </Shell>
@@ -649,6 +661,20 @@
     onclose={putPortrait}
   />
 {/if}
+
+<Drawer bind:open={armorOpen} title="Armor class">
+  {#if armor}
+    <div class="sheet-armor">
+      <dl class="dnd-facts">
+        {#each armor.lines as line, index (index)}<dt>{line.title}</dt><dd>{line.value}</dd>{/each}
+        <dt>Total</dt><dd>{armor.total}</dd>
+      </dl>
+      {#each armor.categories as category (category.id)}
+        {#if category.description}<p class="sheet-armor-note"><b>{category.title}.</b> {category.description}</p>{/if}
+      {/each}
+    </div>
+  {/if}
+</Drawer>
 
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
   <div class="sheet-doom">
@@ -760,25 +786,28 @@
     outline: none;
   }
 
-  .sheet-dock {
+  .sheet-dock,
+  .sheet-bestiary {
     min-width: 0;
   }
 
-  .sheet-overview {
+  .sheet-bestiary {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    flex: 1 1 auto;
     inline-size: 100%;
-    min-width: 0;
+    min-block-size: 100%;
   }
 
-  .sheet-plates {
+  .sheet-armor {
     display: grid;
-    flex: 1 1 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
-    align-items: stretch;
-    gap: var(--space-2);
-    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  .sheet-armor-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
   }
 
   .sheet-band {

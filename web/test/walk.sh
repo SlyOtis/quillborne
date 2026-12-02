@@ -178,17 +178,18 @@ else
   wait_for "!document.querySelector('.fray').textContent.includes('Walk Ambush')" "the struck encounter to leave the tracker"
 fi
 
-page="bestiary tab"
+page="bestiary view"
 if [ -n "$campaign_id" ]; then
   sheet_id="$(js "(async () => { const { getCampaignCharacters } = await import('/src/lib/api/index.ts'); const { user } = await import('/src/lib/stores/auth.store.ts'); let me = null; user.subscribe((one) => (me = one))(); const held = await getCampaignCharacters('$campaign_id'); return held.find((one) => one.user_id === me?.user_id)?.id ?? '' })()")"
   if [ -z "$sheet_id" ]; then
     fail "no sheet of the debug player in the campaign it runs"
   else
     pw goto "$base/main/character/$sheet_id" >/dev/null
-    tab="[...document.querySelectorAll('[role=tab]')].find((e) => e.textContent.trim() === 'Bestiary')"
-    if wait_for "$tab !== undefined" "the Bestiary tab on the sheet"; then
-      js "$tab.click() ?? null" >/dev/null
-      wait_for "document.querySelector('#panel-bestiaryTab .pages, #panel-bestiaryTab .slots') !== null" "the campaign bestiary or its unwritten pages"
+    mark="document.querySelector('.sheet-mark[title=Bestiary]')"
+    if wait_for "$mark !== null" "the Bestiary mark over the sheet"; then
+      js "$mark.click() ?? null" >/dev/null
+      wait_for "location.pathname === '/main/character/$sheet_id/bestiary'" "the bestiary view's own address"
+      wait_for "document.querySelector('.sheet-bestiary .pages, .sheet-bestiary .slots') !== null" "the campaign bestiary or its unwritten pages"
     fi
   fi
 fi

@@ -5,7 +5,6 @@
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {user} from "$lib/stores/auth.store";
@@ -57,7 +56,7 @@
     val.title
   ].some(text => text?.toLowerCase().includes(asked))))
   let filters = $derived($rules.system?.items?.filters ?? [])
-  let quick = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('filter') ?? '')
+  let quick = $state('')
   let narrowed = $derived(quick && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let loose = $derived(narrowed.filter(item => !narrowed.includes(getContainer($inventory, item) as InventoryItem)))
   let equipment = $derived(loose.filter(item => item.equipped))
@@ -176,11 +175,7 @@
   }
 
   function putFilter(id: string) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
-    if (id && id !== quick) next.set('filter', id)
-    else next.delete('filter')
-    const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    quick = id === quick ? '' : id
   }
 
   let drawerOpen = $state(false)
@@ -211,8 +206,20 @@
     return [{value: '', label: 'Carried loose'}, ...getContainers($inventory, item).map(one => ({value: one.id, label: `In ${one.title}`}))]
   }
 
-  function putCoin(coin: Currency, event: Event) {
-    putCurrency({...$currency, [coin]: Math.max(0, parseInt((event.target as HTMLInputElement).value) || 0)})
+  let coinOpen = $state(false)
+  let adjust = $state<Partial<Record<Currency, number>>>({})
+  let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
+
+  function getRate(value: number): string {
+    if (!priced || value === 1) return ''
+    return value > 1 ? `1 ${coins.find(coin => coin.value === value)?.id} = ${value} ${priced}` : `1 ${priced} = ${Math.round(1 / value)} ${coins.find(coin => coin.value === value)?.id}`
+  }
+
+  function putAdjusted(sign: 1 | -1) {
+    const next = {...$currency}
+    for (const coin of coins) next[coin.id] = Math.max(0, (next[coin.id] ?? 0) + sign * Math.max(0, Math.floor(adjust[coin.id] ?? 0)))
+    putCurrency(next)
+    adjust = {}
   }
 </script>
 
@@ -223,19 +230,15 @@
             <span class="encumbered">{encumbrance?.title ?? 'Unencumbered'}</span>
             {#if encumbrance}<span>{encumbrance.effect}</span>{/if}
         </div>
-        <div class="currency">
-            <span class="coins">
-                {#each coins as coin (coin.id)}
-                    <Field label={coin.id} id="coin-{coin.id}">
-                        <input id="coin-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} value={$currency[coin.id] ?? 0} onchange={event => putCoin(coin.id, event)} />
-                    </Field>
+        {#if $rules.system}
+            <button type="button" class="purse" title="Manage coin" onclick={() => (coinOpen = true)}>
+                {#each coins.filter(coin => ($currency[coin.id] ?? 0) > 0) as coin (coin.id)}
+                    <span class="purse-coin"><b>{$currency[coin.id]}</b> {coin.id}</span>
+                {:else}
+                    <span class="purse-coin"><b>0</b> {priced}</span>
                 {/each}
-            </span>
-            {#if $rules.system}
-                <span><b>Currency carried:</b> {getCoinValue($currency, $rules.system)} {priced}</span>
-                <span><b>Total valuables:</b> {getCoinValue(totalValuables, $rules.system)} {priced}</span>
-            {/if}
-        </div>
+            </button>
+        {/if}
     </div>
     {#if identifyError}
         <span class="picker-note" role="alert">{identifyError}</span>
@@ -378,6 +381,35 @@
         </div>
     </div>
 </BaseDialog>
+
+<Drawer bind:open={coinOpen} title="Manage coin">
+    {#if $rules.system}
+        <div class="coin-sheet">
+            <dl class="dnd-facts">
+                {#each coins as coin (coin.id)}
+                    <dt>{coin.title} ({coin.id}){#if getRate(coin.value)}<span class="coin-rate">{getRate(coin.value)}</span>{/if}</dt>
+                    <dd>{$currency[coin.id] ?? 0}</dd>
+                {/each}
+                <dt>Coin carried</dt><dd>{getCoinValue($currency, $rules.system)} {priced}</dd>
+                <dt>Total valuables</dt><dd>{getCoinValue(totalValuables, $rules.system)} {priced}</dd>
+            </dl>
+            <form class="coin-adjust" onsubmit={event => { event.preventDefault(); putAdjusted(1) }}>
+                <span class="coin-fields">
+                    {#each coins as coin (coin.id)}
+                        <Field label={coin.id} id="adjust-{coin.id}">
+                            <input id="adjust-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} bind:value={adjust[coin.id]} />
+                        </Field>
+                    {/each}
+                </span>
+                <span class="coin-acts">
+                    <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
+                    <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+                    <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+                </span>
+            </form>
+        </div>
+    {/if}
+</Drawer>
 
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
     {#if drawn}
@@ -579,30 +611,71 @@
         text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.5rem var(--ember-glow);
     }
 
-    .currency {
-        font-size: var(--text-xs);
-        font-family: var(--font-figures);
-        font-variant-numeric: lining-nums tabular-nums;
+    .purse {
         display: flex;
-        flex-direction: column;
-        align-items: end;
-        justify-content: center;
-        gap: var(--space-1);
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: end;
+        gap: var(--space-1) var(--space-3);
         min-width: 0;
+        padding: var(--space-1) var(--space-2);
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        font-family: var(--font-figures);
+        font-size: var(--text-xs);
+        font-variant-numeric: lining-nums tabular-nums;
+        text-transform: uppercase;
         color: var(--ink-dim);
+        cursor: pointer;
     }
 
-    .coins {
+    .purse:hover,
+    .purse:focus-visible {
+        background-color: color-mix(in srgb, var(--ember) 9%, transparent);
+    }
+
+    .purse:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .purse-coin b {
+        font-size: var(--text-md);
+        color: var(--metal-bright);
+    }
+
+    .coin-sheet {
         display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
-        gap: var(--space-1);
-        min-width: 0;
+        gap: var(--space-5);
     }
 
-    .coins :global(input.dnd-num) {
+    .coin-rate {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .coin-adjust {
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    .coin-fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
+        gap: var(--space-2);
+    }
+
+    .coin-fields :global(input.dnd-num) {
         font-family: var(--font-figures);
         font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .coin-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
     }
 
     .draft {

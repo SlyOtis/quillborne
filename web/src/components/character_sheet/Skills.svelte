@@ -74,7 +74,7 @@
     .skills {
         position: relative;
         display: grid;
-        grid-template-columns: auto auto minmax(0, 1fr) var(--space-6);
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--space-0) var(--space-2);
         font-size: var(--text-xs);
@@ -106,16 +106,6 @@
         color: var(--ink-dim);
         border-radius: var(--radius-sm);
         transition: background-color 0.15s ease, color 0.15s ease, text-shadow 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .skills > :global(.dnd-button) {
-        inline-size: var(--space-6);
-        block-size: var(--space-6);
-        aspect-ratio: 1;
-        justify-self: center;
-        --button-text: var(--text-md);
-        --button-pad: 0;
-        font-variant-numeric: lining-nums tabular-nums;
     }
 
     .head {

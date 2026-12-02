@@ -3,12 +3,18 @@
   import type { Monster } from '$lib/api/types'
   import { getChallenge, getEntryName, getMonsterSystems } from '$lib/rules/monster'
   import type { MonsterSystem } from '$lib/rules/monster.types'
-  import { currentCampaignId } from '$lib/stores/campaign.store'
   import { navigate } from 'sly-svelte-location-router'
   import Card from '$components/ui/Card.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
 
   const SLOTS = ['skull', 'dragon', 'rune', 'tracery', 'quatrefoil', 'dragon', 'skull', 'quatrefoil', 'rune', 'tracery'] as const
+
+  let {
+    campaignId
+  }: {
+    /** The campaign whose bestiary is shown. */
+    campaignId: string
+  } = $props()
 
   let monsters = $state<Monster[]>([])
   let systems = $state<MonsterSystem[]>([])
@@ -16,13 +22,13 @@
   let error = $state<string | null>(null)
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const id = campaignId
     monsters = []
     error = null
-    if (!campaignId) return
+    if (!id) return
     let live = true
     loading = true
-    Promise.all([getMonsters(campaignId), getMonsterSystems()])
+    Promise.all([getMonsters(id), getMonsterSystems()])
       .then(([found, held]) => {
         if (!live) return
         systems = held
@@ -45,7 +51,7 @@
 <div class="root">
   <header class="head">
     <span class="crest dnd-arch"><Ornament name="dragon" size="md" tone="ember" /></span>
-    <h4 class="dnd-heading title">Bestiary</h4>
+    <h1 class="dnd-heading title">Bestiary</h1>
     <p class="lede">Every creature this character faces is written here, page by page, as the campaign goes on.</p>
     <span class="rule"><Ornament name="divider" tone="metal" /></span>
   </header>
@@ -77,12 +83,10 @@
 <style>
   .root {
     display: flex;
-    flex: 1;
     flex-direction: column;
     align-items: center;
     gap: var(--space-5);
     min-width: 0;
-    padding: var(--space-4) var(--space-3) var(--space-5);
   }
 
   .head {
