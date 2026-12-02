@@ -26,7 +26,7 @@
 </script>
 
 <div class="root dnd-panel dnd-keyline">
-    <div class="saves" style:grid-template-rows="repeat({Math.ceil(saves.length / 2)}, auto)">
+    <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}
             <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient}/>
         {/each}
@@ -61,12 +61,14 @@
         padding: var(--space-3);
         background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
         box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
+        container-type: inline-size;
     }
 
     .saves {
         position: relative;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--save-rows), auto);
         grid-auto-flow: column;
         gap: var(--space-3);
         width: auto;
@@ -108,5 +110,13 @@
         box-shadow: var(--bevel-up), inset 0 1px 0 var(--metal-dim), inset 0 2px 0 var(--keyline);
         color: var(--metal-bright);
         text-shadow: 0 1px 0 var(--shadow-ink);
+    }
+
+    @container (max-width: 16rem) {
+        .saves {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: none;
+            grid-auto-flow: row;
+        }
     }
 </style>

@@ -278,8 +278,8 @@
 
   const tight = $derived(room > 0 && room < 760)
 
-  const ROW = 24
-  const GAP = 12
+  const ROW = 4
+  const GAP = 8
   let heights = $state<Record<string, number>>({})
   let natural = $state<Record<string, number>>({})
 
@@ -291,9 +291,9 @@
   })
 
   const sheetPlaces: DynamicGridItem[] = [
-    { id: 'saves', x: 0, y: 0, w: 3, h: 4, minW: 2, minH: 3 },
-    { id: 'skills', x: 0, y: 4, w: 3, h: 26, minW: 2, minH: 6 },
-    { id: 'rules', x: 3, y: 26, w: 9, h: 7, minW: 3, minH: 3 }
+    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 9 },
+    { id: 'skills', x: 0, y: 12, w: 3, h: 78, minW: 2, minH: 18 },
+    { id: 'rules', x: 3, y: 78, w: 9, h: 21, minW: 3, minH: 9 }
   ]
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
@@ -336,11 +336,11 @@
   let armorOpen = $state(false)
   const wrapped = $derived(7 - slots.length < 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 4, minW: 1, minH: 3 })),
+    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
     wrapped
-      ? { id: 'defences', x: 3, y: 4, w: 9, h: 4, minW: 2, minH: 3 }
-      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 4, minW: 2, minH: 3 },
-    { id: 'actions', x: 3, y: wrapped ? 8 : 4, w: 9, h: 22, minW: 4, minH: 8 }
+      ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
+      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 12, minW: 2, minH: 9 },
+    { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
   ])
   const places = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
