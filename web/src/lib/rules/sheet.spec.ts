@@ -18,7 +18,7 @@ import longswordDocument from '../../../public/sources/items/longsword.json'
 import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks, isActionShown } from './sheet'
 import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -566,5 +566,28 @@ describe('armor class features carried by overlays', () => {
     expect(ac({ id: 'none', title: 'None', version: '1' }, { Dexterity: 12 }, [chainMail, shield])).toBe(18)
     expect(ac(defense, { Dexterity: 12 }, [chainMail, shield])).toBe(19)
     expect(ac(defense, { Dexterity: 12 }, [])).toBe(11)
+  })
+})
+
+describe('what the actions tab shows under each filter', () => {
+  it('shows attacks, other actions and limited use features alike under All', () => {
+    expect([isActionShown('', 'attack', 'Action'), isActionShown('', 'special', 'Bonus'), isActionShown('', 'limited')]).toEqual([true, true, true])
+  })
+
+  it('shows attacks of every type and nothing else under Attack', () => {
+    expect([isActionShown('attack', 'attack', 'Action'), isActionShown('attack', 'attack', 'Bonus'), isActionShown('attack', 'special', 'Action'), isActionShown('attack', 'limited', 'Action')]).toEqual([true, true, false, false])
+  })
+
+  it('shows a bonus attack, a bonus action and a bonus limited feature under Bonus action, and hides an Action attack', () => {
+    expect([isActionShown('bonus', 'attack', 'Bonus'), isActionShown('bonus', 'special', 'Bonus'), isActionShown('bonus', 'limited', 'Bonus'), isActionShown('bonus', 'attack', 'Action')]).toEqual([true, true, true, false])
+  })
+
+  it('shows limited use features only under Limited use', () => {
+    expect([isActionShown('limited', 'limited'), isActionShown('limited', 'attack', 'Action'), isActionShown('limited', 'special', 'Other')]).toEqual([true, false, false])
+  })
+
+  it('takes a filter it does not know as All, and a feature of no type as Other', () => {
+    expect(isActionShown('sideways', 'special', 'Reaction')).toBe(true)
+    expect([isActionShown('other', 'limited'), isActionShown('action', 'limited')]).toEqual([true, false])
   })
 })

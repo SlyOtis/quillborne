@@ -4,17 +4,44 @@
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
   import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
-  import {getAttackActions} from "$lib/rules/sheet";
+  import {getAttackActions, isActionShown} from "$lib/rules/sheet";
+  import type {ActionType} from "$lib/character.types";
+  import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses from "./FeatureUses.svelte";
   import Button from "$components/ui/Button.svelte";
+  import Chip from "$components/ui/Chip.svelte";
   import Row from "$components/ui/Row.svelte";
+  import Section from "$components/ui/Section.svelte";
 
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  const ORDER = ['Action', 'Bonus', 'Reaction', 'Other']
+  const TYPES: {type: ActionType, title: string, filter: string}[] = [
+    {type: 'Action', title: 'Actions', filter: 'action'},
+    {type: 'Bonus', title: 'Bonus actions', filter: 'bonus'},
+    {type: 'Reaction', title: 'Reactions', filter: 'reaction'},
+    {type: 'Other', title: 'Other', filter: 'other'}
+  ]
+  const FILTERS = [
+    {id: 'attack', title: 'Attack'},
+    {id: 'action', title: 'Action'},
+    {id: 'bonus', title: 'Bonus action'},
+    {id: 'reaction', title: 'Reaction'},
+    {id: 'other', title: 'Other'},
+    {id: 'limited', title: 'Limited use'}
+  ]
+
+  const filter = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('actions') ?? '')
+
+  function putFilter(id: string) {
+    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    if (id) next.set('actions', id)
+    else next.delete('actions')
+    const search = next.toString()
+    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+  }
 
   let now = $state(Date.now())
 
@@ -24,10 +51,11 @@
   })
 
   const held = $derived(getHeld($info, now))
-  const cards = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack').toSorted((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)))
-  const specials = $derived($actions.filter(a => a.layout !== 'Attack'))
+  const attacks = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack' && isActionShown(filter, 'attack', a.type)))
+  const groups = $derived(TYPES.map(one => ({...one, attacks: attacks.filter(a => a.type === one.type)})).filter(one => one.attacks.length))
+  const specials = $derived($actions.filter(a => a.layout !== 'Attack' && isActionShown(filter, 'special', a.type)))
   const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
-  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat)))
+  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat) && isActionShown(filter, 'limited', feat.action)))
   const casting = $derived.by(() => {
     if (!$rules.resolved) return ''
     const lines = getCastingLines($info.spells, $rules.resolved)
@@ -45,14 +73,23 @@
         <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
     </header>
 
+    <div class="quick" role="group" aria-label="Show only">
+        <Chip on={!filter} onclick={() => putFilter('')}>All</Chip>
+        {#each FILTERS as one (one.id)}
+            <Chip on={filter === one.id} onclick={() => putFilter(one.id)}>{one.title}</Chip>
+        {/each}
+    </div>
+
     <div class="main">
-        <ul class="cards">
-            {#each cards as action (action.name)}
-                <ActionAttack {action} {now} />
+        <div class="groups">
+            {#each groups as group (group.type)}
+                <Section title={group.title}>
+                    <ActionAttack actions={group.attacks} {now} />
+                </Section>
             {:else}
-                <li class="note">No actions yet.</li>
+                {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
             {/each}
-        </ul>
+        </div>
 
         {#if shaping.length}
             <aside class="forms">
@@ -134,7 +171,20 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .cards, .uses, .special {
+    .quick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .groups {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
+    .uses, .special {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
         gap: var(--space-3);

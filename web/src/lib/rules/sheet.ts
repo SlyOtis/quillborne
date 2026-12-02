@@ -1,4 +1,4 @@
-import type { Character, CharacterAction, CharacterCurrency, CharacterInventoryItem, CharacterProficiency, CharacterSkill, Damage, Proficiency, Range } from '../character.types'
+import type { ActionType, Character, CharacterAction, CharacterCurrency, CharacterInventoryItem, CharacterProficiency, CharacterSkill, Damage, Proficiency, Range } from '../character.types'
 import { getResolvedCharacter } from './derive'
 import { getExpressionNames, getExpressionValue } from './expression'
 import type { ItemGrants } from './item.types'
@@ -202,6 +202,18 @@ export function getArmorClassBreakdown(inventory: CharacterInventoryItem[], reso
     .filter((one, at, all): one is ArmorCategorySpec => Boolean(one) && all.indexOf(one) === at)
 
   return { lines, total: scope['derived.armorClass'] ?? 0, categories }
+}
+
+/**
+ * Whether the actions tab shows an entry under a filter: everything under none or one it does not know, only attacks
+ * under `attack`, only limited use features under `limited`, and under an action type, whatever is taken as that type,
+ * an entry of no type being Other.
+ */
+export function isActionShown(filter: string, kind: 'attack' | 'special' | 'limited', type?: ActionType): boolean {
+  if (filter === 'attack') return kind === 'attack'
+  if (filter === 'limited') return kind === 'limited'
+  if (!['action', 'bonus', 'reaction', 'other'].includes(filter)) return true
+  return (type ?? 'Other').toLowerCase() === filter
 }
 
 /** The system's quick filter a carried item falls under, or empty when the system has none. */
