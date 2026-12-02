@@ -3,12 +3,18 @@
   import type { Monster } from '$lib/api/types'
   import { getChallenge, getEntryName, getMonsterSystems } from '$lib/rules/monster'
   import type { MonsterSystem } from '$lib/rules/monster.types'
-  import { currentCampaignId } from '$lib/stores/campaign.store'
   import { navigate } from 'sly-svelte-location-router'
   import Card from '$components/ui/Card.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
 
   const SLOTS = ['skull', 'dragon', 'rune', 'tracery', 'quatrefoil', 'dragon', 'skull', 'quatrefoil', 'rune', 'tracery'] as const
+
+  let {
+    campaignId
+  }: {
+    /** The campaign whose bestiary is shown. */
+    campaignId: string
+  } = $props()
 
   let monsters = $state<Monster[]>([])
   let systems = $state<MonsterSystem[]>([])
@@ -16,13 +22,13 @@
   let error = $state<string | null>(null)
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const id = campaignId
     monsters = []
     error = null
-    if (!campaignId) return
+    if (!id) return
     let live = true
     loading = true
-    Promise.all([getMonsters(campaignId), getMonsterSystems()])
+    Promise.all([getMonsters(id), getMonsterSystems()])
       .then(([found, held]) => {
         if (!live) return
         systems = held

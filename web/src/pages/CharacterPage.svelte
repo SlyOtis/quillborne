@@ -17,7 +17,7 @@
   import InventoryTab from "$character-sheet/main_tabs/InventoryTab.svelte";
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
-  import BestiaryTab from "$character-sheet/main_tabs/BestiaryTab.svelte";
+  import Bestiary from "$character-sheet/Bestiary.svelte";
   import MainTabs from "$character-sheet/main_tabs/MainTabs.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
@@ -344,19 +344,18 @@
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = place.id === 'actions' ? undefined : natural[place.id]
+    const grown = place.id === 'actions' || (place.id === 'defences' && !wrapped) ? undefined : natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
   }))
   const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const actionsTop = $derived.by(() => {
-    const above = grownPlaces.filter((place) => place.x >= 3 && place.id !== 'actions' && place.id !== 'rules')
-    const first = Math.max(0, ...above.filter((place) => place.y === 0).map((place) => place.h))
-    return first + Math.max(0, ...above.filter((place) => place.y > 0).map((place) => place.h))
-  })
-  const places = $derived(grownPlaces.map((place) =>
-    place.id === 'actions' && !(layout.actions?.h > 0) ? { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) } : place
-  ))
+  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => place.id.startsWith('slot/')).map((place) => place.h)))
+  const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
+  const places = $derived(grownPlaces.map((place) => {
+    if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
+    if (place.id === 'defences' && !wrapped && !(layout.defences?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
+    return place
+  }))
 
   let imageUrl = $derived.by(() => {
     if ($info.state?.image?.overlay === false) {
@@ -511,7 +510,7 @@
     </div>
   {:else if loaded && view === 'bestiary' && campaign}
     <div class="sheet-bestiary">
-      <BestiaryTab />
+      <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
     <div class="sheet-band">
@@ -622,7 +621,7 @@
         onresize={(placements) => putLayout(placements, true)}
       >
         {#snippet item(placed)}
-          <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} bind:offsetHeight={heights[placed.id]}>
+          <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions' || (placed.id === 'defences' && !wrapped)} bind:offsetHeight={heights[placed.id]}>
           {#if placed.id === 'saves'}
             {@render group('saves', 'Saving throws', saves)}
           {:else if placed.id === 'rules'}
@@ -790,6 +789,14 @@
   .sheet-dock,
   .sheet-bestiary {
     min-width: 0;
+  }
+
+  .sheet-bestiary {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    inline-size: 100%;
+    min-block-size: 100%;
   }
 
   .sheet-armor {

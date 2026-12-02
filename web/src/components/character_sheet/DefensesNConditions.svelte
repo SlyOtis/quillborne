@@ -74,8 +74,9 @@
 
     .boxes {
         display: grid;
+        flex: 1 1 auto;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-        align-items: start;
+        align-items: stretch;
         gap: var(--space-3);
         min-width: 0;
     }
@@ -85,6 +86,7 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: start;
+        align-content: start;
         align-items: center;
         flex-direction: row;
         gap: var(--space-1) var(--space-2);
