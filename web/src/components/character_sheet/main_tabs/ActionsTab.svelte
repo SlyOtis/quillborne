@@ -6,7 +6,6 @@
   import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
   import {getAttackActions, isActionShown} from "$lib/rules/sheet";
   import type {ActionType} from "$lib/character.types";
-  import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses from "./FeatureUses.svelte";
@@ -33,14 +32,10 @@
     {id: 'limited', title: 'Limited use'}
   ]
 
-  const filter = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('actions') ?? '')
+  let filter = $state('')
 
   function putFilter(id: string) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
-    if (id) next.set('actions', id)
-    else next.delete('actions')
-    const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    filter = id
   }
 
   let now = $state(Date.now())

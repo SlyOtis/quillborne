@@ -5,7 +5,6 @@
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {user} from "$lib/stores/auth.store";
@@ -57,7 +56,7 @@
     val.title
   ].some(text => text?.toLowerCase().includes(asked))))
   let filters = $derived($rules.system?.items?.filters ?? [])
-  let quick = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('filter') ?? '')
+  let quick = $state('')
   let narrowed = $derived(quick && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let loose = $derived(narrowed.filter(item => !narrowed.includes(getContainer($inventory, item) as InventoryItem)))
   let equipment = $derived(loose.filter(item => item.equipped))
@@ -176,11 +175,7 @@
   }
 
   function putFilter(id: string) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
-    if (id && id !== quick) next.set('filter', id)
-    else next.delete('filter')
-    const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    quick = id === quick ? '' : id
   }
 
   let drawerOpen = $state(false)
