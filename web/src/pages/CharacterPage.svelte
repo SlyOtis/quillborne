@@ -3,7 +3,6 @@
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfileRecentCharacters } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import { getTheme, setTheme } from "$lib/dialogs/theme";
-  import Senses from "$character-sheet/Senses.svelte";
   import PlainBox from "$character-sheet/PlainBox.svelte";
   import Skills from "$character-sheet/Skills.svelte";
   import DefensesNConditions from "$character-sheet/DefensesNConditions.svelte";
@@ -11,7 +10,6 @@
   import Inspiration from "$character-sheet/Inspiration.svelte";
   import SavingThrows from "$character-sheet/SavingThrows.svelte";
   import Abilities from "$character-sheet/Abilities.svelte";
-  import Proficiencies from "$character-sheet/Proficiencies.svelte";
   import RulePanels from "$character-sheet/RulePanels.svelte";
   import HitPoints from "$character-sheet/HitPoints.svelte";
   import ShortRestDialog from "$components/ShortRestDialog.svelte";
@@ -24,9 +22,10 @@
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getArmorLine, getCharacterStore, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
+  import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import Fold from "$components/ui/Fold.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
@@ -40,6 +39,7 @@
   import VehiclePage from "./VehiclePage.svelte";
   import Portrait, { type PortraitFrame } from "$components/ui/Portrait.svelte";
   import Stat from "$components/ui/Stat.svelte";
+  import Drawer from "$components/ui/Drawer.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -289,10 +289,7 @@
 
   const sheetPlaces: DynamicGridItem[] = [
     { id: 'saves', x: 0, y: 0, w: 3, h: 4, minW: 2, minH: 3 },
-    { id: 'senses', x: 0, y: 4, w: 3, h: 7, minW: 2, minH: 3 },
-    { id: 'proficiencies', x: 0, y: 11, w: 3, h: 8, minW: 2, minH: 3 },
-    { id: 'skills', x: 3, y: 0, w: 3, h: 26, minW: 2, minH: 6 },
-    { id: 'actions', x: 6, y: 4, w: 6, h: 22, minW: 4, minH: 8 },
+    { id: 'skills', x: 0, y: 4, w: 3, h: 26, minW: 2, minH: 6 },
     { id: 'rules', x: 3, y: 26, w: 9, h: 7, minW: 3, minH: 3 }
   ]
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
@@ -332,12 +329,15 @@
   const slots = $derived($rules.resolved?.derived.filter((entry) => !bespokeSlots.includes(entry.id)) ?? [])
   const bespoke = (id: string) => $rules.resolved?.derived.find((entry) => entry.id === id)?.value
   const speed = $derived($rules.resolved?.speeds[0])
-  const armorLine = $derived($rules.system ? getArmorLine($inventory, $rules.system).join(', ') : '')
+  const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
+  let armorOpen = $state(false)
+  const wrapped = $derived(7 - slots.length < 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 6 + at, y: 0, w: 1, h: 4, minW: 1, minH: 3 })),
-    slots.length > 2
-      ? { id: 'defences', x: 6, y: 4, w: 6, h: 4, minW: 2, minH: 3 }
-      : { id: 'defences', x: 8 + slots.length, y: 0, w: 4 - slots.length, h: 4, minW: 2, minH: 3 }
+    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 4, minW: 1, minH: 3 })),
+    wrapped
+      ? { id: 'defences', x: 3, y: 4, w: 9, h: 4, minW: 2, minH: 3 }
+      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 4, minW: 2, minH: 3 },
+    { id: 'actions', x: 3, y: wrapped ? 8 : 4, w: 9, h: 22, minW: 4, minH: 8 }
   ])
   const places = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
@@ -364,8 +364,6 @@
 <Overlay />
 
 {#snippet saves()}<SavingThrows/>{/snippet}
-{#snippet senses()}<Senses/>{/snippet}
-{#snippet proficiencies()}<Proficiencies/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
 {#snippet defences()}
   <DefensesNConditions />
@@ -614,10 +612,6 @@
           <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} bind:offsetHeight={heights[placed.id]}>
           {#if placed.id === 'saves'}
             {@render group('saves', 'Saving throws', saves)}
-          {:else if placed.id === 'senses'}
-            {@render group('senses', 'Senses', senses)}
-          {:else if placed.id === 'proficiencies'}
-            {@render group('proficiencies', 'Proficiencies', proficiencies)}
           {:else if placed.id === 'rules'}
             {@render group('rules', 'Rules', ruleBlocks)}
           {:else if placed.id === 'skills'}
@@ -627,7 +621,7 @@
           {:else if placed.id === 'slot/initiative'}
             <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
           {:else if placed.id === 'slot/armor'}
-            <PlainBox value={bespoke('armorClass') ?? $info.ac} title="Armor" subTitle={armorLine || 'class'} />
+            <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} sub="class" tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
           {:else if placed.id.startsWith('slot/')}
             {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
             {#if slot}
@@ -655,6 +649,20 @@
     onclose={putPortrait}
   />
 {/if}
+
+<Drawer bind:open={armorOpen} title="Armor class">
+  {#if armor}
+    <div class="sheet-armor">
+      <dl class="dnd-facts">
+        {#each armor.lines as line, index (index)}<dt>{line.title}</dt><dd>{line.value}</dd>{/each}
+        <dt>Total</dt><dd>{armor.total}</dd>
+      </dl>
+      {#each armor.categories as category (category.id)}
+        {#if category.description}<p class="sheet-armor-note"><b>{category.title}.</b> {category.description}</p>{/if}
+      {/each}
+    </div>
+  {/if}
+</Drawer>
 
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
   <div class="sheet-doom">
@@ -768,6 +776,17 @@
 
   .sheet-dock {
     min-width: 0;
+  }
+
+  .sheet-armor {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .sheet-armor-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
   }
 
   .sheet-band {

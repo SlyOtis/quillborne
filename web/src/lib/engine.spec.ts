@@ -73,7 +73,6 @@ import {
   getCharacterStore,
   getEmptyCharacter,
   deleteHeld,
-  getArmorLine,
   getCastDice,
   getCastingLines,
   getConcentrationDc,
@@ -671,20 +670,7 @@ describe('the action cards', () => {
   })
 })
 
-describe('the armour class line and the notes', () => {
-  it('names the worn armour, the shield and an attuned item that grants armour class', () => {
-    const item = { rarity: 'common' as const, attributes: [], description: '', value: { amount: 1, currency: 'gp' as const }, weight: 1, quantity: 1, equippable: true }
-    const empty = { attributes: [], bonuses: [], proficiencies: [], advantages: [], defences: [], senses: [], speeds: [], damage: [], spells: [], features: [], charges: { max: 0, regain: '', at: '', last: '' } }
-    const line = getArmorLine([
-      { ...item, id: 'hide', title: 'Patched Hellhide Armor', subtype: 'Hide', type: 'armor', equipped: true, properties: { ac: { base: 12, bonus: 0, dexModifier: true, maxDexBonus: 2 } } },
-      { ...item, id: 'shield', title: 'Warded Wooden Shield', subtype: 'Shield', type: 'armor', equipped: true, properties: { ac: { base: 0, bonus: 2, dexModifier: false, maxDexBonus: 0 } } },
-      { ...item, id: 'cloak', title: 'Cloak of Protection', type: 'misc', equipped: true, attunement: { required: true, attuned: true }, grants: { ...empty, bonuses: [{ id: 'armorClass', value: 1 }] } },
-      { ...item, id: 'spare', title: 'Spare Shield', type: 'armor', equipped: false, properties: { ac: { base: 0, bonus: 2, dexModifier: false, maxDexBonus: 0 } } }
-    ], system)
-
-    expect(line).toEqual(['Hide', 'Shield', 'Cloak of Protection'])
-  })
-
+describe('the notes', () => {
   it('keeps what the player writes on the character', () => {
     const { store } = opened()
     putNotes('Ask Pip about the gate.')

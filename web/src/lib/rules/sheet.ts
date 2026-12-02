@@ -163,6 +163,47 @@ export function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSy
   }
 }
 
+export type ArmorLine = { title: string; value: number }
+
+export type ArmorClassBreakdown = { lines: ArmorLine[]; total: number; categories: ArmorCategorySpec[] }
+
+/**
+ * The armor class worked out line by line: the body armor and its share of Dexterity by its category, or the unarmored
+ * defence the system resolved, then each shield, the armored bonus, and each applying item that grants armor class.
+ * The unarmored defence and the armored bonus carry the title of the derived entry that sets them, so an overlay names itself.
+ */
+export function getArmorClassBreakdown(inventory: CharacterInventoryItem[], resolved: ResolvedCharacter): ArmorClassBreakdown {
+  const { system, scope } = resolved
+  const worn = inventory.filter((item) => item.equipped && item.properties?.ac)
+  const shields = worn.filter((item) => getArmorCategory(item, system)?.shield)
+  const body = worn.find((item) => !shields.includes(item))
+  const title = (id: string) => system.derived.find((one) => one.id === id)?.title ?? id
+  const piece = (item: CharacterInventoryItem): ArmorLine => ({ title: item.title, value: (item.properties?.ac?.base ?? 0) + (item.properties?.ac?.bonus ?? 0) })
+  const lines: ArmorLine[] = []
+
+  const category = body && getArmorCategory(body, system)
+  if (body) {
+    lines.push(piece(body))
+    const dex = scope['mod.dex'] ?? 0
+    if (category?.dex) lines.push(category.cap ? { title: `Dexterity, up to +${category.cap}`, value: Math.min(dex, category.cap) } : { title: 'Dexterity', value: dex })
+  } else {
+    lines.push({ title: title('unarmored'), value: scope['derived.unarmored'] ?? 0 })
+  }
+
+  lines.push(...shields.map(piece))
+  const armored = body ? scope['derived.armoredBonus'] ?? 0 : 0
+  if (armored) lines.push({ title: title('armoredBonus'), value: armored })
+  for (const item of getAppliedItems(inventory, system)) {
+    const value = item.grants.bonuses.filter((one) => one.id === 'armorClass').reduce((all, one) => all + one.value, 0)
+    if (value) lines.push({ title: item.title, value })
+  }
+
+  const categories = [category, ...shields.map((item) => getArmorCategory(item, system))]
+    .filter((one, at, all): one is ArmorCategorySpec => Boolean(one) && all.indexOf(one) === at)
+
+  return { lines, total: scope['derived.armorClass'] ?? 0, categories }
+}
+
 /** The system's quick filter a carried item falls under, or empty when the system has none. */
 export function getItemFilter(item: CharacterInventoryItem, system: RuleSystem): string {
   const filters = system.items?.filters ?? []

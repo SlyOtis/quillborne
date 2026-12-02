@@ -6,6 +6,7 @@
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import Button from "$components/ui/Button.svelte";
+  import Section from "$components/ui/Section.svelte";
 
   const {senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -25,10 +26,10 @@
 </script>
 
 
-<div class="root dnd-panel dnd-keyline">
+<Section title="Senses">
     <div class="senses">
         {#each resolved as sense}
-            <div class="sense dnd-panel dnd-keyline">
+            <div class="sense">
                 <Button
                     variant="secondary"
                     size="sm"
@@ -41,24 +42,9 @@
             </div>
         {/each}
     </div>
-    <span class="dnd-caption">Senses</span>
-</div>
+</Section>
 
 <style>
-    .root {
-        position: relative;
-        gap: var(--space-3);
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        flex-direction: column;
-        width: auto;
-        height: auto;
-        padding: var(--space-3);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
-        box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
-    }
-
     .senses {
         position: relative;
         display: flex;
@@ -77,16 +63,6 @@
         gap: var(--space-3);
         width: 100%;
         height: auto;
-        padding: var(--space-1);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-        border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down);
-        transition: border-color 0.15s ease;
-    }
-
-    .sense:hover {
-        border-color: var(--metal-dim);
     }
 
     .sense:hover .title {
@@ -103,19 +79,5 @@
         color: var(--ink);
         text-shadow: 0 1px 0 var(--shadow-ink);
         transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-
-    .root > .dnd-caption {
-        align-self: stretch;
-        margin: auto calc(var(--space-1) - var(--space-3)) calc(var(--space-1) - var(--space-3));
-        padding: var(--space-1) var(--space-3);
-        border-radius: 0 0 calc(var(--radius-lg) - var(--space-1)) calc(var(--radius-lg) - var(--space-1));
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        box-shadow: var(--bevel-up), inset 0 1px 0 var(--metal-dim), inset 0 2px 0 var(--keyline);
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 </style>

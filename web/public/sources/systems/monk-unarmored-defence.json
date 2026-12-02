@@ -5,6 +5,6 @@
   "description": "Without body armor or a shield, armor class is 10 plus the Dexterity and Wisdom modifiers.",
   "extends": ["dnd5e"],
   "derived": [
-    { "id": "unarmored", "title": "Unarmored Defence", "value": "10 + mod.dex + (armor.shield ? 0 : mod.wis)", "hidden": true }
+    { "id": "unarmored", "title": "Unarmored Defence (Monk)", "value": "10 + mod.dex + (armor.shield ? 0 : mod.wis)", "hidden": true }
   ]
 }

@@ -18,7 +18,7 @@ import longswordDocument from '../../../public/sources/items/longsword.json'
 import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks } from './sheet'
 import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -301,6 +301,58 @@ describe('what a character wears and wields', () => {
     const speed = (strength: number) => getResolvedCharacter(core, getSheet({ ...fighter(12, [chainMail]), abilities: brann({ Strength: strength }) }, core)).scope['derived.speed']
     expect(speed(12)).toBe(20)
     expect(speed(13)).toBe(30)
+  })
+
+  describe('the armor class breakdown', () => {
+    const cloakWorn: CharacterInventoryItem = {
+      id: cloak.name, title: cloak.name, type: 'misc', rarity: 'uncommon', attributes: [], description: '', value: { amount: 0, currency: 'gp' },
+      weight: 0, quantity: 1, equippable: true, equipped: true, attunement: { required: true, attuned: true }, grants: getItemGrants(cloak.grants)
+    }
+    const breakdown = (character: Character, system = core) => {
+      const resolved = getResolvedCharacter(system, getSheet(character, system))
+      const shown = getArmorClassBreakdown(character.inventory, resolved)
+      expect(shown.total).toBe(resolved.scope['derived.armorClass'])
+      expect(shown.lines.reduce((all, line) => all + line.value, 0)).toBe(shown.total)
+      return shown
+    }
+
+    it('shows Brann at 20 as Chain Mail 16, Shield 2, Fighting Style: Defense 1 and Cloak of Protection 1, with no Dexterity', () => {
+      const style = defense as RuleSystemOverlay
+      const shown = breakdown(fighter(12, [chainMail, shield, cloakWorn], style), getMergedSystem(core, style))
+      expect(shown.total).toBe(20)
+      expect(shown.lines).toEqual([
+        { title: 'Chain Mail', value: 16 },
+        { title: 'Shield', value: 2 },
+        { title: 'Fighting Style: Defense', value: 1 },
+        { title: 'Cloak of Protection', value: 1 }
+      ])
+      expect(shown.categories.map((one) => one.id)).toEqual(['heavy', 'shield'])
+    })
+
+    it('shows Wren in Leather Armor at 14 as Leather Armor 11 and her full Dexterity of 3', () => {
+      const shown = breakdown(fighter(17, [leather]))
+      expect(shown.lines).toEqual([{ title: 'Leather Armor', value: 11 }, { title: 'Dexterity', value: 3 }])
+      expect(shown.categories.map((one) => one.id)).toEqual(['light'])
+    })
+
+    it('shows Maela in Scale Mail at 16 as Scale Mail 14 and her Dexterity of 3 only up to +2', () => {
+      const shown = breakdown(fighter(17, [scale]))
+      expect(shown.lines).toEqual([{ title: 'Scale Mail', value: 14 }, { title: 'Dexterity, up to +2', value: 2 }])
+      expect(shown.categories.map((one) => one.id)).toEqual(['medium'])
+    })
+
+    it('shows a monk with Dexterity 16 and Wisdom 15 at 15 as one line of Unarmored Defence (Monk)', () => {
+      const way = monk as RuleSystemOverlay
+      const shown = breakdown({ ...fighter(16, [], way), abilities: brann({ Dexterity: 16, Wisdom: 15 }) }, getMergedSystem(core, way))
+      expect(shown.lines).toEqual([{ title: 'Unarmored Defence (Monk)', value: 15 }])
+      expect(shown.categories).toEqual([])
+    })
+
+    it('shows armor carried but not worn as nothing: Wren unarmored at 13 is one line of Unarmored Defence, and the Defense style adds no line', () => {
+      expect(breakdown(fighter(17, [{ ...leather, equipped: false }])).lines).toEqual([{ title: 'Unarmored Defence', value: 13 }])
+      const style = defense as RuleSystemOverlay
+      expect(breakdown(fighter(12, [], style), getMergedSystem(core, style)).lines).toEqual([{ title: 'Unarmored Defence', value: 11 }])
+    })
   })
 
   const weapon = (id: string, properties: CharacterInventoryItem['properties'], tags: string[] = []): CharacterInventoryItem => ({
