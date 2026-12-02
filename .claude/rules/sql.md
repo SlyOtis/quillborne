@@ -16,15 +16,15 @@ The `sql` agent holds this file. What the tables mean is `data.md` The tables, w
 1. A table is singular snake_case, `campaign_map`, with `id UUID PRIMARY KEY DEFAULT gen_random_uuid()` unless it shares another row's id, as `campaign` shares its organization's.
 2. `sa_` is claimius's: `sa_owner_id`, `sa_created_by`, `sa_created_at`, `sa_updated_at`, `sa_deleted_at`, and `sa_parent_id` with `sa_root_id` both or neither. No column of the service takes the prefix.
 3. A flag is `is_<state>`, a reference to a row that is not the owner `<table>_id`, an index `idx_<table>_<columns>`.
-4. A file is `V<version>__<slug>_<name>.sql`, the slug the step declares in `database/migrate.yml`: `V1.9__base_monster.sql`. A file is never renumbered or reordered once merged.
+4. A file is `V<version>__<slug>_<name>.sql`, the slug the step declares in `database/migrate.yml`: `V1.9__base_monster.sql`. A migration is `V2.<n>__base_<what>.sql`, the next free number: `V2.4__base_resource_items.sql`. A file is never renumbered or reordered once merged.
 5. A column, a table and a function name are the user's: proposed, and written once said.
 
 ## The tree
 
-6. `database/migrate.yml` runs four steps in order: `Claimius Schema`, pulled by git from the middleware at the pinned ref; `Application Tables`, `base/`; `System`, `system/`; and `Debug`, `debug/`, only where `SAUTH_DEBUG_USER_ID` is set. There is no migrations step.
-7. `base/` holds each table in its final shape, one file per concern, and nothing else: no `ALTER`, `RENAME`, `DROP` or `UPDATE`. A change to a table changes the file that creates it, in place.
-8. A base file replays whenever its content changes, so every statement in it is re runnable: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP TRIGGER IF EXISTS` before `CREATE TRIGGER`.
-9. A replayed `CREATE TABLE IF NOT EXISTS` does not reshape a table that exists. An edited column reaches a fresh database and never a deployed one. A new table, a new index, a function and a comment do reach it.
+6. `database/migrate.yml` runs five steps in order: `Claimius Schema`, pulled by git from the middleware at the pinned ref; `Application Tables`, `base/`; `Migrations`, `migrations/`, of type `migration`, each file run once and recorded in the ledger; `System`, `system/`; and `Debug`, `debug/`, only where `SAUTH_DEBUG_USER_ID` is set.
+7. `base/` holds each table in its final shape, one file per concern, and nothing else: no `ALTER`, `RENAME`, `DROP` or `UPDATE`. A change to a table changes the file that creates it, in place. What a deployed table then needs, a new column, a reshaped column or a data move, goes in a migration under `migrations/`, which the merge deploy runs.
+8. A base file replays whenever its content changes, so every statement in it is re runnable: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP TRIGGER IF EXISTS` before `CREATE TRIGGER`. A migration is re runnable too, or guards itself: `ADD COLUMN IF NOT EXISTS`, or a check that returns when the work is done, as `V2.4__base_resource_items.sql` checks the enum. On a fresh database it runs after base has made the table in its final shape and changes nothing.
+9. A replayed `CREATE TABLE IF NOT EXISTS` does not reshape a table that exists. An edited column reaches a deployed database only through a migration. A new table, a new index, a function and a comment reach it on replay. `base/` runs before `migrations/`, so a base file never comments or indexes a column a migration adds: that `COMMENT ON` or index goes in the migration.
 10. An extension is created in the step's `pre:`, never in a file. Each file runs in one transaction, so no `CONCURRENTLY` and no `VACUUM`. No scheduling in SQL.
 11. `system/` is the disciple bootstrap alone (`database/system/V1.0__system_init_disciple.sql`). `debug/` is the two debug identities and Pip's profile, local only.
 12. `database/state/` is not a step. `local.ndjson` is the table a local run starts with, imported through the handlers by `just seed` (`setup.md` Local test data).
@@ -50,14 +50,14 @@ The `sql` agent holds this file. What the tables mean is `data.md` The tables, w
 
 24. Good: `database/base/V1.9__base_monster.sql`, one table in its final shape, every column commented, registered on its last line.
 25. Good: `database/base/V1.8__base_state.sql`, a table outside claimius that names why in its comment.
-26. Bad: `ALTER TABLE campaign ADD COLUMN ...` in a base file. The column goes into the `CREATE TABLE`, rule 7, and what a deployed table then lacks is rule 30.
+26. Bad: `ALTER TABLE campaign ADD COLUMN ...` in a base file. The column goes into the `CREATE TABLE`, rule 7, and what a deployed table then lacks goes in a migration, rule 30.
 27. Bad: a base or system file calling `claimius.insert_claim`, `insert_claim_object` or `insert_user_claim`, or inserting into `claimius.claim`. Rule 16; a claim is made by a handler.
 28. Bad: a column without its `COMMENT ON`, or a `--` line explaining it.
 29. Bad: `campaign_id UUID REFERENCES campaign(id)` or an `organization_id` on a registered table, or an index on one. The row's campaign is its `sa_owner_id`, rule 18.
 
 ## Do and don't
 
-30. Do stop and say so when a change alters or drops a column of a table that is deployed: name the table, the column and that rule 9 keeps it from the deployed database. How it reaches there is the owner's call.
+30. Do write a migration under `migrations/` when a change adds, alters or drops a column of a table that is deployed, or moves its data, and name the table and the column: rule 9 keeps a base file's edit from the deployed database. It reaches there by the merge deploy, never by a session.
 31. Do rebuild the local database after a base file changes, `just build-db` then `just dev`, and read that the import still lands.
 32. Do keep the Go model, the state group and `database/state/local.ndjson` moving with the table (`go.md` 11 and 13).
 33. Don't add a folder under `database/` that no step names, or a step, without the user naming it.

@@ -25,6 +25,7 @@ const (
 	OBJECT_TYPE_VEHICLE       = "public.vehicle"
 	OBJECT_TYPE_MONSTER       = "public.monster"
 	OBJECT_TYPE_SPELL         = "public.spell"
+	OBJECT_TYPE_STASH         = "public.stash"
 )
 
 const (
@@ -246,11 +247,26 @@ type Character struct {
 	Sources      json.RawMessage `bun:"sources,type:jsonb" json:"-"`
 	IsPublic     bool            `bun:"is_public" json:"-"`
 	LastPlayedAt *time.Time      `bun:"last_played_at" json:"-"`
+	Revision     int             `bun:"revision" json:"revision"`
 	OwnerID      uuid.UUID       `bun:"sa_owner_id" json:"owner_id"`
 	CreatedBy    *uuid.UUID      `bun:"sa_created_by" json:"-"`
 	CreatedAt    time.Time       `bun:"sa_created_at,nullzero,default:now()" json:"-"`
 	UpdatedAt    time.Time       `bun:"sa_updated_at,nullzero,default:now()" json:"-"`
 	DeletedAt    bun.NullTime    `bun:"sa_deleted_at,soft_delete,nullzero" json:"-"`
+}
+
+type Stash struct {
+	bun.BaseModel `json:"-" bun:"table:stash"`
+
+	ID        uuid.UUID       `bun:"id,pk,default:gen_random_uuid()" json:"id"`
+	Items     json.RawMessage `bun:"items,type:jsonb" json:"items"`
+	Coin      json.RawMessage `bun:"coin,type:jsonb" json:"coin"`
+	Revision  int             `bun:"revision" json:"revision"`
+	OwnerID   uuid.UUID       `bun:"sa_owner_id" json:"owner_id"`
+	CreatedBy *uuid.UUID      `bun:"sa_created_by" json:"-"`
+	CreatedAt time.Time       `bun:"sa_created_at,nullzero,default:now()" json:"created_at"`
+	UpdatedAt time.Time       `bun:"sa_updated_at,nullzero,default:now()" json:"updated_at"`
+	DeletedAt bun.NullTime    `bun:"sa_deleted_at,soft_delete,nullzero" json:"-"`
 }
 
 type Resource struct {

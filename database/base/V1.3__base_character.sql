@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS character (
     sources         JSONB NOT NULL DEFAULT '[]'::jsonb,
     is_public       BOOLEAN NOT NULL DEFAULT FALSE,
     last_played_at  TIMESTAMPTZ,
+    revision        INTEGER NOT NULL DEFAULT 1,
     sa_owner_id     UUID NOT NULL,
     sa_created_by   UUID,
     sa_created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),

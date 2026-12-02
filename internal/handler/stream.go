@@ -30,6 +30,7 @@ var campaignPartTypes = map[string]string{
 	broker.KindSong:      db.OBJECT_TYPE_SONG,
 	broker.KindCharacter: db.OBJECT_TYPE_CHARACTER,
 	broker.KindVehicle:   db.OBJECT_TYPE_VEHICLE,
+	broker.KindStash:     db.OBJECT_TYPE_STASH,
 }
 
 type streamEvent struct {

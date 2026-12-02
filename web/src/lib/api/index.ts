@@ -1,5 +1,5 @@
 import { getColumns, getDocument, type Block, type MediaAsset, type MediaKind } from '../blocks'
-import type { Character as CharacterSheet } from '../character.types'
+import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
 import {
   ApiError,
   baseURL,
@@ -31,6 +31,7 @@ import type {
   SamnaUser,
   Song,
   Spell,
+  Stash,
   SpellFields,
   UserPreferences,
   Vehicle,
@@ -46,8 +47,8 @@ type Row = { id: string }
 const apiGet = <T>(url: string) => unwrap<T>(url)
 const apiPost = <T = void>(url: string, data: unknown = {}) => unwrap<T>(url, { method: 'POST', body: data })
 const apiPut = <T = void>(url: string, data: unknown = {}) => unwrap<T>(url, { method: 'PUT', body: data })
-const apiDelete = async (url: string) => {
-  await request(url, { method: 'DELETE' })
+const apiDelete = async (url: string, data?: unknown) => {
+  await request(url, { method: 'DELETE', body: data })
 }
 
 function getAbsent<T>(error: unknown, absent: T): T {
@@ -202,8 +203,57 @@ export const putCharacterPlayed = (characterId: string) => apiPut(`character/${c
 export const putCharacterLayout = (characterId: string, layout: CharacterMetadata['layout']) =>
   apiPut(`character/${characterId}`, { metadata: { layout } })
 
-export const putCharacter = (characterId: string, sheet: CharacterSheet) =>
-  apiPut(`character/${characterId}`, { character: sheet, metadata: getCharacterMetadata(sheet) })
+export const putCharacter = (characterId: string, sheet: CharacterSheet, revision: number) =>
+  apiPut<Character>(`character/${characterId}`, { character: sheet, metadata: getCharacterMetadata(sheet), revision })
+
+/** What a write to one carried item changes; each field left out stays as it is. */
+export interface InventoryChange {
+  quantity?: number
+  equipped?: boolean
+  attuned?: boolean
+  /** How many of its charges are spent. */
+  charges?: number
+  /** The id of the carried container it sits in, or empty to take it out. */
+  container?: string
+}
+
+export const postCharacterInventory = (characterId: string, item: CharacterInventoryItem, revision: number) =>
+  apiPost<Character>(`character/${characterId}/inventory`, { item, revision })
+
+export const putCharacterInventory = (characterId: string, itemId: string, change: InventoryChange, revision: number) =>
+  apiPut<Character>(`character/${characterId}/inventory/${encodeURIComponent(itemId)}`, { ...change, revision })
+
+export const deleteCharacterInventory = (characterId: string, itemId: string, revision: number) =>
+  apiDelete(`character/${characterId}/inventory/${encodeURIComponent(itemId)}`, { revision })
+
+export const putCharacterCurrency = (characterId: string, currency: CharacterCurrency, revision: number) =>
+  apiPut<Character>(`character/${characterId}/currency`, { currency, revision })
+
+/** A campaign's stash: the items and coin of its party, with the revision every write sends back. */
+export interface PartyStash extends Omit<Stash, 'items' | 'coin'> {
+  items: CharacterInventoryItem[]
+  coin: CharacterCurrency
+}
+
+/** What a move between the stash and a sheet carries: one item or some of it, or an amount of coin. */
+export interface StashMove {
+  character_id: string
+  character_revision: number
+  item_id?: string
+  quantity?: number
+  coin?: CharacterCurrency
+}
+
+export const getStash = (campaignId: string) => apiGet<PartyStash>(`campaign/${campaignId}/stash`)
+
+export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | 'coin'>, revision: number) =>
+  apiPut<PartyStash>(`campaign/${campaignId}/stash`, { ...stash, revision })
+
+export const postStashTake = (campaignId: string, move: StashMove, revision: number) =>
+  apiPost<PartyStash>(`campaign/${campaignId}/stash/take`, { ...move, revision })
+
+export const postStashGive = (campaignId: string, move: StashMove, revision: number) =>
+  apiPost<PartyStash>(`campaign/${campaignId}/stash/give`, { ...move, revision })
 
 export async function postCharacterCopy(characterId: string): Promise<string> {
   const held = await getCharacter(characterId)
@@ -448,6 +498,8 @@ export async function postResource(owner: Owner, kind: string, values: Record<st
   })
   return created.id
 }
+
+export const getResource = <T extends Row>(id: string) => apiGet<T>(`resource/${id}`)
 
 export const putResource = (id: string, values: Record<string, unknown>) => apiPut(`resource/${id}`, values)
 

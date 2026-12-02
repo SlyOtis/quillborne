@@ -34,8 +34,7 @@
       label: 'Gear',
       under: [
         { id: 'items', label: 'Items' },
-        { id: 'weapons', label: 'Weapons' },
-        { id: 'armor', label: 'Armor' }
+        { id: 'stash', label: 'Stash' }
       ]
     },
     {

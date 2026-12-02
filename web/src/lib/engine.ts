@@ -1,15 +1,17 @@
 import { getUserName, postCampaignChat } from './api'
 import * as api from './api'
-import type { ChatEntry } from './api/types'
+import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
 import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
-import { getAppliedItems, getAttributeId, getAttunedInventory, getReplacedAttunement, getSheet } from "./rules/sheet";
+import { getAppliedItems, getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
 import { getExpressionValue } from "./rules/expression";
+import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
 import type { RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
+import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
 import { currentCampaignId } from "./stores/campaign.store";
 
@@ -346,31 +348,16 @@ export async function rollDamageWithAmmo(name: string, die: number, amount: numb
 }
 
 export function consumeAmmunition(ammoId: string) {
-  const store = getCharacterStore();
-  
-  store.inventory.update(inventory => {
-    const ammoIndex = inventory.findIndex(item => item.id === ammoId);
-    if (ammoIndex !== -1 && inventory[ammoIndex].quantity > 0) {
-      inventory[ammoIndex].quantity -= 1;
-      
-      // Log ammunition consumption
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('showFunnyText', {
-          detail: { text: `${inventory[ammoIndex].title} used!`, category: 'action' }
-        }));
-      }
-      
-      // If ammunition runs out, show warning
-      if (inventory[ammoIndex].quantity === 0) {
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('showFunnyText', {
-            detail: { text: `Out of ${inventory[ammoIndex].title}!`, category: 'warning' }
-          }));
-        }
-      }
-    }
-    return inventory;
-  });
+  const ammo = get(getCharacterStore().inventory).find(item => item.id === ammoId);
+  if (!ammo || ammo.quantity <= 0) return;
+
+  putItem({ ...ammo, quantity: ammo.quantity - 1 });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('showFunnyText', {
+      detail: { text: ammo.quantity === 1 ? `Out of ${ammo.title}!` : `${ammo.title} used!`, category: ammo.quantity === 1 ? 'warning' : 'action' }
+    }));
+  }
 }
 
 export type ChatEntryFields = Omit<ChatEntry, 'id' | 'owner_id' | 'created_at' | 'updated_at'>
@@ -426,16 +413,6 @@ export function writeRollLog(
     state.push(item)
     return state
   })
-}
-
-export function asGold(currency: CharacterCurrency): number {
-  const totalGP =
-    (currency?.pp || 0) * 10 +    // Convert platinum to gold (1pp = 10gp)
-    (currency?.gp || 0) +         // Gold pieces as is
-    (currency?.sp || 0) * 0.1 +   // Convert silver to gold (1sp = 0.1gp)
-    (currency?.cp || 0) * 0.01;   // Convert copper to gold (1cp = 0.01gp)
-
-  return Number(totalGP.toFixed(3)); // Round to 2 decimal places
 }
 
 export function addCurrencies(currency: CharacterCurrency, currency2: CharacterCurrency): CharacterCurrency {
@@ -529,6 +506,8 @@ let characterStoreId: string | null = null;
 let characterWriteTimer: ReturnType<typeof setTimeout> | undefined;
 let characterWritten = '';
 let characterReadOnly = false;
+let characterRevision = 0;
+let characterQueue: Promise<unknown> = Promise.resolve();
 
 /** Holds the sheet on screen back from the vault, for a sheet the reader may read but not change. */
 export function setCharacterReadOnly(on: boolean) {
@@ -591,6 +570,37 @@ function getCharacterState(store: CharacterStore): Character {
   );
 }
 
+/**
+ * Sends one write of the sheet on screen with the revision it last read, one at a time. A write the vault refuses as
+ * stale reloads the sheet, takes its revision and sends once more against it.
+ */
+let characterWrites = 0;
+
+function postSheetWrite(id: string, send: (revision: number) => Promise<{ revision: number } | void>): Promise<void> {
+  const take = (answered: { revision: number } | void) => {
+    if (characterStoreId === id && answered) characterRevision = answered.revision;
+  };
+  const retry = async (error: unknown) => {
+    if (!(error instanceof api.ApiError && error.status === 409)) throw error;
+    const held = await api.getCharacter(id);
+    if (!held || characterStoreId !== id) throw error;
+    characterRevision = held.revision;
+    take(await send(characterRevision));
+  };
+  const run = () => send(characterRevision).then(take, retry);
+  const queued = (characterWrites === 0 ? run() : characterQueue.then(run, run))
+    .then(() => {
+      if (characterStoreId === id) characterWriteError.set('');
+    })
+    .finally(() => (characterWrites -= 1));
+  characterWrites += 1;
+  characterQueue = queued.catch(() => undefined);
+  return queued.catch(error => {
+    console.error('Character did not save:', error);
+    if (characterStoreId === id) characterWriteError.set('That change did not reach the vault. The next change tries again.');
+  });
+}
+
 function putCharacter() {
   clearTimeout(characterWriteTimer);
   characterWriteTimer = undefined;
@@ -598,21 +608,30 @@ function putCharacter() {
   const id = characterStoreId;
   if (!characterStoreInstance || !id || !characterWritten || characterReadOnly) return;
 
-  const character = getCharacterState(characterStoreInstance);
-  const written = JSON.stringify(character);
+  const written = JSON.stringify(getCharacterState(characterStoreInstance));
   if (written === characterWritten) return;
 
-  api.putCharacter(id, character)
-    .then(() => {
-      if (characterStoreId !== id) return;
-      characterWritten = written;
-      characterWriteError.set('');
-    })
-    .catch(error => {
-      console.error('Character did not save:', error);
-      if (characterStoreId !== id) return;
-      characterWriteError.set('That change did not reach the vault. The next change tries again.');
-    });
+  const store = characterStoreInstance;
+  void postSheetWrite(id, revision => {
+    const character = getCharacterState(store);
+    return api.putCharacter(id, character, revision);
+  }).then(() => {
+    if (characterStoreId === id) characterWritten = written;
+  });
+}
+
+/**
+ * Sends one write of the carried items or the coin through its own route, and counts the items and coin on screen as
+ * written, so the change never rides on a whole sheet. A change made any other way, an undo say, still goes whole.
+ */
+function postInventoryWrite(send: (id: string, revision: number) => Promise<{ revision: number } | void>) {
+  const id = characterStoreId;
+  const store = characterStoreInstance;
+  if (!id || id === 'local' || characterReadOnly || !store) return;
+  if (characterWritten) {
+    characterWritten = JSON.stringify({ ...JSON.parse(characterWritten), inventory: get(store.inventory), currency: get(store.currency) });
+  }
+  void postSheetWrite(id, revision => send(id, revision));
 }
 
 // Helper function to apply state changes to character (for undo/redo)
@@ -632,6 +651,12 @@ export function applyStateToCharacter(partialState: Partial<Character>, fromDocu
   characterWriteTimer = undefined;
   characterWritten = JSON.stringify(getCharacterState(store));
   characterWriteError.set('');
+}
+
+/** Opens a sheet as the vault holds it: its fields on screen and the revision every write sends back. */
+export function putLoadedCharacter(character: Character, revision: number) {
+  characterRevision = revision;
+  applyStateToCharacter(character, true);
 }
 
 // Inject the state application function into global scope for changelog
@@ -1063,7 +1088,7 @@ export function getSpentFeats(feats: Feat[], id: string, optionId?: string): Fea
 
 /** The features with what a rest brings back regained, by the rests each of the system's recharges answers to. */
 export function getRestedFeats(feats: Feat[], rest: Rest, recharges: RechargeSpec[]): Feat[] {
-  const regained = new Set(recharges.filter((one) => one.rests?.includes(rest)).map((one) => one.id))
+  const regained = new Set(getRestRecharges(recharges, rest))
   return feats.map((feat) => {
     if (!feat.uses || !regained.has(feat.uses.recharge)) return feat
     return {
@@ -1297,10 +1322,12 @@ export async function postShortRest(dice: number, resolved: ResolvedCharacter) {
     'Short rest'
   )
 
+  await postRecharge(getRestRecharges(resolved.system.recharges ?? [], 'short'))
+
   return { spend, healing }
 }
 
-export function postLongRest(resolved: ResolvedCharacter) {
+export async function postLongRest(resolved: ResolvedCharacter) {
   const regain = resolved.pools.find(pool => pool.id === 'hitDice')?.regain ?? 0
 
   updateCharacterWithChangeLog(
@@ -1334,6 +1361,75 @@ export function postLongRest(resolved: ResolvedCharacter) {
     ChangeActions.LONG_REST,
     'Long rest'
   )
+
+  await postRecharge(getRestRecharges(resolved.system.recharges ?? [], 'long'))
+}
+
+/** Rolls a dice expression such as `1d6 + 1` into the roll log and answers its total. */
+export async function rollTotal(type: string, text: string, formula: string): Promise<number> {
+  const parsed = getFormula(formula)
+  if (!parsed) throw new Error(`${formula} is not a roll`)
+  const dice = parsed.terms.filter((term): term is Extract<FormulaTerm, { die: number }> => 'die' in term)
+  const rolled = await rollDice(dice.map(term => ({ die: term.die, amount: term.amount })))
+  const { roll, total } = getFormulaTotal(parsed.terms, rolled)
+  writeRollLog(type, text, parsed.text, roll, total, rolled.flat().join(','))
+  return total
+}
+
+/** Sets how many of an item's charges are spent. */
+export function putCharges(item: InventoryItem, spent: number) {
+  putInventory(
+    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, spent: Math.max(0, Math.min(entry.grants?.charges.max ?? 0, spent)) } : entry),
+    ChangeActions.INVENTORY_CHANGE,
+    `${item.title} has ${Math.max(0, (item.grants?.charges.max ?? 0) - spent)} charges left`
+  )
+}
+
+/**
+ * Gives back the charges of every carried item that regains them at one of the recharges, rolling its `regain`;
+ * a regain that is a plain number gives that many back, and one that is no roll at all gives every charge back.
+ */
+export async function postRecharge(at: string[]) {
+  const store = getCharacterStore()
+  for (const item of getRecharging(get(store.inventory), at)) {
+    const regain = item.grants?.charges.regain ?? ''
+    const plain = Number(regain)
+    const back = regain.trim() && Number.isFinite(plain)
+      ? plain
+      : getFormula(regain) ? await rollTotal('recharge', `${item.title} regains charges`, regain) : item.spent ?? 0
+    putInventory(
+      inventory => inventory.map(entry => entry.id === item.id ? { ...entry, spent: Math.max(0, (entry.spent ?? 0) - back) } : entry),
+      ChangeActions.INVENTORY_CHANGE,
+      `${item.title} regained ${back} charges`
+    )
+  }
+}
+
+/** Casts a spell an item holds, spending its charges, and answers false without a change when too few are left. */
+export async function postItemCast(item: InventoryItem, spell: ItemSpell): Promise<boolean> {
+  const next = getSpentInventory(get(getCharacterStore().inventory), item.id, spell.charges)
+  if (!next) return false
+  if (spell.charges > 0) {
+    putInventory(() => next, ChangeActions.INVENTORY_CHANGE, `Cast ${spell.name} from ${item.title}`)
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('playSpellCast'))
+  if (spell.attack !== undefined) await rollAttack(spell.name, spell.attack)
+  return true
+}
+
+const USES: Record<string, (amount: number) => void> = {
+  heal: putHealing,
+  temporary: putTemporaryHitPoints,
+  damage: putDamage
+}
+
+/** Uses an item: rolls what its use rolls and applies it, then spends one of it when it is used up. */
+export async function postItemUse(item: InventoryItem, system: RuleSystem) {
+  const use = item.properties?.use
+  if (use?.roll) USES[use.effect]?.(await rollTotal(use.effect === 'damage' ? 'damage' : 'heal', `Used ${item.title}`, use.roll))
+  if (!isConsumable(item, system)) return
+  const held = get(getCharacterStore().inventory).find(entry => entry.id === item.id)
+  if (held) putItem({ ...held, quantity: held.quantity - 1 })
 }
 
 export function putCondition(condition: ConditionInfo) {
@@ -1396,6 +1492,51 @@ export function postItem(item: InventoryItem) {
     ChangeActions.INVENTORY_ADD,
     `Added ${item.quantity} ${item.title}`
   )
+  postInventoryWrite((id, revision) => api.postCharacterInventory(id, item, revision))
+}
+
+/** What changed between a carried item and its next state, when only what an item route sets changed; else null. */
+function getInventoryChange(held: InventoryItem, next: InventoryItem): api.InventoryChange | null {
+  const strip = ({ quantity: _q, equipped: _e, spent: _s, inside: _i, attunement, ...rest }: InventoryItem) =>
+    JSON.stringify({ ...rest, attunement: attunement && { ...attunement, attuned: false } })
+  if (strip(held) !== strip(next)) return null
+  const change: api.InventoryChange = {}
+  if (held.quantity !== next.quantity) change.quantity = next.quantity
+  if (held.equipped !== next.equipped) change.equipped = next.equipped
+  if (Boolean(held.attunement?.attuned) !== Boolean(next.attunement?.attuned)) change.attuned = Boolean(next.attunement?.attuned)
+  if ((held.spent ?? 0) !== (next.spent ?? 0)) change.charges = next.spent ?? 0
+  if ((held.inside ?? '') !== (next.inside ?? '')) change.container = next.inside ?? ''
+  return change
+}
+
+/** Writes the items on screen whose state moved from what they were, each through the item routes. */
+function postInventoryChanges(before: InventoryItem[]) {
+  const after = get(getCharacterStore().inventory)
+  for (const next of after) {
+    const held = before.find(entry => entry.id === next.id)
+    if (!held) {
+      postInventoryWrite((id, revision) => api.postCharacterInventory(id, next, revision))
+      continue
+    }
+    if (JSON.stringify(held) === JSON.stringify(next)) continue
+    const change = getInventoryChange(held, next)
+    if (change) {
+      postInventoryWrite((id, revision) => api.putCharacterInventory(id, next.id, change, revision))
+    } else {
+      postInventoryWrite((id, revision) => api.deleteCharacterInventory(id, next.id, revision))
+      postInventoryWrite((id, revision) => api.postCharacterInventory(id, next, revision))
+    }
+  }
+  for (const held of before) {
+    if (!after.some(entry => entry.id === held.id)) postInventoryWrite((id, revision) => api.deleteCharacterInventory(id, held.id, revision))
+  }
+}
+
+/** Changes the carried items on screen through the change log, then writes what moved through the item routes. */
+function putInventory(updater: (inventory: InventoryItem[]) => InventoryItem[], action: ChangeAction, description: string) {
+  const before = get(getCharacterStore().inventory)
+  updateCharacterWithChangeLog('inventory', updater, action, description)
+  postInventoryChanges(before)
 }
 
 export function putItem(item: InventoryItem) {
@@ -1404,8 +1545,7 @@ export function putItem(item: InventoryItem) {
     return
   }
 
-  updateCharacterWithChangeLog(
-    'inventory',
+  putInventory(
     inventory => inventory.map(entry => entry.id === item.id ? item : entry),
     ChangeActions.INVENTORY_CHANGE,
     `Changed ${item.title}`
@@ -1413,17 +1553,24 @@ export function putItem(item: InventoryItem) {
 }
 
 export function deleteItem(id: string) {
-  updateCharacterWithChangeLog(
-    'inventory',
+  putInventory(
     inventory => inventory.filter(entry => entry.id !== id),
     ChangeActions.INVENTORY_REMOVE,
     'Removed an item'
   )
 }
 
+/** Puts an item in a carried container, or takes it out with no container named. */
+export function putInside(item: InventoryItem, inside: string) {
+  putInventory(
+    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, inside: inside || undefined } : entry),
+    ChangeActions.INVENTORY_CHANGE,
+    inside ? `Put ${item.title} away` : `Took ${item.title} out`
+  )
+}
+
 export function putEquipped(item: InventoryItem, equipped: boolean) {
-  updateCharacterWithChangeLog(
-    'inventory',
+  putInventory(
     inventory => inventory.map(entry => entry.id === item.id ? { ...entry, equipped } : entry),
     ChangeActions.EQUIPMENT_CHANGE,
     `${equipped ? 'Equipped' : 'Unequipped'} ${item.title}`
@@ -1435,8 +1582,7 @@ export function putAttunement(item: InventoryItem, attuned: boolean, slots: numb
   const next = getAttunedInventory(get(getCharacterStore().inventory), item.id, attuned, slots)
   if (!next) return false
 
-  updateCharacterWithChangeLog(
-    'inventory',
+  putInventory(
     () => next,
     ChangeActions.ATTUNEMENT_CHANGE,
     `${attuned ? 'Attuned to' : 'Ended attunement to'} ${item.title}`
@@ -1449,13 +1595,53 @@ export function putReplacedAttunement(ending: InventoryItem, beginning: Inventor
   const next = getReplacedAttunement(get(getCharacterStore().inventory), ending.id, beginning.id, slots)
   if (!next) return false
 
-  updateCharacterWithChangeLog(
-    'inventory',
+  putInventory(
     () => next,
     ChangeActions.ATTUNEMENT_CHANGE,
     `Attuned to ${beginning.title} in place of ${ending.title}`
   )
   return true
+}
+
+/** Writes to another sheet against the revision it holds now, reading it again once when another write got in first. */
+async function postOtherSheet(characterId: string, write: (held: ApiCharacter) => Promise<unknown>) {
+  for (const last of [false, true]) {
+    const held = await api.getCharacter(characterId)
+    if (!held) throw new Error('That character is gone, so nothing was written to it.')
+    try {
+      await write(held)
+      return
+    } catch (error) {
+      if (last || !(error instanceof api.ApiError && error.status === 409)) throw error
+    }
+  }
+}
+
+/** Hands carried items to a sheet the reader writes, as the dungeon master does to one at their table. */
+export async function postGift(characterId: string, items: InventoryItem[]) {
+  for (const item of items) await postOtherSheet(characterId, held => api.postCharacterInventory(characterId, item, held.revision))
+}
+
+/** Splits a purse among sheets the reader writes, each share added to that sheet's own coin. */
+export async function postCoinShares(characterIds: string[], purse: CharacterCurrency, system: RuleSystem) {
+  const shares = getCoinShares(purse, characterIds.length, system)
+  for (const [index, characterId] of characterIds.entries()) {
+    await postOtherSheet(characterId, held => api.putCharacterCurrency(characterId, addCurrencies(held.character.currency ?? {}, shares[index]), held.revision))
+  }
+}
+
+/** Identifies an item known by its head: shares its page with the table and writes it whole into the sheet in its place. */
+export async function putIdentified(item: InventoryItem, campaignId: string) {
+  if (!item.origin) return
+  const one = await getRoomItem(item.origin.id)
+  const share_campaigns = [...new Set([...one.share_campaigns, campaignId])]
+  await api.putResource(one.id, { share_campaigns, share_users: one.share_users })
+  const whole = getCarriedItem({ ...one, share_campaigns })
+  putInventory(
+    inventory => inventory.map(entry => entry.id === item.id ? { ...whole, id: entry.id, quantity: entry.quantity, equipped: entry.equipped, inside: entry.inside } : entry),
+    ChangeActions.INVENTORY_CHANGE,
+    `Identified ${whole.title}`
+  )
 }
 
 export function putCurrency(currency: CharacterCurrency) {
@@ -1465,6 +1651,7 @@ export function putCurrency(currency: CharacterCurrency) {
     ChangeActions.CURRENCY_CHANGE,
     'Changed currency'
   )
+  postInventoryWrite((id, revision) => api.putCharacterCurrency(id, currency, revision))
 }
 
 export type FormulaTerm =

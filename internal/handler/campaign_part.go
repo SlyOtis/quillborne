@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/SlyOtis/quillborne/internal/broker"
@@ -16,6 +17,7 @@ import (
 	"github.com/nimling/nimbody/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 type BodyMap struct {
@@ -65,6 +67,25 @@ type BodyChatEntry struct {
 	Roll       *float64         `json:"roll"`
 	Total      *float64         `json:"total"`
 }
+
+type BodyStash struct {
+	Revision *int             `json:"revision"`
+	Items    *json.RawMessage `json:"items"`
+	Coin     map[string]int   `json:"coin"`
+}
+
+type BodyStashMove struct {
+	Revision          *int           `json:"revision"`
+	CharacterID       *uuid.UUID     `json:"character_id"`
+	CharacterRevision *int           `json:"character_revision"`
+	ItemID            *string        `json:"item_id"`
+	Quantity          *int           `json:"quantity"`
+	Coin              map[string]int `json:"coin"`
+}
+
+var errStaleStash = errors.New("the stash changed since you opened it")
+
+var errStashMove = errors.New("the move is more than its source holds")
 
 func putShareBody(share *db.Share, body BodyShare) []string {
 	columns := make([]string, 0, 2)
@@ -1238,4 +1259,481 @@ func DeleteChatEntry(ctx echo.Context) error {
 func getUUID(raw string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(raw)
 	return id, err == nil
+}
+
+func getItems(raw json.RawMessage) ([]map[string]any, bool) {
+	items := make([]map[string]any, 0)
+	if len(raw) > 0 && json.Unmarshal(raw, &items) != nil {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	for _, item := range items {
+		id, _ := item["id"].(string)
+		if id == "" || seen[id] {
+			return nil, false
+		}
+		seen[id] = true
+	}
+	return items, true
+}
+
+func getStoredCoin(raw json.RawMessage) map[string]int {
+	coin := map[string]int{}
+	for _, kind := range coinKinds {
+		coin[kind] = 0
+	}
+	stored := map[string]int{}
+	_ = json.Unmarshal(raw, &stored)
+	for kind, amount := range stored {
+		coin[kind] = amount
+	}
+	return coin
+}
+
+func getQuantity(item map[string]any) int {
+	if quantity, ok := item["quantity"].(float64); ok {
+		return int(quantity)
+	}
+	return 1
+}
+
+func putMove(from, to *[]map[string]any, itemID string, quantity *int) error {
+	index := getItemIndex(*from, itemID)
+	if index < 0 {
+		return sql.ErrNoRows
+	}
+	item := (*from)[index]
+	held := getQuantity(item)
+	moved := held
+	if quantity != nil {
+		moved = *quantity
+	}
+	if moved > held {
+		return errStashMove
+	}
+	if moved == held {
+		*from = slices.Delete(*from, index, index+1)
+	} else {
+		item["quantity"] = held - moved
+	}
+	if into := getItemIndex(*to, itemID); into >= 0 {
+		(*to)[into]["quantity"] = getQuantity((*to)[into]) + moved
+		return nil
+	}
+	copied := map[string]any{}
+	for key, value := range item {
+		copied[key] = value
+	}
+	delete(copied, "inside")
+	copied["quantity"] = moved
+	*to = append(*to, copied)
+	return nil
+}
+
+func putCoinMove(from, to map[string]int, coin map[string]int) error {
+	for kind, amount := range coin {
+		if from[kind] < amount {
+			return errStashMove
+		}
+	}
+	for kind, amount := range coin {
+		from[kind] -= amount
+		to[kind] += amount
+	}
+	return nil
+}
+
+func putStash(ctx context.Context, tx bun.Tx, stash *db.Stash, columns ...string) error {
+	base := stash.Revision
+	stash.Revision = base + 1
+	res, err := tx.NewUpdate().Model(stash).Column(append(columns, "revision")...).WherePK().Where("revision = ?", base).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	changed, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if changed == 0 {
+		return errStaleStash
+	}
+	return nil
+}
+
+func GetStash(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, ok := getUUID(ctx.Param("id"))
+	if !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	stash := db.Stash{}
+	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		ctx.Logger().Errorf("GetStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			if errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Errorf("GetStash: %v", err)
+			return respond.ErrorInternal(ctx)
+		}
+		coin, _ := json.Marshal(getStoredCoin(nil))
+		empty := db.Stash{Items: json.RawMessage(`[]`), Coin: coin, OwnerID: campaignID}
+		return respond.JSON(ctx, http.StatusOK, empty, 1)
+	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("GetStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	return respond.JSON(ctx, http.StatusOK, stash, 1)
+}
+
+func PutStash(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, ok := getUUID(ctx.Param("id"))
+	if !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	var body BodyStash
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	var items []map[string]any
+	if body.Items != nil {
+		var valid bool
+		if items, valid = getItems(*body.Items); !valid {
+			return respond.Error(ctx, http.StatusBadRequest, "items must be a list of items, each with its own id")
+		}
+	}
+	coin, valid := getCoin(body.Coin)
+	if !valid {
+		return respond.Error(ctx, http.StatusBadRequest, "coin takes pp, gp, ep, sp and cp of zero or more")
+	}
+	rctx := ctx.Request().Context()
+	stash := db.Stash{}
+	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return postStash(ctx, actorID, campaignID, *body.Revision, items, coin)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != stash.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+	}
+	columns := []string{"sa_updated_at"}
+	if items != nil {
+		if stash.Items, err = json.Marshal(items); err != nil {
+			ctx.Logger().Errorf("PutStash: %v", err)
+			return respond.ErrorInternal(ctx)
+		}
+		columns = append(columns, "items")
+	}
+	if len(coin) > 0 {
+		held := getStoredCoin(stash.Coin)
+		for kind, amount := range coin {
+			held[kind] = amount
+		}
+		if stash.Coin, err = json.Marshal(held); err != nil {
+			ctx.Logger().Errorf("PutStash: %v", err)
+			return respond.ErrorInternal(ctx)
+		}
+		columns = append(columns, "coin")
+	}
+	stash.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putStash(tctx, tx, &stash, columns...); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PutStash", "update", db.OBJECT_TYPE_STASH, stash.ID, stash.OwnerID, ac.UserClaimID, "Changed the stash")
+	}); err != nil {
+		if errors.Is(err, errStaleStash) {
+			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
+	return respond.JSON(ctx, http.StatusOK, stash, 1)
+}
+
+func postStash(ctx echo.Context, actorID, campaignID uuid.UUID, revision int, items []map[string]any, coin map[string]int) error {
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if revision != 0 {
+		return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+	}
+	campaign := db.Campaign{ID: campaignID}
+	if err := getCampaign(rctx, &campaign); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	w, err := postWriter(rctx, actorID, &campaign.ID)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	held := getStoredCoin(nil)
+	for kind, amount := range coin {
+		held[kind] = amount
+	}
+	if items == nil {
+		items = make([]map[string]any, 0)
+	}
+	stash := db.Stash{
+		ID:        uuid.New(),
+		Revision:  1,
+		OwnerID:   w.OwnerID,
+		CreatedBy: w.Access.UserClaimID,
+	}
+	if stash.Items, err = json.Marshal(items); err != nil {
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if stash.Coin, err = json.Marshal(held); err != nil {
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(&stash).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
+			return err
+		}
+		if err := sdb.Write(tctx, tx, "PutStash", "create", db.OBJECT_TYPE_STASH, stash.ID, stash.OwnerID, w.Access.UserClaimID, "Opened the stash"); err != nil {
+			return err
+		}
+		if err := postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_STASH, stash.ID, sdb.ACCESS_MEMBER); err != nil {
+			return err
+		}
+		memberships, err := getMemberships(tctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			return err
+		}
+		want := map[uuid.UUID]sdb.ClaimAccess{}
+		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
+			want[*ownerClaim] = sdb.ACCESS_ALL
+		}
+		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil {
+			want[*memberClaim] = sdb.ACCESS_READ | sdb.ACCESS_WRITE
+		}
+		return putBindings(tctx, tx, w, db.OBJECT_TYPE_STASH, stash.ID, want, nil)
+	}); err != nil {
+		var pgErr pgdriver.Error
+		if errors.As(err, &pgErr) && pgErr.Field('C') == "23505" && pgErr.Field('n') == "idx_stash_owner" {
+			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+		}
+		ctx.Logger().Errorf("PutStash: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindStash, stash.ID.String(), broker.OpCreate)
+	return respond.JSON(ctx, http.StatusCreated, stash, 1)
+}
+
+func PostStashTake(ctx echo.Context) error {
+	return postStashMove(ctx, "PostStashTake", true)
+}
+
+func PostStashGive(ctx echo.Context) error {
+	return postStashMove(ctx, "PostStashGive", false)
+}
+
+func postStashMove(ctx echo.Context, name string, take bool) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, ok := getUUID(ctx.Param("id"))
+	if !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	var body BodyStashMove
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	if body.CharacterID == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "character_id required")
+	}
+	if body.CharacterRevision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "character_revision required")
+	}
+	if body.ItemID == nil && len(body.Coin) == 0 {
+		return respond.Error(ctx, http.StatusBadRequest, "item_id or coin required")
+	}
+	if body.Quantity != nil && *body.Quantity < 1 {
+		return respond.Error(ctx, http.StatusBadRequest, "quantity must be at least 1")
+	}
+	coin, valid := getCoin(body.Coin)
+	if !valid {
+		return respond.Error(ctx, http.StatusBadRequest, "coin takes pp, gp, ep, sp and cp of zero or more")
+	}
+	rctx := ctx.Request().Context()
+	stash := db.Stash{}
+	if err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	characterAccess, err := sdb.Instance().MutationAccess(rctx, actorID, *body.CharacterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
+	if err != nil || characterAccess == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	character := db.Character{ID: *body.CharacterID}
+	if err := db.Instance().NewSelect().Model(&character).WherePK().Where("sa_owner_id = ?", campaignID).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != stash.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+	}
+	if *body.CharacterRevision != character.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+	}
+	stashItems, _ := getItems(stash.Items)
+	if stashItems == nil {
+		stashItems = make([]map[string]any, 0)
+	}
+	inventory := make([]map[string]any, 0)
+	if err := getSheetPart(&character, "inventory", &inventory); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	stashCoin := getStoredCoin(stash.Coin)
+	currency := map[string]int{}
+	if err := getSheetPart(&character, "currency", &currency); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	from, to := &stashItems, &inventory
+	coinFrom, coinTo := stashCoin, currency
+	if !take {
+		from, to = &inventory, &stashItems
+		coinFrom, coinTo = currency, stashCoin
+	}
+	if body.ItemID != nil {
+		if err := putMove(from, to, *body.ItemID, body.Quantity); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			return respond.Error(ctx, http.StatusBadRequest, "quantity is more than is held")
+		}
+	}
+	if err := putCoinMove(coinFrom, coinTo, coin); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "coin is more than is held")
+	}
+	if stash.Items, err = json.Marshal(stashItems); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	if stash.Coin, err = json.Marshal(stashCoin); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	if err := putSheetPart(&character, "inventory", inventory); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	if err := putSheetPart(&character, "currency", currency); err != nil {
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	stash.UpdatedAt = time.Now()
+	character.UpdatedAt = stash.UpdatedAt
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putStash(tctx, tx, &stash, "items", "coin", "sa_updated_at"); err != nil {
+			return err
+		}
+		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		if err := sdb.Write(tctx, tx, name, "update", db.OBJECT_TYPE_STASH, stash.ID, stash.OwnerID, ac.UserClaimID, "Moved from the stash"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, name, "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, characterAccess.UserClaimID, "Moved with the stash")
+	}); err != nil {
+		if errors.Is(err, errStaleStash) {
+			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
+		}
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
+		ctx.Logger().Errorf("%s: %v", name, err)
+		return respond.ErrorInternal(ctx)
+	}
+	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
+	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }

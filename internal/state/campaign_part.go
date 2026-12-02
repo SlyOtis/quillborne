@@ -2,7 +2,9 @@ package state
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 
@@ -17,6 +19,7 @@ const (
 	GroupEncounter   = "encounter"
 	GroupSong        = "song"
 	GroupChatEntry   = "chat_entry"
+	GroupStash       = "stash"
 )
 
 var markerGroups = map[string]string{
@@ -76,6 +79,13 @@ type ChatEntryData struct {
 	Dice       json.RawMessage `json:"dice,omitempty"`
 	Roll       float64         `json:"roll"`
 	Total      float64         `json:"total"`
+}
+
+type StashData struct {
+	OwnerID string          `json:"owner_id"`
+	UserID  string          `json:"user_id,omitempty"`
+	Items   json.RawMessage `json:"items,omitempty"`
+	Coin    json.RawMessage `json:"coin,omitempty"`
 }
 
 func getShareKeys(ctx context.Context, campaigns []uuid.UUID) []string {
@@ -465,4 +475,102 @@ func importChatEntry(ctx *nstate.Context, record nstate.Record[ChatEntryData]) (
 		body["dice"] = record.Data.Dice
 	}
 	return importPart(ctx, GroupChatEntry, author, record.Data.OwnerID, record.ID, record.Key, "chat", body)
+}
+
+func getStashGroup() nstate.Group[StashData] {
+	return nstate.Group[StashData]{
+		Name: GroupStash,
+		Schema: getSchema(map[string]any{
+			"owner_id": getRef(GroupCampaign),
+			"user_id":  map[string]any{"type": "string", "format": "uuid", "description": "The dungeon master a local import opens the stash as; not exported."},
+			"items":    getJSON("The items in the stash, each in the shape of a carried item; the origin id of a homebrew item is the export's and is mapped on import."),
+			"coin":     getJSON("The coin in the stash by pp, gp, ep, sp and cp."),
+		}, "owner_id"),
+		DependsOn: []string{GroupCampaign, GroupResource},
+		Refs:      map[string]string{"owner_id": GroupCampaign},
+		Filters:   []string{"owner_id"},
+		Export:    exportStashes,
+		Import:    importStash,
+	}
+}
+
+func exportStashes(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[StashData], error) {
+	rows := make([]db.Stash, 0)
+	if err := getRows(ctx, query, db.OBJECT_TYPE_STASH, "stash", &rows, "stash.sa_created_at ASC, stash.id ASC"); err != nil {
+		return nil, err
+	}
+	return getRecords(ctx, GroupStash, query, rows, func(row db.Stash) uuid.UUID { return row.ID }, func(row db.Stash) StashData {
+		return StashData{
+			OwnerID: row.OwnerID.String(),
+			Items:   getRaw(row.Items),
+			Coin:    getRaw(row.Coin),
+		}
+	})
+}
+
+func putOrigins(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
+	items := make([]map[string]any, 0)
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return nil, echo.NewHTTPError(http.StatusBadRequest, "items must be a list")
+	}
+	for _, item := range items {
+		origin, _ := item["origin"].(map[string]any)
+		if source, _ := origin["source"].(string); source != "homebrew" {
+			continue
+		}
+		exported, _ := origin["id"].(string)
+		if exported == "" {
+			continue
+		}
+		id, err := resolver{}.GetID(ctx, GroupResource, exported)
+		if err != nil {
+			return nil, err
+		}
+		if id != "" {
+			origin["id"] = id
+		}
+	}
+	return json.Marshal(items)
+}
+
+func importStash(ctx *nstate.Context, record nstate.Record[StashData]) (string, error) {
+	owner, err := getOptionalID(&record.Data.UserID, "user_id")
+	if err != nil {
+		return "", err
+	}
+	actor, err := getActor(ctx, owner)
+	if err != nil {
+		return "", err
+	}
+	campaignID, err := uuid.Parse(record.Data.OwnerID)
+	if err != nil {
+		return "", echo.NewHTTPError(http.StatusBadRequest, "owner_id invalid")
+	}
+	rctx := ctx.Request().Context()
+	body := map[string]any{"revision": 0}
+	if record.Data.Items != nil {
+		items, err := putOrigins(rctx, record.Data.Items)
+		if err != nil {
+			return "", err
+		}
+		body["items"] = items
+	}
+	if record.Data.Coin != nil {
+		body["coin"] = record.Data.Coin
+	}
+	current := db.Stash{}
+	if err := db.Instance().NewSelect().Model(&current).Column("revision").Where("sa_owner_id = ?", campaignID).Scan(rctx); err == nil {
+		body["revision"] = current.Revision
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+	data, err := call(ctx, actor, http.MethodPut, "/api/campaign/"+campaignID.String()+"/stash", body)
+	if err != nil {
+		return "", err
+	}
+	id, err := getID(data)
+	if err != nil {
+		return "", err
+	}
+	return id.String(), putKey(rctx, GroupStash, record.Key, id)
 }

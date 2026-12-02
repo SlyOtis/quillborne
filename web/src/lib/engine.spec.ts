@@ -16,20 +16,45 @@ const wire = vi.hoisted(() => {
   }
 
   return {
-    updates: [] as Array<{ id: string, character: Character }>,
-    refuse: false
+    updates: [] as Array<{ id: string, character: Character, revision?: number }>,
+    items: [] as Array<{ route: string, id: string, revision: number, body?: unknown }>,
+    refuse: false,
+    stale: 0,
+    stored: 4
   }
 })
 
-vi.mock('./api', () => ({
-  putCharacter: (id: string, character: Character) => {
-    if (wire.refuse) return Promise.reject(new Error('permission-denied'))
-    wire.updates.push({ id, character })
-    return Promise.resolve()
-  },
-  postCampaignChat: () => Promise.resolve('entry-1'),
-  getUserName: () => ''
-}))
+vi.mock('./api', () => {
+  class ApiError extends Error {
+    constructor(public status: number, message: string) {
+      super(message)
+    }
+  }
+  const answer = (route: string, id: string, revision: number, body?: unknown) => {
+    if (wire.stale > 0) {
+      wire.stale -= 1
+      return Promise.reject(new ApiError(409, 'The sheet changed since you opened it'))
+    }
+    wire.items.push({ route, id, revision, body })
+    return Promise.resolve({ revision: revision + 1 })
+  }
+  return {
+    ApiError,
+    putCharacter: (id: string, character: Character, revision: number) => {
+      if (wire.refuse) return Promise.reject(new Error('permission-denied'))
+      if (wire.stale > 0) return answer('sheet', id, revision)
+      wire.updates.push({ id, character, revision })
+      return Promise.resolve({ revision: revision + 1 })
+    },
+    getCharacter: () => Promise.resolve({ revision: wire.stored }),
+    postCharacterInventory: (id: string, item: unknown, revision: number) => answer('add', id, revision, item),
+    putCharacterInventory: (id: string, itemId: string, change: unknown, revision: number) => answer('set', id, revision, { itemId, change }),
+    deleteCharacterInventory: (id: string, itemId: string, revision: number) => answer('remove', id, revision, itemId),
+    putCharacterCurrency: (id: string, currency: unknown, revision: number) => answer('currency', id, revision, currency),
+    postCampaignChat: () => Promise.resolve('entry-1'),
+    getUserName: () => ''
+  }
+})
 
 vi.mock('./dice', () => ({
   postThrow: () => Promise.resolve()
@@ -38,6 +63,7 @@ vi.mock('./dice', () => ({
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import { getResolvedCharacter } from './rules/derive'
 import { getSheet } from './rules/sheet'
+import { getItemGrants } from './resources'
 import type { RuleSystem } from './rules/spec.types'
 import {
   applyStateToCharacter,
@@ -67,7 +93,12 @@ import {
   putSpell,
   rollConcentration,
   postItem,
+  postItemCast,
+  putEquipped,
+  putLoadedCharacter,
+  postItemUse,
   postLongRest,
+  postRecharge,
   postShortRest,
   putCondition,
   putDamage,
@@ -100,7 +131,9 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   getCharacterStore('local')
   wire.updates.length = 0
+  wire.items.length = 0
   wire.refuse = false
+  wire.stale = 0
 })
 
 afterEach(() => {
@@ -657,5 +690,120 @@ describe('the armour class line and the notes', () => {
     putNotes('Ask Pip about the gate.')
 
     expect(get(store.info).notes).toBe('Ask Pip about the gate.')
+  })
+})
+
+describe('charges and what an item does when used', () => {
+  const core = dnd5e as RuleSystem
+  const dice = (...faces: number[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => faces.join('\n') + '\n' })))
+  const wand = (spent: number) => ({
+    id: 'wand', title: 'Wand of Magic Missiles', type: 'wand', rarity: 'uncommon' as const, attributes: [], description: '',
+    value: { amount: 0, currency: 'gp' as const }, weight: 1, quantity: 1, equippable: true, equipped: true, spent,
+    grants: getItemGrants({ spells: [{ name: 'Magic Missile', level: 1, charges: 1 }], charges: { max: 7, regain: '1d6 + 1', at: 'dawn' } })
+  })
+  const potion = (use: { roll: string, effect: string }) => ({
+    id: 'potion', title: 'Potion of Healing', type: 'potion', rarity: 'common' as const, attributes: [], description: '',
+    value: { amount: 50, currency: 'gp' as const }, weight: 0.5, quantity: 2, equippable: false, equipped: false, consumable: true,
+    properties: { use }
+  })
+  const charged = (store: ReturnType<typeof getCharacterStore>) => get(store.inventory)[0].spent
+
+  it('spends one charge of seven casting Magic Missile from the wand, and refuses a cast with none left', async () => {
+    const { store } = opened()
+    postItem(wand(0))
+    expect(await postItemCast(wand(0), { name: 'Magic Missile', level: 1, charges: 1, note: '' })).toBe(true)
+    expect(charged(store)).toBe(1)
+
+    store.inventory.set([wand(7)])
+    expect(await postItemCast(wand(7), { name: 'Magic Missile', level: 1, charges: 1, note: '' })).toBe(false)
+    expect(charged(store)).toBe(7)
+  })
+
+  it('regains 1d6 + 1 at dawn: a roll of 4 gives back five, so three spent are all back and never past the seven', async () => {
+    const { store } = opened()
+    postItem(wand(3))
+    dice(4)
+    await postRecharge(['dawn'])
+    vi.unstubAllGlobals()
+    expect(charged(store)).toBe(0)
+  })
+
+  it('regains nothing for a dawn item on a short rest', async () => {
+    const { store } = opened()
+    postItem(wand(3))
+    await postRecharge(['shortRest'])
+    expect(charged(store)).toBe(3)
+  })
+
+  it('heals a Potion of Healing\'s 2d4 + 2, rolled 2 and 3, from 22 to 29 of 30, and spends one of the two', async () => {
+    const { store } = opened()
+    postItem(potion({ roll: '2d4 + 2', effect: 'heal' }))
+    dice(2, 3)
+    await postItemUse(potion({ roll: '2d4 + 2', effect: 'heal' }), core)
+    vi.unstubAllGlobals()
+    expect(hp(store).current).toBe(29)
+    expect(get(store.inventory)[0].quantity).toBe(1)
+  })
+
+  it('grants temporary hit points with a temporary use, and takes them with a damage use', async () => {
+    const { store } = opened()
+    postItem(potion({ roll: '1d4', effect: 'temporary' }))
+    dice(3)
+    await postItemUse(potion({ roll: '1d4', effect: 'temporary' }), core)
+    expect(hp(store).temporary).toBe(3)
+
+    dice(4)
+    await postItemUse(potion({ roll: '1d4', effect: 'damage' }), core)
+    vi.unstubAllGlobals()
+    expect(hp(store)).toMatchObject({ temporary: 0, current: 21 })
+  })
+})
+
+describe('a carried item written through its own route', () => {
+  const rope = {
+    id: 'rope', title: 'Rope', type: 'misc', rarity: 'common' as const, attributes: [], description: '',
+    value: { amount: 1, currency: 'gp' as const }, weight: 10, quantity: 2, equippable: true, equipped: false
+  }
+  const flush = async () => {
+    for (let at = 0; at < 60; at += 1) await Promise.resolve()
+  }
+  const loaded = () => {
+    const opening = opened()
+    putLoadedCharacter(vault(), 0)
+    return opening
+  }
+
+  it('adds, changes and removes an item one route each, sending the revision the last answer gave', async () => {
+    const { id } = loaded()
+    postItem(rope)
+    putEquipped(rope, true)
+    deleteItem('rope')
+    await flush()
+
+    expect(wire.items.map(({ route, revision }) => [route, revision])).toEqual([['add', 0], ['set', 1], ['remove', 2]])
+    expect(wire.items[1].body).toEqual({ itemId: 'rope', change: { equipped: true } })
+    expect(wire.items.every((one) => one.id === id)).toBe(true)
+    vi.advanceTimersByTime(2000)
+    expect(wire.updates).toEqual([])
+  })
+
+  it('reloads a sheet whose write was stale and sends the write once more against the revision it read', async () => {
+    loaded()
+    wire.stale = 1
+    postItem(rope)
+    await flush()
+
+    expect(wire.items).toEqual([{ route: 'add', id: expect.any(String), revision: 4, body: rope }])
+  })
+
+  it('stops after a second stale answer rather than overwriting', async () => {
+    const { store } = loaded()
+    wire.stale = 2
+    postItem(rope)
+    await flush()
+
+    expect(wire.items).toEqual([])
+    expect(get(characterWriteError)).not.toBe('')
+    expect(get(store.inventory)).toEqual([rope])
   })
 })

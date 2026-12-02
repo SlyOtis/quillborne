@@ -115,6 +115,11 @@
       component: page("VehiclesPage", () => import("./pages/VehiclesPage.svelte")),
       guard: requireSignIn
     },
+    "/main/campaign/:id/stash": {
+      name: "campaign-stash",
+      component: page("StashPage", () => import("./pages/StashPage.svelte")),
+      guard: requireSignIn
+    },
     "/main/vehicles/:id": {
       name: "vehicle-view",
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
@@ -190,16 +195,6 @@
       name: "Item",
       roll: () => import("./pages/resource/ItemListPage.svelte"),
       one: () => import("./pages/resource/ItemPage.svelte")
-    },
-    weapons: {
-      name: "Weapon",
-      roll: () => import("./pages/resource/WeaponListPage.svelte"),
-      one: () => import("./pages/resource/WeaponPage.svelte")
-    },
-    armor: {
-      name: "Armor",
-      roll: () => import("./pages/resource/ArmorListPage.svelte"),
-      one: () => import("./pages/resource/ArmorPage.svelte")
     },
     places: {
       name: "Place",

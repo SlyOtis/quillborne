@@ -1,0 +1,10 @@
+{
+  "id": "barbarian-unarmored-defence",
+  "title": "Unarmored Defence (Barbarian)",
+  "version": "1.0.0",
+  "description": "Without body armor, armor class is 10 plus the Dexterity and Constitution modifiers. A shield still adds to it.",
+  "extends": ["dnd5e"],
+  "derived": [
+    { "id": "unarmored", "title": "Unarmored Defence", "value": "10 + mod.dex + mod.con", "hidden": true }
+  ]
+}

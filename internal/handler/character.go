@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/SlyOtis/quillborne/internal/broker"
@@ -18,10 +19,30 @@ import (
 	"github.com/uptrace/bun"
 )
 
+var errStaleSheet = errors.New("the sheet changed since you opened it")
+
+var coinKinds = []string{"pp", "gp", "ep", "sp", "cp"}
+
 type BodyCharacter struct {
 	Character *json.RawMessage `json:"character"`
 	Metadata  map[string]any   `json:"metadata"`
 	OwnerID   *uuid.UUID       `json:"owner_id"`
+	Revision  *int             `json:"revision"`
+}
+
+type BodyInventory struct {
+	Revision  *int             `json:"revision"`
+	Item      *json.RawMessage `json:"item"`
+	Quantity  *int             `json:"quantity"`
+	Equipped  *bool            `json:"equipped"`
+	Attuned   *bool            `json:"attuned"`
+	Charges   *int             `json:"charges"`
+	Container *string          `json:"container"`
+}
+
+type BodyCurrency struct {
+	Revision *int           `json:"revision"`
+	Currency map[string]int `json:"currency"`
 }
 
 type BodySources struct {
@@ -82,6 +103,73 @@ func putCharacterName(character *db.Character) {
 		character.Name = sheet.Info.Name
 	}
 	character.Description = sheet.Info.Description
+}
+
+func putCharacter(ctx context.Context, tx bun.Tx, character *db.Character, columns ...string) error {
+	base := character.Revision
+	character.Revision = base + 1
+	res, err := tx.NewUpdate().Model(character).Column(append(columns, "revision")...).WherePK().Where("revision = ?", base).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	changed, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if changed == 0 {
+		return errStaleSheet
+	}
+	return nil
+}
+
+func postCharacterEvents(ctx context.Context, character *db.Character, op string) {
+	broker.Post(ctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), op)
+	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
+		broker.Post(ctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, character.ID.String(), op)
+	}
+}
+
+func getSheetPart(character *db.Character, part string, into any) error {
+	sheet := map[string]json.RawMessage{}
+	if err := json.Unmarshal(character.Sheet, &sheet); err != nil {
+		return err
+	}
+	if raw, ok := sheet[part]; ok && string(raw) != "null" {
+		return json.Unmarshal(raw, into)
+	}
+	return nil
+}
+
+func putSheetPart(character *db.Character, part string, value any) error {
+	sheet := map[string]json.RawMessage{}
+	if err := json.Unmarshal(character.Sheet, &sheet); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	sheet[part] = raw
+	character.Sheet, err = json.Marshal(sheet)
+	return err
+}
+
+func getCoin(raw map[string]int) (map[string]int, bool) {
+	coin := map[string]int{}
+	for kind, amount := range raw {
+		if !slices.Contains(coinKinds, kind) || amount < 0 {
+			return nil, false
+		}
+		coin[kind] = amount
+	}
+	return coin, true
+}
+
+func getItemIndex(items []map[string]any, itemID string) int {
+	return slices.IndexFunc(items, func(item map[string]any) bool {
+		id, _ := item["id"].(string)
+		return id == itemID
+	})
 }
 
 func putPublicBinding(ctx context.Context, tx bun.Tx, w *Writer, objectType string, objectID uuid.UUID, public bool) error {
@@ -201,6 +289,7 @@ func PostCharacter(ctx echo.Context) error {
 		Sheet:     *body.Character,
 		Metadata:  metadata,
 		Sources:   json.RawMessage(`[]`),
+		Revision:  1,
 		OwnerID:   w.OwnerID,
 		CreatedBy: w.Access.UserClaimID,
 	}
@@ -254,6 +343,9 @@ func PutCharacter(ctx echo.Context) error {
 	if err := ctx.Bind(&body); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
 	}
+	if body.Character != nil && body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
 	rctx := ctx.Request().Context()
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
 	if err != nil || ac == nil {
@@ -276,6 +368,9 @@ func PutCharacter(ctx echo.Context) error {
 	}
 	columns := []string{"sa_updated_at"}
 	if body.Character != nil {
+		if *body.Revision != character.Revision {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
 		character.Sheet = *body.Character
 		now := time.Now()
 		character.LastPlayedAt = &now
@@ -306,7 +401,11 @@ func PutCharacter(ctx echo.Context) error {
 	columns = append(columns, "name", "description")
 	character.UpdatedAt = time.Now()
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewUpdate().Model(&character).Column(columns...).WherePK().Exec(tctx); err != nil {
+		if body.Character != nil {
+			if err := putCharacter(tctx, tx, &character, columns...); err != nil {
+				return err
+			}
+		} else if _, err := tx.NewUpdate().Model(&character).Column(columns...).WherePK().Exec(tctx); err != nil {
 			return err
 		}
 		if public != nil {
@@ -320,13 +419,13 @@ func PutCharacter(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutCharacter", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Changed a character")
 	}); err != nil {
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
 		ctx.Logger().Errorf("PutCharacter: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(rctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), broker.OpUpdate)
-	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
-		broker.Post(rctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, character.ID.String(), broker.OpUpdate)
-	}
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
 	putCharacterMetadata(&character)
 	return respond.JSON(ctx, http.StatusOK, character, 1)
 }
@@ -396,10 +495,7 @@ func DeleteCharacter(ctx echo.Context) error {
 		ctx.Logger().Errorf("DeleteCharacter: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(rctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), broker.OpDelete)
-	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
-		broker.Post(rctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, character.ID.String(), broker.OpDelete)
-	}
+	postCharacterEvents(rctx, &character, broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
@@ -469,4 +565,330 @@ func PutCharacterSources(ctx echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, body.Sources, len(body.Sources))
+}
+
+func PostCharacterInventory(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	characterID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	var body BodyInventory
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	item := map[string]any{}
+	if body.Item == nil || json.Unmarshal(*body.Item, &item) != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "item required")
+	}
+	itemID, _ := item["id"].(string)
+	if itemID == "" {
+		return respond.Error(ctx, http.StatusBadRequest, "item id required")
+	}
+	rctx := ctx.Request().Context()
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character := db.Character{ID: characterID}
+	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != character.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+	}
+	inventory := make([]map[string]any, 0)
+	if err := getSheetPart(&character, "inventory", &inventory); err != nil {
+		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if getItemIndex(inventory, itemID) >= 0 {
+		return respond.Error(ctx, http.StatusBadRequest, "item id is already carried")
+	}
+	if err := putSheetPart(&character, "inventory", append(inventory, item)); err != nil {
+		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PostCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Gave an item")
+	}); err != nil {
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
+		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
+	putCharacterMetadata(&character)
+	return respond.JSON(ctx, http.StatusOK, character, 1)
+}
+
+func PutCharacterInventory(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	characterID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	itemID := ctx.Param("item_id")
+	var body BodyInventory
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	if body.Quantity != nil && *body.Quantity < 1 {
+		return respond.Error(ctx, http.StatusBadRequest, "quantity must be at least 1")
+	}
+	if body.Charges != nil && *body.Charges < 0 {
+		return respond.Error(ctx, http.StatusBadRequest, "charges must be zero or more")
+	}
+	rctx := ctx.Request().Context()
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character := db.Character{ID: characterID}
+	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != character.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+	}
+	inventory := make([]map[string]any, 0)
+	if err := getSheetPart(&character, "inventory", &inventory); err != nil {
+		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	index := getItemIndex(inventory, itemID)
+	if index < 0 {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
+	if body.Container != nil && *body.Container != "" && (*body.Container == itemID || getItemIndex(inventory, *body.Container) < 0) {
+		return respond.Error(ctx, http.StatusBadRequest, "container is not another carried item")
+	}
+	item := inventory[index]
+	if body.Quantity != nil {
+		item["quantity"] = *body.Quantity
+	}
+	if body.Equipped != nil {
+		item["equipped"] = *body.Equipped
+	}
+	if body.Attuned != nil {
+		attunement, _ := item["attunement"].(map[string]any)
+		if attunement == nil {
+			attunement = map[string]any{"required": false}
+		}
+		attunement["attuned"] = *body.Attuned
+		item["attunement"] = attunement
+	}
+	if body.Charges != nil {
+		item["spent"] = *body.Charges
+	}
+	if body.Container != nil {
+		if *body.Container == "" {
+			delete(item, "inside")
+		} else {
+			item["inside"] = *body.Container
+		}
+	}
+	if err := putSheetPart(&character, "inventory", inventory); err != nil {
+		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PutCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Changed an item")
+	}); err != nil {
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
+		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
+	putCharacterMetadata(&character)
+	return respond.JSON(ctx, http.StatusOK, character, 1)
+}
+
+func DeleteCharacterInventory(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	characterID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	itemID := ctx.Param("item_id")
+	var body BodyInventory
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	rctx := ctx.Request().Context()
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character := db.Character{ID: characterID}
+	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != character.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+	}
+	inventory := make([]map[string]any, 0)
+	if err := getSheetPart(&character, "inventory", &inventory); err != nil {
+		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	index := getItemIndex(inventory, itemID)
+	if index < 0 {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
+	if err := putSheetPart(&character, "inventory", slices.Delete(inventory, index, index+1)); err != nil {
+		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "DeleteCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Removed an item")
+	}); err != nil {
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
+		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
+	putCharacterMetadata(&character)
+	return respond.JSON(ctx, http.StatusOK, character, 1)
+}
+
+func PutCharacterCurrency(ctx echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	characterID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	var body BodyCurrency
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Revision == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "revision required")
+	}
+	coin, valid := getCoin(body.Currency)
+	if !valid {
+		return respond.Error(ctx, http.StatusBadRequest, "currency takes pp, gp, ep, sp and cp of zero or more")
+	}
+	rctx := ctx.Request().Context()
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character := db.Character{ID: characterID}
+	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	if *body.Revision != character.Revision {
+		return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+	}
+	currency := map[string]any{}
+	if err := getSheetPart(&character, "currency", &currency); err != nil {
+		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	for kind, amount := range coin {
+		currency[kind] = amount
+	}
+	if err := putSheetPart(&character, "currency", currency); err != nil {
+		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	character.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PutCharacterCurrency", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Set coin")
+	}); err != nil {
+		if errors.Is(err, errStaleSheet) {
+			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
+		}
+		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
+		return respond.ErrorInternal(ctx)
+	}
+	postCharacterEvents(rctx, &character, broker.OpUpdate)
+	putCharacterMetadata(&character)
+	return respond.JSON(ctx, http.StatusOK, character, 1)
 }

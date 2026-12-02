@@ -4,13 +4,14 @@
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
   import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
+  import {getAttackActions} from "$lib/rules/sheet";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses from "./FeatureUses.svelte";
   import Button from "$components/ui/Button.svelte";
   import Row from "$components/ui/Row.svelte";
 
-  const {actions, info, feats} = getContext<CharacterContext>('character')
+  const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
   const ORDER = ['Action', 'Bonus', 'Reaction', 'Other']
@@ -23,7 +24,7 @@
   })
 
   const held = $derived(getHeld($info, now))
-  const cards = $derived($actions.filter(a => a.layout === 'Attack').toSorted((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)))
+  const cards = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack').toSorted((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)))
   const specials = $derived($actions.filter(a => a.layout !== 'Attack'))
   const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
   const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat)))

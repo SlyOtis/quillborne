@@ -28,6 +28,10 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	character.PUT("/:id/played", PutCharacterPlayed)
 	character.GET("/:id/sources", GetCharacterSources)
 	character.PUT("/:id/sources", PutCharacterSources)
+	character.POST("/:id/inventory", PostCharacterInventory)
+	character.PUT("/:id/inventory/:item_id", PutCharacterInventory)
+	character.DELETE("/:id/inventory/:item_id", DeleteCharacterInventory)
+	character.PUT("/:id/currency", PutCharacterCurrency)
 	character.GET("/:id/stream", GetCharacterStream)
 
 	vehicle := api.Group("/vehicle", userAuth)
@@ -82,6 +86,10 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	campaign.POST("/:id/chat", PostChatEntry)
 	campaign.PUT("/:id/chat/:entry_id", PutChatEntry)
 	campaign.DELETE("/:id/chat/:entry_id", DeleteChatEntry)
+	campaign.GET("/:id/stash", GetStash)
+	campaign.PUT("/:id/stash", PutStash)
+	campaign.POST("/:id/stash/take", PostStashTake)
+	campaign.POST("/:id/stash/give", PostStashGive)
 
 	resource := api.Group("/resource", userAuth)
 	resource.GET("", GetResources)

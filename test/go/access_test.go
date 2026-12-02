@@ -247,7 +247,7 @@ func TestASheetIsReadByTheTableOnlyOnceItJoins(t *testing.T) {
 	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetCharacter); status != http.StatusOK {
 		t.Fatalf("a seated player was refused a sheet at the table: %d", status)
 	}
-	if status, _ := call(t, player, http.MethodPut, "/", `{"character":{"info":{"name":"Stolen"}}}`, params, handler.PutCharacter); status != http.StatusForbidden {
+	if status, _ := call(t, player, http.MethodPut, "/", `{"character":{"info":{"name":"Stolen"}},"revision":1}`, params, handler.PutCharacter); status != http.StatusForbidden {
 		t.Fatalf("a player changed another's sheet: %d", status)
 	}
 	if status, _ := call(t, player, http.MethodDelete, "/", "", params, handler.DeleteCharacter); status != http.StatusForbidden {
