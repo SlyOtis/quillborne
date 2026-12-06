@@ -7,6 +7,7 @@
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {navigate} from "sly-svelte-location-router";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -43,7 +44,6 @@
 
   let totalValuables = $derived(addCurrencies(inventoryValue, $currency))
   let searchInput = $state('')
-  let draft = $state<InventoryItem | null>(null)
 
   let asked = $derived(searchInput.trim().toLowerCase())
   let filteredItems = $derived($inventory.filter(val => !asked || [
@@ -93,7 +93,11 @@
 
   function writeOwn() {
     adding = false
-    openItem()
+    navigate($currentCampaignId ? `/main/campaign/${$currentCampaignId}/items/create` : '/main/items/create')
+  }
+
+  function openPage(item: InventoryItem) {
+    if (item.origin) navigate(`/main/items/${item.origin.id}`)
   }
 
   function getGives(item: InventoryItem): string {
@@ -140,35 +144,6 @@
     if ($rules.system) void postItemUse(item, $rules.system)
   }
 
-  function openItem(item?: InventoryItem) {
-    draft = item ? {...item, value: {...item.value}} : {
-      id: '',
-      title: '',
-      type: 'misc',
-      rarity: 'common',
-      attributes: [],
-      description: '',
-      value: {amount: 0, currency: 'gp'},
-      weight: 0,
-      quantity: 1,
-      equippable: true,
-      equipped: false
-    }
-  }
-
-  function saveItem() {
-    if (!draft || !draft.title.trim()) return
-    const item: InventoryItem = {
-      ...draft,
-      title: draft.title.trim(),
-      quantity: Math.max(0, Number(draft.quantity) || 0),
-      weight: Math.max(0, Number(draft.weight) || 0),
-      value: {amount: Math.max(0, Number(draft.value.amount) || 0), currency: draft.value.currency}
-    }
-    if (draft.id) putItem(item)
-    else postItem({...item, id: crypto.randomUUID()})
-    draft = null
-  }
 
   function getHeld(container: InventoryItem): InventoryItem[] {
     return narrowed.filter(item => getContainer($inventory, item)?.id === container.id)
@@ -256,46 +231,6 @@
                 <Chip on={quick === one.id} onclick={() => putFilter(one.id)}>{one.title}</Chip>
             {/each}
         </div>
-    {/if}
-    {#if draft}
-        <form class="draft" onsubmit={event => { event.preventDefault(); saveItem() }}>
-            <Field label="Name" id="item-title" required>
-                <input id="item-title" bind:value={draft.title} />
-            </Field>
-            <Field label="Type" id="item-type">
-                <select id="item-type" bind:value={draft.type}>
-                    {#each categories as type (type.id)}
-                        <option value={type.id}>{type.title}</option>
-                    {/each}
-                </select>
-            </Field>
-            <Field label="Quantity" id="item-quantity">
-                <input id="item-quantity" type="number" min="0" bind:value={draft.quantity} />
-            </Field>
-            <Field label="Weight (lb)" id="item-weight">
-                <input id="item-weight" type="number" min="0" step="0.01" bind:value={draft.weight} />
-            </Field>
-            <Field label="Cost" id="item-cost">
-                <input id="item-cost" type="number" min="0" step="0.01" bind:value={draft.value.amount} />
-            </Field>
-            <Field label="Coin" id="item-coin">
-                <select id="item-coin" bind:value={draft.value.currency}>
-                    {#each coins as coin (coin.id)}
-                        <option value={coin.id}>{coin.title}</option>
-                    {/each}
-                </select>
-            </Field>
-            <Field label="Notes" id="item-description">
-                <textarea id="item-description" rows="2" bind:value={draft.description}></textarea>
-            </Field>
-            <span class="draft-acts">
-                <Button type="submit" size="sm" disabled={!draft.title.trim()}>Save item</Button>
-                <Button variant="ghost" size="sm" onclick={() => (draft = null)}>Cancel</Button>
-                {#if draft.id}
-                    <Button variant="danger" size="sm" onclick={() => { if (draft) deleteItem(draft.id); draft = null }}>Remove item</Button>
-                {/if}
-            </span>
-        </form>
     {/if}
     <div class="scroll">
         <ul>
@@ -455,7 +390,9 @@
                         <Button variant="secondary" size="sm" title="Attune to {drawn.title}" onclick={() => drawn && attune(drawn)}>Attune</Button>
                     {/if}
                 {/if}
-                <Button variant="ghost" size="sm" title="Edit {drawn.title}" onclick={() => { if (drawn) openItem(drawn); drawerOpen = false }}>Edit</Button>
+                {#if drawn.origin && !drawn.unidentified}
+                    <Button variant="ghost" size="sm" title="Open the page of {drawn.title}" onclick={() => { if (drawn) openPage(drawn); drawerOpen = false }}>Open</Button>
+                {/if}
                 <Button variant="danger" size="sm" title="Remove {drawn.title}" onclick={() => { if (drawn) deleteItem(drawn.id); drawerOpen = false }}>Remove</Button>
             </span>
         </div>
@@ -539,9 +476,6 @@
             {#if places.length > 1}
                 <Dropdown label="Put {item.title} in a container" value={item.inside && places.some(one => one.value === item.inside) ? item.inside : ''} options={places} glyph="chest" onchange={value => putInside(item, value)} />
             {/if}
-            <IconBtn title="Edit {item.title}" onclick={() => openItem(item)}>
-                <Glyph name="edit" size="sm" />
-            </IconBtn>
             <IconBtn title="Remove {item.title}" onclick={() => deleteItem(item.id)}>
                 <Glyph name="remove" size="sm" />
             </IconBtn>
@@ -676,22 +610,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2);
-    }
-
-    .draft {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-        align-items: end;
-        gap: var(--space-2);
-        width: 100%;
-        padding: var(--space-2) var(--space-3);
-    }
-
-    .draft-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        grid-column: 1 / -1;
     }
 
     .stepper {

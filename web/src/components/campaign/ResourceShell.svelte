@@ -63,7 +63,7 @@
     form?: Snippet<[Record<string, unknown> & Resource]>
     /** The type's own part under the page, handed whether it is being written. */
     tail?: Snippet<[Record<string, unknown> & Resource, boolean]>
-    /** The type's own screen actions, placed on the bar. */
+    /** The type's own actions, placed among the page's while reading. */
     bar?: Snippet<[Record<string, unknown> & Resource, Owner]>
   } = $props()
 
@@ -550,10 +550,6 @@
   }
 </script>
 
-{#snippet acts()}
-  {@render bar?.(one, owner)}
-{/snippet}
-
 {#snippet ground()}
   <span class="page-ground"></span>
 {/snippet}
@@ -607,6 +603,7 @@
         <Glyph name="remove" size="md" />
       </IconBtn>
     {/if}
+    {@render bar?.(one, owner)}
     <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
       <Glyph name={tabsOpen ? 'fold' : 'unfold'} size="md" />
     </IconBtn>
@@ -626,7 +623,6 @@
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
   backdrop={ground}
-  tools={bar && !fresh ? acts : undefined}
 >
   {#snippet band()}
     <PageHead
