@@ -9,7 +9,7 @@
     title = '',
     children
   }: {
-    /** Whether the drawer is showing; a press outside it or Escape closes it. */
+    /** Whether the drawer is showing; a press outside it or Escape closes it, and the press still reaches the page. */
     open?: boolean
     /** The name written at the head of the drawer. */
     title?: string
@@ -24,8 +24,8 @@
     open = false
   }
 
-  function shut(event: MouseEvent) {
-    if (event.target === event.currentTarget) close()
+  function shut(event: PointerEvent) {
+    if (open && !(event.target instanceof Element && event.target.closest('[popover]'))) close()
   }
 
   function press(event: KeyboardEvent) {
@@ -53,11 +53,9 @@
   })
 </script>
 
-<svelte:window onkeydown={press} />
+<svelte:window onkeydown={press} onpointerdown={shut} />
 
 {#if open}
-  <button type="button" class="dnd-drawer-backdrop" aria-label="Close {title || 'the drawer'}" popover="manual" onclick={shut} {@attach raise}></button>
-
   <div bind:this={panel} class="dnd-drawer" role="dialog" aria-label={title || undefined} tabindex="-1" popover="manual" {@attach raise}>
     <Sidebar side="end" open={shown} run="var(--size-chat-max)">
       <div class="dnd-drawer-hold">
@@ -76,19 +74,6 @@
 {/if}
 
 <style>
-  .dnd-drawer-backdrop {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: default;
-  }
-
-  .dnd-drawer-backdrop::backdrop,
   .dnd-drawer::backdrop {
     background: transparent;
   }
