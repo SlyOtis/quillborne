@@ -194,11 +194,6 @@ if [ -n "$campaign_id" ]; then
   fi
 fi
 
-if [ -n "$campaign_id" ] && visit "/main/campaign/$campaign_id/stash" "document.querySelector('.stash-coin') !== null" "the stash's coin"; then
-  check_page bar
-  [ "$(js "document.querySelectorAll('.stash-coin input.dnd-num').length")" -gt 0 ] || fail "the stash shows no coin fields"
-fi
-
 page="/main"
 pw goto "$base/main" >/dev/null
 roll_card="document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-card')"

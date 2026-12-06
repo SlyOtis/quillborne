@@ -653,6 +653,26 @@ export function applyStateToCharacter(partialState: Partial<Character>, fromDocu
   characterWriteError.set('');
 }
 
+/**
+ * Moves an item or coin between the party inventory and the sheet on screen, after every write the sheet still owes,
+ * then opens the sheet again as the vault holds it, since the move wrote it there.
+ */
+export function postStashMove(campaignId: string, take: boolean, move: Omit<api.StashMove, 'character_id' | 'character_revision'>, revision: number): Promise<api.PartyStash> {
+  const id = characterStoreId;
+  if (!id || id === 'local' || characterReadOnly) return Promise.reject(new Error('Only the owner of this sheet moves things in and out of it.'));
+  putCharacter();
+  characterWrites += 1;
+  const moved = characterQueue.then(async () => {
+    const send = take ? api.postStashTake : api.postStashGive;
+    const stash = await send(campaignId, { ...move, character_id: id, character_revision: characterRevision }, revision);
+    const held = await api.getCharacter(id);
+    if (held?.character && characterStoreId === id) putLoadedCharacter(held.character, held.revision);
+    return stash;
+  }).finally(() => (characterWrites -= 1));
+  characterQueue = moved.catch(() => undefined);
+  return moved;
+}
+
 /** Opens a sheet as the vault holds it: its fields on screen and the revision every write sends back. */
 export function putLoadedCharacter(character: Character, revision: number) {
   characterRevision = revision;

@@ -72,13 +72,6 @@
 
 <style>
   .dnd-pilltabs {
-    --pilltabs-radius: var(--radius-sm);
-    --pilltabs-face:
-      radial-gradient(ellipse 80% 90% at 50% 110%, var(--ember-glow) 0%, transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 26%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 30%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    --pilltabs-ring: inset 0 0 0 1px var(--keyline), inset 0 0 0 2px var(--metal), inset 0 3px 0 2px var(--sheen);
     position: relative;
     isolation: isolate;
     display: inline-grid;
@@ -86,9 +79,7 @@
     flex: none;
     min-width: 0;
     padding: 0;
-    border-radius: var(--pilltabs-radius);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-    box-shadow: var(--rim-thin), var(--bevel-down);
+    box-shadow: inset 0 calc(-1 * var(--border-hair)) 0 color-mix(in srgb, var(--metal-dim) 60%, transparent);
   }
 
   .dnd-pilltabs-tab-on {
@@ -98,12 +89,12 @@
   .dnd-pilltabs-indicator {
     position: absolute;
     position-anchor: --pilltabs-on;
-    inset-block: anchor(top) anchor(bottom);
+    inset-block: auto anchor(bottom);
     inset-inline: anchor(left) anchor(right);
     z-index: 0;
-    border-radius: calc(var(--pilltabs-radius) - var(--border-hair));
-    background: var(--pilltabs-face);
-    box-shadow: var(--pilltabs-ring);
+    block-size: 2px;
+    background: var(--metal);
+    box-shadow: 0 0 6px var(--ember-glow);
     pointer-events: none;
     transition: inset 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -114,8 +105,7 @@
     }
 
     .dnd-pilltabs-tab-on {
-      background: var(--pilltabs-face);
-      box-shadow: var(--pilltabs-ring);
+      box-shadow: inset 0 -2px 0 var(--metal);
     }
   }
 
@@ -127,9 +117,8 @@
     justify-content: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: calc(var(--pilltabs-radius) - var(--border-hair));
     background: transparent;
     font-family: var(--font-display);
     font-size: var(--text-xs);
@@ -137,7 +126,7 @@
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
-    color: var(--metal);
+    color: var(--ink-dim);
     text-shadow: 0 1px 0 var(--shadow-ink);
     cursor: pointer;
     transition: color 0.2s ease, text-shadow 0.2s ease;
