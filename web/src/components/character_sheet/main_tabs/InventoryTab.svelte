@@ -266,11 +266,27 @@
     partyOpen = true
   }
 
-  async function take(item: InventoryItem, quantity: number) {
+  async function take(item: InventoryItem, quantity: number): Promise<boolean> {
     const id = $currentCampaignId
-    if (!id) return
+    if (!id) return false
     const count = Math.min(item.quantity, Math.max(1, Math.floor(quantity) || 1))
-    if (await postMove(held => postStashMove(id, true, {item_id: item.id, quantity: count}, held.revision), `${count} ${item.title} went into your inventory.`) && !stash?.items.some(one => one.id === item.id)) partyOpen = false
+    const done = await postMove(held => postStashMove(id, true, {item_id: item.id, quantity: count}, held.revision), `${count} ${item.title} went into your inventory.`)
+    if (done && !stash?.items.some(one => one.id === item.id)) partyOpen = false
+    return done
+  }
+
+  async function useParty(item: InventoryItem) {
+    if (!(await take(item, 1))) return
+    const held = $inventory.find(one => one.id === item.id)
+    if (held) useItem(held)
+    told = `Used ${item.title} from the party inventory.`
+  }
+
+  async function equipParty(item: InventoryItem) {
+    if (!(await take(item, 1))) return
+    const held = $inventory.find(one => one.id === item.id)
+    if (held) putEquipped(held, true)
+    told = `${item.title} came out of the party inventory and is equipped.`
   }
 
   async function moveCoin(takeCoin: boolean) {
@@ -349,7 +365,17 @@
                 </li>
                 {#each partyItems as item (item.id)}
                     <li class="item">
-                        <div class="equippable center"><span class="unequippable" aria-hidden="true">–</span></div>
+                        <div class="equippable center">
+                            {#if isUsed(item)}
+                                <Sigil frame="ring" size="sm" tone="verdigris" title="Take {item.title} and use it" disabled={moving} onclick={() => useParty(item)}>
+                                    <Glyph name={getEquipIcon(item.type)} size="sm" />
+                                </Sigil>
+                            {:else if item.equippable}
+                                <input class="equip" type="checkbox" checked={false} disabled={moving} aria-label="Take and equip {item.title}" title="Take and equip" onchange={event => { event.currentTarget.checked = false; void equipParty(item) }} />
+                            {:else}
+                                <span class="unequippable" aria-hidden="true">–</span>
+                            {/if}
+                        </div>
                         <div class="name">
                             <h4 title={item.title}>
                                 <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => openParty(item)}>{item.title}</Button>
@@ -510,6 +536,11 @@
                     <Field label="How many" id="party-count">
                         <input id="party-count" class="dnd-num" type="number" min="1" max={partyDrawn.quantity} bind:value={partyCount} />
                     </Field>
+                {/if}
+                {#if isUsed(partyDrawn)}
+                    <Button variant="secondary" size="sm" disabled={moving} title="Take {partyDrawn.title} and use it" onclick={() => partyDrawn && useParty(partyDrawn)}>Use</Button>
+                {:else if partyDrawn.equippable}
+                    <Button variant="secondary" size="sm" disabled={moving} title="Take {partyDrawn.title} and equip it" onclick={() => partyDrawn && equipParty(partyDrawn)}>Equip</Button>
                 {/if}
                 <Button variant="secondary" size="sm" loading={moving} disabled={moving} title="Take {partyDrawn.title} into your inventory" onclick={() => partyDrawn && take(partyDrawn, partyCount)}>Take</Button>
             </span>
