@@ -168,6 +168,13 @@ describe('what a character wears', () => {
     expect(getAttunedInventory(attuned, cloak.name, false, slots)?.filter((item) => item.attunement?.attuned)).toHaveLength(2)
   })
 
+  it('equips what it attunes to, and leaves it equipped when attunement ends', () => {
+    const loose = { ...held(cloak, false, false), id: 'loose' }
+    const attuned = getAttunedInventory([loose], 'loose', true, 3)?.[0]
+    expect(attuned).toMatchObject({ equipped: true, attunement: { attuned: true } })
+    expect(getAttunedInventory([attuned!], 'loose', false, 3)?.[0]).toMatchObject({ equipped: true, attunement: { attuned: false } })
+  })
+
   it('attunes a fourth in place of one of three, and never past the slots', () => {
     const attuned = [held(cloak, true, true), { ...held(gauntlets, true, true), id: 'left' }, { ...held(gauntlets, false, true), id: 'right' }]
     const fourth = { ...held(cloak, false, false), id: 'fourth' }

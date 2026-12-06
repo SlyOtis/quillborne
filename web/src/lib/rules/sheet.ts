@@ -438,7 +438,7 @@ export function getAttunement(inventory: CharacterInventoryItem[], resolved: Res
   }
 }
 
-/** The inventory with one item attuned or let go, or null when attuning it would pass the slots the system allows. */
+/** The inventory with one item attuned, and so equipped, or let go, or null when attuning it would pass the slots the system allows. */
 export function getAttunedInventory(
   inventory: CharacterInventoryItem[],
   id: string,
@@ -447,7 +447,7 @@ export function getAttunedInventory(
 ): CharacterInventoryItem[] | null {
   const others = inventory.filter((item) => item.id !== id && item.attunement?.attuned).length
   if (attuned && others >= slots) return null
-  return inventory.map((item) => (item.id === id && item.attunement ? { ...item, attunement: { ...item.attunement, attuned } } : item))
+  return inventory.map((item) => (item.id === id && item.attunement ? { ...item, equipped: item.equipped || (attuned && item.equippable), attunement: { ...item.attunement, attuned } } : item))
 }
 
 /** The inventory with one attunement ended and another begun in its place, or null when that would still pass the slots. */
