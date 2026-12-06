@@ -7,6 +7,7 @@
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {navigate} from "sly-svelte-location-router";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -43,7 +44,6 @@
 
   let totalValuables = $derived(addCurrencies(inventoryValue, $currency))
   let searchInput = $state('')
-  let draft = $state<InventoryItem | null>(null)
 
   let asked = $derived(searchInput.trim().toLowerCase())
   let filteredItems = $derived($inventory.filter(val => !asked || [
@@ -55,12 +55,14 @@
     val.type,
     val.title
   ].some(text => text?.toLowerCase().includes(asked))))
-  let filters = $derived($rules.system?.items?.filters ?? [])
+  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
-  let narrowed = $derived(quick && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
-  let loose = $derived(narrowed.filter(item => !narrowed.includes(getContainer($inventory, item) as InventoryItem)))
-  let equipment = $derived(loose.filter(item => item.equipped))
-  let carried = $derived(loose.filter(item => !item.equipped))
+  let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
+  let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
+  let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
+  let shownStores = $derived(stores.filter(store => (!storeQuick || quick === `in:${store.id}`) && getHeld(store).length > 0))
+  let equipment = $derived(storeQuick ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
+  let folded = $state<string[]>([])
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
   let attunable = $derived($inventory.filter(item => item.attunement?.required))
@@ -93,7 +95,11 @@
 
   function writeOwn() {
     adding = false
-    openItem()
+    navigate($currentCampaignId ? `/main/campaign/${$currentCampaignId}/items/create` : '/main/items/create')
+  }
+
+  function openPage(item: InventoryItem) {
+    if (item.origin) navigate(`/main/items/${item.origin.id}`)
   }
 
   function getGives(item: InventoryItem): string {
@@ -140,38 +146,17 @@
     if ($rules.system) void postItemUse(item, $rules.system)
   }
 
-  function openItem(item?: InventoryItem) {
-    draft = item ? {...item, value: {...item.value}} : {
-      id: '',
-      title: '',
-      type: 'misc',
-      rarity: 'common',
-      attributes: [],
-      description: '',
-      value: {amount: 0, currency: 'gp'},
-      weight: 0,
-      quantity: 1,
-      equippable: true,
-      equipped: false
-    }
-  }
-
-  function saveItem() {
-    if (!draft || !draft.title.trim()) return
-    const item: InventoryItem = {
-      ...draft,
-      title: draft.title.trim(),
-      quantity: Math.max(0, Number(draft.quantity) || 0),
-      weight: Math.max(0, Number(draft.weight) || 0),
-      value: {amount: Math.max(0, Number(draft.value.amount) || 0), currency: draft.value.currency}
-    }
-    if (draft.id) putItem(item)
-    else postItem({...item, id: crypto.randomUUID()})
-    draft = null
-  }
 
   function getHeld(container: InventoryItem): InventoryItem[] {
-    return narrowed.filter(item => getContainer($inventory, item)?.id === container.id)
+    return narrowed.filter(item => getContainer($inventory, item)?.id === container.id && !stores.includes(item))
+  }
+
+  function getWeight(items: InventoryItem[]): number {
+    return Number(items.reduce((all, item) => all + item.weight * item.quantity, 0).toFixed(2))
+  }
+
+  function putFolded(id: string) {
+    folded = folded.includes(id) ? folded.filter(one => one !== id) : [...folded, id]
   }
 
   function putFilter(id: string) {
@@ -250,75 +235,32 @@
         {/each}
         <Button variant="secondary" size="sm" title="Add an item to the inventory" onclick={openRoom}>Add item</Button>
     </div>
-    {#if filters.length}
+    {#if filters.length || stores.length}
         <div class="quick" role="group" aria-label="Show only">
+            {#each stores as store (store.id)}
+                <Chip on={quick === `in:${store.id}`} glyph="chest" onclick={() => putFilter(`in:${store.id}`)}>{store.title}</Chip>
+            {/each}
             {#each filters as one (one.id)}
                 <Chip on={quick === one.id} onclick={() => putFilter(one.id)}>{one.title}</Chip>
             {/each}
         </div>
-    {/if}
-    {#if draft}
-        <form class="draft" onsubmit={event => { event.preventDefault(); saveItem() }}>
-            <Field label="Name" id="item-title" required>
-                <input id="item-title" bind:value={draft.title} />
-            </Field>
-            <Field label="Type" id="item-type">
-                <select id="item-type" bind:value={draft.type}>
-                    {#each categories as type (type.id)}
-                        <option value={type.id}>{type.title}</option>
-                    {/each}
-                </select>
-            </Field>
-            <Field label="Quantity" id="item-quantity">
-                <input id="item-quantity" type="number" min="0" bind:value={draft.quantity} />
-            </Field>
-            <Field label="Weight (lb)" id="item-weight">
-                <input id="item-weight" type="number" min="0" step="0.01" bind:value={draft.weight} />
-            </Field>
-            <Field label="Cost" id="item-cost">
-                <input id="item-cost" type="number" min="0" step="0.01" bind:value={draft.value.amount} />
-            </Field>
-            <Field label="Coin" id="item-coin">
-                <select id="item-coin" bind:value={draft.value.currency}>
-                    {#each coins as coin (coin.id)}
-                        <option value={coin.id}>{coin.title}</option>
-                    {/each}
-                </select>
-            </Field>
-            <Field label="Notes" id="item-description">
-                <textarea id="item-description" rows="2" bind:value={draft.description}></textarea>
-            </Field>
-            <span class="draft-acts">
-                <Button type="submit" size="sm" disabled={!draft.title.trim()}>Save item</Button>
-                <Button variant="ghost" size="sm" onclick={() => (draft = null)}>Cancel</Button>
-                {#if draft.id}
-                    <Button variant="danger" size="sm" onclick={() => { if (draft) deleteItem(draft.id); draft = null }}>Remove item</Button>
-                {/if}
-            </span>
-        </form>
     {/if}
     <div class="scroll">
         <ul>
             <li class="items-header">
                 <span>Active</span>
                 <span>Name</span>
+                <span>Weight</span>
                 <span>Qty</span>
-                <span>Cost (gp)</span>
+                <span>Cost</span>
                 <span>Notes</span>
             </li>
-            <li class="items-section">
-                <b>Equipment</b>
-                <span>Worn and wielded. What applies changes the sheet.</span>
-            </li>
-            {#each equipment as item (item.id)}
-                {@render row(item, 0)}
-            {/each}
-            <li class="items-section">
-                <b>Carried</b>
-                <span>In the pack. Changes nothing.</span>
-            </li>
-            {#each carried as item (item.id)}
-                {@render row(item, 0)}
+            {#if equipment.length}
+                {@render group('equipment', 'Equipment', equipment, '')}
+            {/if}
+            {#each shownStores as store (store.id)}
+                {@const held = getHeld(store)}
+                {@render group(store.id, store.title, held, `(${getContainerLoad($inventory, store)}/${store.properties?.capacity} lb${store.properties?.weightless ? ', weighing nothing' : ''})`, store)}
             {/each}
         </ul>
         {#if attunement}
@@ -435,6 +377,10 @@
                 {#if props?.strength}<dt>Strength</dt><dd>{props.strength} or slowed</dd>{/if}
                 {#if props?.stealth}<dt>Stealth</dt><dd>Disadvantage while worn</dd>{/if}
                 {#if props?.use}<dt>When used</dt><dd>{$rules.system?.items?.uses?.find(one => one.id === props.use?.effect)?.title ?? props.use.effect} {props.use.roll}</dd>{/if}
+                {#if getPlaces(drawn).length > 1}
+                    <dt>Stored in</dt>
+                    <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putInside(drawn, value)} /></dd>
+                {/if}
                 {#if (props?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{props?.capacity} lb{props?.weightless ? ', weighing nothing' : ''}</dd>{/if}
                 {#if drawn.grants && drawn.grants.charges.max > 0}<dt>Charges</dt><dd>{getChargesLeft(drawn)} of {drawn.grants.charges.max}</dd>{/if}
                 {#each lines as line, index (index)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
@@ -455,7 +401,9 @@
                         <Button variant="secondary" size="sm" title="Attune to {drawn.title}" onclick={() => drawn && attune(drawn)}>Attune</Button>
                     {/if}
                 {/if}
-                <Button variant="ghost" size="sm" title="Edit {drawn.title}" onclick={() => { if (drawn) openItem(drawn); drawerOpen = false }}>Edit</Button>
+                {#if drawn.origin && !drawn.unidentified}
+                    <Button variant="ghost" size="sm" title="Open the page of {drawn.title}" onclick={() => { if (drawn) openPage(drawn); drawerOpen = false }}>Open</Button>
+                {/if}
                 <Button variant="danger" size="sm" title="Remove {drawn.title}" onclick={() => { if (drawn) deleteItem(drawn.id); drawerOpen = false }}>Remove</Button>
             </span>
         </div>
@@ -464,7 +412,6 @@
 
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
-    {@const places = getPlaces(item)}
     <li class="item">
         <div class="equippable center">
             {#if isUsed(item)}
@@ -478,16 +425,9 @@
                     <Glyph name={getEquipIcon(item.type)} size="sm" />
                 </Sigil>
             {:else if item.equippable}
-                <Sigil
-                    frame="ring"
-                    size="sm"
-                    tone="ember"
-                    active={item.equipped}
-                    title="{item.equipped ? 'Unequip' : 'Equip'} {item.title}"
-                    onclick={() => putEquipped(item, !item.equipped)}
-                >
-                    <Glyph name={getEquipIcon(item.type)} size="sm" />
-                </Sigil>
+                <input class="equip" type="checkbox" checked={item.equipped} aria-label="{item.equipped ? 'Unequip' : 'Equip'} {item.title}" title="{item.equipped ? 'Equipped' : 'Not equipped'}" onchange={() => putEquipped(item, !item.equipped)} />
+            {:else}
+                <span class="unequippable" aria-label="{item.title} is not equipped">–</span>
             {/if}
         </div>
         <div class="name" style:padding-inline-start="calc(var(--space-4) * {depth})">
@@ -520,6 +460,9 @@
                 <Pool title="Charges" max={item.grants.charges.max} current={getChargesLeft(item)} view="pips" onput={current => putCharges(item, (item.grants?.charges.max ?? 0) - current)} />
             {/if}
         </div>
+        <div class="weight center">
+            <span>{#if item.weight > 0}<b>{Number((item.weight * item.quantity).toFixed(2))}</b> lb{:else}–{/if}</span>
+        </div>
         <div class="qty center">
             <span class="stepper">
                 <IconBtn title="One fewer {item.title}" onclick={() => putItem({...item, quantity: item.quantity - 1})}>
@@ -532,24 +475,34 @@
             </span>
         </div>
         <div class="cost center">
-            <span><b>{item.value.amount}</b> {item.value.currency}</span>
+            <span>{#if item.value.amount > 0}<b>{item.value.amount}</b> {item.value.currency}{:else}–{/if}</span>
         </div>
         <div class="notes">
             <p title={item.description}>{item.description}</p>
-            {#if places.length > 1}
-                <Dropdown label="Put {item.title} in a container" value={item.inside && places.some(one => one.value === item.inside) ? item.inside : ''} options={places} glyph="chest" onchange={value => putInside(item, value)} />
-            {/if}
-            <IconBtn title="Edit {item.title}" onclick={() => openItem(item)}>
-                <Glyph name="edit" size="sm" />
-            </IconBtn>
             <IconBtn title="Remove {item.title}" onclick={() => deleteItem(item.id)}>
                 <Glyph name="remove" size="sm" />
             </IconBtn>
         </div>
     </li>
-    {#each (item.properties?.capacity ?? 0) > 0 ? getHeld(item) : [] as held (held.id)}
-        {@render row(held, depth + 1)}
-    {/each}
+{/snippet}
+
+{#snippet group(id: string, title: string, items: InventoryItem[], load: string, store?: InventoryItem)}
+    {@const shut = folded.includes(id)}
+    <li class="group">
+        {#if store}
+            <Button variant="plain" size="sm" rarity={store.rarity} label="Show {store.title}" onclick={() => openDrawer(store)}>{title}</Button>
+        {:else}
+            <b>{title}</b>
+        {/if}
+        <span class="group-count">({items.length})</span>
+        <span class="group-weight"><b>{getWeight(items)}</b> lb {load}</span>
+        <Button variant="ghost" size="sm" title="{shut ? 'Show' : 'Hide'} what is in {title}" onclick={() => putFolded(id)}>{shut ? 'Show contents' : 'Hide contents'}</Button>
+    </li>
+    {#if !shut}
+        {#each items as item (item.id)}
+            {@render row(item, 0)}
+        {/each}
+    {/if}
 {/snippet}
 
 <style>
@@ -678,22 +631,6 @@
         gap: var(--space-2);
     }
 
-    .draft {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-        align-items: end;
-        gap: var(--space-2);
-        width: 100%;
-        padding: var(--space-2) var(--space-3);
-    }
-
-    .draft-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        grid-column: 1 / -1;
-    }
-
     .stepper {
         display: inline-flex;
         align-items: center;
@@ -720,7 +657,7 @@
         list-style: none;
         display: grid;
         align-items: center;
-        grid-template-columns: auto 3fr auto auto 2fr;
+        grid-template-columns: auto 3fr auto auto auto 2fr;
         grid-auto-rows: auto;
         grid-column-gap: 0;
         grid-row-gap: var(--space-1);
@@ -768,6 +705,7 @@
     }
 
     .item b {
+        font-size: var(--text-sm);
         font-family: var(--font-figures);
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--ink);
@@ -876,24 +814,48 @@
         color: var(--ember-core);
     }
 
-    .items-section {
+    .group {
         display: flex;
         align-items: baseline;
         gap: var(--space-2);
         grid-column: 1 / -1;
-        padding: var(--space-2) var(--space-2) var(--space-1);
+        padding: var(--space-3) var(--space-2) var(--space-1);
         border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
         font-size: var(--text-xs);
         color: var(--ink-faint);
     }
 
-    .items-section b {
+    .group > b {
         font-family: var(--font-display);
         font-weight: 700;
         letter-spacing: var(--tracking-caps);
         text-transform: uppercase;
         color: var(--metal);
         text-shadow: 0 1px 0 var(--shadow-ink);
+    }
+
+    .group-weight {
+        flex: 1 1 auto;
+    }
+
+    .group-weight b {
+        color: var(--ink);
+    }
+
+    .equip {
+        inline-size: var(--space-4);
+        block-size: var(--space-4);
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .equip:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .unequippable {
+        color: var(--ink-faint);
     }
 
     .bonds {
@@ -1048,11 +1010,13 @@
             grid-template-columns: auto minmax(0, 1fr) auto;
         }
 
-        .items-header span:nth-child(n + 4) {
+        .items-header span:nth-child(3),
+        .items-header span:nth-child(n + 5) {
             display: none;
         }
 
-        .item > .cost {
+        .item > .cost,
+        .item > .weight {
             display: none;
         }
 

@@ -168,6 +168,13 @@ describe('what a character wears', () => {
     expect(getAttunedInventory(attuned, cloak.name, false, slots)?.filter((item) => item.attunement?.attuned)).toHaveLength(2)
   })
 
+  it('equips what it attunes to, and leaves it equipped when attunement ends', () => {
+    const loose = { ...held(cloak, false, false), id: 'loose' }
+    const attuned = getAttunedInventory([loose], 'loose', true, 3)?.[0]
+    expect(attuned).toMatchObject({ equipped: true, attunement: { attuned: true } })
+    expect(getAttunedInventory([attuned!], 'loose', false, 3)?.[0]).toMatchObject({ equipped: true, attunement: { attuned: false } })
+  })
+
   it('attunes a fourth in place of one of three, and never past the slots', () => {
     const attuned = [held(cloak, true, true), { ...held(gauntlets, true, true), id: 'left' }, { ...held(gauntlets, false, true), id: 'right' }]
     const fourth = { ...held(cloak, false, false), id: 'fourth' }
@@ -457,11 +464,9 @@ describe('what a pack holds and what a load weighs', () => {
     expect(getContainers([backpack, bag, pouch], pouch).map((one) => one.id)).toEqual(['backpack', 'bag'])
   })
 
-  it('is encumbered past 5 times Strength 12, 60 lb, heavily past 120, over capacity past 180, and not at exactly 60', () => {
+  it('is unencumbered up to 15 times Strength 12, 180 lb, and over capacity past it', () => {
     const resolved = getResolvedCharacter(core, getSheet(lars, core))
-    expect(getEncumbrance(60, resolved)).toBeNull()
-    expect(getEncumbrance(61, resolved)?.id).toBe('encumbered')
-    expect(getEncumbrance(121, resolved)?.id).toBe('heavilyEncumbered')
+    expect(getEncumbrance(180, resolved)).toBeNull()
     expect(getEncumbrance(181, resolved)?.id).toBe('overCapacity')
   })
 

@@ -2,14 +2,17 @@
   import ResourceShell from '$components/campaign/ResourceShell.svelte'
   import ItemDetails from '$components/campaign/ItemDetails.svelte'
   import Chip from '$components/ui/Chip.svelte'
+  import Glyph from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import { onMount } from 'svelte'
-  import { resolvedRoute } from 'sly-svelte-location-router'
-  import { getChoices, getItemLine, getItemRoom, getItemType, getRarityInk, type Item, type Resource } from '$lib/resources'
+  import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { getChoices, getItemLine, getItemRoom, getItemType, getRarityInk, postItem, type Item, type Resource } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
   import { getSystems } from '$lib/rules/system'
   import type { RuleSystem } from '$lib/rules/spec.types'
   import type { ArmorClass, Damage, Properties } from '$lib/character.types'
   import { FORMULA_DICE } from '$lib/engine'
+  import type { Owner } from '$lib/api/types'
 
   type Draft = Record<string, unknown> & Resource
 
@@ -23,6 +26,18 @@
   const fixed = $derived(
     room?.find((one) => one.id === recordId && one.user_id !== $user?.user_id) as (Record<string, unknown> & Item) | undefined
   )
+
+  let copying = $state(false)
+
+  async function copy(one: Draft, owner: Owner) {
+    copying = true
+    try {
+      const id = await postItem(owner, { ...(one as unknown as Item), title: `${one.title} (copy)`, user_id: $user?.user_id ?? '', parent_id: '', group_id: '', share_campaigns: owner.at === 'campaign' ? [owner.id] : [], share_users: [] })
+      navigate(owner.at === 'campaign' ? `/main/campaign/${owner.id}/items/${id}` : `/main/items/${id}`)
+    } finally {
+      copying = false
+    }
+  }
 
   function getRules(one: Draft): RuleSystem | undefined {
     return systems.find((choice) => choice.id === one.system)
@@ -99,6 +114,12 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else}
   <ResourceShell kind="items" {fixed}>
+    {#snippet bar(one, owner)}
+      <IconBtn title={copying ? 'Copying' : 'Make a copy of your own'} disabled={copying || !$user} onclick={() => copy(one, owner)}>
+        <Glyph name="copy" size="md" />
+      </IconBtn>
+    {/snippet}
+
     {#snippet line(one)}
       {@const it = one as unknown as Item}
       <p class="item-line">

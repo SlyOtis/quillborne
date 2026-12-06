@@ -197,8 +197,6 @@
     ],
     "coinWeight": "coins / 50",
     "encumbrance": [
-      { "id": "encumbered", "title": "Encumbered", "over": "attr.str * 5", "effect": "Speed drops by 10 feet." },
-      { "id": "heavilyEncumbered", "title": "Heavily encumbered", "over": "attr.str * 10", "effect": "Speed drops by 20 feet, with disadvantage on ability checks, attacks and saves that use Strength, Dexterity or Constitution." },
       { "id": "overCapacity", "title": "Over capacity", "over": "derived.carryCapacity", "effect": "Speed drops to 5 feet, and no more than twice the capacity can be pushed, dragged or lifted." }
     ]
   },
