@@ -57,8 +57,11 @@
   ].some(text => text?.toLowerCase().includes(asked))))
   let filters = $derived($rules.system?.items?.filters ?? [])
   let quick = $state('')
-  let narrowed = $derived(quick && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
-  let loose = $derived(narrowed.filter(item => !narrowed.includes(getContainer($inventory, item) as InventoryItem)))
+  let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
+  let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
+  let shownStores = $derived(stores.filter(store => (!quick.startsWith('in:') || quick === `in:${store.id}`) && getHeld(store).length > 0))
+  let equipment = $derived(quick.startsWith('in:') ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
+  let folded = $state<string[]>([])
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
   let attunable = $derived($inventory.filter(item => item.attunement?.required))
@@ -144,7 +147,15 @@
 
 
   function getHeld(container: InventoryItem): InventoryItem[] {
-    return narrowed.filter(item => getContainer($inventory, item)?.id === container.id)
+    return narrowed.filter(item => getContainer($inventory, item)?.id === container.id && !stores.includes(item))
+  }
+
+  function getWeight(items: InventoryItem[]): number {
+    return Number(items.reduce((all, item) => all + item.weight * item.quantity, 0).toFixed(2))
+  }
+
+  function putFolded(id: string) {
+    folded = folded.includes(id) ? folded.filter(one => one !== id) : [...folded, id]
   }
 
   function putFilter(id: string) {
@@ -223,8 +234,11 @@
         {/each}
         <Button variant="secondary" size="sm" title="Add an item to the inventory" onclick={openRoom}>Add item</Button>
     </div>
-    {#if filters.length}
+    {#if filters.length || stores.length}
         <div class="quick" role="group" aria-label="Show only">
+            {#each stores as store (store.id)}
+                <Chip on={quick === `in:${store.id}`} glyph="chest" onclick={() => putFilter(`in:${store.id}`)}>{store.title}</Chip>
+            {/each}
             {#each filters as one (one.id)}
                 <Chip on={quick === one.id} onclick={() => putFilter(one.id)}>{one.title}</Chip>
             {/each}
@@ -239,8 +253,12 @@
                 <span>Cost (gp)</span>
                 <span>Notes</span>
             </li>
-            {#each loose as item (item.id)}
-                {@render row(item, 0)}
+            {#if equipment.length}
+                {@render group('equipment', 'Equipment', equipment, '')}
+            {/if}
+            {#each shownStores as store (store.id)}
+                {@const held = getHeld(store)}
+                {@render group(store.id, store.title, held, `(${getContainerLoad($inventory, store)}/${store.properties?.capacity} lb${store.properties?.weightless ? ', weighing nothing' : ''})`, store)}
             {/each}
         </ul>
         {#if attunement}
@@ -357,6 +375,10 @@
                 {#if props?.strength}<dt>Strength</dt><dd>{props.strength} or slowed</dd>{/if}
                 {#if props?.stealth}<dt>Stealth</dt><dd>Disadvantage while worn</dd>{/if}
                 {#if props?.use}<dt>When used</dt><dd>{$rules.system?.items?.uses?.find(one => one.id === props.use?.effect)?.title ?? props.use.effect} {props.use.roll}</dd>{/if}
+                {#if getPlaces(drawn).length > 1}
+                    <dt>Stored in</dt>
+                    <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putInside(drawn, value)} /></dd>
+                {/if}
                 {#if (props?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{props?.capacity} lb{props?.weightless ? ', weighing nothing' : ''}</dd>{/if}
                 {#if drawn.grants && drawn.grants.charges.max > 0}<dt>Charges</dt><dd>{getChargesLeft(drawn)} of {drawn.grants.charges.max}</dd>{/if}
                 {#each lines as line, index (index)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
@@ -388,7 +410,6 @@
 
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
-    {@const places = getPlaces(item)}
     <li class="item">
         <div class="equippable center">
             {#if isUsed(item)}
@@ -453,17 +474,30 @@
         </div>
         <div class="notes">
             <p title={item.description}>{item.description}</p>
-            {#if places.length > 1}
-                <Dropdown label="Put {item.title} in a container" value={item.inside && places.some(one => one.value === item.inside) ? item.inside : ''} options={places} glyph="chest" onchange={value => putInside(item, value)} />
-            {/if}
             <IconBtn title="Remove {item.title}" onclick={() => deleteItem(item.id)}>
                 <Glyph name="remove" size="sm" />
             </IconBtn>
         </div>
     </li>
-    {#each (item.properties?.capacity ?? 0) > 0 ? getHeld(item) : [] as held (held.id)}
-        {@render row(held, depth + 1)}
-    {/each}
+{/snippet}
+
+{#snippet group(id: string, title: string, items: InventoryItem[], load: string, store?: InventoryItem)}
+    {@const shut = folded.includes(id)}
+    <li class="group">
+        {#if store}
+            <Button variant="plain" size="sm" rarity={store.rarity} label="Show {store.title}" onclick={() => openDrawer(store)}>{title}</Button>
+        {:else}
+            <b>{title}</b>
+        {/if}
+        <span class="group-count">({items.length})</span>
+        <span class="group-weight"><b>{getWeight(items)}</b> lb {load}</span>
+        <Button variant="ghost" size="sm" title="{shut ? 'Show' : 'Hide'} what is in {title}" onclick={() => putFolded(id)}>{shut ? 'Show contents' : 'Hide contents'}</Button>
+    </li>
+    {#if !shut}
+        {#each items as item (item.id)}
+            {@render row(item, 0)}
+        {/each}
+    {/if}
 {/snippet}
 
 <style>
@@ -772,6 +806,34 @@
 
     .name .gives-on {
         color: var(--ember-core);
+    }
+
+    .group {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        grid-column: 1 / -1;
+        padding: var(--space-3) var(--space-2) var(--space-1);
+        border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .group > b {
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--metal);
+        text-shadow: 0 1px 0 var(--shadow-ink);
+    }
+
+    .group-weight {
+        flex: 1 1 auto;
+    }
+
+    .group-weight b {
+        color: var(--ink);
     }
 
     .equip {
