@@ -59,8 +59,6 @@
   let quick = $state('')
   let narrowed = $derived(quick && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let loose = $derived(narrowed.filter(item => !narrowed.includes(getContainer($inventory, item) as InventoryItem)))
-  let equipment = $derived(loose.filter(item => item.equipped))
-  let carried = $derived(loose.filter(item => !item.equipped))
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
   let attunable = $derived($inventory.filter(item => item.attunement?.required))
@@ -241,18 +239,7 @@
                 <span>Cost (gp)</span>
                 <span>Notes</span>
             </li>
-            <li class="items-section">
-                <b>Equipment</b>
-                <span>Worn and wielded. What applies changes the sheet.</span>
-            </li>
-            {#each equipment as item (item.id)}
-                {@render row(item, 0)}
-            {/each}
-            <li class="items-section">
-                <b>Carried</b>
-                <span>In the pack. Changes nothing.</span>
-            </li>
-            {#each carried as item (item.id)}
+            {#each loose as item (item.id)}
                 {@render row(item, 0)}
             {/each}
         </ul>
@@ -415,16 +402,9 @@
                     <Glyph name={getEquipIcon(item.type)} size="sm" />
                 </Sigil>
             {:else if item.equippable}
-                <Sigil
-                    frame="ring"
-                    size="sm"
-                    tone="ember"
-                    active={item.equipped}
-                    title="{item.equipped ? 'Unequip' : 'Equip'} {item.title}"
-                    onclick={() => putEquipped(item, !item.equipped)}
-                >
-                    <Glyph name={getEquipIcon(item.type)} size="sm" />
-                </Sigil>
+                <input class="equip" type="checkbox" checked={item.equipped} aria-label="{item.equipped ? 'Unequip' : 'Equip'} {item.title}" title="{item.equipped ? 'Equipped' : 'Not equipped'}" onchange={() => putEquipped(item, !item.equipped)} />
+            {:else}
+                <span class="unequippable" aria-label="{item.title} is not equipped">–</span>
             {/if}
         </div>
         <div class="name" style:padding-inline-start="calc(var(--space-4) * {depth})">
@@ -794,24 +774,20 @@
         color: var(--ember-core);
     }
 
-    .items-section {
-        display: flex;
-        align-items: baseline;
-        gap: var(--space-2);
-        grid-column: 1 / -1;
-        padding: var(--space-2) var(--space-2) var(--space-1);
-        border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
+    .equip {
+        inline-size: var(--space-4);
+        block-size: var(--space-4);
+        margin: 0;
+        cursor: pointer;
     }
 
-    .items-section b {
-        font-family: var(--font-display);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal);
-        text-shadow: 0 1px 0 var(--shadow-ink);
+    .equip:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .unequippable {
+        color: var(--ink-faint);
     }
 
     .bonds {
