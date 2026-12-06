@@ -42,7 +42,7 @@ func putStash(t *testing.T, actor uuid.UUID, campaignID, body string) (int, stas
 	return status, view
 }
 
-const stashLoot = `{"revision":0,"coin":{"gp":120,"sp":35},"items":[{"id":"potion","title":"Potion of Healing","type":"potion","quantity":2},{"id":"ring","title":"Plain Iron Ring","type":"ring","quantity":1,"unidentified":true}]}`
+const stashLoot = `{"revision":0,"coin":{"gp":120,"sp":35},"items":[{"id":"potion","title":"Potion of Healing","type":"potion","quantity":2},{"id":"ring","title":"Plain Iron Ring","type":"ring","quantity":1,"unidentified":true,"equipped":true,"attunement":{"required":true,"attuned":true}}]}`
 
 func TestTheDungeonMasterDropsLootAndCoinInTheStashAndTheTableReadsIt(t *testing.T) {
 	requireStack(t)
@@ -53,9 +53,6 @@ func TestTheDungeonMasterDropsLootAndCoinInTheStashAndTheTableReadsIt(t *testing
 	}
 	if status, _ := getStash(t, player, campaignID); status != http.StatusOK {
 		t.Fatalf("a second read answered %d", status)
-	}
-	if status, _ := putStash(t, player, campaignID, stashLoot); status != http.StatusForbidden {
-		t.Fatalf("a seated player opened the stash: %d", status)
 	}
 	status, made := putStash(t, dungeonMaster, campaignID, stashLoot)
 	if status != http.StatusCreated || made.Revision != 1 {
@@ -70,6 +67,22 @@ func TestTheDungeonMasterDropsLootAndCoinInTheStashAndTheTableReadsIt(t *testing
 	}
 	if status, put := putStash(t, player, campaignID, `{"revision":1,"coin":{"cp":7}}`); status != http.StatusOK || put.Revision != 2 || put.Coin["cp"] != 7 || put.Coin["gp"] != 120 || len(put.Items) != 2 {
 		t.Fatalf("a seated player could not put coin in: %d %+v", status, put)
+	}
+}
+
+func TestASeatedPlayerOpensTheStashTheDungeonMasterNeverOpened(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	status, made := putStash(t, player, campaignID, stashLoot)
+	if status != http.StatusCreated || made.Revision != 1 || len(made.Items) != 2 {
+		t.Fatalf("a seated player could not open the stash: %d %+v", status, made)
+	}
+	if status, read := getStash(t, dungeonMaster, campaignID); status != http.StatusOK || read.ID != made.ID || read.Coin["gp"] != 120 {
+		t.Fatalf("the dungeon master does not read the stash a player opened: %d %+v", status, read)
+	}
+	if status, put := putStash(t, dungeonMaster, campaignID, `{"revision":1,"coin":{"gp":100}}`); status != http.StatusOK || put.Coin["gp"] != 100 {
+		t.Fatalf("the dungeon master could not write the stash a player opened: %d %+v", status, put)
 	}
 }
 
@@ -175,6 +188,9 @@ func TestASeatedPlayerTakesAnItemIntoTheirOwnSheetAndItLeavesTheStash(t *testing
 	sheet = getSheet(t, player, characterID)
 	if len(stash.Items) != 1 || stash.Coin["gp"] != 100 || len(sheet.Character.Inventory) != 2 || sheet.Character.Currency["gp"] != 20 {
 		t.Fatalf("the ring and coin did not move: %+v %+v", stash, sheet)
+	}
+	if ring := sheet.Character.Inventory[1]; ring["equipped"] != false || ring["attunement"].(map[string]any)["attuned"] != false || ring["attunement"].(map[string]any)["required"] != true {
+		t.Fatalf("a moved item kept being worn or attuned: %+v", ring)
 	}
 	give := `{"revision":3,"character_id":"` + characterID + `","character_revision":` + strconv.Itoa(sheet.Revision) + `,"item_id":"potion","coin":{"gp":5}}`
 	if status, answer := call(t, player, http.MethodPost, "/", give, params, handler.PostStashGive); status != http.StatusOK {

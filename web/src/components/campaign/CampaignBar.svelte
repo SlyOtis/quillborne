@@ -33,8 +33,7 @@
       id: 'gear',
       label: 'Gear',
       under: [
-        { id: 'items', label: 'Items' },
-        { id: 'stash', label: 'Stash' }
+        { id: 'items', label: 'Items' }
       ]
     },
     {

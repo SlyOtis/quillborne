@@ -246,6 +246,11 @@ export interface StashMove {
 
 export const getStash = (campaignId: string) => apiGet<PartyStash>(`campaign/${campaignId}/stash`)
 
+export const getStashStream = (campaignId: string, onChange: (stash: PartyStash) => void): Unsubscribe =>
+  getStream(`campaign/${campaignId}/stream`, 'stash', () => getStash(campaignId), onChange, (error) =>
+    console.error('The party inventory did not load:', error)
+  )
+
 export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | 'coin'>, revision: number) =>
   apiPut<PartyStash>(`campaign/${campaignId}/stash`, { ...stash, revision })
 

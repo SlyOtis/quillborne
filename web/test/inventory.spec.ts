@@ -16,19 +16,19 @@ describe('the inventory table lays one column per header', () => {
     expect(tab.style('ul')?.['justify-items']).toBeUndefined()
   })
 
-  it('heads the list with six columns', () => {
+  it('heads my list and the party list with the same six columns', () => {
     const heads = tab.listed('li', 'items-header')
 
-    expect(heads).toHaveLength(1)
-    expect(tab.children(heads[0]).map((span) => tab.content(span))).toEqual(headers)
+    expect(heads).toHaveLength(2)
+    for (const head of heads) expect(tab.children(head).map((span) => tab.content(span))).toEqual(headers)
   })
 
   it('gives a row one cell per track, in header order', () => {
     const items = tab.listed('li', 'item')
 
-    expect(items).toHaveLength(1)
+    expect(items).toHaveLength(2)
     expect(tab.style('li')?.display).toBe('contents')
-    expect(tab.children(items[0]).map((child) => tab.classes(child)[0])).toEqual(cells)
+    for (const item of items) expect(tab.children(item).map((child) => tab.classes(child)[0])).toEqual(cells)
   })
 })
 
@@ -72,9 +72,10 @@ describe('an item name occupies one line', () => {
   it('keeps the whole name on the title, the name itself the button that opens the item', () => {
     const heading = tab.elements('h4')
 
-    expect(heading).toHaveLength(1)
-    expect(tab.attribute(heading[0], 'title')).toBe('{item.title}')
-    expect(tab.content(heading[0])).toContain('onclick={() => openDrawer(item)}>{item.title}</Button>')
+    expect(heading).toHaveLength(2)
+    for (const one of heading) expect(tab.attribute(one, 'title')).toBe('{item.title}')
+    expect(tab.content(heading[0])).toContain('onclick={() => openParty(item)}>{item.title}</Button>')
+    expect(tab.content(heading[1])).toContain('onclick={() => openDrawer(item)}>{item.title}</Button>')
   })
 })
 
@@ -96,8 +97,10 @@ describe('a note occupies one line', () => {
   it('keeps the whole note on the title', () => {
     const note = tab.elements('p').filter((one) => tab.attribute(one, 'title') !== null)
 
-    expect(note).toHaveLength(1)
-    expect(tab.attribute(note[0], 'title')).toBe('{item.description}')
-    expect(tab.content(note[0])).toBe('{item.description}')
+    expect(note).toHaveLength(2)
+    for (const one of note) {
+      expect(tab.attribute(one, 'title')).toBe('{item.description}')
+      expect(tab.content(one)).toBe('{item.description}')
+    }
   })
 })

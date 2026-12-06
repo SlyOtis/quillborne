@@ -6,8 +6,9 @@
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, postStashMove, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
+  import {ApiError, getStashStream, putStash, type PartyStash} from "$lib/api";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -20,6 +21,7 @@
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import PillTabs from "$components/ui/PillTabs.svelte";
   import Pool from "$components/ui/Pool.svelte";
   import SearchInput from "$components/ui/SearchInput.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
@@ -78,7 +80,8 @@
   let reached = $derived((room ?? []).filter(one => !one.locked))
   let found = $derived(reached.filter(one => isItemShown(one, filter)).sort((a, b) => a.title.localeCompare(b.title)))
 
-  function openRoom() {
+  function openRoom(to = 'mine') {
+    addingTo = to
     adding = true
     added = ''
     if (room) return
@@ -89,6 +92,11 @@
   }
 
   function addFromRoom(one: Item) {
+    const id = $currentCampaignId
+    if (addingTo === PARTY && id) {
+      void postMove(held => putStash(id, {items: [...held.items, ...getCarriedItems(one, room ?? [])], coin: held.coin}, held.revision), '').then(done => (added = done ? `${one.title} is in the party inventory.` : told))
+      return
+    }
     for (const carried of getCarriedItems(one, room ?? [])) postItem(carried)
     added = `${one.title} is in the pack.`
   }
@@ -188,7 +196,95 @@
   }
 
   function getPlaces(item: InventoryItem): {value: string, label: string}[] {
-    return [{value: '', label: 'Carried loose'}, ...getContainers($inventory, item).map(one => ({value: one.id, label: `In ${one.title}`}))]
+    return [{value: '', label: 'Carried loose'}, ...getContainers($inventory, item).map(one => ({value: one.id, label: `In ${one.title}`})), ...($currentCampaignId ? [{value: PARTY, label: 'Party inventory'}] : [])]
+  }
+
+  const PARTY = 'party'
+  let side = $state('mine')
+  let stash = $state<PartyStash | null>(null)
+  let told = $state('')
+  let moving = $state(false)
+  let partyName = $derived($userCampaigns.find(one => one.id === $currentCampaignId)?.name ?? '')
+  let partyItems = $derived((stash?.items ?? []).filter(item => !asked || [item.title, item.type, item.subtype, item.rarity, item.description, ...item.attributes].some(text => text?.toLowerCase().includes(asked))))
+  let partyWeight = $derived(Number((stash?.items ?? []).reduce((all, item) => all + item.weight * item.quantity, 0).toFixed(2)))
+  let partyOpen = $state(false)
+  let partyId = $state('')
+  let partyCount = $state(1)
+  let partyDrawn = $derived(stash?.items.find(item => item.id === partyId) ?? null)
+  let partyCoinOpen = $state(false)
+  let partyAdjust = $state<Partial<Record<Currency, number>>>({})
+  let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
+  let addingTo = $state('mine')
+
+  $effect(() => {
+    const id = $currentCampaignId
+    stash = null
+    if (!id) {
+      side = 'mine'
+      return
+    }
+    return getStashStream(id, held => (stash = held))
+  })
+
+  async function postMove(send: (held: PartyStash) => Promise<PartyStash>, done: string): Promise<boolean> {
+    const id = $currentCampaignId
+    if (!id || !stash) return false
+    moving = true
+    told = ''
+    try {
+      const held = stash.revision === 0 ? await putStash(id, {items: stash.items, coin: stash.coin}, 0) : stash
+      stash = await send(held)
+      told = done
+      return true
+    } catch (reason) {
+      told = reason instanceof ApiError && reason.status === 409 ? 'The party inventory changed while it was open. It is read again; try once more.' : reason instanceof Error ? reason.message : String(reason)
+      return false
+    } finally {
+      moving = false
+    }
+  }
+
+  function getAdjusted(adjust: Partial<Record<Currency, number>>): Partial<Record<Currency, number>> {
+    return Object.fromEntries(coins.map(coin => [coin.id, Math.max(0, Math.floor(adjust[coin.id] ?? 0))]).filter(([, amount]) => Number(amount) > 0))
+  }
+
+  function give(item: InventoryItem) {
+    const id = $currentCampaignId
+    if (!id) return
+    drawerOpen = false
+    void postMove(held => postStashMove(id, false, {item_id: item.id}, held.revision), `${item.title} is in the party inventory.`)
+  }
+
+  function putPlace(item: InventoryItem, value: string) {
+    if (value === PARTY) give(item)
+    else putInside(item, value)
+  }
+
+  function openParty(item: InventoryItem) {
+    partyId = item.id
+    partyCount = 1
+    partyOpen = true
+  }
+
+  async function take(item: InventoryItem, quantity: number) {
+    const id = $currentCampaignId
+    if (!id) return
+    const count = Math.min(item.quantity, Math.max(1, Math.floor(quantity) || 1))
+    if (await postMove(held => postStashMove(id, true, {item_id: item.id, quantity: count}, held.revision), `${count} ${item.title} went into your inventory.`) && !stash?.items.some(one => one.id === item.id)) partyOpen = false
+  }
+
+  async function moveCoin(takeCoin: boolean) {
+    const id = $currentCampaignId
+    const coin = getAdjusted(partyAdjust)
+    if (!id) return
+    if (await postMove(held => postStashMove(id, takeCoin, {coin}, held.revision), takeCoin ? 'The coin went into your purse.' : 'The coin went to the party.')) partyAdjust = {}
+  }
+
+  async function putPartyCoin(sign: 1 | -1) {
+    const id = $currentCampaignId
+    const coin = getAdjusted(partyAdjust)
+    if (!id) return
+    if (await postMove(held => putStash(id, {items: held.items, coin: Object.fromEntries(coins.map(one => [one.id, Math.max(0, (held.coin[one.id] ?? 0) + sign * (coin[one.id] ?? 0))]))}, held.revision), sign > 0 ? 'The coin is in the party inventory.' : 'The coin is out of the party inventory.')) partyAdjust = {}
   }
 
   let coinOpen = $state(false)
@@ -209,6 +305,75 @@
 </script>
 
 <div class="root">
+    {#if $currentCampaignId}
+        <PillTabs bind:value={side} even name="inventory-side" options={[{value: 'mine', label: 'My inventory'}, {value: PARTY, label: 'Party inventory'}]} />
+    {/if}
+    {#if side === PARTY}
+    <div class="header">
+        <div class="weight">
+            <span><b>Campaign:</b> {partyName}</span>
+            <span><b>Weight:</b> {partyWeight} lb.</span>
+        </div>
+        {#if $rules.system && stash}
+            <button type="button" class="purse" title="Manage the party's coin" onclick={() => (partyCoinOpen = true)}>
+                {#each coins.filter(coin => (stash?.coin[coin.id] ?? 0) > 0) as coin (coin.id)}
+                    <span class="purse-coin"><b>{stash?.coin[coin.id]}</b> {coin.id}</span>
+                {:else}
+                    <span class="purse-coin"><b>0</b> {priced}</span>
+                {/each}
+            </button>
+        {/if}
+    </div>
+    {#if told}<span class="picker-note" role="status">{told}</span>{/if}
+    <div class="search">
+        <SearchInput bind:value={searchInput} placeholder="Search the party inventory..." label="Search the party inventory" />
+        <Button variant="secondary" size="sm" title="Add an item to the party inventory" onclick={() => openRoom(PARTY)}>Add item</Button>
+    </div>
+    <div class="scroll">
+        {#if !stash}
+            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+        {:else}
+            <ul>
+                <li class="items-header">
+                    <span>Active</span>
+                    <span>Name</span>
+                    <span>Weight</span>
+                    <span>Qty</span>
+                    <span>Cost</span>
+                    <span>Notes</span>
+                </li>
+                <li class="group">
+                    <b>Party equipment</b>
+                    <span class="group-count">({partyItems.length})</span>
+                    <span class="group-weight"><b>{getWeight(partyItems)}</b> lb</span>
+                </li>
+                {#each partyItems as item (item.id)}
+                    <li class="item">
+                        <div class="equippable center"><span class="unequippable" aria-hidden="true">–</span></div>
+                        <div class="name">
+                            <h4 title={item.title}>
+                                <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => openParty(item)}>{item.title}</Button>
+                            </h4>
+                            <span class="kind">
+                                <span class="kind-type">{getTypeLine(item)}</span>
+                                {#if item.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
+                            </span>
+                        </div>
+                        <div class="weight center"><span>{#if item.weight > 0}<b>{Number((item.weight * item.quantity).toFixed(2))}</b> lb{:else}–{/if}</span></div>
+                        <div class="qty center"><b>{item.quantity}</b></div>
+                        <div class="cost center"><span>{#if item.value.amount > 0}<b>{item.value.amount}</b> {item.value.currency}{:else}–{/if}</span></div>
+                        <div class="notes">
+                            <p title={item.description}>{item.description}</p>
+                            <Button variant="ghost" size="sm" title="Take {item.title} into your inventory" disabled={moving} onclick={() => take(item, item.quantity)}>Take</Button>
+                        </div>
+                    </li>
+                {:else}
+                    <li class="party-empty">{asked ? 'Nothing in the party inventory answers to that.' : 'The party inventory is empty. Add an item, or move one here from your own under Stored in.'}</li>
+                {/each}
+            </ul>
+        {/if}
+    </div>
+    {:else}
     <div class="header">
         <div class="weight">
             <span><b>Weight carried:</b> {carriedWeight}/{carryCapacity} lb.</span>
@@ -233,7 +398,7 @@
         {#each calls as call (call.id)}
             <Button variant="ghost" size="sm" title="Regain the charges that come back at {call.title.toLowerCase()}" onclick={() => postRecharge([call.id])}>{call.title}</Button>
         {/each}
-        <Button variant="secondary" size="sm" title="Add an item to the inventory" onclick={openRoom}>Add item</Button>
+        <Button variant="secondary" size="sm" title="Add an item to the inventory" onclick={() => openRoom()}>Add item</Button>
     </div>
     {#if filters.length || stores.length}
         <div class="quick" role="group" aria-label="Show only">
@@ -296,9 +461,10 @@
             </section>
         {/if}
     </div>
+    {/if}
 </div>
 
-<BaseDialog bind:isOpen={adding} title="Add an item" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title={addingTo === PARTY ? 'Add an item to the party' : 'Add an item'} width="min(56rem, 94vw)" maxHeight="88vh">
     <div class="picker">
         <SearchInput bind:value={filter.name} placeholder="Search the items you reach..." label="Search the items you reach" autofocus />
         <ItemFilters bind:filter facets={['source']} />
@@ -323,6 +489,64 @@
         </div>
     </div>
 </BaseDialog>
+
+<Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
+    {#if partyDrawn}
+        <div class="sheet-item">
+            <span class="sheet-item-line">
+                <span>{getTypeLine(partyDrawn)}</span>
+                <Chip still rarity={partyDrawn.rarity}>{partyDrawn.rarity}</Chip>
+                {#if partyDrawn.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
+            </span>
+            <dl class="dnd-facts">
+                <dt>Held by</dt><dd>The party</dd>
+                <dt>Quantity</dt><dd>{partyDrawn.quantity}</dd>
+                <dt>Weight</dt><dd>{partyDrawn.weight} lb</dd>
+                <dt>Worth</dt><dd>{partyDrawn.value.amount} {partyDrawn.value.currency}</dd>
+            </dl>
+            {#if partyDrawn.description}<p class="sheet-item-prose">{partyDrawn.description}</p>{/if}
+            <span class="sheet-item-acts">
+                {#if partyDrawn.quantity > 1}
+                    <Field label="How many" id="party-count">
+                        <input id="party-count" class="dnd-num" type="number" min="1" max={partyDrawn.quantity} bind:value={partyCount} />
+                    </Field>
+                {/if}
+                <Button variant="secondary" size="sm" loading={moving} disabled={moving} title="Take {partyDrawn.title} into your inventory" onclick={() => partyDrawn && take(partyDrawn, partyCount)}>Take</Button>
+            </span>
+            {#if told}<span class="picker-note" role="status">{told}</span>{/if}
+        </div>
+    {/if}
+</Drawer>
+
+<Drawer bind:open={partyCoinOpen} title="The party's coin">
+    {#if $rules.system && stash}
+        <div class="coin-sheet">
+            <dl class="dnd-facts">
+                {#each coins as coin (coin.id)}
+                    <dt>{coin.title} ({coin.id}){#if getRate(coin.value)}<span class="coin-rate">{getRate(coin.value)}</span>{/if}</dt>
+                    <dd>{stash.coin[coin.id] ?? 0}</dd>
+                {/each}
+                <dt>Coin held</dt><dd>{getCoinValue(stash.coin, $rules.system)} {priced}</dd>
+            </dl>
+            <form class="coin-adjust" onsubmit={event => { event.preventDefault(); void moveCoin(true) }}>
+                <span class="coin-fields">
+                    {#each coins as coin (coin.id)}
+                        <Field label={coin.id} id="party-adjust-{coin.id}">
+                            <input id="party-adjust-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} bind:value={partyAdjust[coin.id]} />
+                        </Field>
+                    {/each}
+                </span>
+                <span class="coin-acts">
+                    <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
+                    <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
+                    <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
+                    <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
+                </span>
+            </form>
+            {#if told}<span class="picker-note" role="status">{told}</span>{/if}
+        </div>
+    {/if}
+</Drawer>
 
 <Drawer bind:open={coinOpen} title="Manage coin">
     {#if $rules.system}
@@ -379,7 +603,7 @@
                 {#if props?.use}<dt>When used</dt><dd>{$rules.system?.items?.uses?.find(one => one.id === props.use?.effect)?.title ?? props.use.effect} {props.use.roll}</dd>{/if}
                 {#if getPlaces(drawn).length > 1}
                     <dt>Stored in</dt>
-                    <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putInside(drawn, value)} /></dd>
+                    <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
                 {/if}
                 {#if (props?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{props?.capacity} lb{props?.weightless ? ', weighing nothing' : ''}</dd>{/if}
                 {#if drawn.grants && drawn.grants.charges.max > 0}<dt>Charges</dt><dd>{getChargesLeft(drawn)} of {drawn.grants.charges.max}</dd>{/if}
@@ -840,6 +1064,14 @@
 
     .group-weight b {
         color: var(--ink);
+    }
+
+    .party-empty {
+        display: block;
+        grid-column: 1 / -1;
+        padding: var(--space-3) var(--space-2);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
     }
 
     .equip {

@@ -115,11 +115,6 @@
       component: page("VehiclesPage", () => import("./pages/VehiclesPage.svelte")),
       guard: requireSignIn
     },
-    "/main/campaign/:id/stash": {
-      name: "campaign-stash",
-      component: page("StashPage", () => import("./pages/StashPage.svelte")),
-      guard: requireSignIn
-    },
     "/main/vehicles/:id": {
       name: "vehicle-view",
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),

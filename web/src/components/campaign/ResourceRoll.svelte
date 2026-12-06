@@ -137,10 +137,6 @@
       navigate(campaignId ? `/main/campaign/${campaignId}/vehicles` : '/main/vehicles')
       return
     }
-    if (stop === 'stash' && campaignId) {
-      navigate(`/main/campaign/${campaignId}/stash`)
-      return
-    }
     if (isResourceKind(stop)) {
       navigate(campaignId ? `/main/campaign/${campaignId}/${stop}` : `/main/${stop}`)
       return
