@@ -55,12 +55,13 @@
     val.type,
     val.title
   ].some(text => text?.toLowerCase().includes(asked))))
-  let filters = $derived($rules.system?.items?.filters ?? [])
+  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
-  let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
+  let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
-  let shownStores = $derived(stores.filter(store => (!quick.startsWith('in:') || quick === `in:${store.id}`) && getHeld(store).length > 0))
-  let equipment = $derived(quick.startsWith('in:') ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
+  let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
+  let shownStores = $derived(stores.filter(store => (!storeQuick || quick === `in:${store.id}`) && getHeld(store).length > 0))
+  let equipment = $derived(storeQuick ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
   let folded = $state<string[]>([])
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
