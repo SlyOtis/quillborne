@@ -249,8 +249,9 @@
             <li class="items-header">
                 <span>Active</span>
                 <span>Name</span>
+                <span>Weight</span>
                 <span>Qty</span>
-                <span>Cost (gp)</span>
+                <span>Cost</span>
                 <span>Notes</span>
             </li>
             {#if equipment.length}
@@ -458,6 +459,9 @@
                 <Pool title="Charges" max={item.grants.charges.max} current={getChargesLeft(item)} view="pips" onput={current => putCharges(item, (item.grants?.charges.max ?? 0) - current)} />
             {/if}
         </div>
+        <div class="weight center">
+            <span>{#if item.weight > 0}<b>{Number((item.weight * item.quantity).toFixed(2))}</b> lb{:else}–{/if}</span>
+        </div>
         <div class="qty center">
             <span class="stepper">
                 <IconBtn title="One fewer {item.title}" onclick={() => putItem({...item, quantity: item.quantity - 1})}>
@@ -470,7 +474,7 @@
             </span>
         </div>
         <div class="cost center">
-            <span><b>{item.value.amount}</b> {item.value.currency}</span>
+            <span>{#if item.value.amount > 0}<b>{item.value.amount}</b> {item.value.currency}{:else}–{/if}</span>
         </div>
         <div class="notes">
             <p title={item.description}>{item.description}</p>
@@ -652,7 +656,7 @@
         list-style: none;
         display: grid;
         align-items: center;
-        grid-template-columns: auto 3fr auto auto 2fr;
+        grid-template-columns: auto 3fr auto auto auto 2fr;
         grid-auto-rows: auto;
         grid-column-gap: 0;
         grid-row-gap: var(--space-1);
@@ -700,6 +704,7 @@
     }
 
     .item b {
+        font-size: var(--text-sm);
         font-family: var(--font-figures);
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--ink);
@@ -1004,11 +1009,13 @@
             grid-template-columns: auto minmax(0, 1fr) auto;
         }
 
-        .items-header span:nth-child(n + 4) {
+        .items-header span:nth-child(3),
+        .items-header span:nth-child(n + 5) {
             display: none;
         }
 
-        .item > .cost {
+        .item > .cost,
+        .item > .weight {
             display: none;
         }
 

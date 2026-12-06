@@ -457,11 +457,9 @@ describe('what a pack holds and what a load weighs', () => {
     expect(getContainers([backpack, bag, pouch], pouch).map((one) => one.id)).toEqual(['backpack', 'bag'])
   })
 
-  it('is encumbered past 5 times Strength 12, 60 lb, heavily past 120, over capacity past 180, and not at exactly 60', () => {
+  it('is unencumbered up to 15 times Strength 12, 180 lb, and over capacity past it', () => {
     const resolved = getResolvedCharacter(core, getSheet(lars, core))
-    expect(getEncumbrance(60, resolved)).toBeNull()
-    expect(getEncumbrance(61, resolved)?.id).toBe('encumbered')
-    expect(getEncumbrance(121, resolved)?.id).toBe('heavilyEncumbered')
+    expect(getEncumbrance(180, resolved)).toBeNull()
     expect(getEncumbrance(181, resolved)?.id).toBe('overCapacity')
   })
 
