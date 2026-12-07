@@ -338,6 +338,7 @@ func TestTheInventoryCurrencyAndStashVerbsReachTheirRoutesAsTools(t *testing.T) 
 		"campaign_stash_give":        {http.MethodPost, "/api/campaign/{campaign_id}/stash/give", mcp.AccessWrite},
 		"campaign_stash_add":         {http.MethodPost, "/api/campaign/{campaign_id}/stash/items", mcp.AccessWrite},
 		"campaign_stash_remove":      {http.MethodDelete, "/api/campaign/{campaign_id}/stash/items/{item_id}", mcp.AccessDestructive},
+		"campaign_stash_coin_set":    {http.MethodPut, "/api/campaign/{campaign_id}/stash/coin", mcp.AccessWrite},
 	}
 	seen := map[string]bool{}
 	var walk func(parents []string, resources []cli.Resource)

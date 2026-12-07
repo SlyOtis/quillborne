@@ -281,3 +281,43 @@ func TestASeatedPlayerAddsAndRemovesOneStashItemAndOnlyTheTableReachesIt(t *test
 		t.Fatalf("a refused write changed the stash: %+v", read)
 	}
 }
+
+func TestASeatedPlayerSetsTheStashCoinAndOnlyTheCoinNamedChanges(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	set := func(revision int, coin string) (int, envelope) {
+		return call(t, player, http.MethodPut, "/", `{"revision":`+strconv.Itoa(revision)+`,"coin":`+coin+`}`, params, handler.PutStashCoin)
+	}
+	if status, answer := set(0, `{"gp":30}`); status != http.StatusCreated {
+		t.Fatalf("a seated player's first coin set did not open the stash: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPost, "/", `{"revision":1,"item":{"id":"rope"}}`, params, handler.PostStashItem); status != http.StatusOK {
+		t.Fatalf("PostStashItem: %d %+v", status, answer.Error)
+	}
+	if status, answer := set(2, `{"sp":7}`); status != http.StatusOK {
+		t.Fatalf("PutStashCoin: %d %+v", status, answer.Error)
+	}
+	for _, coin := range []string{`{}`, `{"gp":-1}`, `{"rubies":3}`} {
+		if status, _ := set(3, coin); status != http.StatusBadRequest {
+			t.Fatalf("the stash took coin %s: %d", coin, status)
+		}
+	}
+	if status, _ := set(2, `{"gp":1}`); status != http.StatusConflict {
+		t.Fatalf("a coin set on a stale revision answered %d", status)
+	}
+	if _, read := getStash(t, dungeonMaster, campaignID); read.Revision != 3 || read.Coin["gp"] != 30 || read.Coin["sp"] != 7 || len(read.Items) != 1 {
+		t.Fatalf("the coin set changed more than the coin named: %+v", read)
+	}
+	awayID := postCampaign(t)
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"revision":0,"coin":{"gp":5}}`, map[string]string{"id": awayID}, handler.PutStashCoin); status != http.StatusCreated {
+		t.Fatalf("PutStashCoin: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodPut, "/", `{"revision":1,"coin":{"gp":0}}`, map[string]string{"id": awayID}, handler.PutStashCoin); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("a player away from the table set the stash coin: %d", status)
+	}
+	if _, read := getStash(t, dungeonMaster, awayID); read.Coin["gp"] != 5 {
+		t.Fatalf("a refused coin set changed the stash: %+v", read)
+	}
+}

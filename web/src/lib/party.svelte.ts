@@ -1,4 +1,4 @@
-import { ApiError, getStashStream, postStashItem, putStash, type PartyStash, type Unsubscribe } from './api'
+import { ApiError, deleteStashItem, getStashStream, postStashItem, putStash, putStashCoin, type PartyStash, type Unsubscribe } from './api'
 import type { CharacterCurrency, CharacterInventoryItem } from './character.types'
 import { postStashMove } from './engine'
 
@@ -62,6 +62,11 @@ export class Party {
     return true
   }
 
+  /** Takes an item out of the party inventory with no one receiving it, as loot lost or spent. */
+  remove(item: CharacterInventoryItem): Promise<boolean> {
+    return this.write((held) => deleteStashItem(this.campaignId, item.id, held.revision), `${item.title} is out of the party inventory.`)
+  }
+
   /** Moves some of an item from the party into the sheet on screen, at least one and at most all of it. */
   take(item: CharacterInventoryItem, quantity: number): Promise<boolean> {
     const count = Math.min(item.quantity, Math.max(1, Math.floor(quantity) || 1))
@@ -87,7 +92,7 @@ export class Party {
   /** Adds coin to the party as loot found, or takes it out as coin spent, over the denominations named. */
   shiftCoin(change: Purse, sign: 1 | -1, coins: (keyof CharacterCurrency)[]): Promise<boolean> {
     return this.write(
-      (held) => putStash(this.campaignId, { items: held.items, coin: { ...held.coin, ...getShiftedPurse(held.coin, change, sign, coins) } }, held.revision),
+      (held) => putStashCoin(this.campaignId, getShiftedPurse(held.coin, change, sign, coins), held.revision),
       sign > 0 ? 'The coin is in the party inventory.' : 'The coin is out of the party inventory.'
     )
   }

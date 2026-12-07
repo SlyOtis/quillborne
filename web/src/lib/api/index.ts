@@ -257,6 +257,12 @@ export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | '
 export const postStashItem = (campaignId: string, item: CharacterInventoryItem, revision: number) =>
   apiPost<PartyStash>(`campaign/${campaignId}/stash/items`, { item, revision })
 
+export const deleteStashItem = (campaignId: string, itemId: string, revision: number) =>
+  unwrap<PartyStash>(`campaign/${campaignId}/stash/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', body: { revision } })
+
+export const putStashCoin = (campaignId: string, coin: CharacterCurrency, revision: number) =>
+  apiPut<PartyStash>(`campaign/${campaignId}/stash/coin`, { coin, revision })
+
 export const postStashTake = (campaignId: string, move: StashMove, revision: number) =>
   apiPost<PartyStash>(`campaign/${campaignId}/stash/take`, { ...move, revision })
 
