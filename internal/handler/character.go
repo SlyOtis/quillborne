@@ -123,6 +123,16 @@ func putCharacter(ctx context.Context, tx bun.Tx, character *db.Character, colum
 	return nil
 }
 
+func putSheet(ctx context.Context, character *db.Character, name, message string, claimID *uuid.UUID) error {
+	character.UpdatedAt = time.Now()
+	return db.Instance().RunInTx(ctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if err := putCharacter(tctx, tx, character, "sheet", "sa_updated_at"); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, name, "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, claimID, message)
+	})
+}
+
 func postCharacterEvents(ctx context.Context, character *db.Character, op string) {
 	broker.Post(ctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), op)
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
@@ -632,13 +642,7 @@ func PostCharacterInventory(ctx echo.Context) error {
 		ctx.Logger().Errorf("PostCharacterInventory: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	character.UpdatedAt = time.Now()
-	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
-			return err
-		}
-		return sdb.Write(tctx, tx, "PostCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Gave an item")
-	}); err != nil {
+	if err := putSheet(rctx, &character, "PostCharacterInventory", "Gave an item", ac.UserClaimID); err != nil {
 		if errors.Is(err, errStaleSheet) {
 			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
 		}
@@ -737,13 +741,7 @@ func PutCharacterInventory(ctx echo.Context) error {
 		ctx.Logger().Errorf("PutCharacterInventory: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	character.UpdatedAt = time.Now()
-	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
-			return err
-		}
-		return sdb.Write(tctx, tx, "PutCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Changed an item")
-	}); err != nil {
+	if err := putSheet(rctx, &character, "PutCharacterInventory", "Changed an item", ac.UserClaimID); err != nil {
 		if errors.Is(err, errStaleSheet) {
 			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
 		}
@@ -808,13 +806,7 @@ func DeleteCharacterInventory(ctx echo.Context) error {
 		ctx.Logger().Errorf("DeleteCharacterInventory: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	character.UpdatedAt = time.Now()
-	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
-			return err
-		}
-		return sdb.Write(tctx, tx, "DeleteCharacterInventory", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Removed an item")
-	}); err != nil {
+	if err := putSheet(rctx, &character, "DeleteCharacterInventory", "Removed an item", ac.UserClaimID); err != nil {
 		if errors.Is(err, errStaleSheet) {
 			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
 		}
@@ -881,13 +873,7 @@ func PutCharacterCurrency(ctx echo.Context) error {
 		ctx.Logger().Errorf("PutCharacterCurrency: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	character.UpdatedAt = time.Now()
-	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if err := putCharacter(tctx, tx, &character, "sheet", "sa_updated_at"); err != nil {
-			return err
-		}
-		return sdb.Write(tctx, tx, "PutCharacterCurrency", "update", db.OBJECT_TYPE_CHARACTER, character.ID, character.OwnerID, ac.UserClaimID, "Set coin")
-	}); err != nil {
+	if err := putSheet(rctx, &character, "PutCharacterCurrency", "Set coin", ac.UserClaimID); err != nil {
 		if errors.Is(err, errStaleSheet) {
 			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
 		}

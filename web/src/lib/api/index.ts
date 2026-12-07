@@ -254,6 +254,9 @@ export const getStashStream = (campaignId: string, onChange: (stash: PartyStash)
 export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | 'coin'>, revision: number) =>
   apiPut<PartyStash>(`campaign/${campaignId}/stash`, { ...stash, revision })
 
+export const postStashItem = (campaignId: string, item: CharacterInventoryItem, revision: number) =>
+  apiPost<PartyStash>(`campaign/${campaignId}/stash/items`, { item, revision })
+
 export const postStashTake = (campaignId: string, move: StashMove, revision: number) =>
   apiPost<PartyStash>(`campaign/${campaignId}/stash/take`, { ...move, revision })
 

@@ -90,6 +90,8 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	campaign.PUT("/:id/stash", PutStash)
 	campaign.POST("/:id/stash/take", PostStashTake)
 	campaign.POST("/:id/stash/give", PostStashGive)
+	campaign.POST("/:id/stash/items", PostStashItem)
+	campaign.DELETE("/:id/stash/items/:item_id", DeleteStashItem)
 
 	resource := api.Group("/resource", userAuth)
 	resource.GET("", GetResources)
