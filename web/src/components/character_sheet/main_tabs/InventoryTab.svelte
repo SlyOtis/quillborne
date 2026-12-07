@@ -252,6 +252,10 @@
     return done
   }
 
+  async function removeParty(item: InventoryItem) {
+    if (await party?.remove(item)) partyOpen = false
+  }
+
   async function useParty(item: InventoryItem) {
     if (!(await take(item, 1))) return
     const held = $inventory.find(one => one.id === item.id)
@@ -497,6 +501,7 @@
                     <Button variant="secondary" size="sm" disabled={moving} title="Take {partyDrawn.title} and equip it" onclick={() => partyDrawn && equipParty(partyDrawn)}>Equip</Button>
                 {/if}
                 <Button variant="secondary" size="sm" loading={moving} disabled={moving} title="Take {partyDrawn.title} into your inventory" onclick={() => partyDrawn && take(partyDrawn, partyCount)}>Take</Button>
+                <Button variant="danger" size="sm" disabled={moving} title="Remove {partyDrawn.title} from the party inventory, as loot lost or spent" onclick={() => partyDrawn && removeParty(partyDrawn)}>Remove</Button>
             </span>
             {#if told}<span class="picker-note" role="status">{told}</span>{/if}
         </div>
