@@ -5,7 +5,7 @@
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
+  import {getCarriedItems, getDamageLine, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
@@ -193,11 +193,6 @@
         if (drawnId === item.id) picture = items.find(one => one.id === origin)?.image ?? ''
       })
       .catch(() => (picture = ''))
-  }
-
-  function getDamageLine(damage: {amount: number, dice: number, type: string}): string {
-    const type = $rules.system?.damageTypes?.find(one => one.id === damage.type)?.title ?? damage.type
-    return `${damage.amount}d${damage.dice}${type ? ` ${type.toLowerCase()}` : ''}`
   }
 
   function getPlaces(item: InventoryItem): {value: string, label: string}[] {
@@ -546,8 +541,8 @@
                 {#if drawn.attunement?.required}<dt>Attunement</dt><dd>{drawn.attunement.attuned ? 'Attuned' : 'Required, not attuned'}</dd>{/if}
                 <dt>State</dt><dd>{drawn.equipped ? 'Equipped' : getContainer($inventory, drawn) ? `In ${getContainer($inventory, drawn)?.title}` : 'Carried loose'}</dd>
                 <dt>Quantity</dt><dd>{drawn.quantity}</dd>
-                {#if props?.damage}<dt>Damage</dt><dd>{getDamageLine(props.damage)}{props.magic ? `, +${props.magic} magic` : ''}</dd>{/if}
-                {#if props?.versatile}<dt>Two hands</dt><dd>{getDamageLine(props.versatile)}</dd>{/if}
+                {#if props?.damage}<dt>Damage</dt><dd>{getDamageLine(props.damage, $rules.system)}{props.magic ? `, +${props.magic} magic` : ''}</dd>{/if}
+                {#if props?.versatile}<dt>Two hands</dt><dd>{getDamageLine(props.versatile, $rules.system)}</dd>{/if}
                 {#if props?.range}<dt>Range</dt><dd>{props.range.normal}/{props.range.max} ft</dd>{/if}
                 {#if props?.ac}<dt>Armor class</dt><dd>{props.ac.base}{props.ac.bonus ? ` + ${props.ac.bonus}` : ''}</dd>{/if}
                 {#if props?.strength}<dt>Strength</dt><dd>{props.strength} or slowed</dd>{/if}

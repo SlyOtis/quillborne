@@ -136,7 +136,7 @@ export function getSaveNotes(items: AppliedItem[], system: RuleSystem): SaveNote
 }
 
 /** The system's armor category a carried item is, from its own field or else the first of its tags the system names. */
-export function getArmorCategory(item: CharacterInventoryItem, system: RuleSystem): ArmorCategorySpec | undefined {
+function getArmorCategory(item: CharacterInventoryItem, system: RuleSystem): ArmorCategorySpec | undefined {
   const categories = system.items?.armorCategories ?? []
   const id = item.properties?.armor ?? item.attributes.find((tag) => categories.some((one) => one.id === tag))
   return categories.find((one) => one.id === id)
@@ -147,7 +147,7 @@ export function getArmorCategory(item: CharacterInventoryItem, system: RuleSyste
  * `shield` when a shield is, the body armor's `base`, whether its `dex` counts and the `cap` on it, its `strength`, and
  * the `bonus` of it and every shield.
  */
-export function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSystem): Record<string, number> {
+function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSystem): Record<string, number> {
   const worn = inventory.filter((item) => item.equipped && item.properties?.ac)
   const shields = worn.filter((item) => getArmorCategory(item, system)?.shield)
   const body = worn.find((item) => !shields.includes(item))
@@ -330,7 +330,7 @@ export function getContainer(inventory: CharacterInventoryItem[], item: Characte
 }
 
 /** Whether an item weighs nothing because it sits, however deep, in a container whose contents weigh nothing. */
-export function isWeightless(inventory: CharacterInventoryItem[], item: CharacterInventoryItem): boolean {
+function isWeightless(inventory: CharacterInventoryItem[], item: CharacterInventoryItem): boolean {
   const seen: string[] = []
   for (let holder = getContainer(inventory, item); holder && !seen.includes(holder.id); holder = getContainer(inventory, holder)) {
     if (holder.properties?.weightless) return true
@@ -400,7 +400,7 @@ export function getInventoryValue(inventory: CharacterInventoryItem[]): Characte
  * Lays the grants of the items that apply over a sheet, the way an overlay lays over a system: scores raised and set,
  * bonuses added, proficiencies at the higher tier, and the least each sense and speed reaches.
  */
-export function getWornSheet(sheet: CharacterSheet, items: AppliedItem[], system: RuleSystem): CharacterSheet {
+function getWornSheet(sheet: CharacterSheet, items: AppliedItem[], system: RuleSystem): CharacterSheet {
   const grants = items.map((item) => item.grants)
   const attributes = { ...sheet.attributes }
   const bonuses = { ...sheet.bonuses }

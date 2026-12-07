@@ -42,6 +42,7 @@ import {
   getBlank,
   getCarriedItem,
   getCarriedItems,
+  getDamageLine,
   getCarriedSpell,
   getEmptySpellFilter,
   getGivenItem,
@@ -301,6 +302,15 @@ describe('an item handed over at a table', () => {
     expect(given.description).toBe('')
     expect(given.value.amount).toBe(0)
     expect(getCarriedItem(ring([])).unidentified).toBeUndefined()
+  })
+})
+
+describe('the damage line of an item', () => {
+  it('names the damage type by the system and writes nothing for no damage', () => {
+    const system = { damageTypes: [{ id: 'slashing', title: 'Slashing' }] }
+    expect(getDamageLine({ amount: 1, dice: 8, type: 'slashing' }, system)).toBe('1d8 slashing')
+    expect(getDamageLine({ amount: 2, dice: 6, type: '' }, system)).toBe('2d6')
+    expect(getDamageLine(undefined, system)).toBe('')
   })
 })
 
