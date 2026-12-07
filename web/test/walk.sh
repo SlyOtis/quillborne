@@ -334,7 +334,11 @@ if visit /main/monsters/adult-red-dragon "document.querySelector('.dnd-monster')
   [ "$(js "document.querySelector('[title=\"Edit this monster\"]') === null")" = "true" ] || fail "an SRD monster offers to be edited"
 fi
 
-visit /main/monsters/new "[...document.querySelectorAll('.forge-check span')].some((e) => e.textContent === 'Attack roll')" "the monster builder with its attack fields" && check_page plain
+if visit /main/monsters/new "[...document.querySelectorAll('button')].some((e) => e.textContent.trim() === 'Add action')" "the monster builder"; then
+  pw click "getByRole('button', { name: 'Add action' })" >/dev/null
+  wait_for "[...document.querySelectorAll('.forge-check span')].some((e) => e.textContent === 'Attack roll')" "an added action with its attack fields"
+  check_page plain
+fi
 
 visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page plain
 
