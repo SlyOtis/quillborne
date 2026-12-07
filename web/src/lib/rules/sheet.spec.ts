@@ -498,6 +498,11 @@ describe('the quick filter an item falls under', () => {
     })
   const filter = (document: Record<string, unknown>) => getItemFilter(carry(document), core)
 
+  it('files a staff, a wand, a rod and a ring each under its own filter, not Misc', () => {
+    expect(['staff', 'wand', 'rod', 'ring'].map((category) => filter({ name: category, category }))).toEqual(['staffs', 'wands', 'rods', 'rings'])
+    expect(filter({ name: 'Rope', category: 'adventuring gear' })).toBe('misc')
+  })
+
   it("files Brann's Chain Mail under Armor", () => {
     expect(filter(chainMail)).toBe('armor')
   })

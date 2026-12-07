@@ -193,6 +193,10 @@
       { "id": "shield", "title": "Shield", "categories": ["armor"], "shield": true },
       { "id": "scrolls", "title": "Scrolls", "categories": ["scroll"] },
       { "id": "potions", "title": "Potions", "categories": ["potion"] },
+      { "id": "staffs", "title": "Staffs", "categories": ["staff"] },
+      { "id": "wands", "title": "Wands", "categories": ["wand"] },
+      { "id": "rods", "title": "Rods", "categories": ["rod"] },
+      { "id": "rings", "title": "Rings", "categories": ["ring"] },
       { "id": "misc", "title": "Misc" }
     ],
     "coinWeight": "coins / 50",
