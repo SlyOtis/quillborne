@@ -139,6 +139,11 @@ func TestASheetsOwnerAddsSetsAndRemovesAnItemAndTheNextReadAnswersIt(t *testing.
 	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"revision":`+strconv.Itoa(added.Revision)+`,"item":{"id":"rope","title":"Rope"}}`, map[string]string{"id": characterID}, handler.PostCharacterInventory); status != http.StatusBadRequest {
 		t.Fatalf("an item already carried was given again: %d", status)
 	}
+	for _, quantity := range []string{"0", "-2", "1.5", `"3"`} {
+		if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"revision":`+strconv.Itoa(added.Revision)+`,"item":{"id":"torch","quantity":`+quantity+`}}`, map[string]string{"id": characterID}, handler.PostCharacterInventory); status != http.StatusBadRequest {
+			t.Fatalf("an item of quantity %s was given: %d", quantity, status)
+		}
+	}
 	itemParams := map[string]string{"id": characterID, "item_id": "rope"}
 	status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"revision":`+strconv.Itoa(added.Revision)+`,"quantity":3,"equipped":true,"attuned":true,"charges":1}`, itemParams, handler.PutCharacterInventory)
 	if status != http.StatusOK {

@@ -318,6 +318,12 @@ describe('equipment that unpacks', () => {
     expect([bag.title, torches.title, torches.quantity, torches.inside]).toEqual(['backpack', 'torch', 10, bag.id])
   })
 
+  it('unpacks into a party as loot given at its table, a homebrew item the table is kept from landing unidentified', () => {
+    const kept = item('lantern', { source: 'homebrew', description: 'Burns blue.' })
+    const [bag, lantern] = getCarriedItems(item('kit', { pack: [{ id: 'backpack', quantity: 1 }, { id: 'lantern', quantity: 1 }] }), [...room, kept], 'ember')
+    expect([bag.unidentified, lantern.unidentified, lantern.description, lantern.inside]).toEqual([undefined, true, '', bag.id])
+  })
+
   it('starts a fighter with what every member gets and the first option of each choice', () => {
     const inventory = getStartingInventory({ fixed: [{ id: 'explorers-pack', quantity: 1 }], choices: [{ options: [[{ id: 'chain-mail', quantity: 1 }], [{ id: 'leather-armor', quantity: 1 }]] }] }, room)
     expect(inventory.map((one) => one.title)).toEqual(['backpack', 'torch', 'chain-mail'])

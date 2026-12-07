@@ -48,15 +48,7 @@
   let searchInput = $state('')
 
   let asked = $derived(searchInput.trim().toLowerCase())
-  let filteredItems = $derived($inventory.filter(val => !asked || [
-    ...val.attributes,
-    val.description,
-    ...(val.enchantments ?? []).flatMap(ench => [ench.name, ench.description]),
-    val.rarity,
-    val.subtype,
-    val.type,
-    val.title
-  ].some(text => text?.toLowerCase().includes(asked))))
+  let filteredItems = $derived($inventory.filter(isAsked))
   let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
   let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
@@ -94,7 +86,7 @@
   function addFromRoom(one: Item) {
     const id = $currentCampaignId
     if (addingTo === PARTY && id) {
-      void postMove(held => putStash(id, {items: [...held.items, ...getCarriedItems(one, room ?? [])], coin: held.coin}, held.revision), '').then(done => (added = done ? `${one.title} is in the party inventory.` : told))
+      void postMove(held => putStash(id, {items: [...held.items, ...getCarriedItems(one, room ?? [], id)], coin: held.coin}, held.revision), '').then(done => (added = done ? `${one.title} is in the party inventory.` : told))
       return
     }
     for (const carried of getCarriedItems(one, room ?? [])) postItem(carried)
@@ -154,6 +146,17 @@
     if ($rules.system) void postItemUse(item, $rules.system)
   }
 
+  function isAsked(item: InventoryItem): boolean {
+    return !asked || [
+      ...item.attributes,
+      item.description,
+      ...(item.enchantments ?? []).flatMap(one => [one.name, one.description]),
+      item.rarity,
+      item.subtype,
+      item.type,
+      item.title
+    ].some(text => text?.toLowerCase().includes(asked))
+  }
 
   function getHeld(container: InventoryItem): InventoryItem[] {
     return narrowed.filter(item => getContainer($inventory, item)?.id === container.id && !stores.includes(item))
@@ -205,8 +208,8 @@
   let told = $state('')
   let moving = $state(false)
   let partyName = $derived($userCampaigns.find(one => one.id === $currentCampaignId)?.name ?? '')
-  let partyItems = $derived((stash?.items ?? []).filter(item => !asked || [item.title, item.type, item.subtype, item.rarity, item.description, ...item.attributes].some(text => text?.toLowerCase().includes(asked))))
-  let partyWeight = $derived(Number((stash?.items ?? []).reduce((all, item) => all + item.weight * item.quantity, 0).toFixed(2)))
+  let partyItems = $derived((stash?.items ?? []).filter(isAsked))
+  let partyWeight = $derived(getWeight(stash?.items ?? []))
   let partyOpen = $state(false)
   let partyId = $state('')
   let partyCount = $state(1)
@@ -298,9 +301,8 @@
 
   async function putPartyCoin(sign: 1 | -1) {
     const id = $currentCampaignId
-    const coin = getAdjusted(partyAdjust)
     if (!id) return
-    if (await postMove(held => putStash(id, {items: held.items, coin: Object.fromEntries(coins.map(one => [one.id, Math.max(0, (held.coin[one.id] ?? 0) + sign * (coin[one.id] ?? 0))]))}, held.revision), sign > 0 ? 'The coin is in the party inventory.' : 'The coin is out of the party inventory.')) partyAdjust = {}
+    if (await postMove(held => putStash(id, {items: held.items, coin: getShifted(held.coin, partyAdjust, sign)}, held.revision), sign > 0 ? 'The coin is in the party inventory.' : 'The coin is out of the party inventory.')) partyAdjust = {}
   }
 
   let coinOpen = $state(false)
@@ -312,10 +314,13 @@
     return value > 1 ? `1 ${coins.find(coin => coin.value === value)?.id} = ${value} ${priced}` : `1 ${priced} = ${Math.round(1 / value)} ${coins.find(coin => coin.value === value)?.id}`
   }
 
+  function getShifted(held: Partial<Record<Currency, number>>, adjust: Partial<Record<Currency, number>>, sign: 1 | -1): Record<Currency, number> {
+    const coin = getAdjusted(adjust)
+    return Object.fromEntries(coins.map(one => [one.id, Math.max(0, (held[one.id] ?? 0) + sign * (coin[one.id] ?? 0))])) as Record<Currency, number>
+  }
+
   function putAdjusted(sign: 1 | -1) {
-    const next = {...$currency}
-    for (const coin of coins) next[coin.id] = Math.max(0, (next[coin.id] ?? 0) + sign * Math.max(0, Math.floor(adjust[coin.id] ?? 0)))
-    putCurrency(next)
+    putCurrency({...$currency, ...getShifted($currency, adjust, sign)})
     adjust = {}
   }
 </script>
@@ -331,13 +336,7 @@
             <span><b>Weight:</b> {partyWeight} lb.</span>
         </div>
         {#if $rules.system && stash}
-            <button type="button" class="purse" title="Manage the party's coin" onclick={() => (partyCoinOpen = true)}>
-                {#each coins.filter(coin => (stash?.coin[coin.id] ?? 0) > 0) as coin (coin.id)}
-                    <span class="purse-coin"><b>{stash?.coin[coin.id]}</b> {coin.id}</span>
-                {:else}
-                    <span class="purse-coin"><b>0</b> {priced}</span>
-                {/each}
-            </button>
+            {@render purse(stash.coin, "Manage the party's coin", () => (partyCoinOpen = true))}
         {/if}
     </div>
     {#if told}<span class="picker-note" role="status">{told}</span>{/if}
@@ -385,7 +384,7 @@
                                 {#if item.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
                             </span>
                         </div>
-                        <div class="weight center"><span>{#if item.weight > 0}<b>{Number((item.weight * item.quantity).toFixed(2))}</b> lb{:else}–{/if}</span></div>
+                        <div class="weight center"><span>{#if item.weight > 0}<b>{getWeight([item])}</b> lb{:else}–{/if}</span></div>
                         <div class="qty center"><b>{item.quantity}</b></div>
                         <div class="cost center"><span>{#if item.value.amount > 0}<b>{item.value.amount}</b> {item.value.currency}{:else}–{/if}</span></div>
                         <div class="notes">
@@ -407,13 +406,7 @@
             {#if encumbrance}<span>{encumbrance.effect}</span>{/if}
         </div>
         {#if $rules.system}
-            <button type="button" class="purse" title="Manage coin" onclick={() => (coinOpen = true)}>
-                {#each coins.filter(coin => ($currency[coin.id] ?? 0) > 0) as coin (coin.id)}
-                    <span class="purse-coin"><b>{$currency[coin.id]}</b> {coin.id}</span>
-                {:else}
-                    <span class="purse-coin"><b>0</b> {priced}</span>
-                {/each}
-            </button>
+            {@render purse($currency, 'Manage coin', () => (coinOpen = true))}
         {/if}
     </div>
     {#if identifyError}
@@ -665,6 +658,16 @@
     {/if}
 </Drawer>
 
+{#snippet purse(held: Partial<Record<Currency, number>>, title: string, onclick: () => void)}
+    <button type="button" class="purse" {title} {onclick}>
+        {#each coins.filter(coin => (held[coin.id] ?? 0) > 0) as coin (coin.id)}
+            <span class="purse-coin"><b>{held[coin.id]}</b> {coin.id}</span>
+        {:else}
+            <span class="purse-coin"><b>0</b> {priced}</span>
+        {/each}
+    </button>
+{/snippet}
+
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
     <li class="item">
@@ -716,7 +719,7 @@
             {/if}
         </div>
         <div class="weight center">
-            <span>{#if item.weight > 0}<b>{Number((item.weight * item.quantity).toFixed(2))}</b> lb{:else}–{/if}</span>
+            <span>{#if item.weight > 0}<b>{getWeight([item])}</b> lb{:else}–{/if}</span>
         </div>
         <div class="qty center">
             <span class="stepper">

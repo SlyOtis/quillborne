@@ -424,19 +424,6 @@ export function addCurrencies(currency: CharacterCurrency, currency2: CharacterC
   }, currency)
 }
 
-export function addTreasure(amount: number, currencyType: string = 'gp') {
-  // Trigger treasure sound and funny text
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('playCoinDrop'));
-    window.dispatchEvent(new CustomEvent('showFunnyText', {
-      detail: { 
-        text: `${amount} ${currencyType} added to your hoard!`, 
-        category: 'treasure' 
-      }
-    }));
-  }
-}
-
 export function resetCharacterLevel(targetLevel: number = 4) {
   // Reset character level and related stats
   const store = getCharacterStore();
