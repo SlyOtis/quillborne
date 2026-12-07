@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -20,6 +21,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/storage"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	em "github.com/labstack/echo/v4/middleware"
 	"github.com/nimling/nimbody"
 	"github.com/nimling/nimbody/query"
 	"github.com/nimling/nimbody/respond"
@@ -28,6 +30,18 @@ import (
 )
 
 const formBytes = 1 << 20
+
+const jsonBytes = 2 << 20
+
+func GetBodyLimit() echo.MiddlewareFunc {
+	return em.BodyLimitWithConfig(em.BodyLimitConfig{
+		Limit: fmt.Sprintf("%dB", jsonBytes),
+		Skipper: func(ctx echo.Context) bool {
+			path := ctx.Path()
+			return strings.HasPrefix(path, "/api/ai/") || ((path == "/api/asset" || path == "/api/asset/:id") && ctx.Request().Method == http.MethodPost)
+		},
+	})
+}
 
 const assetBannerProperties = "(SELECT b.properties FROM asset b WHERE b.id = asset.banner_id AND b.sa_deleted_at IS NULL) AS banner_properties"
 

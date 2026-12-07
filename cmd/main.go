@@ -110,7 +110,7 @@ func main() {
 
 	userAuth := smw.UserAuthMiddleware(nil)
 
-	api := e.Group("/api")
+	api := e.Group("/api", handler.GetBodyLimit())
 	{
 		status := api.Group("/status")
 		status.GET("/health/liveness", handler.GetHealthLiveness)
