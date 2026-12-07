@@ -22,7 +22,7 @@ Every key lives in `.env`, which is ignored. `.env.example` names every key the 
 - `SAUTH_DEBUG_USER_ID`: set, the service signs every request in as that user and the `debug` migration step seeds the identity, so a local run needs no browser login. Empty on tst.
 - `SAUTH_DEBUG_PRIVATE_SEED`: the app seed a debug run opens its Samna Auth secrets with; a deployed service fetches its seed from the prophet at start and holds it in memory only.
 - `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER_NAME`: the blob store for file originals, Azurite locally on the port the `BlobEndpoint` names, 10000 in `.env.example`. The service creates the container on start.
-- `FILE_MAX_BYTES`: the largest upload the service accepts; a bigger one answers 413.
+- `FILE_MAX_BYTES`: the largest upload the service accepts, and the largest body the AI pass takes; a bigger one answers 413. Every other `/api` body is capped at 2 MB and answers 413 past it.
 - `REPLICATE_ENDPOINT`: the Replicate API the AI routes pass calls on to.
 - No GitHub token: `samna-auth-middleware`, `samna-migrate`, `nimbody` and `nimtel` are public, so the build, the image and smig pull them without one. The one private module is `sauth`, which only the deploy workflow installs, with `secrets.DOCKER_PACKAGE_READ`. A token key is never named `GITHUB_TOKEN` or `GH_TOKEN`.
 
