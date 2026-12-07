@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
 	"os"
 	"slices"
@@ -590,6 +591,11 @@ func PostCharacterInventory(ctx echo.Context) error {
 	itemID, _ := item["id"].(string)
 	if itemID == "" {
 		return respond.Error(ctx, http.StatusBadRequest, "item id required")
+	}
+	if quantity, held := item["quantity"]; held {
+		if count, ok := quantity.(float64); !ok || count < 1 || count != math.Trunc(count) {
+			return respond.Error(ctx, http.StatusBadRequest, "quantity must be a whole number of at least 1")
+		}
 	}
 	rctx := ctx.Request().Context()
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)

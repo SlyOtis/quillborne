@@ -412,28 +412,19 @@ describe('conditions and items', () => {
     expect(get(store.info).conditions).toEqual([])
   })
 
-  it('removes an item whose quantity reaches zero', () => {
+  it('removes an item by its id, or once its quantity reaches zero', () => {
     const { store } = opened()
     const item = {
-      id: 'rope', title: 'Rope', type: 'misc' as const, rarity: 'common' as const, attributes: [], description: '',
+      id: 'rope', title: 'Rope', type: 'misc', rarity: 'common' as const, attributes: [], description: '',
       value: { amount: 1, currency: 'gp' as const }, weight: 10, quantity: 2, equippable: true, equipped: false
     }
     postItem(item)
+    postItem({ ...item, id: 'torch', title: 'Torch' })
     putItem({ ...item, quantity: 1 })
-    expect(get(store.inventory)[0].quantity).toBe(1)
+    expect(get(store.inventory).map((one) => [one.id, one.quantity])).toEqual([['rope', 1], ['torch', 2]])
 
     putItem({ ...item, quantity: 0 })
-    expect(get(store.inventory)).toEqual([])
-  })
-
-  it('keeps one deletion path for an item', () => {
-    const { store } = opened()
-    postItem({
-      id: 'torch', title: 'Torch', type: 'misc', rarity: 'common', attributes: [], description: '',
-      value: { amount: 1, currency: 'cp' }, weight: 1, quantity: 1, equippable: false, equipped: false
-    })
     deleteItem('torch')
-
     expect(get(store.inventory)).toEqual([])
   })
 })

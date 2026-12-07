@@ -488,13 +488,15 @@ export function getGivenItem(one: Item, campaignId: string): CharacterInventoryI
 
 /**
  * What an item of the room lands as in an inventory: itself, or for an equipment pack the items it unpacks into,
- * each out of the room, the rest sitting in the first that is a container.
+ * each out of the room, the rest sitting in the first that is a container. Landing with a campaign's party, each
+ * lands the way loot given at that table does.
  */
-export function getCarriedItems(one: Item, room: Item[]): CharacterInventoryItem[] {
-  if (one.pack.length === 0) return [getCarriedItem(one)]
+export function getCarriedItems(one: Item, room: Item[], campaignId = ''): CharacterInventoryItem[] {
+  const land = (item: Item) => (campaignId ? getGivenItem(item, campaignId) : getCarriedItem(item))
+  if (one.pack.length === 0) return [land(one)]
   const unpacked = one.pack.flatMap((entry) => {
     const found = room.find((item) => item.id === entry.id)
-    return found ? [{ ...getCarriedItem(found), quantity: entry.quantity }] : []
+    return found ? [{ ...land(found), quantity: entry.quantity }] : []
   })
   const holder = unpacked.find((item) => (item.properties?.capacity ?? 0) > 0)
   return unpacked.map((item) => (holder && item !== holder ? { ...item, inside: holder.id } : item))
