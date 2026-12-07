@@ -6,7 +6,7 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
-  import { getChoices, getItemLine, getItemRoom, getItemType, getRarityInk, postItem, type Item, type Resource } from '$lib/resources'
+  import { getChoices, getDamageLine, getItemLine, getItemRoom, getItemType, getRarityInk, postItem, type Item, type Resource } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
   import { getSystems } from '$lib/rules/system'
   import type { RuleSystem } from '$lib/rules/spec.types'
@@ -78,12 +78,6 @@
 
   function toggleTag(one: Draft, id: string) {
     one.tags = one.tags.includes(id) ? one.tags.filter((tag) => tag !== id) : [...one.tags, id]
-  }
-
-  function getDamageLine(damage: Damage | undefined, rules: RuleSystem | undefined): string {
-    if (!damage) return ''
-    const type = rules?.damageTypes?.find((choice) => choice.id === damage.type)?.title ?? damage.type
-    return `${damage.amount}d${damage.dice}${type ? ` ${type.toLowerCase()}` : ''}`
   }
 
   function getDexLine(ac: ArmorClass): string {

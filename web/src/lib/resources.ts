@@ -1,6 +1,6 @@
 import { deleteFile, deleteResource, getReachedResources, getResource, getResources, getSpells, isStoredFile, postResource, putResource } from './api'
 import type { Access, Campaign, Owner, Spell } from './api/types'
-import type { CharacterInventoryItem, CharacterSpell, Properties } from './character.types'
+import type { CharacterInventoryItem, CharacterSpell, Damage, Properties } from './character.types'
 import type { EquipmentEntry } from './class.types'
 import { dropDoc } from './collab'
 import type { ItemAttribute, ItemCharges, ItemGrants, ItemSpell } from './rules/item.types'
@@ -265,7 +265,7 @@ export function getItemSystem(): Promise<RuleSystem> {
   return getSystem(ITEM.system)
 }
 
-export async function getItems(owner: Owner): Promise<Item[]> {
+async function getItems(owner: Owner): Promise<Item[]> {
   const stored = await getResources<Stored>(owner, 'items')
   return stored.map(getItem)
 }
@@ -339,6 +339,13 @@ export function getGrantLines(grants: ItemGrants, system: RuleSystem): Fact[] {
     ...grants.features.map((one) => ({ label: one.name, value: one.text })),
     ...(charges.max > 0 ? [{ label: 'Charges', value: getChargesLine(charges, system) }] : [])
   ]
+}
+
+/** An item's damage dice written out with the system's name for its damage type, "1d8 slashing". */
+export function getDamageLine(damage: Pick<Damage, 'amount' | 'dice' | 'type'> | undefined, system: Pick<RuleSystem, 'damageTypes'> | null | undefined): string {
+  if (!damage) return ''
+  const type = system?.damageTypes?.find((one) => one.id === damage.type)?.title ?? damage.type
+  return `${damage.amount}d${damage.dice}${type ? ` ${type.toLowerCase()}` : ''}`
 }
 
 /** A spell an item casts written out: its level, what it spends of the charges, its save or attack and its note. */
