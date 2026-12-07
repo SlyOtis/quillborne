@@ -242,7 +242,13 @@
   function openParty(item: InventoryItem) {
     partyId = item.id
     partyCount = 1
+    if (party) party.told = ''
     partyOpen = true
+  }
+
+  function openPartyCoin() {
+    if (party) party.told = ''
+    partyCoinOpen = true
   }
 
   async function take(item: InventoryItem, quantity: number): Promise<boolean> {
@@ -301,7 +307,7 @@
             <span><b>Weight:</b> {partyWeight} lb.</span>
         </div>
         {#if $rules.system && stash}
-            {@render purse(stash.coin, "Manage the party's coin", () => (partyCoinOpen = true))}
+            {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
         {/if}
     </div>
     {#if told}<span class="picker-note" role="status">{told}</span>{/if}
