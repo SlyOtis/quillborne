@@ -5,7 +5,7 @@
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {getCarriedItems, getDamageLine, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
+  import {getCarriedItems, getChargesLine, getDamageLine, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
@@ -193,6 +193,11 @@
         if (drawnId === item.id) picture = items.find(one => one.id === origin)?.image ?? ''
       })
       .catch(() => (picture = ''))
+  }
+
+  function getOrdinal(level: number): string {
+    const tail = level % 100 >= 11 && level % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][level % 10] ?? 'th'
+    return `${level}${tail}`
   }
 
   function getPlaces(item: InventoryItem): {value: string, label: string}[] {
@@ -537,7 +542,8 @@
 
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
     {#if drawn}
-        {@const lines = drawn.grants && $rules.system ? getGrantLines(drawn.grants, $rules.system) : []}
+        {@const grants = drawn.grants}
+        {@const lines = grants && $rules.system ? getGrantLines({...grants, spells: [], features: [], charges: {...grants.charges, max: 0}}, $rules.system) : []}
         {@const props = drawn.properties}
         <div class="sheet-item">
             {#if face}
@@ -548,7 +554,33 @@
                 <Chip still rarity={drawn.rarity}>{drawn.rarity}</Chip>
                 {#if drawn.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
             </span>
-            <dl class="dnd-facts">
+            {#if grants && grants.charges.max > 0 && $rules.system}
+                {@const max = grants.charges.max}
+                <div class="sheet-item-charges">
+                    <span class="stepper">
+                        <b class="sheet-item-label">Charges</b>
+                        <IconBtn title="Spend a charge of {drawn.title}" disabled={getChargesLeft(drawn) === 0} onclick={() => drawn && putCharges(drawn, (drawn.spent ?? 0) + 1)}>
+                            <Glyph name="minus" size="sm" />
+                        </IconBtn>
+                        <b>{getChargesLeft(drawn)}</b> <span class="sheet-item-quiet">of {max}</span>
+                        <IconBtn title="Regain a charge of {drawn.title}" disabled={getChargesLeft(drawn) === max} onclick={() => drawn && putCharges(drawn, (drawn.spent ?? 0) - 1)}>
+                            <Glyph name="add" size="sm" />
+                        </IconBtn>
+                    </span>
+                    {#if grants.charges.regain || grants.charges.last}<p class="sheet-item-quiet">Regains {getChargesLine(grants.charges, $rules.system).replace(/^\d+, regains /, '')}</p>{/if}
+                </div>
+            {/if}
+            {#if grants?.spells.length}
+                <ul class="sheet-item-spells" aria-label="Spells {drawn.title} casts">
+                    {#each grants.spells as spell, index (index)}
+                        <li>
+                            <span><i>{spell.name}</i> <span class="sheet-item-quiet">({spell.level === 0 ? 'Cantrip' : getOrdinal(spell.level)})</span></span>
+                            <span>{spell.charges > 0 ? `${spell.charges} ${spell.charges === 1 ? 'charge' : 'charges'}` : spell.note ? spell.note.charAt(0).toUpperCase() + spell.note.slice(1) : 'At will'}</span>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+            <dl class="dnd-facts sheet-item-facts">
                 {#if drawn.attunement?.required}<dt>Attunement</dt><dd>{drawn.attunement.attuned ? 'Attuned' : 'Required, not attuned'}</dd>{/if}
                 <dt>State</dt><dd>{drawn.equipped ? 'Equipped' : getContainer($inventory, drawn) ? `In ${getContainer($inventory, drawn)?.title}` : 'Carried loose'}</dd>
                 <dt>Quantity</dt><dd>{drawn.quantity}</dd>
@@ -564,11 +596,13 @@
                     <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
                 {/if}
                 {#if (props?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{props?.capacity} lb{props?.weightless ? ', weighing nothing' : ''}</dd>{/if}
-                {#if drawn.grants && drawn.grants.charges.max > 0}<dt>Charges</dt><dd>{getChargesLeft(drawn)} of {drawn.grants.charges.max}</dd>{/if}
                 {#each lines as line, index (index)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
                 <dt>Weight</dt><dd>{drawn.weight} lb</dd>
                 <dt>Worth</dt><dd>{drawn.value.amount} {drawn.value.currency}</dd>
             </dl>
+            {#each grants?.features ?? [] as feature, index (index)}
+                <p class="sheet-item-prose">{#if feature.name}<b>{feature.name}.</b>{' '}{/if}{feature.text}</p>
+            {/each}
             {#if drawn.description}<p class="sheet-item-prose">{drawn.description}</p>{/if}
             <span class="sheet-item-acts">
                 {#if isUsed(drawn)}
@@ -1136,6 +1170,51 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
+    }
+
+    .sheet-item-facts {
+        grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+    }
+
+    .sheet-item-label {
+        font-family: var(--font-display);
+        letter-spacing: var(--tracking-wide);
+        color: var(--metal);
+    }
+
+    .sheet-item-quiet {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .sheet-item-charges {
+        display: grid;
+        gap: var(--space-1);
+        padding-block: var(--space-2);
+        border-block: var(--border-hair) solid var(--metal-dim);
+    }
+
+    .sheet-item-spells {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+        margin: 0;
+        padding: 0 0 var(--space-2);
+        list-style: none;
+        border-bottom: var(--border-hair) solid var(--metal-dim);
+    }
+
+    .sheet-item-spells li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        font-size: var(--text-sm);
+    }
+
+    .sheet-item-spells li > span:last-child {
+        flex: none;
+        color: var(--ink-dim);
     }
 
     .sheet-item-face {
