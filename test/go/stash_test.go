@@ -228,3 +228,56 @@ func TestNoPlayerTakesIntoAnotherPlayersSheet(t *testing.T) {
 		t.Fatalf("a refused take changed the stash: %+v", read)
 	}
 }
+
+func TestASeatedPlayerAddsAndRemovesOneStashItemAndOnlyTheTableReachesIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	add := func(actor uuid.UUID, revision int, item string) (int, envelope) {
+		return call(t, actor, http.MethodPost, "/", `{"revision":`+strconv.Itoa(revision)+`,"item":`+item+`}`, params, handler.PostStashItem)
+	}
+	remove := func(actor uuid.UUID, revision int, itemID string) (int, envelope) {
+		return call(t, actor, http.MethodDelete, "/", `{"revision":`+strconv.Itoa(revision)+`}`, map[string]string{"id": campaignID, "item_id": itemID}, handler.DeleteStashItem)
+	}
+	if status, answer := add(player, 0, `{"id":"rope","title":"Hempen Rope","quantity":1}`); status != http.StatusCreated {
+		t.Fatalf("a seated player's first add did not open the stash: %d %+v", status, answer.Error)
+	}
+	if status, answer := add(dungeonMaster, 1, `{"id":"torch","title":"Torch","quantity":10}`); status != http.StatusOK {
+		t.Fatalf("PostStashItem: %d %+v", status, answer.Error)
+	}
+	for _, item := range []string{`{"id":"rope","quantity":1}`, `{"id":"lamp","quantity":0}`, `{"id":"lamp","quantity":1.5}`, `{"title":"No id"}`} {
+		if status, _ := add(player, 2, item); status != http.StatusBadRequest {
+			t.Fatalf("the stash took %s: %d", item, status)
+		}
+	}
+	if status, _ := add(player, 1, `{"id":"lamp"}`); status != http.StatusConflict {
+		t.Fatalf("an add on a stale revision answered %d", status)
+	}
+	if status, _ := remove(player, 2, "lamp"); status != http.StatusNotFound {
+		t.Fatalf("removing an item the stash does not hold answered %d", status)
+	}
+	if status, answer := remove(player, 2, "rope"); status != http.StatusOK {
+		t.Fatalf("DeleteStashItem: %d %+v", status, answer.Error)
+	}
+	if _, read := getStash(t, dungeonMaster, campaignID); read.Revision != 3 || len(read.Items) != 1 || read.Items[0]["id"] != "torch" {
+		t.Fatalf("the stash is not the torch alone: %+v", read)
+	}
+	awayID := postCampaign(t)
+	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"revision":0,"item":{"id":"lamp"}}`, map[string]string{"id": awayID}, handler.PostStashItem); status != http.StatusCreated {
+		t.Fatalf("PostStashItem: %d", status)
+	}
+	away := map[string]string{"id": awayID}
+	if status, _ := call(t, player, http.MethodPost, "/", `{"revision":1,"item":{"id":"rope"}}`, away, handler.PostStashItem); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("a player away from the table added to the stash: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodDelete, "/", `{"revision":1}`, map[string]string{"id": awayID, "item_id": "lamp"}, handler.DeleteStashItem); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("a player away from the table removed from the stash: %d", status)
+	}
+	if _, read := getStash(t, dungeonMaster, awayID); read.Revision != 1 || len(read.Items) != 1 {
+		t.Fatalf("a refused write changed the stash away from the table: %+v", read)
+	}
+	if _, read := getStash(t, dungeonMaster, campaignID); read.Revision != 3 || len(read.Items) != 1 {
+		t.Fatalf("a refused write changed the stash: %+v", read)
+	}
+}

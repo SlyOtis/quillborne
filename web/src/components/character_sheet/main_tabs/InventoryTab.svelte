@@ -6,9 +6,9 @@
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, postStashMove, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
-  import {ApiError, getStashStream, putStash, type PartyStash} from "$lib/api";
+  import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -17,6 +17,7 @@
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
+  import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
@@ -85,8 +86,9 @@
 
   function addFromRoom(one: Item) {
     const id = $currentCampaignId
-    if (addingTo === PARTY && id) {
-      void postMove(held => putStash(id, {items: [...held.items, ...getCarriedItems(one, room ?? [], id)], coin: held.coin}, held.revision), '').then(done => (added = done ? `${one.title} is in the party inventory.` : told))
+    if (addingTo === PARTY && id && party) {
+      const done = `${one.title} is in the party inventory.`
+      void party?.add(getCarriedItems(one, room ?? [], id), done).then(went => (added = went ? done : party?.told ?? ''))
       return
     }
     for (const carried of getCarriedItems(one, room ?? [])) postItem(carried)
@@ -204,9 +206,10 @@
 
   const PARTY = 'party'
   let side = $state('mine')
-  let stash = $state<PartyStash | null>(null)
-  let told = $state('')
-  let moving = $state(false)
+  let party = $state<Party | null>(null)
+  let stash = $derived(party?.stash ?? null)
+  let told = $derived(party?.told ?? '')
+  let moving = $derived(party?.moving ?? false)
   let partyName = $derived($userCampaigns.find(one => one.id === $currentCampaignId)?.name ?? '')
   let partyItems = $derived((stash?.items ?? []).filter(isAsked))
   let partyWeight = $derived(getWeight(stash?.items ?? []))
@@ -215,47 +218,25 @@
   let partyCount = $state(1)
   let partyDrawn = $derived(stash?.items.find(item => item.id === partyId) ?? null)
   let partyCoinOpen = $state(false)
-  let partyAdjust = $state<Partial<Record<Currency, number>>>({})
+  let partyAdjust = $state<Purse>({})
   let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
   let addingTo = $state('mine')
 
   $effect(() => {
     const id = $currentCampaignId
-    stash = null
     if (!id) {
+      party = null
       side = 'mine'
       return
     }
-    return getStashStream(id, held => (stash = held))
+    const held = new Party(id)
+    party = held
+    return held.listen()
   })
 
-  async function postMove(send: (held: PartyStash) => Promise<PartyStash>, done: string): Promise<boolean> {
-    const id = $currentCampaignId
-    if (!id || !stash) return false
-    moving = true
-    told = ''
-    try {
-      const held = stash.revision === 0 ? await putStash(id, {items: stash.items, coin: stash.coin}, 0) : stash
-      stash = await send(held)
-      told = done
-      return true
-    } catch (reason) {
-      told = reason instanceof ApiError && reason.status === 409 ? 'The party inventory changed while it was open. It is read again; try once more.' : reason instanceof Error ? reason.message : String(reason)
-      return false
-    } finally {
-      moving = false
-    }
-  }
-
-  function getAdjusted(adjust: Partial<Record<Currency, number>>): Partial<Record<Currency, number>> {
-    return Object.fromEntries(coins.map(coin => [coin.id, Math.max(0, Math.floor(adjust[coin.id] ?? 0))]).filter(([, amount]) => Number(amount) > 0))
-  }
-
   function give(item: InventoryItem) {
-    const id = $currentCampaignId
-    if (!id) return
     drawerOpen = false
-    void postMove(held => postStashMove(id, false, {item_id: item.id}, held.revision), `${item.title} is in the party inventory.`)
+    void party?.give(item)
   }
 
   function putPlace(item: InventoryItem, value: string) {
@@ -270,11 +251,9 @@
   }
 
   async function take(item: InventoryItem, quantity: number): Promise<boolean> {
-    const id = $currentCampaignId
-    if (!id) return false
-    const count = Math.min(item.quantity, Math.max(1, Math.floor(quantity) || 1))
-    const done = await postMove(held => postStashMove(id, true, {item_id: item.id, quantity: count}, held.revision), `${count} ${item.title} went into your inventory.`)
-    if (done && !stash?.items.some(one => one.id === item.id)) partyOpen = false
+    if (!party) return false
+    const done = await party.take(item, quantity)
+    if (done && !party.stash?.items.some(one => one.id === item.id)) partyOpen = false
     return done
   }
 
@@ -282,45 +261,32 @@
     if (!(await take(item, 1))) return
     const held = $inventory.find(one => one.id === item.id)
     if (held) useItem(held)
-    told = `Used ${item.title} from the party inventory.`
+    if (party) party.told = `Used ${item.title} from the party inventory.`
   }
 
   async function equipParty(item: InventoryItem) {
     if (!(await take(item, 1))) return
     const held = $inventory.find(one => one.id === item.id)
     if (held) putEquipped(held, true)
-    told = `${item.title} came out of the party inventory and is equipped.`
+    if (party) party.told = `${item.title} came out of the party inventory and is equipped.`
   }
 
+  let coinIds = $derived(coins.map(coin => coin.id))
+
   async function moveCoin(takeCoin: boolean) {
-    const id = $currentCampaignId
-    const coin = getAdjusted(partyAdjust)
-    if (!id) return
-    if (await postMove(held => postStashMove(id, takeCoin, {coin}, held.revision), takeCoin ? 'The coin went into your purse.' : 'The coin went to the party.')) partyAdjust = {}
+    if (await party?.moveCoin(takeCoin, getPurseChange(partyAdjust, coinIds))) partyAdjust = {}
   }
 
   async function putPartyCoin(sign: 1 | -1) {
-    const id = $currentCampaignId
-    if (!id) return
-    if (await postMove(held => putStash(id, {items: held.items, coin: getShifted(held.coin, partyAdjust, sign)}, held.revision), sign > 0 ? 'The coin is in the party inventory.' : 'The coin is out of the party inventory.')) partyAdjust = {}
+    if (await party?.shiftCoin(partyAdjust, sign, coinIds)) partyAdjust = {}
   }
 
   let coinOpen = $state(false)
-  let adjust = $state<Partial<Record<Currency, number>>>({})
+  let adjust = $state<Purse>({})
   let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
 
-  function getRate(value: number): string {
-    if (!priced || value === 1) return ''
-    return value > 1 ? `1 ${coins.find(coin => coin.value === value)?.id} = ${value} ${priced}` : `1 ${priced} = ${Math.round(1 / value)} ${coins.find(coin => coin.value === value)?.id}`
-  }
-
-  function getShifted(held: Partial<Record<Currency, number>>, adjust: Partial<Record<Currency, number>>, sign: 1 | -1): Record<Currency, number> {
-    const coin = getAdjusted(adjust)
-    return Object.fromEntries(coins.map(one => [one.id, Math.max(0, (held[one.id] ?? 0) + sign * (coin[one.id] ?? 0))])) as Record<Currency, number>
-  }
-
   function putAdjusted(sign: 1 | -1) {
-    putCurrency({...$currency, ...getShifted($currency, adjust, sign)})
+    putCurrency({...$currency, ...getShiftedPurse($currency, adjust, sign, coinIds)})
     adjust = {}
   }
 </script>
@@ -542,64 +508,26 @@
     {/if}
 </Drawer>
 
-<Drawer bind:open={partyCoinOpen} title="The party's coin">
-    {#if $rules.system && stash}
-        <div class="coin-sheet">
-            <dl class="dnd-facts">
-                {#each coins as coin (coin.id)}
-                    <dt>{coin.title} ({coin.id}){#if getRate(coin.value)}<span class="coin-rate">{getRate(coin.value)}</span>{/if}</dt>
-                    <dd>{stash.coin[coin.id] ?? 0}</dd>
-                {/each}
-                <dt>Coin held</dt><dd>{getCoinValue(stash.coin, $rules.system)} {priced}</dd>
-            </dl>
-            <form class="coin-adjust" onsubmit={event => { event.preventDefault(); void moveCoin(true) }}>
-                <span class="coin-fields">
-                    {#each coins as coin (coin.id)}
-                        <Field label={coin.id} id="party-adjust-{coin.id}">
-                            <input id="party-adjust-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} bind:value={partyAdjust[coin.id]} />
-                        </Field>
-                    {/each}
-                </span>
-                <span class="coin-acts">
-                    <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
-                    <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
-                    <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
-                    <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
-                </span>
-            </form>
-            {#if told}<span class="picker-note" role="status">{told}</span>{/if}
-        </div>
-    {/if}
-</Drawer>
+{#if $rules.system && stash}
+    <CoinDrawer bind:open={partyCoinOpen} bind:change={partyAdjust} title="The party's coin" id="party-adjust" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)} status={told}>
+        {#snippet acts()}
+            <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
+            <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
+            <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
+            <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
+        {/snippet}
+    </CoinDrawer>
+{/if}
 
-<Drawer bind:open={coinOpen} title="Manage coin">
-    {#if $rules.system}
-        <div class="coin-sheet">
-            <dl class="dnd-facts">
-                {#each coins as coin (coin.id)}
-                    <dt>{coin.title} ({coin.id}){#if getRate(coin.value)}<span class="coin-rate">{getRate(coin.value)}</span>{/if}</dt>
-                    <dd>{$currency[coin.id] ?? 0}</dd>
-                {/each}
-                <dt>Coin carried</dt><dd>{getCoinValue($currency, $rules.system)} {priced}</dd>
-                <dt>Total valuables</dt><dd>{getCoinValue(totalValuables, $rules.system)} {priced}</dd>
-            </dl>
-            <form class="coin-adjust" onsubmit={event => { event.preventDefault(); putAdjusted(1) }}>
-                <span class="coin-fields">
-                    {#each coins as coin (coin.id)}
-                        <Field label={coin.id} id="adjust-{coin.id}">
-                            <input id="adjust-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} bind:value={adjust[coin.id]} />
-                        </Field>
-                    {/each}
-                </span>
-                <span class="coin-acts">
-                    <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
-                    <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
-                    <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
-                </span>
-            </form>
-        </div>
-    {/if}
-</Drawer>
+{#if $rules.system}
+    <CoinDrawer bind:open={coinOpen} bind:change={adjust} title="Manage coin" id="adjust" coins={coins} held={$currency} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(totalValuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
+        {#snippet acts()}
+            <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
+            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+            <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+        {/snippet}
+    </CoinDrawer>
+{/if}
 
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
     {#if drawn}
@@ -854,39 +782,6 @@
     .purse-coin b {
         font-size: var(--text-md);
         color: var(--metal-bright);
-    }
-
-    .coin-sheet {
-        display: grid;
-        gap: var(--space-5);
-    }
-
-    .coin-rate {
-        display: block;
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
-    }
-
-    .coin-adjust {
-        display: grid;
-        gap: var(--space-3);
-    }
-
-    .coin-fields {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
-        gap: var(--space-2);
-    }
-
-    .coin-fields :global(input.dnd-num) {
-        font-family: var(--font-figures);
-        font-variant-numeric: lining-nums tabular-nums;
-    }
-
-    .coin-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
     }
 
     .stepper {
