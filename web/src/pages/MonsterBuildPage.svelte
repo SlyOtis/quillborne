@@ -4,8 +4,8 @@
   import type { MediaAsset, MediaKind } from '$lib/blocks'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { FORMULA_DICE } from '$lib/engine'
-  import { getEntryName, getHitDice, getMonsterBlock, getMonsterStats, getMonsterSystem, getMonsterSystems, getNewMonster } from '$lib/rules/monster'
-  import type { MonsterAttack, MonsterDamage, MonsterEntry, MonsterFeature, MonsterSave, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
+  import { getEntryName, getHitDice, getMonsterBlock, getMonsterSources, getMonsterStats, getMonsterSystem, getMonsterSystems, getNewMonster } from '$lib/rules/monster'
+  import type { MonsterAttack, MonsterDamage, MonsterEntry, MonsterFeature, MonsterSave, MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
   import { unfold } from '$lib/unfold'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
@@ -58,6 +58,8 @@
   let monster = $state<Monster | null>(null)
   let system = $state<MonsterSystem | null>(null)
   let tags = $state<Tag[]>([])
+  let sources = $state<MonsterSource[]>([])
+  let template = $state<Chip[]>([])
   let draft = $state<Draft | null>(null)
   let missing = $state('')
   let error = $state<string | null>(null)
@@ -80,13 +82,14 @@
     void (async () => {
       try {
         if (id === 'new') {
-          const [[held], all] = await Promise.all([getMonsterSystems(), getObjectTags(OBJECT_TYPE_MONSTER)])
+          const [[held], all, found] = await Promise.all([getMonsterSystems(), getObjectTags(OBJECT_TYPE_MONSTER), getMonsterSources()])
           if (!live) return
           monster = null
           system = held
           tags = all
-          const made = getNewMonster(held)
-          draft = { ...made, stats: getDraftStats(made.stats), description: '', image: '', is_public: false, tags: [] }
+          sources = found.filter((one) => one.system === held.id)
+          template = []
+          start(null)
           return
         }
         const found = await getMonster(id)
@@ -141,6 +144,34 @@
         ]
       : []
   )
+
+  const templates = $derived<Chip[]>(
+    sources.flatMap((source) => source.monsters.map((entry) => ({ id: `${source.id}/${entry.slug}`, mark: 'template', word: '', name: entry.name })))
+  )
+
+  function start(pick: Chip | null) {
+    if (!system) return
+    const entry = pick ? sources.find((source) => pick.id.startsWith(`${source.id}/`))?.monsters.find((one) => pick.id.endsWith(`/${one.slug}`)) : undefined
+    const made = entry ? { ...entry, system: system.id, stats: getMonsterStats(system, entry.stats) } : { ...getNewMonster(system), description: '' }
+    draft = {
+      name: made.name,
+      system: made.system,
+      size: made.size,
+      type: made.type,
+      alignment: made.alignment,
+      challenge: made.challenge,
+      description: made.description,
+      image: draft?.image ?? '',
+      is_public: false,
+      stats: getDraftStats(made.stats),
+      tags: draft?.tags ?? []
+    }
+  }
+
+  function pickTemplate(picked: Chip[]) {
+    template = picked.slice(-1)
+    start(template[0] ?? null)
+  }
 
   function getDamage(): MonsterDamage {
     return { dice: 1, die: FORMULA_DICE[1], bonus: 0, type: system?.damageTypes[0]?.id ?? '', ability: true }
@@ -303,6 +334,19 @@
         </p>
         <span class="dnd-band-acts">{@render acts()}</span>
       </div>
+      {#if !monster}
+        <div class="forge-template">
+          <Picker
+            id="forge-template"
+            label="Starting template"
+            note="Start from a monster in the bestiary and change what you want; clear it to start blank"
+            picked={template}
+            options={templates}
+            placeholder="Search the bestiary"
+            onchange={pickTemplate}
+          />
+        </div>
+      {/if}
     </header>
 
     {#if error}
@@ -666,6 +710,11 @@
 <style>
   .forge-band {
     padding-block: var(--space-4);
+  }
+
+  .forge-template {
+    max-width: calc(var(--space-8) * 7);
+    margin-block-start: var(--space-3);
   }
 
   .forge-eyebrow {
