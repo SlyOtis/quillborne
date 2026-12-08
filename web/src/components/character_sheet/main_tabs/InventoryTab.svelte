@@ -18,6 +18,7 @@
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
+  import {unfold} from "$lib/unfold";
   import ItemCard from "$components/campaign/ItemCard.svelte";
   import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
@@ -75,9 +76,9 @@
   let reached = $derived((room ?? []).filter(one => !one.locked))
   let found = $derived(reached.filter(one => isItemShown(one, filter)).sort((a, b) => a.title.localeCompare(b.title)))
 
-  function openRoom(to = '') {
-    addingTo = to
+  function openRoom() {
     pickedId = ''
+    choosingId = ''
     adding = true
     added = ''
     if (room) return
@@ -213,11 +214,10 @@
   let partyCoinOpen = $state(false)
   let partyAdjust = $state<Purse>({})
   let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
-  let addingTo = $state('')
 
   let pickedId = $state('')
-  let picked = $derived(found.find(one => one.id === pickedId) ?? null)
-  let pickedCarried = $derived(picked ? getCarriedItem(picked) : null)
+  let seenIds = $state<string[]>([])
+  let choosingId = $state('')
   let addPlaces = $derived([
     {value: '', label: 'Carried loose'},
     ...$inventory.filter(one => (one.properties?.capacity ?? 0) > 0).map(one => ({value: one.id, label: `In ${one.title}`})),
@@ -225,12 +225,23 @@
   ])
 
   function pick(one: Item) {
+    choosingId = ''
     pickedId = pickedId === one.id ? '' : one.id
+    if (pickedId && !seenIds.includes(one.id)) seenIds = [...seenIds, one.id]
+    if (pickedId) setTimeout(() => document.getElementById(`pick-${one.id}`)?.scrollIntoView({behavior: 'smooth', block: 'nearest'}), 300)
   }
 
-  async function addFromRoom(one: Item) {
+  function chooseAdd(one: Item) {
+    if (addPlaces.length === 1) {
+      void addFromRoom(one, addPlaces[0].value)
+      return
+    }
+    choosingId = choosingId === one.id ? '' : one.id
+  }
+
+  async function addFromRoom(one: Item, where: string) {
+    choosingId = ''
     const id = $currentCampaignId
-    const where = addPlaces.some(place => place.value === addingTo) ? addingTo : ''
     if (where === PARTY && id && party) {
       const done = `${one.title} is in the party inventory.`
       const went = await party.add(getCarriedItems(one, room ?? [], id), done)
@@ -341,7 +352,7 @@
     {#if told}<span class="picker-note" role="status">{told}</span>{/if}
     <div class="search">
         <SearchInput bind:value={searchInput} placeholder="Search the party inventory..." label="Search the party inventory" />
-        <Button variant="secondary" size="sm" title="Add an item to the party inventory" onclick={() => openRoom(PARTY)}>Add item</Button>
+        <Button variant="secondary" size="sm" title="Add an item to the party inventory" onclick={() => openRoom()}>Add item</Button>
     </div>
     <div class="scroll">
         {#if !stash}
@@ -494,16 +505,27 @@
             <span class="picker-count">{found.length} of {reached.length}</span>
             <div class="picker-list">
                 {#each found as one (one.id)}
-                    <ItemRow item={one} room on={one.id === pickedId} mark={one.id === pickedId ? 'Close' : 'Show'} onclick={() => pick(one)} />
-                    {#if one.id === pickedId && pickedCarried}
-                        <div class="picker-open">
-                            <div class="picker-add">
-                                <Dropdown label="Where {one.title} goes" value={addPlaces.some(place => place.value === addingTo) ? addingTo : ''} options={addPlaces} glyph="chest" onchange={value => (addingTo = value)} />
-                                <Button variant="primary" size="lg" title="Add {one.title} there" onclick={() => addFromRoom(one)}>Add</Button>
-                            </div>
-                            <ItemCard item={pickedCarried} system={$rules.system} type={pickedCarried.subtype ?? pickedCarried.type} />
+                    {@const open = one.id === pickedId}
+                    <div class="picker-item" id="pick-{one.id}">
+                        <ItemRow item={one} room on={open} mark={open ? 'Close' : 'Show'} onclick={() => pick(one)} />
+                        <div class="picker-fold" use:unfold={open}>
+                            {#if seenIds.includes(one.id)}
+                                {@const carried = getCarriedItem(one)}
+                                <div class="picker-open">
+                                    <div class="picker-add">
+                                        <Button variant="primary" size="lg" title={addPlaces.length === 1 ? `Add ${one.title} to your inventory` : `Choose where ${one.title} goes`} onclick={() => chooseAdd(one)}>Add</Button>
+                                        <div class="picker-places" use:unfold={choosingId === one.id} role="group" aria-label="Where {one.title} goes">
+                                            <span class="picker-note">Where does it go?</span>
+                                            {#each addPlaces as place (place.value)}
+                                                <Button variant="secondary" size="sm" title="Add {one.title} {place.value ? place.label.toLowerCase() : 'carried loose'}" onclick={() => addFromRoom(one, place.value)}>{place.label}</Button>
+                                            {/each}
+                                        </div>
+                                    </div>
+                                    <ItemCard item={carried} system={$rules.system} type={carried.subtype ?? carried.type} />
+                                </div>
+                            {/if}
                         </div>
-                    {/if}
+                    </div>
                 {:else}
                     <span class="picker-note">No item you reach answers to that.</span>
                 {/each}
@@ -1224,6 +1246,15 @@
         margin-inline-start: var(--space-3);
     }
 
+    .picker-item {
+        display: grid;
+        gap: var(--space-2);
+    }
+
+    .picker-fold {
+        --unfold-time: 0.28s;
+    }
+
     .picker-add {
         grid-column: 2;
         grid-row: 1;
@@ -1231,6 +1262,11 @@
         top: 0;
         display: grid;
         gap: var(--space-3);
+    }
+
+    .picker-places {
+        display: grid;
+        gap: var(--space-2);
     }
 
     @media (max-width: 48rem) {
