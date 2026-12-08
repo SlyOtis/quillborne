@@ -48,7 +48,7 @@
     bottom?: Snippet
     /** The picture painted across the band behind the title, under a scrim that shades its edges; it folds with the head. */
     banner?: Snippet
-    /** A strip in the title row between the heading and the view, kept while the head is collapsed; on a narrow screen it takes a row of its own. */
+    /** A strip kept while the head is collapsed: a row of its own under the title while open, in the title row between the heading and the view once collapsed, and always its own row on a narrow screen. */
     kept?: Snippet
     /** A small tab hanging from the band's lower edge, centred; it folds away with the head. */
     tab?: Snippet
@@ -499,6 +499,11 @@
     display: flex;
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  .dnd-pagehead:not(.dnd-pagehead-collapsed) .dnd-pagehead-kept {
+    flex-basis: 100%;
+    order: 1;
   }
 
   @media (max-width: 760px) {
