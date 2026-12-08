@@ -606,7 +606,6 @@
   {#snippet band()}
     <PageHead
       title="Monsters"
-      description="The bestiary and your homebrew"
       {actions}
       tools={system ? tools : undefined}
       tab={system ? more : undefined}
