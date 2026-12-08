@@ -27,7 +27,6 @@
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
   import FrameBtn from '$components/ui/FrameBtn.svelte'
-  import FileExplorer, { type FileGroupBy, type FileItem, type FileOption } from '$components/ui/FileExplorer.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
@@ -40,8 +39,6 @@
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
 
   type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment'
-
-  type View = 'grid' | 'tree' | 'list'
 
   type Facet =
     | 'size'
@@ -104,9 +101,7 @@
     { key: 'actions', label: '' }
   ]
   const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type')
-  const ORDERS: DropdownOption[] = COLUMNS.map((one) => ({ value: one.id, label: one.label }))
 
-  const GROUPS: FileGroupBy[] = ['modified', 'name', 'tag']
   const HOME = '/main/monsters'
   const SAVE_DELAY = 600
 
@@ -157,12 +152,11 @@
   const system = $derived(systems[0] ?? null)
 
   const query = $derived(new URLSearchParams($resolvedRoute.search ?? ''))
-  const view = $derived<View>(query.get('view') === 'tree' || query.get('view') === 'list' ? (query.get('view') as View) : 'grid')
+  const tree = $derived(query.get('view') === 'tree')
   const sort = $derived<{ by: Column; down: boolean }>({
     by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'name',
     down: query.get('desc') === '1'
   })
-  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === query.get('by')) ?? 'none')
   const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
 
   const filter = $derived<MonsterFilter>({
@@ -277,32 +271,12 @@
 
   const held = $derived(new Map(shown.map((line) => [line.id, line])))
 
-  const columns = $derived((view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((one) => one.key === 'name' || !hidden.includes(one.key)))
+  const columns = $derived((tree ? TREE_COLUMNS : LIST_COLUMNS).filter((one) => one.key === 'name' || !hidden.includes(one.key)))
   const columnOptions = $derived<DropdownOption[]>(
-    (view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS)
+    (tree ? TREE_COLUMNS : LIST_COLUMNS)
       .filter((one) => one.key !== 'actions')
       .map((one) => ({ value: one.key, label: one.label, disabled: one.key === 'name' }))
   )
-  const groupings = $derived<DropdownOption[]>([
-    { value: 'none', label: 'No grouping' },
-    { value: 'modified', label: 'Modified' },
-    { value: 'name', label: 'Name' },
-    ...(usedTags.length > 0 ? [{ value: 'tag', label: 'Tag' }] : [])
-  ])
-
-  const items = $derived<FileItem[]>(
-    shown.map((line) => ({
-      id: line.id,
-      name: line.monster.name,
-      kind: 'file',
-      type: line.block.type,
-      glyph: line.glyph,
-      thumbnailUrl: line.monster.image || null,
-      updatedAt: line.monster.updated_at || undefined,
-      tags: line.tags.map((tag) => tag.name)
-    }))
-  )
-
   const groups = $derived<{ id: string; title: string; glyph: GlyphName; rows: TableRow[] }[]>([
     ...systems.flatMap((one) =>
       one.types.flatMap((type) => {
@@ -367,10 +341,6 @@
     return [{ value: '', label }, ...entries.map((one) => ({ value: one.id, label: one.name }))]
   }
 
-  function getMenu(_item: FileItem, defaults: FileOption[]): FileOption[] {
-    return defaults.filter((option) => option.title !== 'Rename' && option.title !== 'Move')
-  }
-
   function sortBy(by: Column) {
     const down = sort.by === by ? !sort.down : by === 'challenge'
     put({ order: by === 'name' ? null : by, desc: down ? '1' : null })
@@ -404,10 +374,6 @@
 
   function slide(way: number) {
     strip?.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: 'smooth' })
-  }
-
-  function show(id: string) {
-    if (held.has(id)) navigate(`${HOME}/${id}`)
   }
 </script>
 
@@ -515,13 +481,6 @@
 {/snippet}
 
 {#snippet order()}
-{#if view === 'grid'}
-  <Dropdown label="Sort" glyph="sort" value={sort.by} options={ORDERS} onchange={(next) => sortBy(next as Column)} />
-  <IconBtn title={sort.down ? 'Descending' : 'Ascending'} onclick={() => put({ desc: sort.down ? null : '1' })}>
-    <Glyph name={sort.down ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
-  </IconBtn>
-  <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
-{:else}
   <Dropdown
     label="Columns"
     glyph="table"
@@ -529,19 +488,15 @@
     options={columnOptions}
     onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
   />
-{/if}
 {/snippet}
 
 {#snippet views()}
   <ToggleGroup label="View">
-    <IconBtn title="Files" active={view === 'grid'} onclick={() => put({ view: null })}>
-      <Glyph name="file" size="md" />
-    </IconBtn>
-    <IconBtn title="Tree" active={view === 'tree'} onclick={() => put({ view: 'tree' })}>
-      <Glyph name="tree" size="md" />
-    </IconBtn>
-    <IconBtn title="List" active={view === 'list'} onclick={() => put({ view: 'list' })}>
+    <IconBtn title="List" active={!tree} onclick={() => put({ view: null })}>
       <Glyph name="list" size="md" />
+    </IconBtn>
+    <IconBtn title="Tree" active={tree} onclick={() => put({ view: 'tree' })}>
+      <Glyph name="tree" size="md" />
     </IconBtn>
   </ToggleGroup>
 {/snippet}
@@ -625,15 +580,7 @@
         <p class="lair-note">Nothing in the bestiary answers to these filters.</p>
         <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
       </div>
-    {:else if view === 'grid'}
-      <FileExplorer
-        {items}
-        {groupBy}
-        showTags={items.some((one) => (one.tags ?? []).length > 0)}
-        itemOptions={getMenu}
-        onopen={(item) => show(item.id)}
-      />
-    {:else if view === 'tree'}
+    {:else if tree}
       {#each groups as group (group.id)}
         <Fold title={group.title} glyph={group.glyph} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
           {@render listing(group.rows)}
