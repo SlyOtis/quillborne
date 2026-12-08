@@ -38,9 +38,9 @@
     actions?: Snippet
     /** The centre under the title: the page's search. */
     center?: Snippet
-    /** Controls at the start of the content row. */
+    /** The filters under the centre; they fold away as the head collapses. */
     tools?: Snippet
-    /** The view toggle and its options at the end of the content row. */
+    /** The view toggle and its options at the end of the title row, kept while the head is collapsed. */
     view?: Snippet
     /** The strip along the bottom edge: the page tabs, which survive the collapse. */
     bottom?: Snippet
@@ -50,6 +50,8 @@
 
   const COLLAPSE_AT = 36
   const EXPAND_AT = 10
+  const REVEAL = 140
+  const HIDE = 24
   const SETTLE = 400
   const DURATION_SLOW = 350
   const DURATION_FAST = 120
@@ -69,6 +71,9 @@
   let duration = $state<string>()
   let transitioning = false
   let settle = 0
+  let last = 0
+  let mark = 0
+  let rising = false
   const samples: { y: number; t: number }[] = []
 
   const sample = (y: number, t: number) => {
@@ -108,11 +113,20 @@
     return scroller.scrollHeight - scroller.clientHeight - gained() > EXPAND_AT
   }
 
+  const turn = (top: number) => {
+    const up = top < last
+    if (top !== last && up !== rising) {
+      rising = up
+      mark = last
+    }
+    last = top
+  }
+
   const follow = (top: number) => {
     if (!scroller) return
     if (!collapsed) {
-      if (canCollapse(scroller, top)) setCollapsed(true)
-    } else if (top <= EXPAND_AT) setCollapsed(false)
+      if (!rising && top - mark > HIDE && canCollapse(scroller, top)) setCollapsed(true)
+    } else if (top <= EXPAND_AT || (rising && mark - top > REVEAL)) setCollapsed(false)
   }
 
   const setCollapsed = (next: boolean) => {
@@ -130,6 +144,7 @@
     if (!scroller) return
     const top = scroller.scrollTop
     sample(top, event.timeStamp)
+    turn(top)
     if (!transitioning) follow(top)
   }
 
@@ -138,6 +153,7 @@
     const found = scrollerOf(headerEl)
     if (!found) return
     scroller = found
+    last = mark = found.scrollTop
     sample(found.scrollTop, performance.now())
     found.addEventListener('scroll', onScroll, { passive: true })
     return () => {
@@ -181,6 +197,9 @@
         <span class="dnd-pagehead-count">{count}</span>
       {/if}
     </div>
+    {#if view}
+      <div class="dnd-pagehead-view">{@render view()}</div>
+    {/if}
     {#if actions}
       <span class="dnd-band-acts">{@render actions()}</span>
     {/if}
@@ -213,16 +232,9 @@
     </div>
   {/if}
 
-  {#if tools || view}
+  {#if tools}
     <div class="dnd-pagehead-fold">
-      <div class="dnd-pagehead-row">
-        {#if tools}
-          <div class="dnd-pagehead-tools">{@render tools()}</div>
-        {/if}
-        {#if view}
-          <div class="dnd-pagehead-view">{@render view()}</div>
-        {/if}
-      </div>
+      <div class="dnd-pagehead-tools">{@render tools()}</div>
     </div>
   {/if}
 
@@ -448,15 +460,6 @@
     color: var(--ink-dim);
   }
 
-  .dnd-pagehead-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
   .dnd-pagehead-tools {
     display: flex;
     flex-wrap: wrap;
@@ -467,9 +470,9 @@
 
   .dnd-pagehead-view {
     display: flex;
+    flex: none;
     align-items: center;
     min-width: 0;
-    margin-inline-start: auto;
   }
 
   .dnd-pagehead-bottom {

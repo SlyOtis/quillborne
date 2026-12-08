@@ -253,10 +253,6 @@
     })
   ])
 
-  const counts = $derived(
-    lines.reduce<Record<string, number>>((all, line) => ({ ...all, [line.monster.type]: (all[line.monster.type] ?? 0) + 1 }), {})
-  )
-
   const subtypes = $derived([...new Set(lines.flatMap((line) => line.stats.subtypes))].sort((a, b) => a.localeCompare(b)))
   const usedTags = $derived(tags.filter((tag) => lines.some((line) => line.tags.includes(tag))))
 
@@ -428,8 +424,8 @@
       </IconBtn>
       <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
         <div class="lair-kind" class:lair-kind-on={!filter.type}>
-          <Sigil title="All monsters" size="lg" frame="ring" tone={!filter.type ? 'ember' : 'metal'} active={!filter.type} onclick={() => put({ type: null })}>
-            <Glyph name="blocks" size="lg" />
+          <Sigil title="All monsters" size="md" frame="ring" tone={!filter.type ? 'ember' : 'metal'} active={!filter.type} onclick={() => put({ type: null })}>
+            <Glyph name="blocks" size="md" />
           </Sigil>
           <span class="lair-kind-name" aria-hidden="true">All monsters</span>
         </div>
@@ -438,14 +434,13 @@
           <div class="lair-kind" class:lair-kind-on={on}>
             <Sigil
               title={type.name}
-              size="lg"
+              size="md"
               frame="ring"
               tone={on ? 'ember' : 'metal'}
               active={on}
-              count={counts[type.id] || undefined}
               onclick={() => put({ type: on ? null : type.id })}
             >
-              <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="lg" />
+              <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="md" />
             </Sigil>
             <span class="lair-kind-name" aria-hidden="true">{type.name}</span>
           </div>
@@ -597,11 +592,10 @@
   {/if}
 {/snippet}
 
-<Shell drawers title="Monsters" width="full">
+<Shell drawers title="Monsters" width="wide">
   {#snippet band()}
     <PageHead
       title="Monsters"
-      count={`${shown.length} of ${lines.length}`}
       description="The bestiary and your homebrew"
       {actions}
       {center}
@@ -640,7 +634,7 @@
       />
     {:else if view === 'tree'}
       {#each groups as group (group.id)}
-        <Fold title={group.title} glyph={group.glyph} count={group.rows.length} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
+        <Fold title={group.title} glyph={group.glyph} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
           {@render listing(group.rows)}
         </Fold>
       {/each}
@@ -683,12 +677,13 @@
     flex: 1;
     gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-5);
     overflow-x: auto;
+    scroll-padding-inline: var(--space-5);
     scroll-snap-type: x proximity;
     scroll-behavior: smooth;
     scrollbar-width: none;
-    mask-image: linear-gradient(90deg, transparent 0, black var(--space-4), black calc(100% - var(--space-4)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, black var(--space-4), black calc(100% - var(--space-5)), transparent 100%);
   }
 
   .lair-strip::-webkit-scrollbar {
@@ -700,16 +695,16 @@
     flex: none;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
-    min-inline-size: var(--space-8);
+    gap: var(--space-1);
+    min-inline-size: calc(var(--space-7) + var(--space-4));
     scroll-snap-align: start;
   }
 
   .lair-kind-name {
     font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wide);
     text-align: center;
     text-transform: uppercase;
     white-space: nowrap;
