@@ -452,6 +452,9 @@
         <Glyph name="chevronright" size="md" />
       </IconBtn>
     </div>
+    <span class="lair-hunt">
+      <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
+    </span>
     <Dropdown
       label="Challenge min"
       value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
@@ -467,9 +470,6 @@
     {#each basics as facet (facet.key)}
       <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
     {/each}
-    <span class="lair-hunt">
-      <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
-    </span>
     <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
       <Glyph name="revert" size="md" />
     </IconBtn>
