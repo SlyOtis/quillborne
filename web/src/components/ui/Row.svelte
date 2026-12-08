@@ -15,6 +15,7 @@
     on = false,
     onclick,
     onopen,
+    acts,
     children
   }: {
     /** The name written at the head of the row. */
@@ -35,6 +36,8 @@
     onclick?: (event: MouseEvent) => void
     /** Draws an Open action at the end of the row and runs when it is pressed. */
     onopen?: () => void
+    /** Controls drawn at the end of the row, before Open. */
+    acts?: Snippet
     /** The columns written between the name and the mark. */
     children?: Snippet
   } = $props()
@@ -66,11 +69,14 @@
     {/if}
   </button>
 
-  {#if onopen}
+  {#if acts || onopen}
     <span class="dnd-row-acts">
-      <IconBtn title="Open" onclick={onopen}>
-        <Glyph name="forward" size="sm" />
-      </IconBtn>
+      {@render acts?.()}
+      {#if onopen}
+        <IconBtn title="Open" onclick={onopen}>
+          <Glyph name="forward" size="sm" />
+        </IconBtn>
+      {/if}
     </span>
   {/if}
 </div>
@@ -243,6 +249,7 @@
     flex: none;
     align-self: center;
     align-items: center;
+    gap: var(--space-2);
     height: var(--space-7);
     padding-inline-end: var(--space-3);
     border-inline-start: var(--border-hair) solid var(--metal-dim);

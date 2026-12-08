@@ -507,20 +507,23 @@
                 {#each found as one (one.id)}
                     {@const open = one.id === pickedId}
                     <div class="picker-item" id="pick-{one.id}">
-                        <ItemRow item={one} room on={open} mark={open ? 'Close' : 'Show'} onclick={() => pick(one)} />
+                        <ItemRow item={one} room on={open} onclick={() => pick(one)}>
+                            {#snippet acts()}
+                                <Button variant="secondary" size="sm" title={addPlaces.length === 1 ? `Add ${one.title} to your inventory` : `Choose where ${one.title} goes`} onclick={() => chooseAdd(one)}>
+                                    Add{#if addPlaces.length > 1}<Glyph name={choosingId === one.id ? 'chevronup' : 'chevrondown'} size="sm" />{/if}
+                                </Button>
+                            {/snippet}
+                        </ItemRow>
+                        <div class="picker-places" use:unfold={choosingId === one.id} role="group" aria-label="Where {one.title} goes">
+                            <span class="picker-note">Where does it go?</span>
+                            {#each addPlaces as place (place.value)}
+                                <Button variant="secondary" size="sm" title="Add {one.title} {place.value ? place.label.toLowerCase() : 'carried loose'}" onclick={() => addFromRoom(one, place.value)}>{place.label}</Button>
+                            {/each}
+                        </div>
                         <div class="picker-fold" use:unfold={open}>
                             {#if seenIds.includes(one.id)}
                                 {@const carried = getCarriedItem(one)}
                                 <div class="picker-open">
-                                    <div class="picker-add">
-                                        <Button variant="primary" size="lg" title={addPlaces.length === 1 ? `Add ${one.title} to your inventory` : `Choose where ${one.title} goes`} onclick={() => chooseAdd(one)}>Add</Button>
-                                        <div class="picker-places" use:unfold={choosingId === one.id} role="group" aria-label="Where {one.title} goes">
-                                            <span class="picker-note">Where does it go?</span>
-                                            {#each addPlaces as place (place.value)}
-                                                <Button variant="secondary" size="sm" title="Add {one.title} {place.value ? place.label.toLowerCase() : 'carried loose'}" onclick={() => addFromRoom(one, place.value)}>{place.label}</Button>
-                                            {/each}
-                                        </div>
-                                    </div>
                                     <ItemCard item={carried} system={$rules.system} type={carried.subtype ?? carried.type} />
                                 </div>
                             {/if}
@@ -1237,10 +1240,6 @@
     }
 
     .picker-open {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
-        align-items: start;
-        gap: var(--space-4);
         padding: var(--space-3) var(--space-4) var(--space-4);
         border-inline-start: var(--border-hair) solid var(--metal-dim);
         margin-inline-start: var(--space-3);
@@ -1255,29 +1254,12 @@
         --unfold-time: 0.28s;
     }
 
-    .picker-add {
-        grid-column: 2;
-        grid-row: 1;
-        position: sticky;
-        top: 0;
-        display: grid;
-        gap: var(--space-3);
-    }
-
     .picker-places {
-        display: grid;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         gap: var(--space-2);
-    }
-
-    @media (max-width: 48rem) {
-        .picker-open {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .picker-add {
-            grid-column: 1;
-            position: static;
-        }
+        padding-inline-start: var(--space-4);
     }
 
     .picker-foot {
