@@ -412,6 +412,7 @@
 </script>
 
 {#snippet actions()}
+  {@render views()}
   <FrameBtn title="New monster" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
     <Glyph name="add" size="sm" />
   </FrameBtn>
@@ -603,15 +604,8 @@
 {/snippet}
 
 <Shell drawers title="Monsters" width="wide">
-  {#snippet band()}
-    <PageHead
-      title="Monsters"
-      {actions}
-      kept={system ? kinds : undefined}
-      tools={system ? tools : undefined}
-      tab={system ? more : undefined}
-      view={views}
-    />
+  {#snippet crown()}
+    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} tab={system ? more : undefined} />
   {/snippet}
 
   {#if error}

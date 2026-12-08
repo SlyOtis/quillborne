@@ -21,7 +21,6 @@
     view,
     bottom,
     banner,
-    kept,
     tab
   }: {
     /** The name of the page, written as the hero heading unless `heading` is given. */
@@ -40,24 +39,20 @@
     actions?: Snippet
     /** The centre under the title: the page's search. */
     center?: Snippet
-    /** The filters under the centre; they fold away as the head collapses. */
+    /** Controls at the start of the content row. */
     tools?: Snippet
-    /** The view toggle and its options at the end of the title row, kept while the head is collapsed. */
+    /** The view toggle and its options at the end of the content row. */
     view?: Snippet
     /** The strip along the bottom edge: the page tabs, which survive the collapse. */
     bottom?: Snippet
     /** The picture painted across the band behind the title, under a scrim that shades its edges; it folds with the head. */
     banner?: Snippet
-    /** A strip kept while the head is collapsed: a row of its own under the title while open, in the title row between the heading and the view once collapsed, and always its own row on a narrow screen. */
-    kept?: Snippet
     /** A small tab hanging from the band's lower edge, centred; it folds away with the head. */
     tab?: Snippet
   } = $props()
 
   const COLLAPSE_AT = 36
   const EXPAND_AT = 10
-  const REVEAL = 140
-  const HIDE = 24
   const SETTLE = 400
   const DURATION_SLOW = 350
   const DURATION_FAST = 120
@@ -77,9 +72,6 @@
   let duration = $state<string>()
   let transitioning = false
   let settle = 0
-  let last = 0
-  let mark = 0
-  let rising = false
   const samples: { y: number; t: number }[] = []
 
   const sample = (y: number, t: number) => {
@@ -119,20 +111,11 @@
     return scroller.scrollHeight - scroller.clientHeight - gained() > EXPAND_AT
   }
 
-  const turn = (top: number) => {
-    const up = top < last
-    if (top !== last && up !== rising) {
-      rising = up
-      mark = last
-    }
-    last = top
-  }
-
   const follow = (top: number) => {
     if (!scroller) return
     if (!collapsed) {
-      if (!rising && top - mark > HIDE && canCollapse(scroller, top)) setCollapsed(true)
-    } else if (top <= EXPAND_AT || (rising && mark - top > REVEAL)) setCollapsed(false)
+      if (canCollapse(scroller, top)) setCollapsed(true)
+    } else if (top <= EXPAND_AT) setCollapsed(false)
   }
 
   const setCollapsed = (next: boolean) => {
@@ -150,7 +133,6 @@
     if (!scroller) return
     const top = scroller.scrollTop
     sample(top, event.timeStamp)
-    turn(top)
     if (!transitioning) follow(top)
   }
 
@@ -159,7 +141,6 @@
     const found = scrollerOf(headerEl)
     if (!found) return
     scroller = found
-    last = mark = found.scrollTop
     sample(found.scrollTop, performance.now())
     found.addEventListener('scroll', onScroll, { passive: true })
     return () => {
@@ -170,7 +151,7 @@
   })
 
   $effect(() => {
-    void [title, heading, crumbs, center, description, tools, view, bottom, kept]
+    void [title, heading, crumbs, center, description, tools, view, bottom]
     void tick().then(() => {
       if (!scroller) return
       window.clearTimeout(settle)
@@ -203,12 +184,6 @@
         <span class="dnd-pagehead-count">{count}</span>
       {/if}
     </div>
-    {#if kept}
-      <div class="dnd-pagehead-kept">{@render kept()}</div>
-    {/if}
-    {#if view}
-      <div class="dnd-pagehead-view">{@render view()}</div>
-    {/if}
     {#if actions}
       <span class="dnd-band-acts">{@render actions()}</span>
     {/if}
@@ -241,9 +216,16 @@
     </div>
   {/if}
 
-  {#if tools}
+  {#if tools || view}
     <div class="dnd-pagehead-fold">
-      <div class="dnd-pagehead-tools">{@render tools()}</div>
+      <div class="dnd-pagehead-row">
+        {#if tools}
+          <div class="dnd-pagehead-tools">{@render tools()}</div>
+        {/if}
+        {#if view}
+          <div class="dnd-pagehead-view">{@render view()}</div>
+        {/if}
+      </div>
     </div>
   {/if}
 
@@ -365,12 +347,11 @@
 
   .dnd-pagehead-title {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-3);
     min-width: 0;
-    max-width: 100%;
   }
 
   .dnd-pagehead-name {
@@ -475,6 +456,15 @@
     color: var(--ink-dim);
   }
 
+  .dnd-pagehead-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
   .dnd-pagehead-tools {
     display: flex;
     flex-wrap: wrap;
@@ -485,32 +475,13 @@
 
   .dnd-pagehead-view {
     display: flex;
-    flex: none;
-    margin-inline-start: auto;
     align-items: center;
     min-width: 0;
+    margin-inline-start: auto;
   }
 
   .dnd-pagehead-bottom {
     min-width: 0;
-  }
-
-  .dnd-pagehead-kept {
-    display: flex;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .dnd-pagehead:not(.dnd-pagehead-collapsed) .dnd-pagehead-kept {
-    flex-basis: 100%;
-    order: 1;
-  }
-
-  @media (max-width: 760px) {
-    .dnd-pagehead-kept {
-      flex-basis: 100%;
-      order: 1;
-    }
   }
 
   .dnd-pagehead:has(.dnd-pagehead-tab) {
@@ -528,14 +499,11 @@
     box-shadow: 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
     clip-path: inset(var(--space-1) calc(var(--space-3) * -1) calc(var(--space-3) * -1));
     transform: translateX(-50%);
-    transition:
-      opacity var(--pagehead-duration, 0.35s) var(--pagehead-ease),
-      transform var(--pagehead-duration, 0.35s) var(--pagehead-ease);
+    transition: opacity var(--pagehead-duration, 0.35s) var(--pagehead-ease);
   }
 
   .dnd-pagehead-collapsed .dnd-pagehead-tab {
     opacity: 0;
     pointer-events: none;
-    transform: translateX(-50%) translateY(calc(var(--space-2) * -1));
   }
 </style>

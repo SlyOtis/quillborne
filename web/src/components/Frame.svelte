@@ -901,7 +901,7 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-crown {
     position: relative;
     width: 100%;
-    padding: var(--space-6) var(--space-6) var(--space-4);
+    padding: var(--space-6) clamp(var(--space-2), 3cqi, var(--space-6)) var(--space-4);
   }
 
   .dnd-shell-band {
