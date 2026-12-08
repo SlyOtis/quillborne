@@ -21,6 +21,7 @@
     view,
     bottom,
     banner,
+    kept,
     tab
   }: {
     /** The name of the page, written as the hero heading unless `heading` is given. */
@@ -47,6 +48,8 @@
     bottom?: Snippet
     /** The picture painted across the band behind the title, under a scrim that shades its edges; it folds with the head. */
     banner?: Snippet
+    /** A strip under the title row that stays while the head is collapsed. */
+    kept?: Snippet
     /** A small tab hanging from the band's lower edge, centred; it folds away with the head. */
     tab?: Snippet
   } = $props()
@@ -69,6 +72,7 @@
   let headerEl = $state<HTMLElement>()
   let lineEl = $state<HTMLElement>()
   let bottomEl = $state<HTMLElement>()
+  let keptEl = $state<HTMLElement>()
   let scroller = $state<HTMLElement | null>(null)
   let collapsed = $state(false)
   let duration = $state<string>()
@@ -108,7 +112,7 @@
   const gained = () => {
     if (!headerEl || !lineEl) return 0
     const pad = parseFloat(getComputedStyle(headerEl).getPropertyValue('--space-2'))
-    return headerEl.offsetHeight - lineEl.offsetHeight - (bottomEl?.offsetHeight ?? 0) - pad * 2
+    return headerEl.offsetHeight - lineEl.offsetHeight - (bottomEl?.offsetHeight ?? 0) - (keptEl?.offsetHeight ?? 0) - pad * 2
   }
 
   const canCollapse = (scroller: HTMLElement, top: number) => {
@@ -167,7 +171,7 @@
   })
 
   $effect(() => {
-    void [title, heading, crumbs, center, description, tools, view, bottom]
+    void [title, heading, crumbs, center, description, tools, view, bottom, kept]
     void tick().then(() => {
       if (!scroller) return
       window.clearTimeout(settle)
@@ -207,6 +211,10 @@
       <span class="dnd-band-acts">{@render actions()}</span>
     {/if}
   </div>
+
+  {#if kept}
+    <div bind:this={keptEl} class="dnd-pagehead-kept">{@render kept()}</div>
+  {/if}
 
   {#if named.length > 0}
     <div class="dnd-pagehead-fold">
@@ -334,6 +342,7 @@
   }
 
   .dnd-pagehead-line,
+  .dnd-pagehead-kept,
   .dnd-pagehead-fold,
   .dnd-pagehead-bottom {
     padding-inline: var(--pagehead-hold);
@@ -485,8 +494,13 @@
     min-width: 0;
   }
 
-  .dnd-pagehead-bottom {
+  .dnd-pagehead-bottom,
+  .dnd-pagehead-kept {
     min-width: 0;
+  }
+
+  .dnd-pagehead-collapsed .dnd-pagehead-kept {
+    padding-block-start: var(--space-1);
   }
 
   .dnd-pagehead:has(.dnd-pagehead-tab) {

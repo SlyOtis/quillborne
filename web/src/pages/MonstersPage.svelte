@@ -23,7 +23,6 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Chip from '$components/ui/Chip.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
@@ -39,7 +38,7 @@
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
 
-  type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment' | 'habitat' | 'tags'
+  type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment'
 
   type View = 'grid' | 'tree' | 'list'
 
@@ -96,9 +95,7 @@
     { id: 'challenge', label: 'CR', width: 'minmax(3em, 0.6fr)' },
     { id: 'type', label: 'Type', width: 'minmax(6em, 1.4fr)' },
     { id: 'size', label: 'Size', width: 'minmax(5em, 0.8fr)' },
-    { id: 'alignment', label: 'Alignment', width: 'minmax(6em, 1.1fr)' },
-    { id: 'habitat', label: 'Habitat', width: 'minmax(6em, 1.1fr)' },
-    { id: 'tags', label: 'Tags', width: 'minmax(6em, 1.4fr)' }
+    { id: 'alignment', label: 'Alignment', width: 'minmax(6em, 1.1fr)' }
   ]
 
   const LIST_COLUMNS: TableColumn[] = [
@@ -122,6 +119,8 @@
   let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
   let unfolded = $state(new Set<string>())
+  let advanced = $state(false)
+  let inspected = $state(new Set<string>())
   let strip = $state<HTMLElement>()
 
   onMount(() => setTheme(getTheme()))
@@ -164,8 +163,6 @@
   })
   const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === query.get('by')) ?? 'none')
   const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
-  const advanced = $derived(query.get('advanced') === '1')
-  const inspected = $derived((query.get('inspect') ?? '').split(',').filter(Boolean))
 
   const filter = $derived<MonsterFilter>({
     ...getEmptyFilter(),
@@ -261,8 +258,6 @@
     if (by === 'type') return line.block.type
     if (by === 'size') return line.system.sizes.findIndex((one) => one.id === line.monster.size)
     if (by === 'alignment') return line.block.alignment
-    if (by === 'habitat') return line.block.habitats.join(', ')
-    if (by === 'tags') return line.tags.map((tag) => tag.name).join(', ')
     return line.monster.name
   }
 
@@ -393,7 +388,10 @@
   }
 
   function inspect(id: string) {
-    put({ inspect: (inspected.includes(id) ? inspected.filter((one) => one !== id) : [...inspected, id]).join(',') || null })
+    const next = new Set(inspected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    inspected = next
   }
 
   function unfold(id: string) {
@@ -413,12 +411,10 @@
 </script>
 
 {#snippet actions()}
-  <IconBtn title="New monster" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="md" />
-  </IconBtn>
+  <Button size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>New monster</Button>
 {/snippet}
 
-{#snippet tools()}
+{#snippet kinds()}
   {#if system}
     <div class="lair-kinds">
       <IconBtn title="Earlier types" onclick={() => slide(-1)}>
@@ -452,6 +448,11 @@
         <Glyph name="chevronright" size="md" />
       </IconBtn>
     </div>
+  {/if}
+{/snippet}
+
+{#snippet tools()}
+  {#if system}
     <span class="lair-hunt">
       <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
     </span>
@@ -473,7 +474,7 @@
     <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
       <Glyph name="revert" size="md" />
     </IconBtn>
-    {#if advanced}
+    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
       <div class="lair-more">
       {#each facets as facet (facet.key)}
         <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
@@ -498,12 +499,12 @@
         <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => put({ hpMax: event.currentTarget.value || null })} />
       </Field>
       </div>
-    {/if}
+    </div>
   {/if}
 {/snippet}
 
 {#snippet more()}
-  <Button variant="plain" size="sm" onclick={() => put({ advanced: advanced ? null : '1' })}>
+  <Button variant="plain" size="sm" onclick={() => (advanced = !advanced)}>
     {advanced ? 'Hide advanced filters' : 'Show advanced filters'}{#if picked > 0}<span class="lair-picked">{picked}</span>{/if}
   </Button>
 {/snippet}
@@ -567,12 +568,6 @@
       {line.block.size}
     {:else if key === 'alignment'}
       {line.block.alignment}
-    {:else if key === 'habitat'}
-      <span title={line.block.habitats.join(', ')}>{line.block.habitats[0] ?? ''}{line.block.habitats.length > 1 ? ' (...)' : ''}</span>
-    {:else if key === 'tags'}
-      <span class="lair-tags">
-        {#each line.tags as tag (tag.id)}<Chip still>#{tag.name}</Chip>{/each}
-      </span>
     {/if}
   {/if}
 {/snippet}
@@ -580,7 +575,7 @@
 {#snippet acts(row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
-    {@const open = inspected.includes(row.id)}
+    {@const open = inspected.has(row.id)}
     <IconBtn
       title={open ? `Close ${line.monster.name}` : `Inspect ${line.monster.name}`}
       active={open}
@@ -607,6 +602,7 @@
     <PageHead
       title="Monsters"
       {actions}
+      kept={system ? kinds : undefined}
       tools={system ? tools : undefined}
       tab={system ? more : undefined}
       view={views}
@@ -634,11 +630,8 @@
       <FileExplorer
         {items}
         {groupBy}
-        showAdd={Boolean(system)}
-        addLabel="New monster"
         showTags={items.some((one) => (one.tags ?? []).length > 0)}
         itemOptions={getMenu}
-        onadd={() => navigate(`${HOME}/new`)}
         onopen={(item) => show(item.id)}
       />
     {:else if view === 'tree'}
@@ -664,10 +657,10 @@
         sortKey={sort.by}
         sortDir={sort.down ? 'desc' : 'asc'}
         onsort={(next) => sortBy(next.key as Column)}
-        onrow={(row, event) => !(event.target as HTMLElement).closest('a') && show(row.id)}
+        onrow={(row, event) => !(event.target as HTMLElement).closest('a') && inspect(row.id)}
         {cell}
         actions={acts}
-        expandedRowKeys={new Set(inspected)}
+        expandedRowKeys={inspected}
         rowExpanded={expanded}
       />
 {/snippet}
@@ -737,8 +730,12 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
-    padding-block-start: var(--space-3);
     border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .lair-fold-open > .lair-more {
+    padding-block: var(--space-3) var(--space-1);
   }
 
   .lair-picked {
@@ -796,11 +793,34 @@
     min-width: 0;
   }
 
-  .lair-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
+  .lair-fold {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-rows: 0fr;
     min-width: 0;
+    margin-block-start: calc(var(--space-3) * -1);
+    opacity: 0;
+    transition:
+      grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .lair-fold-open {
+    grid-template-rows: 1fr;
+    margin-block-start: 0;
+    opacity: 1;
+  }
+
+  .lair-fold > .lair-more {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lair-fold {
+      transition: none;
+    }
   }
 
   .lair-title {
