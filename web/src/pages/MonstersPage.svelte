@@ -361,6 +361,12 @@
       : []
   )
 
+  const picked = $derived(
+    [...facets.map((one) => filter[one.key]), ...Object.values(filter.flags), filter.acMin, filter.acMax, filter.hpMin, filter.hpMax].filter(
+      (one) => one !== '' && one !== null
+    ).length
+  )
+
   function getOptions(label: string, entries: MonsterEntry[]): DropdownOption[] {
     return [{ value: '', label }, ...entries.map((one) => ({ value: one.id, label: one.name }))]
   }
@@ -412,10 +418,6 @@
   </IconBtn>
 {/snippet}
 
-{#snippet center()}
-  <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
-{/snippet}
-
 {#snippet tools()}
   {#if system}
     <div class="lair-kinds">
@@ -465,13 +467,14 @@
     {#each basics as facet (facet.key)}
       <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
     {/each}
-    <IconBtn title={advanced ? 'Hide advanced filters' : 'Show advanced filters'} active={advanced} expanded={advanced} onclick={() => put({ advanced: advanced ? null : '1' })}>
-      <Glyph name="slidersh" size="md" />
-    </IconBtn>
+    <span class="lair-hunt">
+      <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
+    </span>
     <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
       <Glyph name="revert" size="md" />
     </IconBtn>
     {#if advanced}
+      <div class="lair-more">
       {#each facets as facet (facet.key)}
         <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
       {/each}
@@ -494,8 +497,15 @@
         <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => put({ hpMin: event.currentTarget.value || null })} />
         <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => put({ hpMax: event.currentTarget.value || null })} />
       </Field>
+      </div>
     {/if}
   {/if}
+{/snippet}
+
+{#snippet more()}
+  <Button variant="plain" size="sm" onclick={() => put({ advanced: advanced ? null : '1' })}>
+    {advanced ? 'Hide advanced filters' : 'Show advanced filters'}{#if picked > 0}<span class="lair-picked">{picked}</span>{/if}
+  </Button>
 {/snippet}
 
 {#snippet views()}
@@ -598,8 +608,8 @@
       title="Monsters"
       description="The bestiary and your homebrew"
       {actions}
-      {center}
       tools={system ? tools : undefined}
+      tab={system ? more : undefined}
       view={views}
     />
   {/snippet}
@@ -721,6 +731,41 @@
     color: var(--metal-bright);
   }
 
+  .lair-more {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+  }
+
+  .lair-picked {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5em;
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--ember);
+    font-family: var(--font-figures);
+    color: var(--ground-deep);
+  }
+
+  .lair-hunt {
+    display: flex;
+    flex: 1 1 calc(var(--space-8) * 3);
+    min-width: 0;
+  }
+
+  .lair-hunt > :global(*) {
+    flex: 1;
+    min-width: 0;
+  }
+
   .lair-range + .lair-range {
     margin-inline-start: var(--space-2);
   }
@@ -732,6 +777,7 @@
   .lair-roll {
     --lair-face-size: calc(var(--space-7) - var(--space-1));
     display: grid;
+    padding-block-start: var(--space-5);
     gap: var(--space-5);
     min-width: 0;
   }

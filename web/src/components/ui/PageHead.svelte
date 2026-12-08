@@ -20,7 +20,8 @@
     tools,
     view,
     bottom,
-    banner
+    banner,
+    tab
   }: {
     /** The name of the page, written as the hero heading unless `heading` is given. */
     title?: string
@@ -46,6 +47,8 @@
     bottom?: Snippet
     /** The picture painted across the band behind the title, under a scrim that shades its edges; it folds with the head. */
     banner?: Snippet
+    /** A small tab hanging from the band's lower edge, centred; it folds away with the head. */
+    tab?: Snippet
   } = $props()
 
   const COLLAPSE_AT = 36
@@ -241,6 +244,10 @@
   {#if bottom}
     <div bind:this={bottomEl} class="dnd-pagehead-bottom">{@render bottom()}</div>
   {/if}
+
+  {#if tab}
+    <div class="dnd-pagehead-tab">{@render tab()}</div>
+  {/if}
 </header>
 
 <style>
@@ -346,16 +353,18 @@
   }
 
   .dnd-pagehead-line {
+    flex-wrap: wrap;
     align-items: center;
   }
 
   .dnd-pagehead-title {
     display: flex;
-    flex: 1;
+    flex: 1 0 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-3);
     min-width: 0;
+    max-width: 100%;
   }
 
   .dnd-pagehead-name {
@@ -471,11 +480,38 @@
   .dnd-pagehead-view {
     display: flex;
     flex: none;
+    margin-inline-start: auto;
     align-items: center;
     min-width: 0;
   }
 
   .dnd-pagehead-bottom {
     min-width: 0;
+  }
+
+  .dnd-pagehead:has(.dnd-pagehead-tab) {
+    position: relative;
+  }
+
+  .dnd-pagehead-tab {
+    position: absolute;
+    inset-block-start: calc(100% - var(--space-1));
+    inset-inline-start: 50%;
+    z-index: 1;
+    padding: var(--space-1) var(--space-5) var(--space-2);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: linear-gradient(180deg, var(--ground-deep) 0%, color-mix(in srgb, var(--shadow-ink) 82%, var(--ground-deep)) 100%);
+    box-shadow: 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
+    clip-path: inset(var(--space-1) calc(var(--space-3) * -1) calc(var(--space-3) * -1));
+    transform: translateX(-50%);
+    transition:
+      opacity var(--pagehead-duration, 0.35s) var(--pagehead-ease),
+      transform var(--pagehead-duration, 0.35s) var(--pagehead-ease);
+  }
+
+  .dnd-pagehead-collapsed .dnd-pagehead-tab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(calc(var(--space-2) * -1));
   }
 </style>
