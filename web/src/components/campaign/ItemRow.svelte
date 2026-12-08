@@ -8,6 +8,7 @@
     item,
     room = false,
     mark,
+    on = false,
     onclick,
     onopen
   }: {
@@ -17,6 +18,8 @@
     room?: boolean
     /** Short word set at the end of the row. */
     mark?: string
+    /** Marks the row as the one open below it. */
+    on?: boolean
     /** Runs when the row is pressed. */
     onclick?: () => void
     /** Draws an Open action at the end of the row and runs when it is pressed. */
@@ -33,6 +36,7 @@
   tone={item.source === 'general' ? 'verdigris' : 'metal'}
   image={item.image}
   {mark}
+  {on}
   {onclick}
   {onopen}
 >

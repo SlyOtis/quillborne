@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
-import { uiStore } from './ui.store'
+import { deleteNotice, notices, postNotice, uiStore } from './ui.store'
 
 const drawers = () => {
   const { menuOpen, chatOpen, menuView } = get(uiStore)
@@ -47,5 +47,25 @@ describe('the two sidebars', () => {
     uiStore.toggleChat()
     uiStore.toggleChat()
     expect(drawers()).toEqual({ menuOpen: false, chatOpen: false, menuView: 'music' })
+  })
+})
+
+describe('a notice the frame shows as a toast', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    for (const one of get(notices)) deleteNotice(one.id)
+  })
+
+  it('keeps a fault until it is dismissed, and lets a thing done go by itself', () => {
+    vi.useFakeTimers()
+    postNotice('The archive did not answer')
+    postNotice('Staff of the Magi is in your inventory.', 'good')
+    expect(get(notices).map((one) => [one.text, one.tone])).toEqual([
+      ['The archive did not answer', 'bad'],
+      ['Staff of the Magi is in your inventory.', 'good']
+    ])
+
+    vi.advanceTimersByTime(4000)
+    expect(get(notices).map((one) => one.tone)).toEqual(['bad'])
   })
 })

@@ -78,19 +78,27 @@ export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: fal
 /** The sound board of the character sheet on screen, which the menu drawer plays from. */
 export const soundBoard = writable<CharacterContext['soundBoard'] | null>(null);
 
-/** A line the frame shows as a toast in the bottom right until it is dismissed. */
+/**
+ * A line the frame shows as a toast in the bottom right: `bad`, a fault, stays until it is dismissed; `good`, a thing
+ * done, goes by itself.
+ */
 export interface Notice {
   id: number;
   text: string;
+  tone: 'bad' | 'good';
 }
 
 let noticeCount = 0;
 
+const NOTICE_GOOD_MS = 4000;
+
 export const notices = writable<Notice[]>([]);
 
-export function postNotice(text: string) {
+export function postNotice(text: string, tone: Notice['tone'] = 'bad') {
   noticeCount += 1;
-  notices.update((held) => [...held, { id: noticeCount, text }]);
+  const id = noticeCount;
+  notices.update((held) => [...held, { id, text, tone }]);
+  if (tone === 'good') setTimeout(() => deleteNotice(id), NOTICE_GOOD_MS);
 }
 
 export function deleteNotice(id: number) {
