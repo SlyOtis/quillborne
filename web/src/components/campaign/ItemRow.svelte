@@ -1,6 +1,7 @@
 <script lang="ts">
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { getItemType, type Item } from '$lib/resources'
+  import type { Snippet } from 'svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Row from '$components/ui/Row.svelte'
 
@@ -10,7 +11,8 @@
     mark,
     on = false,
     onclick,
-    onopen
+    onopen,
+    acts
   }: {
     /** The item the row is for. */
     item: Item
@@ -24,6 +26,8 @@
     onclick?: () => void
     /** Draws an Open action at the end of the row and runs when it is pressed. */
     onopen?: () => void
+    /** Controls drawn at the end of the row, before Open. */
+    acts?: Snippet
   } = $props()
 
   const table = $derived(room ? ($userCampaigns.find((one) => one.id === item.owner_id)?.name ?? '') : '')
@@ -39,6 +43,7 @@
   {on}
   {onclick}
   {onopen}
+  {acts}
 >
   {#if room}
     <Chip still glyph={item.source === 'general' ? 'gem' : 'edit'}>{item.source === 'general' ? 'General' : 'Homebrew'}</Chip>
