@@ -26,6 +26,7 @@
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
+  import FrameBtn from '$components/ui/FrameBtn.svelte'
   import FileExplorer, { type FileGroupBy, type FileItem, type FileOption } from '$components/ui/FileExplorer.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
@@ -322,7 +323,6 @@
     system
       ? [
           { key: 'size', label: 'Size', entries: system.sizes },
-          { key: 'habitat', label: 'Habitat', entries: system.habitats },
           {
             key: 'source',
             label: system.labels.source,
@@ -340,6 +340,7 @@
   const facets = $derived<{ key: Facet; label: string; entries: MonsterEntry[] }[]>(
     system
       ? [
+          { key: 'habitat', label: 'Habitat', entries: system.habitats },
           { key: 'alignment', label: 'Alignment', entries: system.alignments },
           { key: 'sense', label: 'Senses', entries: system.senses },
           { key: 'save', label: 'Save proficiency', entries: system.abilities },
@@ -411,7 +412,9 @@
 </script>
 
 {#snippet actions()}
-  <Button size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>New monster</Button>
+  <FrameBtn title="New monster" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name="add" size="sm" />
+  </FrameBtn>
 {/snippet}
 
 {#snippet kinds()}
@@ -456,6 +459,7 @@
     <span class="lair-hunt">
       <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
     </span>
+    <span class="lair-order">{@render order()}</span>
     <Dropdown
       label="Challenge min"
       value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
@@ -509,25 +513,26 @@
   </Button>
 {/snippet}
 
+{#snippet order()}
+{#if view === 'grid'}
+  <Dropdown label="Sort" glyph="sort" value={sort.by} options={ORDERS} onchange={(next) => sortBy(next as Column)} />
+  <IconBtn title={sort.down ? 'Descending' : 'Ascending'} onclick={() => put({ desc: sort.down ? null : '1' })}>
+    <Glyph name={sort.down ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
+  </IconBtn>
+  <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
+{:else}
+  <Dropdown
+    label="Columns"
+    glyph="table"
+    values={columns.map((column) => column.key)}
+    options={columnOptions}
+    onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
+  />
+{/if}
+{/snippet}
+
 {#snippet views()}
   <ToggleGroup label="View">
-    {#snippet actions()}
-      {#if view === 'grid'}
-        <Dropdown label="Sort" glyph="sort" value={sort.by} options={ORDERS} onchange={(next) => sortBy(next as Column)} />
-        <IconBtn title={sort.down ? 'Descending' : 'Ascending'} onclick={() => put({ desc: sort.down ? null : '1' })}>
-          <Glyph name={sort.down ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
-        </IconBtn>
-        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
-      {:else}
-        <Dropdown
-          label="Columns"
-          glyph="table"
-          values={columns.map((column) => column.key)}
-          options={columnOptions}
-          onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
-        />
-      {/if}
-    {/snippet}
     <IconBtn title="Files" active={view === 'grid'} onclick={() => put({ view: null })}>
       <Glyph name="file" size="md" />
     </IconBtn>
@@ -751,9 +756,16 @@
     color: var(--ground-deep);
   }
 
+  .lair-order {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .lair-hunt {
     display: flex;
-    flex: 1 1 calc(var(--space-8) * 3);
+    flex: 1 1 calc(var(--space-8) * 2);
     min-width: 0;
   }
 

@@ -48,7 +48,7 @@
     bottom?: Snippet
     /** The picture painted across the band behind the title, under a scrim that shades its edges; it folds with the head. */
     banner?: Snippet
-    /** A strip under the title row that stays while the head is collapsed. */
+    /** A strip in the title row between the heading and the view, kept while the head is collapsed; on a narrow screen it takes a row of its own. */
     kept?: Snippet
     /** A small tab hanging from the band's lower edge, centred; it folds away with the head. */
     tab?: Snippet
@@ -72,7 +72,6 @@
   let headerEl = $state<HTMLElement>()
   let lineEl = $state<HTMLElement>()
   let bottomEl = $state<HTMLElement>()
-  let keptEl = $state<HTMLElement>()
   let scroller = $state<HTMLElement | null>(null)
   let collapsed = $state(false)
   let duration = $state<string>()
@@ -112,7 +111,7 @@
   const gained = () => {
     if (!headerEl || !lineEl) return 0
     const pad = parseFloat(getComputedStyle(headerEl).getPropertyValue('--space-2'))
-    return headerEl.offsetHeight - lineEl.offsetHeight - (bottomEl?.offsetHeight ?? 0) - (keptEl?.offsetHeight ?? 0) - pad * 2
+    return headerEl.offsetHeight - lineEl.offsetHeight - (bottomEl?.offsetHeight ?? 0) - pad * 2
   }
 
   const canCollapse = (scroller: HTMLElement, top: number) => {
@@ -204,6 +203,9 @@
         <span class="dnd-pagehead-count">{count}</span>
       {/if}
     </div>
+    {#if kept}
+      <div class="dnd-pagehead-kept">{@render kept()}</div>
+    {/if}
     {#if view}
       <div class="dnd-pagehead-view">{@render view()}</div>
     {/if}
@@ -211,10 +213,6 @@
       <span class="dnd-band-acts">{@render actions()}</span>
     {/if}
   </div>
-
-  {#if kept}
-    <div bind:this={keptEl} class="dnd-pagehead-kept">{@render kept()}</div>
-  {/if}
 
   {#if named.length > 0}
     <div class="dnd-pagehead-fold">
@@ -342,7 +340,6 @@
   }
 
   .dnd-pagehead-line,
-  .dnd-pagehead-kept,
   .dnd-pagehead-fold,
   .dnd-pagehead-bottom {
     padding-inline: var(--pagehead-hold);
@@ -368,7 +365,7 @@
 
   .dnd-pagehead-title {
     display: flex;
-    flex: 1 0 auto;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-3);
@@ -494,13 +491,21 @@
     min-width: 0;
   }
 
-  .dnd-pagehead-bottom,
-  .dnd-pagehead-kept {
+  .dnd-pagehead-bottom {
     min-width: 0;
   }
 
-  .dnd-pagehead-collapsed .dnd-pagehead-kept {
-    padding-block-start: var(--space-1);
+  .dnd-pagehead-kept {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    .dnd-pagehead-kept {
+      flex-basis: 100%;
+      order: 1;
+    }
   }
 
   .dnd-pagehead:has(.dnd-pagehead-tab) {
