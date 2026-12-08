@@ -234,11 +234,11 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-3) 0;
     border: none;
     background: none;
     font-family: var(--font-display);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;

@@ -26,17 +26,18 @@
   import Chip from '$components/ui/Chip.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Fold from '$components/ui/Fold.svelte'
   import FileExplorer, { type FileGroupBy, type FileItem, type FileOption } from '$components/ui/FileExplorer.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
+  import Sigil from '$components/ui/Sigil.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
-  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
 
   type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment' | 'habitat' | 'tags'
 
@@ -104,7 +105,7 @@
     ...COLUMNS.map((one) => ({ key: one.id, label: one.label, width: one.width, sortable: true })),
     { key: 'actions', label: '' }
   ]
-  const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type' && one.key !== 'actions')
+  const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type')
   const ORDERS: DropdownOption[] = COLUMNS.map((one) => ({ value: one.id, label: one.label }))
 
   const GROUPS: FileGroupBy[] = ['modified', 'name', 'tag']
@@ -120,6 +121,8 @@
   let error = $state<string | null>(null)
   let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
+  let unfolded = $state(new Set<string>())
+  let strip = $state<HTMLElement>()
 
   onMount(() => setTheme(getTheme()))
 
@@ -308,24 +311,17 @@
     }))
   )
 
-  const rows = $derived<TreeRow[]>([
+  const groups = $derived<{ id: string; title: string; glyph: GlyphName; rows: TableRow[] }[]>([
     ...systems.flatMap((one) =>
       one.types.flatMap((type) => {
         const kids = shown.filter((line) => line.system.id === one.id && line.monster.type === type.id)
         if (kids.length === 0) return []
-        return [
-          {
-            id: `${one.id}/${type.id}`,
-            title: type.name,
-            glyph: (type.glyph ?? one.typeGlyph) as GlyphName,
-            mark: String(kids.length),
-            kids: kids.map(getLeaf)
-          }
-        ]
+        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, rows: kids.map((line) => ({ id: line.id })) }]
       })
-    ),
-    ...shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map(getLeaf)
+    )
   ])
+
+  const strays = $derived<TableRow[]>(shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map((line) => ({ id: line.id })))
 
   const listed = $derived<TableRow[]>(shown.map((line) => ({ id: line.id })))
 
@@ -369,10 +365,6 @@
       : []
   )
 
-  function getLeaf(line: Line): TreeRow {
-    return { id: line.id, title: line.monster.name, glyph: line.glyph }
-  }
-
   function getOptions(label: string, entries: MonsterEntry[]): DropdownOption[] {
     return [{ value: '', label }, ...entries.map((one) => ({ value: one.id, label: one.name }))]
   }
@@ -402,6 +394,17 @@
     put({ inspect: (inspected.includes(id) ? inspected.filter((one) => one !== id) : [...inspected, id]).join(',') || null })
   }
 
+  function unfold(id: string) {
+    const next = new Set(unfolded)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    unfolded = next
+  }
+
+  function slide(way: number) {
+    strip?.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
   function show(id: string) {
     if (held.has(id)) navigate(`${HOME}/${id}`)
   }
@@ -419,20 +422,38 @@
 
 {#snippet tools()}
   {#if system}
-    <div class="lair-kinds" role="group" aria-label="Monster types">
-      <IconBtn title="All monsters" active={!filter.type} onclick={() => put({ type: null })}>
-        <Glyph name="blocks" size="md" />
+    <div class="lair-kinds">
+      <IconBtn title="Earlier types" onclick={() => slide(-1)}>
+        <Glyph name="chevronleft" size="md" />
       </IconBtn>
-      {#each system.types as type (type.id)}
-        <IconBtn
-          title={type.name}
-          active={filter.type === type.id}
-          count={counts[type.id] || undefined}
-          onclick={() => put({ type: filter.type === type.id ? null : type.id })}
-        >
-          <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="md" />
-        </IconBtn>
-      {/each}
+      <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
+        <div class="lair-kind" class:lair-kind-on={!filter.type}>
+          <Sigil title="All monsters" size="lg" frame="ring" tone={!filter.type ? 'ember' : 'metal'} active={!filter.type} onclick={() => put({ type: null })}>
+            <Glyph name="blocks" size="lg" />
+          </Sigil>
+          <span class="lair-kind-name" aria-hidden="true">All monsters</span>
+        </div>
+        {#each system.types as type (type.id)}
+          {@const on = filter.type === type.id}
+          <div class="lair-kind" class:lair-kind-on={on}>
+            <Sigil
+              title={type.name}
+              size="lg"
+              frame="ring"
+              tone={on ? 'ember' : 'metal'}
+              active={on}
+              count={counts[type.id] || undefined}
+              onclick={() => put({ type: on ? null : type.id })}
+            >
+              <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="lg" />
+            </Sigil>
+            <span class="lair-kind-name" aria-hidden="true">{type.name}</span>
+          </div>
+        {/each}
+      </div>
+      <IconBtn title="Later types" onclick={() => slide(1)}>
+        <Glyph name="chevronright" size="md" />
+      </IconBtn>
     </div>
     <Dropdown
       label="Challenge min"
@@ -513,7 +534,7 @@
   </ToggleGroup>
 {/snippet}
 
-{#snippet cell(key: string, row: TreeRow | TableRow)}
+{#snippet cell(key: string, row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
     {#if key === 'name'}
@@ -618,20 +639,24 @@
         onopen={(item) => show(item.id)}
       />
     {:else if view === 'tree'}
-      <Tree
-        {rows}
-        {columns}
-        manualSort
-        sortKey={sort.by}
-        sortDir={sort.down ? 'desc' : 'asc'}
-        onsort={(next) => sortBy(next.key as Column)}
-        onopen={show}
-        {cell}
-      />
+      {#each groups as group (group.id)}
+        <Fold title={group.title} glyph={group.glyph} count={group.rows.length} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
+          {@render listing(group.rows)}
+        </Fold>
+      {/each}
+      {#if strays.length > 0}
+        {@render listing(strays)}
+      {/if}
     {:else}
-      <Table
+      {@render listing(listed)}
+    {/if}
+  </section>
+</Shell>
+
+{#snippet listing(rows: TableRow[])}
+  <Table
         {columns}
-        rows={listed}
+        {rows}
         manualSort
         sortKey={sort.by}
         sortDir={sort.down ? 'desc' : 'asc'}
@@ -642,17 +667,63 @@
         expandedRowKeys={new Set(inspected)}
         rowExpanded={expanded}
       />
-    {/if}
-  </section>
-</Shell>
+{/snippet}
 
 <style>
   .lair-kinds {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 100%;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
+  }
+
+  .lair-strip {
+    display: flex;
+    flex: 1;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-2) var(--space-4);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, transparent 0, black var(--space-4), black calc(100% - var(--space-4)), transparent 100%);
+  }
+
+  .lair-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lair-kind {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: var(--space-8);
+    scroll-snap-align: start;
+  }
+
+  .lair-kind-name {
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-faint);
+    text-shadow: 0 1px 0 var(--shadow-ink);
+    transition: color 0.15s ease;
+  }
+
+  .lair-kind:hover .lair-kind-name {
+    color: var(--ink-dim);
+  }
+
+  .lair-kind-on .lair-kind-name {
+    color: var(--metal-bright);
   }
 
   .lair-range + .lair-range {
