@@ -5,18 +5,20 @@
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {getCarriedItems, getChargesLine, getDamageLine, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
+  import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
+  import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
+  import ItemCard from "$components/campaign/ItemCard.svelte";
   import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
@@ -73,8 +75,9 @@
   let reached = $derived((room ?? []).filter(one => !one.locked))
   let found = $derived(reached.filter(one => isItemShown(one, filter)).sort((a, b) => a.title.localeCompare(b.title)))
 
-  function openRoom(to = 'mine') {
+  function openRoom(to = '') {
     addingTo = to
+    pickedId = ''
     adding = true
     added = ''
     if (room) return
@@ -84,16 +87,6 @@
       .catch(reason => (roomError = reason instanceof Error ? reason.message : String(reason)))
   }
 
-  function addFromRoom(one: Item) {
-    const id = $currentCampaignId
-    if (addingTo === PARTY && id && party) {
-      const done = `${one.title} is in the party inventory.`
-      void party?.add(getCarriedItems(one, room ?? [], id), done).then(went => (added = went ? done : party?.told ?? ''))
-      return
-    }
-    for (const carried of getCarriedItems(one, room ?? [])) postItem(carried)
-    added = `${one.title} is in the pack.`
-  }
 
   function writeOwn() {
     adding = false
@@ -220,7 +213,37 @@
   let partyCoinOpen = $state(false)
   let partyAdjust = $state<Purse>({})
   let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
-  let addingTo = $state('mine')
+  let addingTo = $state('')
+
+  let pickedId = $state('')
+  let picked = $derived(found.find(one => one.id === pickedId) ?? null)
+  let pickedCarried = $derived(picked ? getCarriedItem(picked) : null)
+  let addPlaces = $derived([
+    {value: '', label: 'Carried loose'},
+    ...$inventory.filter(one => (one.properties?.capacity ?? 0) > 0).map(one => ({value: one.id, label: `In ${one.title}`})),
+    ...($currentCampaignId && party ? [{value: PARTY, label: 'Party inventory'}] : [])
+  ])
+
+  function pick(one: Item) {
+    pickedId = pickedId === one.id ? '' : one.id
+  }
+
+  async function addFromRoom(one: Item) {
+    const id = $currentCampaignId
+    const where = addPlaces.some(place => place.value === addingTo) ? addingTo : ''
+    if (where === PARTY && id && party) {
+      const done = `${one.title} is in the party inventory.`
+      const went = await party.add(getCarriedItems(one, room ?? [], id), done)
+      added = went ? '' : party.told
+      if (went) postNotice(done, 'good')
+      return
+    }
+    const carried = getCarriedItems(one, room ?? [])
+    const holder = $inventory.find(place => place.id === where)
+    for (const item of carried) postItem(holder && !item.inside ? {...item, inside: holder.id} : item)
+    added = ''
+    postNotice(holder ? `${one.title} is in ${holder.title}.` : `${one.title} is in your inventory.`, 'good')
+  }
 
   $effect(() => {
     const id = $currentCampaignId
@@ -459,7 +482,7 @@
     {/if}
 </div>
 
-<BaseDialog bind:isOpen={adding} title={addingTo === PARTY ? 'Add an item to the party' : 'Add an item'} width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title="Add an item" width="min(56rem, 94vw)" maxHeight="88vh">
     <div class="picker">
         <SearchInput bind:value={filter.name} placeholder="Search the items you reach..." label="Search the items you reach" autofocus />
         <ItemFilters bind:filter facets={['source']} />
@@ -471,7 +494,16 @@
             <span class="picker-count">{found.length} of {reached.length}</span>
             <div class="picker-list">
                 {#each found as one (one.id)}
-                    <ItemRow item={one} room mark="Add" onclick={() => addFromRoom(one)} />
+                    <ItemRow item={one} room on={one.id === pickedId} mark={one.id === pickedId ? 'Close' : 'Show'} onclick={() => pick(one)} />
+                    {#if one.id === pickedId && pickedCarried}
+                        <div class="picker-open">
+                            <div class="picker-add">
+                                <Dropdown label="Where {one.title} goes" value={addPlaces.some(place => place.value === addingTo) ? addingTo : ''} options={addPlaces} glyph="chest" onchange={value => (addingTo = value)} />
+                                <Button variant="primary" size="lg" title="Add {one.title} there" onclick={() => addFromRoom(one)}>Add</Button>
+                            </div>
+                            <ItemCard item={pickedCarried} system={$rules.system} type={pickedCarried.subtype ?? pickedCarried.type} />
+                        </div>
+                    {/if}
                 {:else}
                     <span class="picker-note">No item you reach answers to that.</span>
                 {/each}
@@ -487,20 +519,12 @@
 
 <Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
     {#if partyDrawn}
-        <div class="sheet-item">
-            <span class="sheet-item-line">
-                <span>{getTypeLine(partyDrawn)}</span>
-                <Chip still rarity={partyDrawn.rarity}>{partyDrawn.rarity}</Chip>
-                {#if partyDrawn.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
-            </span>
-            <dl class="dnd-facts">
+        <ItemCard item={partyDrawn} system={$rules.system} type={getTypeLine(partyDrawn)}>
+            {#snippet facts()}
                 <dt>Held by</dt><dd>The party</dd>
-                <dt>Quantity</dt><dd>{partyDrawn.quantity}</dd>
-                <dt>Weight</dt><dd>{partyDrawn.weight} lb</dd>
-                <dt>Worth</dt><dd>{partyDrawn.value.amount} {partyDrawn.value.currency}</dd>
-            </dl>
-            {#if partyDrawn.description}<p class="sheet-item-prose">{partyDrawn.description}</p>{/if}
-            <span class="sheet-item-acts">
+                <dt>Quantity</dt><dd>{partyDrawn?.quantity}</dd>
+            {/snippet}
+            {#snippet acts()}
                 {#if partyDrawn.quantity > 1}
                     <Field label="How many" id="party-count">
                         <input id="party-count" class="dnd-num" type="number" min="1" max={partyDrawn.quantity} bind:value={partyCount} />
@@ -513,9 +537,9 @@
                 {/if}
                 <Button variant="secondary" size="sm" loading={moving} disabled={moving} title="Take {partyDrawn.title} into your inventory" onclick={() => partyDrawn && take(partyDrawn, partyCount)}>Take</Button>
                 <Button variant="danger" size="sm" disabled={moving} title="Remove {partyDrawn.title} from the party inventory, as loot lost or spent" onclick={() => partyDrawn && removeParty(partyDrawn)}>Remove</Button>
-            </span>
-            {#if told}<span class="picker-note" role="status">{told}</span>{/if}
-        </div>
+            {/snippet}
+        </ItemCard>
+        {#if told}<span class="picker-note" role="status">{told}</span>{/if}
     {/if}
 </Drawer>
 
@@ -542,21 +566,10 @@
 
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
     {#if drawn}
-        {@const grants = drawn.grants}
-        {@const lines = grants && $rules.system ? getGrantLines({...grants, spells: [], features: [], charges: {...grants.charges, max: 0}}, $rules.system) : []}
-        {@const props = drawn.properties}
-        <div class="sheet-item">
-            {#if face}
-                <span class="sheet-item-face"><StoredImage src={face} alt={drawn.title} /></span>
-            {/if}
-            <span class="sheet-item-line">
-                <span>{getTypeLine(drawn)}</span>
-                <Chip still rarity={drawn.rarity}>{drawn.rarity}</Chip>
-                {#if drawn.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
-            </span>
-            {#if grants && grants.charges.max > 0 && $rules.system}
-                {@const max = grants.charges.max}
-                <div class="sheet-item-charges">
+        <ItemCard item={drawn} system={$rules.system} type={getTypeLine(drawn)} {face}>
+            {#snippet charges()}
+                {#if drawn?.grants}
+                    {@const max = drawn.grants.charges.max}
                     <span class="stepper">
                         <b class="sheet-item-label">Charges</b>
                         <IconBtn title="Spend a charge of {drawn.title}" disabled={getChargesLeft(drawn) === 0} onclick={() => drawn && putCharges(drawn, (drawn.spent ?? 0) + 1)}>
@@ -567,44 +580,20 @@
                             <Glyph name="add" size="sm" />
                         </IconBtn>
                     </span>
-                    {#if grants.charges.regain || grants.charges.last}<p class="sheet-item-quiet">Regains {getChargesLine(grants.charges, $rules.system).replace(/^\d+, regains /, '')}</p>{/if}
-                </div>
-            {/if}
-            {#if grants?.spells.length}
-                <ul class="sheet-item-spells" aria-label="Spells {drawn.title} casts">
-                    {#each grants.spells as spell, index (index)}
-                        <li>
-                            <span><i>{spell.name}</i> <span class="sheet-item-quiet">({spell.level === 0 ? 'Cantrip' : getOrdinal(spell.level)})</span></span>
-                            <span>{spell.charges > 0 ? `${spell.charges} ${spell.charges === 1 ? 'charge' : 'charges'}` : spell.note ? spell.note.charAt(0).toUpperCase() + spell.note.slice(1) : 'At will'}</span>
-                        </li>
-                    {/each}
-                </ul>
-            {/if}
-            <dl class="dnd-facts sheet-item-facts">
-                {#if drawn.attunement?.required}<dt>Attunement</dt><dd>{drawn.attunement.attuned ? 'Attuned' : 'Required, not attuned'}</dd>{/if}
-                <dt>State</dt><dd>{drawn.equipped ? 'Equipped' : getContainer($inventory, drawn) ? `In ${getContainer($inventory, drawn)?.title}` : 'Carried loose'}</dd>
-                <dt>Quantity</dt><dd>{drawn.quantity}</dd>
-                {#if props?.damage}<dt>Damage</dt><dd>{getDamageLine(props.damage, $rules.system)}{props.magic ? `, +${props.magic} magic` : ''}</dd>{/if}
-                {#if props?.versatile}<dt>Two hands</dt><dd>{getDamageLine(props.versatile, $rules.system)}</dd>{/if}
-                {#if props?.range}<dt>Range</dt><dd>{props.range.normal}/{props.range.max} ft</dd>{/if}
-                {#if props?.ac}<dt>Armor class</dt><dd>{props.ac.base}{props.ac.bonus ? ` + ${props.ac.bonus}` : ''}</dd>{/if}
-                {#if props?.strength}<dt>Strength</dt><dd>{props.strength} or slowed</dd>{/if}
-                {#if props?.stealth}<dt>Stealth</dt><dd>Disadvantage while worn</dd>{/if}
-                {#if props?.use}<dt>When used</dt><dd>{$rules.system?.items?.uses?.find(one => one.id === props.use?.effect)?.title ?? props.use.effect} {props.use.roll}</dd>{/if}
-                {#if getPlaces(drawn).length > 1}
-                    <dt>Stored in</dt>
-                    <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
                 {/if}
-                {#if (props?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{props?.capacity} lb{props?.weightless ? ', weighing nothing' : ''}</dd>{/if}
-                {#each lines as line, index (index)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
-                <dt>Weight</dt><dd>{drawn.weight} lb</dd>
-                <dt>Worth</dt><dd>{drawn.value.amount} {drawn.value.currency}</dd>
-            </dl>
-            {#each grants?.features ?? [] as feature, index (index)}
-                <p class="sheet-item-prose">{#if feature.name}<b>{feature.name}.</b>{' '}{/if}{feature.text}</p>
-            {/each}
-            {#if drawn.description}<p class="sheet-item-prose">{drawn.description}</p>{/if}
-            <span class="sheet-item-acts">
+            {/snippet}
+            {#snippet facts()}
+                {#if drawn}
+                    <dt>State</dt><dd>{drawn.equipped ? 'Equipped' : getContainer($inventory, drawn) ? `In ${getContainer($inventory, drawn)?.title}` : 'Carried loose'}</dd>
+                    <dt>Quantity</dt><dd>{drawn.quantity}</dd>
+                    {#if getPlaces(drawn).length > 1}
+                        <dt>Stored in</dt>
+                        <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
+                    {/if}
+                    {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
+                {/if}
+            {/snippet}
+            {#snippet acts()}
                 {#if isUsed(drawn)}
                     <Button variant="secondary" size="sm" title="Use {drawn.title}" onclick={() => drawn && useItem(drawn)}>Use</Button>
                 {:else if drawn.equippable}
@@ -621,8 +610,8 @@
                     <Button variant="ghost" size="sm" title="Open the page of {drawn.title}" onclick={() => { if (drawn) openPage(drawn); drawerOpen = false }}>Open</Button>
                 {/if}
                 <Button variant="danger" size="sm" title="Remove {drawn.title}" onclick={() => { if (drawn) deleteItem(drawn.id); drawerOpen = false }}>Remove</Button>
-            </span>
-        </div>
+            {/snippet}
+        </ItemCard>
     {/if}
 </Drawer>
 
@@ -1166,16 +1155,6 @@
         width: 100%;
     }
 
-    .sheet-item {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-    }
-
-    .sheet-item-facts {
-        grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
-    }
-
     .sheet-item-label {
         font-family: var(--font-display);
         letter-spacing: var(--tracking-wide);
@@ -1186,69 +1165,6 @@
         margin: 0;
         font-size: var(--text-sm);
         color: var(--ink-dim);
-    }
-
-    .sheet-item-charges {
-        display: grid;
-        gap: var(--space-1);
-        padding-block: var(--space-2);
-        border-block: var(--border-hair) solid var(--metal-dim);
-    }
-
-    .sheet-item-spells {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-1);
-        margin: 0;
-        padding: 0 0 var(--space-2);
-        list-style: none;
-        border-bottom: var(--border-hair) solid var(--metal-dim);
-    }
-
-    .sheet-item-spells li {
-        display: flex;
-        justify-content: space-between;
-        gap: var(--space-3);
-        font-size: var(--text-sm);
-    }
-
-    .sheet-item-spells li > span:last-child {
-        flex: none;
-        color: var(--ink-dim);
-    }
-
-    .sheet-item-face {
-        display: block;
-        aspect-ratio: 1;
-        overflow: hidden;
-        border-radius: var(--radius-md);
-        box-shadow: var(--bevel-down);
-    }
-
-    .sheet-item-face :global(img) {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .sheet-item-line {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2);
-        font-style: italic;
-        color: var(--ink-dim);
-    }
-
-    .sheet-item-prose {
-        margin: 0;
-        color: var(--ink);
-    }
-
-    .sheet-item-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
     }
 
     @container page (max-width: 760px) {
@@ -1296,6 +1212,36 @@
         max-height: min(32rem, 52vh);
         overflow-y: auto;
         padding: var(--space-1);
+    }
+
+    .picker-open {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+        align-items: start;
+        gap: var(--space-4);
+        padding: var(--space-3) var(--space-4) var(--space-4);
+        border-inline-start: var(--border-hair) solid var(--metal-dim);
+        margin-inline-start: var(--space-3);
+    }
+
+    .picker-add {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    @media (max-width: 48rem) {
+        .picker-open {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .picker-add {
+            grid-column: 1;
+            position: static;
+        }
     }
 
     .picker-foot {
