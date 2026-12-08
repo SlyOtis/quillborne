@@ -18,6 +18,7 @@
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
+  import Menu from "$components/ui/Menu.svelte";
   import {unfold} from "$lib/unfold";
   import ItemCard from "$components/campaign/ItemCard.svelte";
   import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
@@ -78,7 +79,6 @@
 
   function openRoom() {
     pickedId = ''
-    choosingId = ''
     adding = true
     added = ''
     if (room) return
@@ -217,7 +217,6 @@
 
   let pickedId = $state('')
   let seenIds = $state<string[]>([])
-  let choosingId = $state('')
   let addPlaces = $derived([
     {value: '', label: 'Carried loose'},
     ...$inventory.filter(one => (one.properties?.capacity ?? 0) > 0).map(one => ({value: one.id, label: `In ${one.title}`})),
@@ -225,22 +224,17 @@
   ])
 
   function pick(one: Item) {
-    choosingId = ''
     pickedId = pickedId === one.id ? '' : one.id
     if (pickedId && !seenIds.includes(one.id)) seenIds = [...seenIds, one.id]
     if (pickedId) setTimeout(() => document.getElementById(`pick-${one.id}`)?.scrollIntoView({behavior: 'smooth', block: 'nearest'}), 300)
   }
 
-  function chooseAdd(one: Item) {
-    if (addPlaces.length === 1) {
-      void addFromRoom(one, addPlaces[0].value)
-      return
-    }
-    choosingId = choosingId === one.id ? '' : one.id
-  }
+  let addGroups = $derived([
+    {title: 'Add to', items: addPlaces.filter(place => place.value !== PARTY)},
+    ...(addPlaces.some(place => place.value === PARTY) ? [{title: 'Party', items: addPlaces.filter(place => place.value === PARTY)}] : [])
+  ])
 
   async function addFromRoom(one: Item, where: string) {
-    choosingId = ''
     const id = $currentCampaignId
     if (where === PARTY && id && party) {
       const done = `${one.title} is in the party inventory.`
@@ -509,17 +503,13 @@
                     <div class="picker-item" id="pick-{one.id}">
                         <ItemRow item={one} room on={open} onclick={() => pick(one)}>
                             {#snippet acts()}
-                                <Button variant="secondary" size="sm" title={addPlaces.length === 1 ? `Add ${one.title} to your inventory` : `Choose where ${one.title} goes`} onclick={() => chooseAdd(one)}>
-                                    Add{#if addPlaces.length > 1}<Glyph name={choosingId === one.id ? 'chevronup' : 'chevrondown'} size="sm" />{/if}
-                                </Button>
+                                {#if addPlaces.length === 1}
+                                    <Button variant="secondary" size="sm" title="Add {one.title} to your inventory" onclick={() => addFromRoom(one, addPlaces[0].value)}>Add</Button>
+                                {:else}
+                                    <Menu label="Add" title="Choose where {one.title} goes" groups={addGroups} onpick={value => addFromRoom(one, value)} />
+                                {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-places" use:unfold={choosingId === one.id} role="group" aria-label="Where {one.title} goes">
-                            <span class="picker-note">Where does it go?</span>
-                            {#each addPlaces as place (place.value)}
-                                <Button variant="secondary" size="sm" title="Add {one.title} {place.value ? place.label.toLowerCase() : 'carried loose'}" onclick={() => addFromRoom(one, place.value)}>{place.label}</Button>
-                            {/each}
-                        </div>
                         <div class="picker-fold" use:unfold={open}>
                             {#if seenIds.includes(one.id)}
                                 {@const carried = getCarriedItem(one)}
@@ -1252,14 +1242,6 @@
 
     .picker-fold {
         --unfold-time: 0.28s;
-    }
-
-    .picker-places {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2);
-        padding-inline-start: var(--space-4);
     }
 
     .picker-foot {
