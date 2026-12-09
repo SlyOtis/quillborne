@@ -89,11 +89,44 @@ describe('the sheet holds until the routed character loads', () => {
     expect(gates).toHaveLength(1)
     expect(gates[0].alternate).toBeNull()
 
-    for (const name of ['sheet-crown', 'sheet-grid']) {
+    for (const name of ['sheet-crown', 'sheet-grid', 'sheet-head', 'sheet-page']) {
       const all = getNodes(page.fragment, (node) => isSheet(node, name))
       expect(all).toHaveLength(1)
       expect(getNodes(gates[0], (node) => isSheet(node, name))).toEqual(all)
     }
+  })
+
+  it('hands the page nav to the shell only once loaded', () => {
+    const navs = getNodes(page.fragment, (node) => isSheet(node, 'sheet-nav'))
+    expect(navs).toHaveLength(1)
+
+    const snippets = getNodes(
+      page.fragment,
+      (node) => node.type === 'SnippetBlock' && getNodes(node, (inner) => inner === navs[0]).length === 1
+    )
+    expect(snippets.map((snippet) => getName(snippet.expression))).toEqual(['nav'])
+
+    const bands = getNodes(page.fragment, (node) => node.type === 'Attribute' && node.name === 'band')
+    expect(bands).toHaveLength(1)
+
+    const handed = getPart(bands[0].value, 'expression') as Node
+    expect(handed.type).toBe('ConditionalExpression')
+    expect(getName(handed.test)).toBe('paged')
+    expect(getName(handed.consequent)).toBe('nav')
+    expect(getName(handed.alternate)).toBe('undefined')
+
+    const declarations = getNodes(
+      page.instance,
+      (node) => node.type === 'VariableDeclarator' && getName(node.id) === 'paged'
+    )
+    expect(declarations).toHaveLength(1)
+
+    let chain = ((declarations[0].init as Node).arguments as Node[])[0]
+    while (chain.type === 'LogicalExpression') {
+      expect(chain.operator).toBe('&&')
+      chain = chain.left as Node
+    }
+    expect(getName(chain)).toBe('loaded')
   })
 
   it('reads the routed character on every open, behind no condition', () => {
