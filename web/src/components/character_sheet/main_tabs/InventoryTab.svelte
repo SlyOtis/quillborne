@@ -58,7 +58,7 @@
   let searchInput = $state('')
 
   let asked = $derived(searchInput.trim().toLowerCase())
-  let parted = $derived(part === 'all' ? $inventory : $inventory.filter(item => item.equipped === (part === 'gear')))
+  let parted = $derived(part === 'all' ? $inventory : $inventory.filter(item => Boolean(item.equipped) === (part === 'gear')))
   let filteredItems = $derived(parted.filter(isAsked))
   let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => parted.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
