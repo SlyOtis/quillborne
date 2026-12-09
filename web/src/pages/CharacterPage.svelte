@@ -41,6 +41,7 @@
   import Stat from "$components/ui/Stat.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -546,6 +547,9 @@
             {:else}
               <h1 class="dnd-heading sheet-name">{$info.name || 'Unnamed Character'}</h1>
             {/if}
+            <IconBtn title="Change design" onclick={() => postUIAction('openThemeDialog')}>
+              <Glyph name="gear" size="sm" />
+            </IconBtn>
             <span class="sheet-level">
               <span class="sheet-level-word">Level</span>
               <span class="sheet-level-figure">{$info.level || 1}</span>

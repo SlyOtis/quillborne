@@ -84,6 +84,8 @@ visit() {
 
 first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
 
+realm_named() { echo "[...document.querySelectorAll('.realm')].find((e) => e.querySelector('.realm-name').textContent.trim() === '$1')"; }
+
 sheet_tool() {
   [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || pw click "getByTitle(\"Open the sheet's tools\")" >/dev/null
   wait_for "document.querySelector('.dnd-shell-drop .sheet-tool') !== null" "the sheet's tools" || return 1
@@ -235,6 +237,18 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$(js "$crown_clip")" = "$worn" ] || fail "the crown does not return to $worn when $taken is chosen back"
   pw press Escape >/dev/null
   wait_for "document.querySelector('#dialog-title') === null" "the frame dialog to close"
+
+  pw click "getByTitle('Change design')" >/dev/null
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the gear by the name"
+  worn_theme="$(js "document.documentElement.getAttribute('data-theme')")"
+  worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
+  js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
+  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "grove" ] || fail "the document does not wear grove after Golden Wood is chosen"
+  [ "$(js "$(realm_named "Golden Wood").getAttribute('aria-pressed')")" = "true" ] || fail "the dialog does not light Golden Wood after it is chosen"
+  js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
+  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "$worn_theme" ] || fail "the document does not return to $worn_theme when $worn_realm is chosen back"
+  pw press Escape >/dev/null
+  wait_for "document.querySelector('#dialog-title') === null" "the theme dialog to close"
 
   sheet_tool "Import sources"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog from the sheet's tools"
