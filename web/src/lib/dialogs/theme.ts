@@ -21,7 +21,9 @@ export const availableThemes: ThemeOption[] = [
   { id: 'forest', name: 'Night Elf', description: 'Moonlit violet wood and silver leaf', colors: ['#b39be6', '#7fe6d4', '#2c1f3d'] },
   { id: 'fire', name: 'Horde', description: 'Scorched timber, riveted iron and war paint', colors: ['#c2874a', '#ff4a1c', '#452414'] },
   { id: 'arcane', name: 'Scourge', description: 'Bone, black iron and plague light', colors: ['#cfc6a2', '#8fe04a', '#383c32'] },
-  { id: 'ocean', name: 'Frozen Throne', description: 'Rimed steel under a cold glow', colors: ['#9ccbe6', '#6fdcff', '#2f3c48'] }
+  { id: 'ocean', name: 'Frozen Throne', description: 'Rimed steel under a cold glow', colors: ['#9ccbe6', '#6fdcff', '#2f3c48'] },
+  { id: 'vellum', name: 'Vellum', description: 'Warm parchment, ember red ink and plain surfaces', colors: ['#8a2b33', '#365f91', '#f7f0dd'] },
+  { id: 'grove', name: 'Golden Wood', description: 'Deep green shade, gold leaf and plain surfaces', colors: ['#d2ad5f', '#7fa7d6', '#14201a'] }
 ];
 
 export function getTheme(): string {
