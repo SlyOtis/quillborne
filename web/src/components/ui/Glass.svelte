@@ -127,4 +127,8 @@
       animation: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-glass {
+    display: none;
+  }
 </style>

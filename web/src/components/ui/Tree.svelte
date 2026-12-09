@@ -502,4 +502,43 @@
       transition: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-tree {
+    --tree-line: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-head,
+  :global(:root[data-design='plain']) .dnd-tree-columned .dnd-tree-row {
+    border-bottom-color: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-th {
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-th-sortable:hover {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row-on,
+  :global(:root[data-design='plain']) .dnd-tree-row-on:hover {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row:hover .dnd-tree-stem {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row-on .dnd-tree-stem,
+  :global(:root[data-design='plain']) .dnd-tree-row-on:hover .dnd-tree-stem {
+    color: var(--metal);
+    text-shadow: none;
+  }
 </style>

@@ -117,4 +117,54 @@
   .dnd-togglegroup-acts > :global(.dnd-iconbtn:focus-visible) {
     box-shadow: inset 0 0 0 2px var(--metal-bright);
   }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts,
+  :global(:root[data-design='plain']) .dnd-togglegroup-toggle {
+    background: var(--ground-veil);
+    border: none;
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts:has(+ .dnd-togglegroup-toggle) {
+    padding-inline-end: var(--space-1);
+    margin-inline-end: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts + .dnd-togglegroup-toggle {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-end .dnd-togglegroup-acts:has(+ .dnd-togglegroup-toggle) {
+    border: none;
+    padding-inline: var(--space-1);
+    margin-inline: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-end .dnd-togglegroup-acts + .dnd-togglegroup-toggle {
+    border-radius: var(--togglegroup-radius);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-toggle > :global(.dnd-iconbtn + .dnd-iconbtn) {
+    border-inline-start: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on),
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
+    background: var(--metal);
+    color: var(--keyline);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-toggle > :global(.dnd-iconbtn:focus-visible),
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts > :global(.dnd-iconbtn:focus-visible) {
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on:focus-visible),
+  :global(:root[data-design='plain']) .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on:focus-visible) {
+    box-shadow: inset 0 0 0 var(--border-width) var(--keyline);
+  }
 </style>

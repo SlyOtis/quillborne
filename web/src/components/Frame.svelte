@@ -1055,4 +1055,122 @@ import Toast from '$components/ui/Toast.svelte'
       display: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-shell,
+  :global(:root[data-design='plain']) .dnd-shell-bar {
+    background: var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-bar::before {
+    block-size: var(--border-hair);
+    background: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-nav {
+    background: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-drop {
+    padding: var(--space-2);
+    border: none;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--ground);
+    box-shadow: var(--shadow-lg);
+    clip-path: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip-round {
+    margin-inline-end: var(--space-2);
+    padding-inline-end: var(--space-3);
+    scale: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip:last-child {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip {
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip::before,
+  :global(:root[data-design='plain']) .dnd-shell-chip-plate,
+  :global(:root[data-design='plain']) .dnd-shell-chip-face::before {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip:hover {
+    background: var(--metal-wash);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip:hover .dnd-shell-chip-name {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip:focus-visible {
+    border-radius: var(--radius-pill);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip-face {
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip-face :global(img) {
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip-initial {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip-name {
+    font-family: var(--font-body);
+    letter-spacing: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-chip-mail {
+    font-style: normal;
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-content::before,
+  :global(:root[data-design='plain']) .dnd-shell-content::after,
+  :global(:root[data-design='plain']) .dnd-shell-stud,
+  :global(:root[data-design='plain']) .dnd-shell-veil {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-menu-open > .dnd-shell-content,
+  :global(:root[data-design='plain']) .dnd-shell-chat-open > .dnd-shell-content {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-shell-tip {
+    border: none;
+    background: var(--ink);
+    box-shadow: none;
+    font-weight: 500;
+    color: var(--ground);
+  }
+
+  @media (max-width: 1100px) {
+    :global(:root[data-design='plain']) .dnd-shell-chip {
+      padding: 0;
+      background: none;
+    }
+
+    :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip-round {
+      margin-inline-end: var(--space-1);
+      padding-inline-end: 0;
+    }
+  }
 </style>

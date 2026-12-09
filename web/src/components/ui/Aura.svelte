@@ -204,4 +204,8 @@
       opacity: 0.35;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-aura {
+    display: none;
+  }
 </style>

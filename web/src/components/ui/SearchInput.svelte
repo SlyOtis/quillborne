@@ -309,4 +309,52 @@
       transition: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-searchinput {
+    padding-inline: var(--space-3);
+    background: var(--ground-veil);
+    border: none;
+    border-radius: var(--radius-pill);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-tagged {
+    border-radius: var(--radius-md);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput:focus-within {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-band {
+    padding-inline: var(--space-4);
+    border-radius: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-band:focus-within {
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-menu {
+    background: var(--ground);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-option {
+    font-family: var(--font-body);
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-option:hover {
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-searchinput-option-on,
+  :global(:root[data-design='plain']) .dnd-searchinput-option-on:hover {
+    background: var(--metal-wash);
+    color: var(--metal);
+  }
 </style>

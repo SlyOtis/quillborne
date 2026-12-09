@@ -439,4 +439,68 @@
       animation: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-table-head {
+    border-bottom-color: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-th {
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-th-sortable:hover {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-row,
+  :global(:root[data-design='plain']) .dnd-table-expanded {
+    border-bottom-color: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-row-press:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-row-press:hover .dnd-table-td-lead {
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-row-selected,
+  :global(:root[data-design='plain']) .dnd-table-row-selected:hover {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-row:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-td-lead {
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+    :global(:root[data-design='plain']) .dnd-table-bone {
+    background: var(--ground-veil);
+    animation: dnd-table-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes dnd-table-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  :global(:root[data-design='plain']) .dnd-table-empty {
+    font-style: normal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(:root[data-design='plain']) .dnd-table-bone {
+      animation: none;
+    }
+  }
 </style>

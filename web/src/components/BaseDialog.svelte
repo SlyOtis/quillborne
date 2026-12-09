@@ -322,4 +322,43 @@
       transform: translate(-50%, var(--dialog-shift)) scale(1);
     }
   }
+
+  :global(:root[data-design='plain']) .backdrop {
+    background: color-mix(in srgb, var(--backdrop) 72%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dialog {
+    --dialog-radius: var(--radius-lg);
+    --dialog-rim-w: 0rem;
+    background: var(--ground);
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dialog::before,
+  :global(:root[data-design='plain']) .dialog-crown,
+  :global(:root[data-design='plain']) .dialog-corner,
+  :global(:root[data-design='plain']) .dialog-key {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dialog-header {
+    padding: var(--space-4) var(--space-5) var(--space-2);
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dialog-title {
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-wide);
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dialog-content {
+    border-radius: 0 0 var(--dialog-radius) var(--dialog-radius);
+  }
 </style>

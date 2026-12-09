@@ -199,4 +199,35 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  :global(:root[data-design='plain']) .dnd-pagetab-item {
+    border-bottom: none;
+    border-radius: var(--radius-pill);
+    text-shadow: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pagetab-item:hover {
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-pagetab-item:focus-visible {
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-pagetab-item-on,
+  :global(:root[data-design='plain']) .dnd-pagetab-item-on:hover,
+  :global(:root[data-design='plain']) .dnd-pagetab-item-on:focus-visible {
+    background: var(--metal-wash);
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pagetab-glyph {
+    color: inherit;
+    opacity: 1;
+  }
 </style>

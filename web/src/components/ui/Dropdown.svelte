@@ -221,4 +221,52 @@
     opacity: 0.4;
     pointer-events: none;
   }
+
+  :global(:root[data-design='plain']) .dnd-dropdown {
+    border-radius: var(--radius-md);
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown:hover {
+    background: var(--ground-veil);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-glyph {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-pick {
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-pick option {
+    background: var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-panel {
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-row:hover {
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-row:not(.dnd-dropdown-row-held):has(input:checked) {
+    background: var(--metal-wash);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-dropdown-row-held,
+  :global(:root[data-design='plain']) .dnd-dropdown-row-held:hover {
+    background: none;
+    color: var(--ink-faint);
+  }
 </style>

@@ -152,4 +152,41 @@
     outline: none;
     box-shadow: var(--focus-ring);
   }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn:hover:not(:disabled) {
+    color: var(--icon-tone);
+    background: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-ink:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn:active:not(:disabled) {
+    box-shadow: none;
+    filter: brightness(0.92);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-on,
+  :global(:root[data-design='plain']) .dnd-iconbtn-on:hover:not(:disabled) {
+    color: var(--keyline);
+    background: var(--metal);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-count {
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+    box-shadow: none;
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-on .dnd-iconbtn-count {
+    background: var(--ground);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
 </style>

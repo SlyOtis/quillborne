@@ -393,4 +393,77 @@
       animation: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-stat,
+  :global(:root[data-design='plain']) .dnd-stat-cut {
+    background: var(--ground);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    filter: none;
+    animation: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat::before,
+  :global(:root[data-design='plain']) .dnd-stat::after {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-label {
+    font-weight: 600;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-face,
+  :global(:root[data-design='plain']) .dnd-stat-cut .dnd-stat-face {
+    border-radius: var(--radius-md);
+    background: none;
+    clip-path: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-plate,
+  :global(:root[data-design='plain']) .dnd-stat-sheen {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-value,
+  :global(:root[data-design='plain']) .dnd-stat-sub,
+  :global(:root[data-design='plain']) .dnd-stat-over {
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) button.dnd-stat-face:hover {
+    background: var(--ground-veil);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) button.dnd-stat-face:hover .dnd-stat-value {
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) button.dnd-stat-face:active {
+    filter: brightness(0.94);
+  }
+
+  :global(:root[data-design='plain']) button.dnd-stat-face:focus-visible {
+    box-shadow: var(--focus-ring);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-score {
+    border-radius: var(--radius-pill);
+    background: var(--ground-deep);
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-lit {
+    background: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stat-lit .dnd-stat-value {
+    color: var(--stat-light);
+    text-shadow: none;
+  }
 </style>

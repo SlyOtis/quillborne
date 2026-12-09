@@ -287,4 +287,77 @@
       transform: rotate(360deg);
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-button {
+    --button-fill: var(--ground-veil);
+    --button-ink: var(--ink);
+    border-radius: var(--button-cut);
+    background: var(--button-fill);
+    filter: none;
+    transition: filter 0.15s ease;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-frame,
+  :global(:root[data-design='plain']) .dnd-button-face,
+  :global(:root[data-design='plain']) .dnd-button-sheen {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-inner,
+  :global(:root[data-design='plain']) .dnd-button:hover:not(:disabled) .dnd-button-inner {
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--button-ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-primary {
+    --button-fill: var(--metal);
+    --button-ink: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-secondary {
+    --button-fill: var(--metal-wash);
+    --button-ink: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-danger {
+    --button-fill: var(--state-bad);
+    --button-ink: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-plain {
+    --button-fill: transparent;
+    --button-ink: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-ghost:hover:not(:disabled),
+  :global(:root[data-design='plain']) .dnd-button-plain:hover:not(:disabled) {
+    --button-ink: var(--metal);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button-plain:hover:not(:disabled) .dnd-button-inner {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button:active:not(:disabled) {
+    filter: brightness(0.94);
+  }
+
+  :global(:root[data-design='plain']) .dnd-button:focus-visible {
+    box-shadow: var(--focus-ring);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-button:disabled {
+    filter: none;
+  }
 </style>

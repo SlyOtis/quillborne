@@ -235,4 +235,33 @@
   .dnd-meter-rune ~ .dnd-meter-cap-start {
     display: none;
   }
+
+  :global(:root[data-design='plain']) .dnd-meter-rune,
+  :global(:root[data-design='plain']) .dnd-meter-sheen,
+  :global(:root[data-design='plain']) .dnd-meter-cap,
+  :global(:root[data-design='plain']) .dnd-meter-track::after {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-meter-track {
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-meter-fill {
+    background: var(--meter-fill);
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-meter-notches {
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(var(--notch) - var(--border-width)),
+      var(--ground) calc(var(--notch) - var(--border-width)),
+      var(--ground) var(--notch)
+    );
+  }
 </style>

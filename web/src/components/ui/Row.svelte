@@ -255,4 +255,67 @@
     border-inline-start: var(--border-hair) solid var(--metal-dim);
     padding-inline-start: var(--space-2);
   }
+
+  :global(:root[data-design='plain']) .dnd-row,
+  :global(:root[data-design='plain']) .dnd-row:hover {
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row:hover {
+    background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .dnd-row:active {
+    filter: brightness(0.94);
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-on,
+  :global(:root[data-design='plain']) .dnd-row-on:hover {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-press:focus-visible {
+    border-radius: var(--radius-md);
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-keyline {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-face {
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-title,
+  :global(:root[data-design='plain']) .dnd-row-on .dnd-row-title {
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--row-ink, var(--ink));
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row:hover .dnd-row-title {
+    color: var(--row-ink, var(--metal));
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-mark {
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    box-shadow: none;
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-row-acts {
+    border-inline-start-color: var(--stone);
+  }
 </style>

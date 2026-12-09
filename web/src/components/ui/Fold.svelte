@@ -236,4 +236,64 @@
   .dnd-fold-row.dnd-fold-open .dnd-fold-inner {
     padding-block: 0 var(--space-3);
   }
+
+  :global(:root[data-design='plain']) .dnd-fold-head {
+    background: var(--ground);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    clip-path: none;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-lg .dnd-fold-head {
+    font-size: var(--text-md);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:hover {
+    background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
+    filter: none;
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:active {
+    filter: brightness(0.96);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-head {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-glyph,
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-glyph,
+  :global(:root[data-design='plain']) .dnd-fold-head:hover .dnd-fold-glyph {
+    color: var(--metal);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-caret,
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-caret,
+  :global(:root[data-design='plain']) .dnd-fold-head:hover .dnd-fold-caret {
+    border-inline-start-color: var(--metal);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head,
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head:hover {
+    background: none;
+    border-radius: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head:hover {
+    color: var(--metal);
+  }
 </style>

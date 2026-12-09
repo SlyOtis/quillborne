@@ -228,4 +228,58 @@
     border-radius: var(--radius-pill);
     box-shadow: var(--focus-ring);
   }
+
+  :global(:root[data-design='plain']) .dnd-sigil {
+    border-radius: var(--radius-pill);
+    transition: background-color 0.15s ease, filter 0.15s ease;
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-trace {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil:hover:not(:disabled) {
+    background: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-active,
+  :global(:root[data-design='plain']) .dnd-sigil-active:hover:not(:disabled) {
+    background: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil:active:not(:disabled) {
+    filter: brightness(0.94);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-glyph,
+  :global(:root[data-design='plain']) .dnd-sigil:hover:not(:disabled) .dnd-sigil-glyph {
+    color: var(--sigil-light);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-active .dnd-sigil-glyph,
+  :global(:root[data-design='plain']) .dnd-sigil-active:hover:not(:disabled) .dnd-sigil-glyph {
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil:active:not(:disabled) .dnd-sigil-glyph {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-count {
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+    box-shadow: none;
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil-active .dnd-sigil-count {
+    background: var(--ground);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sigil:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
 </style>

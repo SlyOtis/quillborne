@@ -162,4 +162,36 @@
   .dnd-panelbox-pad-md .dnd-panelbox-body {
     padding: var(--space-5) var(--space-6);
   }
+
+  :global(:root[data-design='plain']) .dnd-panelbox {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-panelbox-keyline,
+  :global(:root[data-design='plain']) .dnd-panelbox-corner {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-panelbox-head {
+    margin: 0;
+    padding: var(--space-4) var(--space-5) 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-panelbox-title {
+    padding-inline-start: 0;
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-wide);
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-panelbox-pad-md .dnd-panelbox-body {
+    padding: var(--space-3) var(--space-5) var(--space-4);
+  }
 </style>
