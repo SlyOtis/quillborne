@@ -34,6 +34,11 @@
 
   type InventoryItem = Character['inventory'][number]
 
+  const {part = 'all'}: {
+    /** Which of the inventory is listed: all of it, the equipped gear with the attunement, or the items that are not equipped. */
+    part?: 'all' | 'gear' | 'items'
+  } = $props()
+
   const {inventory, info, currency} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -53,8 +58,9 @@
   let searchInput = $state('')
 
   let asked = $derived(searchInput.trim().toLowerCase())
-  let filteredItems = $derived($inventory.filter(isAsked))
-  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
+  let parted = $derived(part === 'all' ? $inventory : $inventory.filter(item => item.equipped === (part === 'gear')))
+  let filteredItems = $derived(parted.filter(isAsked))
+  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => parted.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
   let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
@@ -330,7 +336,7 @@
 </script>
 
 <div class="root">
-    {#if $currentCampaignId}
+    {#if $currentCampaignId && part !== 'gear'}
         <PillTabs bind:value={side} even name="inventory-side" options={[{value: 'mine', label: 'My inventory'}, {value: PARTY, label: 'Party inventory'}]} />
     {/if}
     {#if side === PARTY}
@@ -451,7 +457,7 @@
                 {@render group(store.id, store.title, held, `(${getContainerLoad($inventory, store)}/${store.properties?.capacity} lb${store.properties?.weightless ? ', weighing nothing' : ''})`, store)}
             {/each}
         </ul>
-        {#if attunement}
+        {#if attunement && part !== 'items'}
             <section class="bonds" aria-label="Attunement" bind:this={bonds}>
                 <Pool title="Attunement" note="{Math.max(0, attunement.slots - attunement.used)} free" max={attunement.slots} current={attunement.used} view="pips" />
                 {#if waiting}
