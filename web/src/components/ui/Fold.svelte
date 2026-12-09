@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Glyph, { type GlyphName } from './Glyph.svelte'
 
   const {
     title,
     count,
+    glyph,
     open = false,
     variant = 'band',
+    size = 'md',
     ontoggle,
     children
   }: {
@@ -13,10 +16,14 @@
     title: string
     /** A figure written at the end of the band. */
     count?: string | number
+    /** A mark drawn before the title. */
+    glyph?: GlyphName
     /** Draws the body when it is set. */
     open?: boolean
     /** `band` is the cut plate, `row` a flush line in a list. */
     variant?: 'band' | 'row'
+    /** `lg` is the taller band that heads a whole group of rows. */
+    size?: 'md' | 'lg'
     /** Runs when the band is pressed. */
     ontoggle?: () => void
     /** What the fold holds. */
@@ -24,9 +31,10 @@
   } = $props()
 </script>
 
-<section class="dnd-fold dnd-fold-{variant}" class:dnd-fold-open={open}>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open}>
   <button type="button" class="dnd-fold-head" aria-expanded={open} onclick={ontoggle}>
     <span class="dnd-fold-caret" aria-hidden="true"></span>
+    {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
     <span class="dnd-fold-title">{title}</span>
     {#if count !== undefined}
       <span class="dnd-fold-count">{count}</span>
@@ -80,6 +88,39 @@
     cursor: pointer;
     text-shadow: 0 1px 0 var(--shadow-ink);
     transition: filter 0.15s ease, text-shadow 0.15s ease;
+  }
+
+  .dnd-fold-marked .dnd-fold-head {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .dnd-fold-lg {
+    --fold-row: 3.6rem;
+    --fold-cusp: 0.8rem;
+    --fold-caret: 0.42rem;
+  }
+
+  .dnd-fold-lg .dnd-fold-head {
+    gap: var(--space-3);
+    padding: 0 var(--space-5);
+    font-size: var(--text-md);
+  }
+
+  .dnd-fold-lg .dnd-fold-count {
+    font-size: var(--text-sm);
+  }
+
+  .dnd-fold-glyph {
+    display: flex;
+    color: var(--metal);
+    filter: drop-shadow(0 1px 0 var(--shadow-ink));
+    transition: color 0.15s ease, filter 0.15s ease;
+  }
+
+  .dnd-fold-open .dnd-fold-glyph,
+  .dnd-fold-head:hover .dnd-fold-glyph {
+    color: var(--metal-bright);
+    filter: drop-shadow(0 0 6px var(--ember-glow));
   }
 
   .dnd-fold-head:hover {
@@ -138,7 +179,7 @@
     display: grid;
     grid-template-rows: 0fr;
     min-width: 0;
-    transition: grid-template-rows 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-fold-open .dnd-fold-body {
@@ -151,15 +192,25 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-fold-open .dnd-fold-inner {
+    opacity: 1;
     padding-block: var(--space-1);
   }
 
   .dnd-fold-row {
     gap: 0;
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-fold-body,
+    .dnd-fold-inner {
+      transition: none;
+    }
   }
 
   .dnd-fold-row .dnd-fold-head {

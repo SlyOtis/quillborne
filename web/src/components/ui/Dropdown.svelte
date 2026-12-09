@@ -79,7 +79,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<span bind:this={root} class="dnd-dropdown" class:dnd-dropdown-disabled={disabled} class:dnd-dropdown-many={many}>
+<span bind:this={root} class="dnd-dropdown" class:dnd-dropdown-disabled={disabled} class:dnd-dropdown-many={many} class:dnd-dropdown-marked={Boolean(glyph)}>
   {#if glyph}<span class="dnd-dropdown-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
   {#if many}
     <button type="button" class="dnd-dropdown-pick" aria-label={label} title={label} aria-expanded={open} {disabled} onclick={show}>
@@ -111,9 +111,7 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: var(--space-1);
     min-width: 0;
-    padding: 0 var(--space-1);
     border-radius: var(--radius-pill);
     color: var(--metal);
     transition: color 0.15s ease, background 0.15s ease;
@@ -126,15 +124,23 @@
 
   .dnd-dropdown-glyph,
   .dnd-dropdown-chevron {
+    position: absolute;
     display: flex;
-    flex: none;
     pointer-events: none;
+  }
+
+  .dnd-dropdown-glyph {
+    inset-inline-start: var(--space-1);
+  }
+
+  .dnd-dropdown-chevron {
+    inset-inline-end: var(--space-1);
   }
 
   .dnd-dropdown-pick {
     flex: none;
     field-sizing: content;
-    padding: var(--space-1) 0;
+    padding: var(--space-1) var(--space-5) var(--space-1) var(--space-2);
     border: none;
     background: none;
     color: inherit;
@@ -147,6 +153,10 @@
     white-space: nowrap;
     cursor: pointer;
     appearance: none;
+  }
+
+  .dnd-dropdown-marked .dnd-dropdown-pick {
+    padding-inline-start: var(--space-5);
   }
 
   .dnd-dropdown-pick:focus-visible {

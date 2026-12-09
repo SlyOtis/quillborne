@@ -23,24 +23,22 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Chip from '$components/ui/Chip.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import FileExplorer, { type FileGroupBy, type FileItem, type FileOption } from '$components/ui/FileExplorer.svelte'
+  import Fold from '$components/ui/Fold.svelte'
+  import FrameBtn from '$components/ui/FrameBtn.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
+  import Sigil from '$components/ui/Sigil.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
-  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
 
-  type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment' | 'habitat' | 'tags'
-
-  type View = 'grid' | 'tree' | 'list'
+  type Column = 'challenge' | 'name' | 'type' | 'size' | 'alignment'
 
   type Facet =
     | 'size'
@@ -95,19 +93,15 @@
     { id: 'challenge', label: 'CR', width: 'minmax(3em, 0.6fr)' },
     { id: 'type', label: 'Type', width: 'minmax(6em, 1.4fr)' },
     { id: 'size', label: 'Size', width: 'minmax(5em, 0.8fr)' },
-    { id: 'alignment', label: 'Alignment', width: 'minmax(6em, 1.1fr)' },
-    { id: 'habitat', label: 'Habitat', width: 'minmax(6em, 1.1fr)' },
-    { id: 'tags', label: 'Tags', width: 'minmax(6em, 1.4fr)' }
+    { id: 'alignment', label: 'Alignment', width: 'minmax(6em, 1.1fr)' }
   ]
 
   const LIST_COLUMNS: TableColumn[] = [
     ...COLUMNS.map((one) => ({ key: one.id, label: one.label, width: one.width, sortable: true })),
     { key: 'actions', label: '' }
   ]
-  const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type' && one.key !== 'actions')
-  const ORDERS: DropdownOption[] = COLUMNS.map((one) => ({ value: one.id, label: one.label }))
+  const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type')
 
-  const GROUPS: FileGroupBy[] = ['modified', 'name', 'tag']
   const HOME = '/main/monsters'
   const SAVE_DELAY = 600
 
@@ -120,6 +114,10 @@
   let error = $state<string | null>(null)
   let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
+  let unfolded = $state(new Set<string>())
+  let advanced = $state(false)
+  let inspected = $state(new Set<string>())
+  let strip = $state<HTMLElement>()
 
   onMount(() => setTheme(getTheme()))
 
@@ -154,15 +152,12 @@
   const system = $derived(systems[0] ?? null)
 
   const query = $derived(new URLSearchParams($resolvedRoute.search ?? ''))
-  const view = $derived<View>(query.get('view') === 'tree' || query.get('view') === 'list' ? (query.get('view') as View) : 'grid')
+  const tree = $derived(query.get('view') === 'tree')
   const sort = $derived<{ by: Column; down: boolean }>({
     by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'name',
     down: query.get('desc') === '1'
   })
-  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === query.get('by')) ?? 'none')
   const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
-  const advanced = $derived(query.get('advanced') === '1')
-  const inspected = $derived((query.get('inspect') ?? '').split(',').filter(Boolean))
 
   const filter = $derived<MonsterFilter>({
     ...getEmptyFilter(),
@@ -196,6 +191,8 @@
     }
     const search = next.toString()
     navigate(`${HOME}${search ? `?${search}` : ''}`)
+    // The router falls back to the old query when the new one is empty.
+    if (!search) resolvedRoute.update((route) => ({ ...route, search: '' }))
   }
 
   function seek(text: string) {
@@ -250,10 +247,6 @@
     })
   ])
 
-  const counts = $derived(
-    lines.reduce<Record<string, number>>((all, line) => ({ ...all, [line.monster.type]: (all[line.monster.type] ?? 0) + 1 }), {})
-  )
-
   const subtypes = $derived([...new Set(lines.flatMap((line) => line.stats.subtypes))].sort((a, b) => a.localeCompare(b)))
   const usedTags = $derived(tags.filter((tag) => lines.some((line) => line.tags.includes(tag))))
 
@@ -262,8 +255,6 @@
     if (by === 'type') return line.block.type
     if (by === 'size') return line.system.sizes.findIndex((one) => one.id === line.monster.size)
     if (by === 'alignment') return line.block.alignment
-    if (by === 'habitat') return line.block.habitats.join(', ')
-    if (by === 'tags') return line.tags.map((tag) => tag.name).join(', ')
     return line.monster.name
   }
 
@@ -282,50 +273,23 @@
 
   const held = $derived(new Map(shown.map((line) => [line.id, line])))
 
-  const columns = $derived((view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((one) => one.key === 'name' || !hidden.includes(one.key)))
+  const columns = $derived((tree ? TREE_COLUMNS : LIST_COLUMNS).filter((one) => one.key === 'name' || !hidden.includes(one.key)))
   const columnOptions = $derived<DropdownOption[]>(
-    (view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS)
+    (tree ? TREE_COLUMNS : LIST_COLUMNS)
       .filter((one) => one.key !== 'actions')
       .map((one) => ({ value: one.key, label: one.label, disabled: one.key === 'name' }))
   )
-  const groupings = $derived<DropdownOption[]>([
-    { value: 'none', label: 'No grouping' },
-    { value: 'modified', label: 'Modified' },
-    { value: 'name', label: 'Name' },
-    ...(usedTags.length > 0 ? [{ value: 'tag', label: 'Tag' }] : [])
-  ])
-
-  const items = $derived<FileItem[]>(
-    shown.map((line) => ({
-      id: line.id,
-      name: line.monster.name,
-      kind: 'file',
-      type: line.block.type,
-      glyph: line.glyph,
-      thumbnailUrl: line.monster.image || null,
-      updatedAt: line.monster.updated_at || undefined,
-      tags: line.tags.map((tag) => tag.name)
-    }))
-  )
-
-  const rows = $derived<TreeRow[]>([
+  const groups = $derived<{ id: string; title: string; glyph: GlyphName; rows: TableRow[] }[]>([
     ...systems.flatMap((one) =>
       one.types.flatMap((type) => {
         const kids = shown.filter((line) => line.system.id === one.id && line.monster.type === type.id)
         if (kids.length === 0) return []
-        return [
-          {
-            id: `${one.id}/${type.id}`,
-            title: type.name,
-            glyph: (type.glyph ?? one.typeGlyph) as GlyphName,
-            mark: String(kids.length),
-            kids: kids.map(getLeaf)
-          }
-        ]
+        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, rows: kids.map((line) => ({ id: line.id })) }]
       })
-    ),
-    ...shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map(getLeaf)
+    )
   ])
+
+  const strays = $derived<TableRow[]>(shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map((line) => ({ id: line.id })))
 
   const listed = $derived<TableRow[]>(shown.map((line) => ({ id: line.id })))
 
@@ -335,7 +299,6 @@
     system
       ? [
           { key: 'size', label: 'Size', entries: system.sizes },
-          { key: 'habitat', label: 'Habitat', entries: system.habitats },
           {
             key: 'source',
             label: system.labels.source,
@@ -353,6 +316,7 @@
   const facets = $derived<{ key: Facet; label: string; entries: MonsterEntry[] }[]>(
     system
       ? [
+          { key: 'habitat', label: 'Habitat', entries: system.habitats },
           { key: 'alignment', label: 'Alignment', entries: system.alignments },
           { key: 'sense', label: 'Senses', entries: system.senses },
           { key: 'save', label: 'Save proficiency', entries: system.abilities },
@@ -369,16 +333,14 @@
       : []
   )
 
-  function getLeaf(line: Line): TreeRow {
-    return { id: line.id, title: line.monster.name, glyph: line.glyph }
-  }
+  const picked = $derived(
+    [...facets.map((one) => filter[one.key]), ...Object.values(filter.flags), filter.acMin, filter.acMax, filter.hpMin, filter.hpMax].filter(
+      (one) => one !== '' && one !== null
+    ).length
+  )
 
   function getOptions(label: string, entries: MonsterEntry[]): DropdownOption[] {
     return [{ value: '', label }, ...entries.map((one) => ({ value: one.id, label: one.name }))]
-  }
-
-  function getMenu(_item: FileItem, defaults: FileOption[]): FileOption[] {
-    return defaults.filter((option) => option.title !== 'Rename' && option.title !== 'Move')
   }
 
   function sortBy(by: Column) {
@@ -399,41 +361,74 @@
   }
 
   function inspect(id: string) {
-    put({ inspect: (inspected.includes(id) ? inspected.filter((one) => one !== id) : [...inspected, id]).join(',') || null })
+    const next = new Set(inspected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    inspected = next
   }
 
-  function show(id: string) {
-    if (held.has(id)) navigate(`${HOME}/${id}`)
+  function unfold(id: string) {
+    const next = new Set(unfolded)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    unfolded = next
+  }
+
+  function slide(way: number) {
+    strip?.scrollBy({ left: way * strip.clientWidth * 0.8, behavior: 'smooth' })
   }
 </script>
 
 {#snippet actions()}
-  <IconBtn title="New monster" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="md" />
-  </IconBtn>
+  {@render views()}
+  <FrameBtn title="New monster" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name="add" size="sm" />
+  </FrameBtn>
 {/snippet}
 
-{#snippet center()}
-  <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
+{#snippet kinds()}
+  {#if system}
+    <div class="lair-kinds">
+      <IconBtn title="Earlier types" onclick={() => slide(-1)}>
+        <Glyph name="chevronleft" size="md" />
+      </IconBtn>
+      <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
+        <div class="lair-kind" class:lair-kind-on={!filter.type}>
+          <Sigil title="All monsters" size="md" frame="ring" tone={!filter.type ? 'ember' : 'metal'} active={!filter.type} onclick={() => put({ type: null })}>
+            <Glyph name="blocks" size="md" />
+          </Sigil>
+          <span class="lair-kind-name" aria-hidden="true">All monsters</span>
+        </div>
+        {#each system.types as type (type.id)}
+          {@const on = filter.type === type.id}
+          <div class="lair-kind" class:lair-kind-on={on}>
+            <Sigil
+              title={type.name}
+              size="md"
+              frame="ring"
+              tone={on ? 'ember' : 'metal'}
+              active={on}
+              onclick={() => put({ type: on ? null : type.id })}
+            >
+              <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="md" />
+            </Sigil>
+            <span class="lair-kind-name" aria-hidden="true">{type.name}</span>
+          </div>
+        {/each}
+      </div>
+      <IconBtn title="Later types" onclick={() => slide(1)}>
+        <Glyph name="chevronright" size="md" />
+      </IconBtn>
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet tools()}
   {#if system}
-    <div class="lair-kinds" role="group" aria-label="Monster types">
-      <IconBtn title="All monsters" active={!filter.type} onclick={() => put({ type: null })}>
-        <Glyph name="blocks" size="md" />
-      </IconBtn>
-      {#each system.types as type (type.id)}
-        <IconBtn
-          title={type.name}
-          active={filter.type === type.id}
-          count={counts[type.id] || undefined}
-          onclick={() => put({ type: filter.type === type.id ? null : type.id })}
-        >
-          <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="md" />
-        </IconBtn>
-      {/each}
-    </div>
+    <span class="lair-hunt">
+      <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
+    </span>
+    <span class="lair-order">{@render order()}</span>
     <Dropdown
       label="Challenge min"
       value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
@@ -449,13 +444,11 @@
     {#each basics as facet (facet.key)}
       <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
     {/each}
-    <IconBtn title={advanced ? 'Hide advanced filters' : 'Show advanced filters'} active={advanced} expanded={advanced} onclick={() => put({ advanced: advanced ? null : '1' })}>
-      <Glyph name="slidersh" size="md" />
-    </IconBtn>
     <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
       <Glyph name="revert" size="md" />
     </IconBtn>
-    {#if advanced}
+    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
+      <div class="lair-more">
       {#each facets as facet (facet.key)}
         <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
       {/each}
@@ -478,42 +471,39 @@
         <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => put({ hpMin: event.currentTarget.value || null })} />
         <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => put({ hpMax: event.currentTarget.value || null })} />
       </Field>
-    {/if}
+      </div>
+    </div>
   {/if}
+{/snippet}
+
+{#snippet more()}
+  <Button variant="plain" size="sm" onclick={() => (advanced = !advanced)}>
+    {advanced ? 'Hide advanced filters' : 'Show advanced filters'}{#if picked > 0}<span class="lair-picked">{picked}</span>{/if}
+  </Button>
+{/snippet}
+
+{#snippet order()}
+  <Dropdown
+    label="Columns"
+    glyph="table"
+    values={columns.map((column) => column.key)}
+    options={columnOptions}
+    onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
+  />
 {/snippet}
 
 {#snippet views()}
   <ToggleGroup label="View">
-    {#snippet actions()}
-      {#if view === 'grid'}
-        <Dropdown label="Sort" glyph="sort" value={sort.by} options={ORDERS} onchange={(next) => sortBy(next as Column)} />
-        <IconBtn title={sort.down ? 'Descending' : 'Ascending'} onclick={() => put({ desc: sort.down ? null : '1' })}>
-          <Glyph name={sort.down ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
-        </IconBtn>
-        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
-      {:else}
-        <Dropdown
-          label="Columns"
-          glyph="table"
-          values={columns.map((column) => column.key)}
-          options={columnOptions}
-          onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
-        />
-      {/if}
-    {/snippet}
-    <IconBtn title="Files" active={view === 'grid'} onclick={() => put({ view: null })}>
-      <Glyph name="file" size="md" />
-    </IconBtn>
-    <IconBtn title="Tree" active={view === 'tree'} onclick={() => put({ view: 'tree' })}>
-      <Glyph name="tree" size="md" />
-    </IconBtn>
-    <IconBtn title="List" active={view === 'list'} onclick={() => put({ view: 'list' })}>
+    <IconBtn title="List" active={!tree} onclick={() => put({ view: null })}>
       <Glyph name="list" size="md" />
+    </IconBtn>
+    <IconBtn title="Tree" active={tree} onclick={() => put({ view: 'tree' })}>
+      <Glyph name="tree" size="md" />
     </IconBtn>
   </ToggleGroup>
 {/snippet}
 
-{#snippet cell(key: string, row: TreeRow | TableRow)}
+{#snippet cell(key: string, row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
     {#if key === 'name'}
@@ -541,12 +531,6 @@
       {line.block.size}
     {:else if key === 'alignment'}
       {line.block.alignment}
-    {:else if key === 'habitat'}
-      <span title={line.block.habitats.join(', ')}>{line.block.habitats[0] ?? ''}{line.block.habitats.length > 1 ? ' (...)' : ''}</span>
-    {:else if key === 'tags'}
-      <span class="lair-tags">
-        {#each line.tags as tag (tag.id)}<Chip still>#{tag.name}</Chip>{/each}
-      </span>
     {/if}
   {/if}
 {/snippet}
@@ -554,7 +538,7 @@
 {#snippet acts(row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
-    {@const open = inspected.includes(row.id)}
+    {@const open = inspected.has(row.id)}
     <IconBtn
       title={open ? `Close ${line.monster.name}` : `Inspect ${line.monster.name}`}
       active={open}
@@ -576,17 +560,9 @@
   {/if}
 {/snippet}
 
-<Shell drawers title="Monsters" width="full">
-  {#snippet band()}
-    <PageHead
-      title="Monsters"
-      count={`${shown.length} of ${lines.length}`}
-      description="The bestiary and your homebrew"
-      {actions}
-      {center}
-      tools={system ? tools : undefined}
-      view={views}
-    />
+<Shell drawers title="Monsters" width="wide">
+  {#snippet crown()}
+    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} tab={system ? more : undefined} />
   {/snippet}
 
   {#if error}
@@ -606,52 +582,138 @@
         <p class="lair-note">Nothing in the bestiary answers to these filters.</p>
         <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
       </div>
-    {:else if view === 'grid'}
-      <FileExplorer
-        {items}
-        {groupBy}
-        showAdd={Boolean(system)}
-        addLabel="New monster"
-        showTags={items.some((one) => (one.tags ?? []).length > 0)}
-        itemOptions={getMenu}
-        onadd={() => navigate(`${HOME}/new`)}
-        onopen={(item) => show(item.id)}
-      />
-    {:else if view === 'tree'}
-      <Tree
-        {rows}
-        {columns}
-        manualSort
-        sortKey={sort.by}
-        sortDir={sort.down ? 'desc' : 'asc'}
-        onsort={(next) => sortBy(next.key as Column)}
-        onopen={show}
-        {cell}
-      />
+    {:else if tree}
+      {#each groups as group (group.id)}
+        <Fold title={group.title} glyph={group.glyph} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
+          {@render listing(group.rows)}
+        </Fold>
+      {/each}
+      {#if strays.length > 0}
+        {@render listing(strays)}
+      {/if}
     {:else}
-      <Table
-        {columns}
-        rows={listed}
-        manualSort
-        sortKey={sort.by}
-        sortDir={sort.down ? 'desc' : 'asc'}
-        onsort={(next) => sortBy(next.key as Column)}
-        onrow={(row, event) => !(event.target as HTMLElement).closest('a') && show(row.id)}
-        {cell}
-        actions={acts}
-        expandedRowKeys={new Set(inspected)}
-        rowExpanded={expanded}
-      />
+      {@render listing(listed)}
     {/if}
   </section>
 </Shell>
 
+{#snippet listing(rows: TableRow[])}
+  <Table
+        {columns}
+        {rows}
+        manualSort
+        sortKey={sort.by}
+        sortDir={sort.down ? 'desc' : 'asc'}
+        onsort={(next) => sortBy(next.key as Column)}
+        onrow={(row, event) => !(event.target as HTMLElement).closest('a') && inspect(row.id)}
+        {cell}
+        actions={acts}
+        expandedRowKeys={inspected}
+        rowExpanded={expanded}
+      />
+{/snippet}
+
 <style>
   .lair-kinds {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .lair-strip {
+    display: flex;
+    flex: 1;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-1) var(--space-5);
+    overflow-x: auto;
+    scroll-padding-inline: var(--space-5);
+    scroll-snap-type: x proximity;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, transparent 0, black var(--space-4), black calc(100% - var(--space-5)), transparent 100%);
+  }
+
+  .lair-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lair-kind {
+    display: flex;
+    flex: none;
+    flex-direction: column;
     align-items: center;
     gap: var(--space-1);
+    min-inline-size: calc(var(--space-7) + var(--space-4));
+    scroll-snap-align: start;
+  }
+
+  .lair-kind-name {
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wide);
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-faint);
+    text-shadow: 0 1px 0 var(--shadow-ink);
+    transition: color 0.15s ease;
+  }
+
+  .lair-kind:hover .lair-kind-name {
+    color: var(--ink-dim);
+  }
+
+  .lair-kind-on .lair-kind-name {
+    color: var(--metal-bright);
+  }
+
+  .lair-more {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .lair-fold-open > .lair-more {
+    padding-block: var(--space-3) var(--space-1);
+  }
+
+  .lair-picked {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5em;
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--ember);
+    font-family: var(--font-figures);
+    color: var(--ground-deep);
+  }
+
+  .lair-order {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .lair-hunt {
+    display: flex;
+    flex: 1 1 calc(var(--space-8) * 2);
+    min-width: 0;
+  }
+
+  .lair-hunt > :global(*) {
+    flex: 1;
     min-width: 0;
   }
 
@@ -666,6 +728,7 @@
   .lair-roll {
     --lair-face-size: calc(var(--space-7) - var(--space-1));
     display: grid;
+    padding-block-start: var(--space-5);
     gap: var(--space-5);
     min-width: 0;
   }
@@ -685,11 +748,34 @@
     min-width: 0;
   }
 
-  .lair-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
+  .lair-fold {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-rows: 0fr;
     min-width: 0;
+    margin-block-start: calc(var(--space-3) * -1);
+    opacity: 0;
+    transition:
+      grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .lair-fold-open {
+    grid-template-rows: 1fr;
+    margin-block-start: 0;
+    opacity: 1;
+  }
+
+  .lair-fold > .lair-more {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lair-fold {
+      transition: none;
+    }
   }
 
   .lair-title {

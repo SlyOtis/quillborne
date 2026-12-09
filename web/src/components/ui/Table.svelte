@@ -24,6 +24,7 @@
   import type { Snippet } from 'svelte'
   import Chip from './Chip.svelte'
   import Glyph from './Glyph.svelte'
+  import { slide } from 'svelte/transition'
 
   const {
     columns,
@@ -191,7 +192,7 @@
           {/each}
         </div>
         {#if rowExpanded && expandedRowKeys.has(row.id)}
-          <div class="dnd-table-expanded" role="row">
+          <div class="dnd-table-expanded" role="row" transition:slide={{ duration: 260 }}>
             <div class="dnd-table-expanded-cell" role="cell">{@render rowExpanded(row)}</div>
           </div>
         {/if}
@@ -234,11 +235,11 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-3) 0;
     border: none;
     background: none;
     font-family: var(--font-display);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;

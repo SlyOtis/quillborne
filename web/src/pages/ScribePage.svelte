@@ -561,7 +561,7 @@
 {/snippet}
 
 <Shell drawers title="Scribe" width="full" {backdrop}>
-  {#snippet band()}
+  {#snippet crown()}
     <PageHead
       title="Scribe"
       count={open ? undefined : shown.length}

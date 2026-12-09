@@ -624,7 +624,7 @@
   width="full"
   backdrop={ground}
 >
-  {#snippet band()}
+  {#snippet crown()}
     <PageHead
       title={one.title}
       {crumbs}

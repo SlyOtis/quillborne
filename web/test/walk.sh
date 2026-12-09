@@ -317,14 +317,14 @@ fi
 visit /main/create/campaign "document.querySelector('#campaign-title') !== null" "the campaign form" && check_page plain
 
 lair="document.querySelector('.lair-roll') !== null && document.querySelector('.lair-roll .dnd-loading') === null"
-visit /main/monsters "$lair && document.querySelector('.dnd-pagehead-count') !== null" "the bestiary" && check_page plain
+visit /main/monsters "$lair && document.querySelector('.lair-roll .dnd-table-row') !== null" "the bestiary" && check_page plain
 
 page="/main/monsters?source=srd-5.2"
 pw goto "$base/main/monsters?source=srd-5.2" >/dev/null
 if wait_for "$lair" "the bestiary narrowed to the SRD"; then
   [ "$(js "location.search")" = "?source=srd-5.2" ] || fail "the source filter left the address as $(js "location.search")"
   srd="$(js "(async () => String((await (await fetch('/sources/monsters/srd-5.2.json')).json()).monsters.length))()")"
-  [ "$(js "document.querySelector('.dnd-pagehead-count')?.textContent.trim().split(' ')[0] ?? ''")" = "$srd" ] || fail "the SRD source does not show the $srd SRD monsters alone"
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row').length)")" = "$srd" ] || fail "the SRD source does not show the $srd SRD monsters alone"
 fi
 
 if visit /main/monsters/adult-red-dragon "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon"; then
