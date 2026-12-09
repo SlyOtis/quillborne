@@ -13,6 +13,7 @@
 :root {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
   --font-figures: 'Cinzel', 'Trajan Pro', Georgia, serif;
 
@@ -106,6 +107,7 @@
   --metal-bright: #f8e3b4;
   --metal-dim: #75592b;
   --metal-edge: rgba(248, 227, 180, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
 
   --verdigris: #4b82d8;
   --verdigris-dim: #1f3663;
@@ -209,6 +211,7 @@
 :root[data-theme='medieval'] {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #04060d;
   --ground: #090e1c;
   --ground-raised: #10182d;
@@ -222,6 +225,7 @@
   --metal-bright: #f8e3b4;
   --metal-dim: #75592b;
   --metal-edge: rgba(248, 227, 180, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4b82d8;
   --verdigris-dim: #1f3663;
   --ember: #ff9f2e;
@@ -247,6 +251,7 @@
 :root[data-theme='forest'] {
   --font-display: 'Uncial Antiqua', 'Marcellus', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #07050d;
   --ground: #0f0b19;
   --ground-raised: #1a1428;
@@ -260,6 +265,7 @@
   --metal-bright: #ece2ff;
   --metal-dim: #4d3b7c;
   --metal-edge: rgba(236, 226, 255, 0.28);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4fc9a4;
   --verdigris-dim: #17503f;
   --ember: #7fe6d4;
@@ -285,6 +291,7 @@
 :root[data-theme='fire'] {
   --font-display: 'Grenze', 'Cinzel', Georgia, serif;
   --font-body: 'Vollkorn', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #0c0503;
   --ground: #180a06;
   --ground-raised: #26120b;
@@ -298,6 +305,7 @@
   --metal-bright: #f7cf94;
   --metal-dim: #5e3818;
   --metal-edge: rgba(247, 207, 148, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #b0301c;
   --verdigris-dim: #521409;
   --ember: #ff4a1c;
@@ -323,6 +331,7 @@
 :root[data-theme='arcane'] {
   --font-display: 'Metamorphous', 'Marcellus', Georgia, serif;
   --font-body: 'EB Garamond', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #060806;
   --ground: #0d110c;
   --ground-raised: #161c14;
@@ -336,6 +345,7 @@
   --metal-bright: #f5f0dc;
   --metal-dim: #5c5744;
   --metal-edge: rgba(245, 240, 220, 0.26);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #7b45b5;
   --verdigris-dim: #35194f;
   --ember: #8fe04a;
@@ -361,6 +371,7 @@
 :root[data-theme='ocean'] {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Cardo', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #03070b;
   --ground: #081119;
   --ground-raised: #0f1c28;
@@ -374,6 +385,7 @@
   --metal-bright: #e8f8ff;
   --metal-dim: #355a70;
   --metal-edge: rgba(232, 248, 255, 0.28);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4fa8e0;
   --verdigris-dim: #18405a;
   --ember: #6fdcff;
@@ -400,6 +412,7 @@
   color-scheme: light;
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Inter', system-ui, sans-serif;
+  --font-prose: 'Source Serif 4', Georgia, serif;
   --ground-deep: #ebe0c3;
   --ground: #f7f0dd;
   --ground-raised: #f7f0dd;
@@ -415,6 +428,7 @@
   --metal-bright: #2b2217;
   --metal-dim: #cdbb94;
   --metal-edge: transparent;
+  --metal-wash: #ecd3c2;
   --verdigris: #365f91;
   --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
   --ember: #8a2b33;
@@ -468,6 +482,7 @@
 :root[data-theme='grove'] {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Inter', system-ui, sans-serif;
+  --font-prose: 'Source Serif 4', Georgia, serif;
   --ground-deep: #1c2b22;
   --ground: #14201a;
   --ground-raised: #14201a;
@@ -483,6 +498,7 @@
   --metal-bright: #ece6d2;
   --metal-dim: #2c4034;
   --metal-edge: transparent;
+  --metal-wash: #2c2614;
   --verdigris: #7fa7d6;
   --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
   --ember: #d2ad5f;
