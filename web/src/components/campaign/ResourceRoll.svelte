@@ -269,7 +269,7 @@
     />
   {/snippet}
 
-  {#snippet band()}
+  {#snippet crown()}
     <PageHead
       title={shape.many}
       count="{shown.length} of {rows.length}{groups.length > 0 ? `, in ${groups.length} groups` : ''}"

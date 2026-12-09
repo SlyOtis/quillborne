@@ -191,6 +191,8 @@
     }
     const search = next.toString()
     navigate(`${HOME}${search ? `?${search}` : ''}`)
+    // The router falls back to the old query when the new one is empty.
+    if (!search) resolvedRoute.update((route) => ({ ...route, search: '' }))
   }
 
   function seek(text: string) {

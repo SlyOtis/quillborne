@@ -223,7 +223,7 @@
 {/snippet}
 
 <Shell drawers title="Spells" width="full">
-  {#snippet band()}
+  {#snippet crown()}
     <PageHead
       title="Spells"
       count={`${shown.length} of ${spells.length}`}
