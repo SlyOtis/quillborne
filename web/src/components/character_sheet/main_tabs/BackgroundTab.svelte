@@ -316,7 +316,7 @@
         font-family: var(--font-prose);
     }
 
-    @container page (max-width: 860px) {
+    @container page (max-width: 900px) {
         .dnd-story {
             grid-template-columns: minmax(0, 1fr);
         }

@@ -283,11 +283,58 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
     for leaf in Overview Actions Spells Features Gear Items Story; do
       pw click "locator('.sheet-nav').getByRole('tab', { name: '$leaf', exact: true })" >/dev/null
       wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && (new URLSearchParams(location.search).get('page') ?? 'overview') === '$leaf'.toLowerCase() && document.querySelector('.sheet-page')?.children.length > 0" "the $leaf page of the new sheet"
+      case "$leaf" in
+        Overview)
+          [ "$(js "document.querySelector('.sheet-page .vitals .vitals-bar .dnd-meter') !== null && getComputedStyle(document.querySelector('.sheet-page .vitals-potion')).display === 'none'")" = "true" ] || fail "the hit point panel of the new sheet shows no flat bar in place of the potion"
+          [ "$(js "document.querySelectorAll('.sheet-page .dnd-conditions-chips .dnd-chip').length > 0")" = "true" ] || fail "the overview of the new sheet lists no conditions to set"
+          paired="$(js "(() => { const names = [...document.querySelectorAll('.sheet-page .skills .name:not(.head)')].slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)); return names.length === 2 && names[0] === names[1] })()")"
+          [ "$paired" = "true" ] || fail "the skills of the new sheet do not run in two columns at 1600"
+          ;;
+        Actions)
+          wait_for "document.querySelector('.sheet-page .dnd-attacks .dnd-attack .dnd-attack-figure b, .sheet-page .groups .note, .sheet-page .forms, .sheet-page .special') !== null && document.querySelector('.sheet-page .dnd-table') === null" "the attack cards with their figures, or the line that says there are none"
+          beside="$(js "(() => { const uses = document.querySelector('.sheet-page .forms .dnd-uses'), groups = document.querySelector('.sheet-page .groups'); return !uses || uses.getBoundingClientRect().left >= groups.getBoundingClientRect().right })()")"
+          [ "$beside" = "true" ] || fail "the limited use features do not stand beside the attack cards at 1600"
+          ;;
+        Spells)
+          if [ "$(js "document.querySelectorAll('.sheet-page .spell').length > 0")" = "true" ]; then
+            stuck="$(js "getComputedStyle(document.querySelector('.sheet-page .casting')).position")"
+            [ "$stuck" = "sticky" ] || fail "the casting panel of the spells page is $stuck, not sticky"
+            heads="$(js "String(document.querySelectorAll('.sheet-page .list .divider').length)")"
+            js "document.querySelector('.sheet-page .filter .dnd-chip:nth-child(2)').click() ?? null" >/dev/null
+            wait_for "document.querySelectorAll('.sheet-page .list > .divider').length < $heads || $heads <= 1" "the level chip to narrow the spell list to one level"
+            js "document.querySelector('.sheet-page .filter .dnd-chip').click() ?? null" >/dev/null
+            js "document.querySelector('.sheet-page .spell .spell-title .dnd-button').click() ?? null" >/dev/null
+            wait_for "document.querySelector('.sheet-page .spell .spell-detail') !== null" "a spell row to open its detail"
+          fi
+          ;;
+        Features)
+          if [ "$(js "document.querySelectorAll('.sheet-page .dnd-features-grid .dnd-fold').length > 0")" = "true" ]; then
+            folds="document.querySelectorAll('.sheet-page .dnd-features-grid .dnd-fold').length"
+            all="$(js "String($folds)")"
+            js "document.querySelector('.sheet-page .dnd-features-kinds .dnd-chip:nth-child(2)').click() ?? null" >/dev/null
+            wait_for "$folds <= $all && document.querySelector('.sheet-page .dnd-features-kinds .dnd-chip:nth-child(2)').getAttribute('aria-pressed') !== 'false'" "the kind chip to filter the features"
+            js "document.querySelector('.sheet-page .dnd-features-kinds .dnd-chip').click() ?? null" >/dev/null
+          fi
+          ;;
+        Items)
+          [ "$(js "document.querySelector('.sheet-page .root') !== null")" = "true" ] || fail "the items page of the new sheet shows no inventory"
+          ;;
+        Story)
+          prose="$(js "(() => { const text = document.querySelector('.sheet-page .dnd-story-text'); return text !== null && document.querySelector('.sheet-page .dnd-story-side #character-notes') !== null && text.getBoundingClientRect().right <= document.querySelector('.sheet-page .dnd-story-side').getBoundingClientRect().left })()")"
+          [ "$prose" = "true" ] || fail "the story page does not set the prose beside the notes at 1600"
+          ;;
+      esac
     done
     pw click "getByTitle('Roll history')" >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') !== null" "the chat drawer from the roll history tool"
     pw click "getByTitle('Roll history')" >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close"
+    pw resize 420 900 >/dev/null
+    if wait_for "document.querySelectorAll('.sheet-mark').length > 0 && document.querySelector('.sheet-nav .sheet-pills') !== null" "the view marks over the narrow sheet"; then
+      covered="$(js "(() => { const box = (e) => e.getBoundingClientRect(); const marks = [...document.querySelectorAll('.sheet-mark')].map(box); return [...document.querySelectorAll('.sheet-nav-tabs, .sheet-nav .sheet-pills')].filter((e) => marks.some((m) => m.left < box(e).right && m.right > box(e).left && m.top < box(e).bottom && m.bottom > box(e).top)).length })()")"
+      [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
+    fi
+    pw resize 1600 900 >/dev/null
   fi
   pw click "getByTitle('Change design')" >/dev/null
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the new sheet"
