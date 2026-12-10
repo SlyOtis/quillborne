@@ -136,4 +136,16 @@
     --translate-x: 0;
     transform: none;
   }
+
+  :global(:root[data-design='plain']) .dnd-sidebar-sky {
+    background: var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .dnd-sidebar-edge-rule::before {
+    background: linear-gradient(var(--stone), var(--stone)) var(--rule-at) 0 / var(--border-hair) 100% no-repeat;
+  }
+
+  :global(:root[data-design='plain']) .dnd-sidebar-edge-rule::after {
+    display: none;
+  }
 </style>

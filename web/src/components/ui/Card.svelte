@@ -529,4 +529,103 @@
     box-shadow: inset 0 0 0 var(--border-hair) var(--keyline), 0 0 10px color-mix(in srgb, var(--card-light) 28%, transparent);
     text-shadow: 0 0 6px color-mix(in srgb, var(--card-light) 60%, transparent);
   }
+
+  :global(:root[data-design='plain']) .dnd-card,
+  :global(:root[data-design='plain']) .dnd-card:hover {
+    background: var(--ground);
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card:hover {
+    background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-square:hover {
+    filter: brightness(1.05);
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-heavy,
+  :global(:root[data-design='plain']) .dnd-card-heavy:hover,
+  :global(:root[data-design='plain']) .dnd-card-on,
+  :global(:root[data-design='plain']) .dnd-card-on:hover {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card:active {
+    filter: brightness(0.94);
+  }
+
+  :global(:root[data-design='plain']) .dnd-card:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-card::after,
+  :global(:root[data-design='plain']) .dnd-card-rim,
+  :global(:root[data-design='plain']) .dnd-card-finial,
+  :global(:root[data-design='plain']) .dnd-card-tile .dnd-card-medallion::after,
+  :global(:root[data-design='plain']) .dnd-card-row .dnd-card-stats::before {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-medallion,
+  :global(:root[data-design='plain']) .dnd-card-row .dnd-card-medallion,
+  :global(:root[data-design='plain']) .dnd-card-tile .dnd-card-medallion {
+    border-radius: var(--radius-md);
+    background: none;
+    box-shadow: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-initial {
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-title,
+  :global(:root[data-design='plain']) .dnd-card-row .dnd-card-title,
+  :global(:root[data-design='plain']) .dnd-card-square .dnd-card-title {
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-tag {
+    font-family: var(--font-body);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-square .dnd-card-sub {
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-tile .dnd-card-sub {
+    font-family: var(--font-body);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-row .dnd-card-stats {
+    background: linear-gradient(var(--stone), var(--stone)) 0 0 / 100% var(--border-hair) no-repeat;
+    font-weight: 600;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-card-badge,
+  :global(:root[data-design='plain']) .dnd-card-row .dnd-card-badge {
+    border: none;
+    background: var(--metal);
+    box-shadow: none;
+    color: var(--keyline);
+    text-shadow: none;
+  }
 </style>

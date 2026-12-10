@@ -90,4 +90,16 @@
     color: var(--ink);
     overflow-wrap: anywhere;
   }
+
+  :global(:root[data-design='plain']) .dnd-toast {
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-toast-mark :global(.dnd-ornament) {
+    color: var(--toast-ink);
+    filter: none;
+  }
 </style>

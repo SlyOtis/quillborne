@@ -13,6 +13,7 @@
 :root {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
   --font-figures: 'Cinzel', 'Trajan Pro', Georgia, serif;
 
@@ -106,6 +107,7 @@
   --metal-bright: #f8e3b4;
   --metal-dim: #75592b;
   --metal-edge: rgba(248, 227, 180, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
 
   --verdigris: #4b82d8;
   --verdigris-dim: #1f3663;
@@ -209,6 +211,7 @@
 :root[data-theme='medieval'] {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #04060d;
   --ground: #090e1c;
   --ground-raised: #10182d;
@@ -222,6 +225,7 @@
   --metal-bright: #f8e3b4;
   --metal-dim: #75592b;
   --metal-edge: rgba(248, 227, 180, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4b82d8;
   --verdigris-dim: #1f3663;
   --ember: #ff9f2e;
@@ -247,6 +251,7 @@
 :root[data-theme='forest'] {
   --font-display: 'Uncial Antiqua', 'Marcellus', Georgia, serif;
   --font-body: 'Alegreya', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #07050d;
   --ground: #0f0b19;
   --ground-raised: #1a1428;
@@ -260,6 +265,7 @@
   --metal-bright: #ece2ff;
   --metal-dim: #4d3b7c;
   --metal-edge: rgba(236, 226, 255, 0.28);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4fc9a4;
   --verdigris-dim: #17503f;
   --ember: #7fe6d4;
@@ -285,6 +291,7 @@
 :root[data-theme='fire'] {
   --font-display: 'Grenze', 'Cinzel', Georgia, serif;
   --font-body: 'Vollkorn', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #0c0503;
   --ground: #180a06;
   --ground-raised: #26120b;
@@ -298,6 +305,7 @@
   --metal-bright: #f7cf94;
   --metal-dim: #5e3818;
   --metal-edge: rgba(247, 207, 148, 0.3);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #b0301c;
   --verdigris-dim: #521409;
   --ember: #ff4a1c;
@@ -323,6 +331,7 @@
 :root[data-theme='arcane'] {
   --font-display: 'Metamorphous', 'Marcellus', Georgia, serif;
   --font-body: 'EB Garamond', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #060806;
   --ground: #0d110c;
   --ground-raised: #161c14;
@@ -336,6 +345,7 @@
   --metal-bright: #f5f0dc;
   --metal-dim: #5c5744;
   --metal-edge: rgba(245, 240, 220, 0.26);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #7b45b5;
   --verdigris-dim: #35194f;
   --ember: #8fe04a;
@@ -361,6 +371,7 @@
 :root[data-theme='ocean'] {
   --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Cardo', 'Spectral', Georgia, serif;
+  --font-prose: var(--font-body);
   --ground-deep: #03070b;
   --ground: #081119;
   --ground-raised: #0f1c28;
@@ -374,6 +385,7 @@
   --metal-bright: #e8f8ff;
   --metal-dim: #355a70;
   --metal-edge: rgba(232, 248, 255, 0.28);
+  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
   --verdigris: #4fa8e0;
   --verdigris-dim: #18405a;
   --ember: #6fdcff;
@@ -394,6 +406,151 @@
     radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
     var(--texture-noise),
     linear-gradient(180deg, #0b1824 0%, var(--ground) 40%, var(--ground-deep) 100%);
+}
+
+:root[data-theme='vellum'] {
+  color-scheme: light;
+  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-prose: 'Source Serif 4', Georgia, serif;
+  --ground-deep: #ebe0c3;
+  --ground: #f7f0dd;
+  --ground-raised: #f7f0dd;
+  --ground-lift: #cdbb94;
+  --ground-veil: color-mix(in srgb, var(--ink) 8%, transparent);
+  --tracking-caps: 0.09em;
+  --focus-ring: 0 0 0 var(--border-width) var(--ground), 0 0 0 calc(var(--border-width) * 2) var(--metal);
+  --keyline: #f7f0dd;
+  --stone: #cdbb94;
+  --stone-light: color-mix(in srgb, var(--ink-dim) 45%, var(--stone));
+  --stone-dark: #ebe0c3;
+  --wood: #ebe0c3;
+  --wood-dark: #e8dec6;
+  --metal: #8a2b33;
+  --metal-bright: #2b2217;
+  --metal-dim: #cdbb94;
+  --metal-edge: transparent;
+  --metal-wash: #ecd3c2;
+  --verdigris: #365f91;
+  --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
+  --ember: #8a2b33;
+  --ember-glow: color-mix(in srgb, var(--ember) 14%, transparent);
+  --ember-core: #8a2b33;
+  --ink: #2b2217;
+  --ink-dim: #74624a;
+  --ink-faint: color-mix(in srgb, var(--ink-dim) 85%, var(--ground-raised));
+  --state-good: #3f7a4e;
+  --state-warn: #9a6212;
+  --state-bad: #9c2a2a;
+  --rarity-common: var(--ink-dim);
+  --rarity-uncommon: var(--state-good);
+  --rarity-rare: var(--verdigris);
+  --rarity-very-rare: color-mix(in srgb, var(--verdigris) 50%, var(--state-bad));
+  --rarity-legendary: var(--state-warn);
+  --rarity-artifact: color-mix(in srgb, var(--state-warn) 50%, var(--state-bad));
+  --backdrop: #e8dec6;
+  --shade-soft: transparent;
+  --shade: transparent;
+  --shade-hard: transparent;
+  --shadow-ink: #f7f0dd;
+  --sheen-soft: transparent;
+  --sheen: transparent;
+  --sheen-strong: transparent;
+  --texture-stone: none;
+  --texture-grain: none;
+  --texture-leather: none;
+  --texture-noise: none;
+  --texture-weave: none;
+  --texture-motes: none;
+  --texture-stars: none;
+  --texture-parchment: linear-gradient(var(--ground-lift), var(--ground-lift));
+  --ink-parchment: #2b2217;
+  --rivet: none;
+  --rim: inset 0 0 0 var(--border-hair) var(--metal);
+  --rim-thin: 0 0 0 transparent;
+  --glow-text: 0 0 0 transparent;
+  --glow-metal: 0 0 0 transparent;
+  --glow-ember: 0 0 0 transparent;
+  --glow-arcane: 0 0 0 transparent;
+  --shadow-sm: 0 0 0 transparent;
+  --shadow-md: 0 0 0 transparent;
+  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--ink) 24%, transparent);
+  --shadow-inset: 0 0 0 transparent;
+  --shadow-hearth: 0 0 0 transparent;
+  --shadow-hearth-soft: 0 0 0 transparent;
+  --shadow-bar: 0 0 0 transparent;
+}
+
+:root[data-theme='grove'] {
+  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-prose: 'Source Serif 4', Georgia, serif;
+  --ground-deep: #1c2b22;
+  --ground: #14201a;
+  --ground-raised: #14201a;
+  --ground-lift: #2c4034;
+  --ground-veil: color-mix(in srgb, var(--ink) 8%, transparent);
+  --tracking-caps: 0.09em;
+  --focus-ring: 0 0 0 var(--border-width) var(--ground), 0 0 0 calc(var(--border-width) * 2) var(--metal);
+  --keyline: #0d1510;
+  --stone: #2c4034;
+  --stone-light: color-mix(in srgb, var(--ink-dim) 45%, var(--stone));
+  --stone-dark: #1c2b22;
+  --wood: #1c2b22;
+  --wood-dark: #0d1510;
+  --metal: #d2ad5f;
+  --metal-bright: #ece6d2;
+  --metal-dim: #2c4034;
+  --metal-edge: transparent;
+  --metal-wash: #2c2614;
+  --verdigris: #7fa7d6;
+  --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
+  --ember: #d2ad5f;
+  --ember-glow: color-mix(in srgb, var(--ember) 14%, transparent);
+  --ember-core: #d2ad5f;
+  --ink: #ece6d2;
+  --ink-dim: #8fa396;
+  --ink-faint: color-mix(in srgb, var(--ink-dim) 85%, var(--ground-raised));
+  --state-good: #6fb08a;
+  --state-warn: #e0b25a;
+  --state-bad: #e0836a;
+  --rarity-common: var(--ink-dim);
+  --rarity-uncommon: var(--state-good);
+  --rarity-rare: var(--verdigris);
+  --rarity-very-rare: color-mix(in srgb, var(--verdigris) 50%, var(--state-bad));
+  --rarity-legendary: var(--state-warn);
+  --rarity-artifact: color-mix(in srgb, var(--state-warn) 50%, var(--state-bad));
+  --backdrop: #0d1510;
+  --shade-soft: transparent;
+  --shade: transparent;
+  --shade-hard: transparent;
+  --shadow-ink: #0d1510;
+  --sheen-soft: transparent;
+  --sheen: transparent;
+  --sheen-strong: transparent;
+  --texture-stone: none;
+  --texture-grain: none;
+  --texture-leather: none;
+  --texture-noise: none;
+  --texture-weave: none;
+  --texture-motes: none;
+  --texture-stars: none;
+  --texture-parchment: linear-gradient(var(--ground-lift), var(--ground-lift));
+  --ink-parchment: #ece6d2;
+  --rivet: none;
+  --rim: inset 0 0 0 var(--border-hair) var(--metal);
+  --rim-thin: 0 0 0 transparent;
+  --glow-text: 0 0 0 transparent;
+  --glow-metal: 0 0 0 transparent;
+  --glow-ember: 0 0 0 transparent;
+  --glow-arcane: 0 0 0 transparent;
+  --shadow-sm: 0 0 0 transparent;
+  --shadow-md: 0 0 0 transparent;
+  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--keyline) 80%, transparent);
+  --shadow-inset: 0 0 0 transparent;
+  --shadow-hearth: 0 0 0 transparent;
+  --shadow-hearth-soft: 0 0 0 transparent;
+  --shadow-bar: 0 0 0 transparent;
 }
 
 * {
@@ -977,4 +1134,132 @@ select {
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-faint);
+}
+
+:root[data-design='plain'] .dnd-surface,
+:root[data-design='plain'] .dnd-panel,
+:root[data-design='plain'] .dnd-panel-void,
+:root[data-design='plain'] .dnd-panel-stone {
+  background: var(--ground);
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-panel-parchment {
+  background: var(--ground-deep);
+}
+
+:root[data-design='plain'] .dnd-keyline,
+:root[data-design='plain'] .dnd-keyline-quiet {
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-plate {
+  background: var(--ground-deep);
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-plate-chamfer {
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+:root[data-design='plain'] .dnd-inset {
+  background: var(--ground-veil);
+  border: none;
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-heading {
+  color: var(--ink);
+  text-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-heading-hero {
+  font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-wide);
+}
+
+:root[data-design='plain'] .dnd-label,
+:root[data-design='plain'] .dnd-caption {
+  font-weight: 600;
+  color: var(--ink-dim);
+  text-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-rule {
+  height: var(--border-hair);
+  background: var(--stone);
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-rule::before,
+:root[data-design='plain'] .dnd-rule::after {
+  display: none;
+}
+
+:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-thumb,
+:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--stone);
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-num,
+:root[data-design='plain'] .dnd-search {
+  background: var(--ground-veil);
+  border: none;
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-search {
+  border-radius: var(--radius-pill);
+}
+
+:root[data-design='plain'] .dnd-num:focus,
+:root[data-design='plain'] .dnd-search:focus {
+  box-shadow: var(--focus-ring);
+}
+
+:root[data-design='plain'] .dnd-empty {
+  font-style: normal;
+  text-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-empty-mark {
+  background: none;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+:root[data-design='plain'] .dnd-spinner {
+  border-color: var(--stone);
+  border-top-color: var(--metal);
+  border-right-color: var(--metal);
+  box-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-facts dt {
+  color: var(--ink-dim);
+  text-shadow: none;
+}
+
+:root[data-design='plain'] .dnd-facts input:focus-visible,
+:root[data-design='plain'] .dnd-facts select:focus-visible {
+  box-shadow: 0 var(--border-hair) 0 var(--metal);
+  border-bottom-color: var(--metal);
+}
+
+:root[data-design='plain'] .dnd-facts input::placeholder {
+  font-style: normal;
+}
+
+:root[data-design='plain'] .dnd-band {
+  border-radius: 0;
+  background: var(--ground);
+  box-shadow: none;
 }

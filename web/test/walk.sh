@@ -84,6 +84,8 @@ visit() {
 
 first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
 
+realm_named() { echo "[...document.querySelectorAll('.realm')].find((e) => e.querySelector('.realm-name').textContent.trim() === '$1')"; }
+
 sheet_tool() {
   [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || pw click "getByTitle(\"Open the sheet's tools\")" >/dev/null
   wait_for "document.querySelector('.dnd-shell-drop .sheet-tool') !== null" "the sheet's tools" || return 1
@@ -236,6 +238,18 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   pw press Escape >/dev/null
   wait_for "document.querySelector('#dialog-title') === null" "the frame dialog to close"
 
+  pw click "getByTitle('Change design')" >/dev/null
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the gear by the name"
+  worn_theme="$(js "document.documentElement.getAttribute('data-theme')")"
+  worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
+  js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
+  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "grove" ] || fail "the document does not wear grove after Golden Wood is chosen"
+  [ "$(js "$(realm_named "Golden Wood").getAttribute('aria-pressed')")" = "true" ] || fail "the dialog does not light Golden Wood after it is chosen"
+  js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
+  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "$worn_theme" ] || fail "the document does not return to $worn_theme when $worn_realm is chosen back"
+  pw press Escape >/dev/null
+  wait_for "document.querySelector('#dialog-title') === null" "the theme dialog to close"
+
   sheet_tool "Import sources"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog from the sheet's tools"
   dialog="document.querySelector('[role=dialog]')"
@@ -252,6 +266,34 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog after Escape on the import dialog"
   pw press Escape >/dev/null
   wait_for "document.querySelector('#dialog-title') === null" "the sources dialog to close"
+
+  pw click "getByTitle('Change design')" >/dev/null
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog before the new sheet"
+  worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
+  js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
+  pw press Escape >/dev/null
+  if wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-head .sheet-name')?.textContent.trim() === '$hero' && document.querySelector('.sheet-crown') === null" "the new sheet under Golden Wood"; then
+    nav_hp="$(js "/\d+\/\d+/.test(document.querySelector('.sheet-nav .sheet-pills')?.textContent ?? '')")"
+    [ "$nav_hp" = "true" ] || fail "the nav of the new sheet shows no hit point figure"
+    nav_ac="$(js "/Armor \d+/.test(document.querySelector('.sheet-nav .sheet-pills')?.textContent ?? '')")"
+    [ "$nav_ac" = "true" ] || fail "the nav of the new sheet shows no armor class figure"
+    js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); scroll.scrollTop = scroll.scrollHeight; return null })()" >/dev/null
+    nav_held="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll').getBoundingClientRect(), nav = document.querySelector('.sheet-nav').getBoundingClientRect(); return nav.top >= scroll.top - 1 && nav.bottom <= scroll.bottom + 1 })()")"
+    [ "$nav_held" = "true" ] || fail "the nav of the new sheet leaves the view when the sheet is scrolled"
+    for leaf in Overview Actions Spells Features Gear Items Story; do
+      pw click "locator('.sheet-nav').getByRole('tab', { name: '$leaf', exact: true })" >/dev/null
+      wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && (new URLSearchParams(location.search).get('page') ?? 'overview') === '$leaf'.toLowerCase() && document.querySelector('.sheet-page')?.children.length > 0" "the $leaf page of the new sheet"
+    done
+    pw click "getByTitle('Roll history')" >/dev/null
+    wait_for "document.querySelector('.dnd-shell-chat-open') !== null" "the chat drawer from the roll history tool"
+    pw click "getByTitle('Roll history')" >/dev/null
+    wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close"
+  fi
+  pw click "getByTitle('Change design')" >/dev/null
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the new sheet"
+  js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
+  pw press Escape >/dev/null
+  wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-crown') !== null && document.querySelector('.sheet-head') === null" "the current sheet when $worn_realm is chosen back"
 fi
 
 page="/main/character/0dead000-0000-4000-8000-000000000000"

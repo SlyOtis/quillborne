@@ -225,4 +225,30 @@
     stroke-width: var(--border-hair);
     vector-effect: non-scaling-stroke;
   }
+
+  :global(:root[data-design='plain']) .dnd-portrait-glass {
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    clip-path: none !important;
+  }
+
+  :global(:root[data-design='plain']) .dnd-portrait-glass[style*='dnd-portrait-round'] {
+    border-radius: var(--radius-pill);
+  }
+
+  :global(:root[data-design='plain']) .dnd-portrait-arched .dnd-portrait-glass {
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-portrait-glass::after,
+  :global(:root[data-design='plain']) .dnd-portrait-arched .dnd-portrait-glass::after,
+  :global(:root[data-design='plain']) .dnd-portrait-ring,
+  :global(:root[data-design='plain']) .dnd-portrait-trace {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-portrait-initial {
+    text-shadow: none;
+  }
 </style>

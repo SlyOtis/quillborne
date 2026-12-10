@@ -99,4 +99,23 @@
     -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
     mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
   }
+
+  :global(:root[data-design='plain']) .dnd-section-divide {
+    padding-block: 0 var(--space-1);
+    border-bottom: var(--border-width) solid var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-section-title {
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-wide);
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-section-note {
+    font-style: normal;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
 </style>

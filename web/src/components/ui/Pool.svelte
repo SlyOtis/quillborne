@@ -118,4 +118,38 @@
     gap: var(--space-2);
     min-width: 0;
   }
+
+  :global(:root[data-design='plain']) .dnd-pool-note {
+    font-style: normal;
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-pool-count {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-iconbtn) {
+    inline-size: auto;
+    block-size: auto;
+    padding: 0;
+    background: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament) {
+    box-sizing: border-box;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    border: var(--border-width) solid var(--metal);
+    border-radius: var(--radius-pill);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament > *) {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament-ember) {
+    background: var(--metal);
+  }
 </style>

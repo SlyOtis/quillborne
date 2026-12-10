@@ -162,4 +162,36 @@
       transition: none;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs {
+    gap: var(--space-1);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs-indicator {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs-tab {
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    text-shadow: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs-tab-on {
+    background: var(--metal-wash);
+    box-shadow: none;
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pilltabs-tab:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
 </style>

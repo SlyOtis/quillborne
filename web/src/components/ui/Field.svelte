@@ -252,4 +252,48 @@
       inset 0 3px 8px var(--shade-hard),
       var(--glow-metal);
   }
+
+  :global(:root[data-design='plain']) .dnd-field-label {
+    font-weight: 600;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-field-label::before,
+  :global(:root[data-design='plain']) .dnd-field-well::before,
+  :global(:root[data-design='plain']) .dnd-field-well::after {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-field-mark {
+    transform: translateY(-50%);
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--field-light);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-field :global(input),
+  :global(:root[data-design='plain']) .dnd-field :global(textarea),
+  :global(:root[data-design='plain']) .dnd-field :global(select) {
+    background: var(--ground-veil);
+    border: none;
+    box-shadow: none;
+    letter-spacing: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-field-valid :global(input),
+  :global(:root[data-design='plain']) .dnd-field-valid :global(textarea),
+  :global(:root[data-design='plain']) .dnd-field-valid :global(select),
+  :global(:root[data-design='plain']) .dnd-field-invalid :global(input),
+  :global(:root[data-design='plain']) .dnd-field-invalid :global(textarea),
+  :global(:root[data-design='plain']) .dnd-field-invalid :global(select) {
+    box-shadow: 0 0 0 var(--border-hair) var(--field-rim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-field :global(input:focus),
+  :global(:root[data-design='plain']) .dnd-field :global(textarea:focus),
+  :global(:root[data-design='plain']) .dnd-field :global(select:focus) {
+    box-shadow: var(--focus-ring);
+  }
 </style>

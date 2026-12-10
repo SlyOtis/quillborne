@@ -122,4 +122,50 @@
     outline: none;
     box-shadow: var(--focus-ring);
   }
+
+  :global(:root[data-design='plain']) .dnd-chip {
+    padding: var(--space-0) var(--space-3);
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
+    letter-spacing: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip:hover {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip-on,
+  :global(:root[data-design='plain']) .dnd-chip-on:hover {
+    background: var(--metal);
+    box-shadow: none;
+    font-weight: 600;
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip-on .dnd-chip-glyph {
+    color: inherit;
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip-still,
+  :global(:root[data-design='plain']) .dnd-chip-still:hover {
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip-rarity,
+  :global(:root[data-design='plain']) .dnd-chip-rarity:hover,
+  :global(:root[data-design='plain']) .dnd-chip-rarity.dnd-chip-still {
+    color: var(--chip-ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip-rarity.dnd-chip-on {
+    background: var(--chip-ink);
+    box-shadow: none;
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-chip:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
 </style>

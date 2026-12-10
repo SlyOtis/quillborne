@@ -337,4 +337,14 @@
     clip-path: inset(var(--space-1) calc(var(--space-3) * -1) calc(var(--space-3) * -1));
     transform: translateX(-50%);
   }
+
+  :global(:root[data-design='plain']) .dnd-pagehead-tab {
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--ground);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-pagehead-count {
+    color: var(--ink-dim);
+  }
 </style>

@@ -201,7 +201,7 @@ Every surface is a WarCraft III game menu rebuilt in CSS. Chrome is carved grani
 
 The ornament is a frame for data, never a competitor to it. The character sheet is dense (stat plates in rows, a crown slab with the portrait in a gilded arch, a hit point block, tabbed actions), and it stays readable at a glance: gold labels in small tracked capitals above large Cinzel figures on dark ground. All material is procedural. Stone, grain, leather, noise and stars are inline SVG in `web/src/app.css`, and no raster frame or texture ships.
 
-Five race skins exist and every one comes from tokens: Alliance (`medieval`, the default pale gold on midnight blue with an orange torch), Night Elf (`forest`, lilac silver on violet night with a teal torch), Horde (`fire`, copper on scorched brown with a red flame), Scourge (`arcane`, bone on moss black with a fel green light) and Frozen Throne (`ocean`, ice silver on deep blue with a cyan light). A skin re-declares the same token names under `:root[data-theme]`, and swaps the display and body faces; the starfield is shared by every skin. The 3D dice and the 3D map plans read the active skin live.
+Seven skins exist and every one comes from tokens. Five are race skins: Alliance (`medieval`, the default pale gold on midnight blue with an orange torch), Night Elf (`forest`, lilac silver on violet night with a teal torch), Horde (`fire`, copper on scorched brown with a red flame), Scourge (`arcane`, bone on moss black with a fel green light) and Frozen Throne (`ocean`, ice silver on deep blue with a cyan light). Two are plain skins: Vellum (`vellum`, the one light skin, ember red ink on warm parchment) and Golden Wood (`grove`, gold on deep green). A skin re-declares the same token names under `:root[data-theme]`, and swaps the display and body faces; the starfield is shared by the five race skins. A plain skin also re-declares the relief flat: every texture and the starfield are `none`, shades and sheens are transparent, glows and drops are `0 0 0 transparent`, `--rim-thin` is gone and `--rim` is one `metal` hairline, so a surface is a flat ground and the shapes, hairlines and capitals of each component stay where they are drawn. `--shadow-lg` keeps one soft drop, the only edge of a floating menu and a drawer. The 3D dice and the 3D map plans read the active skin live.
 
 **Key Characteristics:**
 - Midnight starfield ground, pale gilt trim, ember light.
@@ -210,7 +210,7 @@ Five race skins exist and every one comes from tokens: Alliance (`medieval`, the
 - Beveled stone slabs for worded buttons, bare glyphs for icon controls, sunken black wells for inputs.
 - Gold tracked capitals for every label and control.
 - Procedural SVG textures only; no rasters.
-- Five race skins by token re-declaration; components are theme-blind.
+- Seven skins by token re-declaration, five race skins and two plain ones; components are theme-blind.
 
 ## Colors
 
@@ -231,8 +231,8 @@ A midnight palette: blue-black grounds, three-step pale gilt metal, one ember li
 - **Abyss / Ground / Raised / Lift** (`ground-deep`, `ground`, `ground-raised`, `ground-lift`): the four-step midnight ladder. Panels and drawers grade from raised at the top to ground or abyss at the bottom.
 - **Granite** (`stone`, `stone-light`, `stone-dark`): slate blue in the default skin. The stone texture lives on button faces, the lit face of a pill tab, bands and frame gaps only; every other surface takes grain or stars on the ground ladder. The flat stone colour also tints the dice and the walls of the map editor's drawing.
 - **Oak** (`wood`, `wood-dark`): the leather-and-oak panel variant, stained midnight in the default skin.
-- **Keyline** (`keyline`): the near-black line that bounds every gilt ring on both sides; one value for every skin.
-- **Shadow Ink** (`shadow-ink`): the black of every text drop, scrim and shade mix: the 1px drop under lettering, the scrim over a page head banner, the 88 percent ground of a tooltip. Declared once in `:root`; one value for every skin.
+- **Keyline** (`keyline`): the near-black line that bounds every gilt ring on both sides; one value for the five race skins. A plain skin sets it to its panel ground, so a hand drawn ring vanishes on a panel.
+- **Shadow Ink** (`shadow-ink`): the black of every text drop, scrim and shade mix: the 1px drop under lettering, the scrim over a page head banner, the 88 percent ground of a tooltip. Declared once in `:root`, one value for the five race skins; a plain skin sets it to its panel ground, so a tooltip and a scrim stay opaque under `ink` text.
 - **Starfield** (`--texture-stars`): pale blue-white specks at 0.3 to 0.6 opacity on a 180px tile, over the Shell ground and every drawer.
 - **Vellum Ink** (`ink`, `ink-dim`, `ink-faint`): body text, secondary text, placeholders.
 - **Parchment** (`--texture-parchment`, a radial from #e9d9b4 to #b99a62, with `ink-parchment`): the one light surface.
@@ -240,18 +240,22 @@ A midnight palette: blue-black grounds, three-step pale gilt metal, one ember li
 - **Rarity** (`rarity-common`, `rarity-uncommon`, `rarity-rare`, `rarity-very-rare`, `rarity-legendary`, `rarity-artifact`): the ink of an item's name on a row and of the word on a rarity chip, re-declared per skin.
 
 ### Named Rules
-**The Theme-Blind Rule.** A component reads tokens and never knows which skin is active. A new colour is a new token declared in `:root` and in all five `[data-theme]` blocks, or it does not exist. A canvas or WebGL surface reads the same tokens from the live document (`getToken` in `web/src/lib/nimap-editor/look.ts`).
+**The Theme-Blind Rule.** A component reads tokens and never knows which skin is active. A new colour is a new token declared in `:root` and in all seven `[data-theme]` blocks, or it does not exist. A canvas or WebGL surface reads the same tokens from the live document (`getToken` in `web/src/lib/nimap-editor/look.ts`).
+
+**The Design Rule.** Every skin names its design in `availableThemes` (`web/src/lib/dialogs/theme.ts`): `carved` for the five race skins, `plain` for Vellum and Golden Wood. `setTheme` writes it to the root as `data-design` beside `data-theme` and sets the browser's theme colour from the ground. A token carries the difference wherever a token can; where a shape has to change, a primitive draws flat under `:root[data-design='plain']`: no arch, cusp, brace, rim, bevel or texture, section heads on an accent underline, glyph buttons bare until hovered. No component branches on a skin, and `CharacterPage` is the one component that reads the `design` store.
+
+**The Plain Sheet.** Under a plain skin the character sheet is a compact head (the crest, the name with the gear that opens the theme dialog, one line of level, race and classes, the rest and roll tools, inspiration), a page nav of Overview, Actions, Spells, Features, Gear, Items and Story that carries the hit point, armor and concentration pills, and one page at a time, held in the `page` query parameter. A carved skin keeps the sheet of crown, grid and tabs. Both draw the same components over the same character and rules. `--font-prose` is the prose face of a skin, Source Serif 4 in the plain skins and the body face in the rest, and `--metal-wash` is its accent wash.
 
 **The Ember Is Light Rule.** Ember is emitted, not filled: glow, text-shadow, and radial or linear washes at 22 percent mix or less. Its only solid uses are the ember meter, an ember-toned glyph and the ring of the reader's own presence disc.
 
-**The Keyline Rule.** Every gilt ring is bounded by the near-black keyline on its inner and outer edge. Gold never touches the ground directly.
+**The Keyline Rule.** In a race skin every gilt ring is bounded by the near-black keyline on its inner and outer edge, and gold never touches the ground directly. In a plain skin the keyline is the panel ground and the rings are flat.
 
 **The Tone Is Meaning Rule.** A tone names what a control means, never a colour: `metal` is neutral, `ember` is the character's own, `verdigris` is the world's, `bane` is destructive. A call site picks a tone and never a colour value.
 
 ## Typography
 
-**Display Font:** Cinzel (with Trajan Pro, Georgia), swapped per skin: Uncial Antiqua (Night Elf), Grenze (Horde), Metamorphous (Scourge), Cinzel (Alliance, Frozen Throne).
-**Body Font:** Alegreya (with Spectral, Georgia), swapped per skin: Vollkorn (Horde), EB Garamond (Scourge), Cardo (Frozen Throne).
+**Display Font:** Cinzel (with Trajan Pro, Georgia), swapped per skin: Uncial Antiqua (Night Elf), Grenze (Horde), Metamorphous (Scourge), Cinzel (Alliance, Frozen Throne, Vellum, Golden Wood).
+**Body Font:** Alegreya (with Spectral, Georgia), swapped per skin: Vollkorn (Horde), EB Garamond (Scourge), Cardo (Frozen Throne), Inter (Vellum, Golden Wood).
 **Figures Font:** Cinzel (`--font-figures`), fixed across skins so numbers read the same everywhere.
 **Mono Font:** IBM Plex Mono.
 
@@ -455,7 +459,7 @@ A campaign map can carry a drawn plan. Icon buttons above the map switch between
 
 ### Do:
 - **Do** take every colour, space, radius, type size, shadow and border width from the tokens in `web/src/app.css`.
-- **Do** declare a new colour token in `:root` and in all five `[data-theme]` blocks.
+- **Do** declare a new colour token in `:root` and in all seven `[data-theme]` blocks.
 - **Do** bound gilt with the black keyline, and build rings from the composed `--rim` and `--rim-thin`.
 - **Do** make a new material a procedural SVG filter in `web/src/app.css`, never a raster.
 - **Do** letter controls and labels in the display face, uppercase, tracked 0.14em, in gilt.

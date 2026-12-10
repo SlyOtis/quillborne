@@ -278,4 +278,8 @@
       opacity: 0;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-flame {
+    display: none;
+  }
 </style>
