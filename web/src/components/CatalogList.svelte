@@ -502,4 +502,16 @@
     border: none;
     box-shadow: none;
   }
+
+  :global(:root[data-design='plain']) .dnd-catalog-seat {
+    flex-wrap: wrap;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-row {
+    flex: 1 1 16rem;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-more {
+    margin-inline-start: auto;
+  }
 </style>

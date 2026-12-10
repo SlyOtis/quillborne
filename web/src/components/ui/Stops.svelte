@@ -190,4 +190,17 @@
   .dnd-stops-pick {
     text-align: start;
   }
+
+  :global(:root[data-design='plain']) .dnd-stops-stop-on {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stops-stop:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stops-drop {
+    box-shadow: var(--shadow-lg);
+  }
 </style>
