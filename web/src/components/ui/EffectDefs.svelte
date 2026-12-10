@@ -110,6 +110,11 @@
       <feDisplacementMap in="SourceGraphic" in2="churn" scale="12" xChannelSelector="R" yChannelSelector="G" />
       <feGaussianBlur stdDeviation="1.2" />
     </filter>
+
+    <filter id="dnd-fx-emblem" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 20 0 0 -7.4" />
+      <feComposite in2="SourceGraphic" operator="in" />
+    </filter>
   </defs>
 </svg>
 
