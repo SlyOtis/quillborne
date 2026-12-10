@@ -38,6 +38,22 @@
 
   const active = $derived(value ?? tabs[0]?.id ?? null)
 
+  $effect(() => {
+    const list = listEl
+    const tab = list?.querySelectorAll<HTMLElement>('[role=tab]')[tabs.findIndex((one) => one.id === active)]
+    if (!list || !tab) return
+    const watch = new ResizeObserver(() => {
+      const box = list.getBoundingClientRect()
+      const at = tab.getBoundingClientRect()
+      const start = box.left + (list.firstElementChild?.getBoundingClientRect().width ?? 0)
+      const end = box.right - (list.lastElementChild?.getBoundingClientRect().width ?? 0)
+      if (box.width === 0 || (at.left >= start && at.right <= end)) return
+      list.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: 'smooth' })
+    })
+    watch.observe(list)
+    return () => watch.disconnect()
+  })
+
   function scrollBy(direction: number) {
     const list = listEl
     if (!list) return
