@@ -497,7 +497,7 @@
 {/snippet}
 
 {#snippet nav()}
-  <nav class="sheet-nav" aria-label="Sheet pages">
+  <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
       <PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />
     </span>
@@ -1374,7 +1374,8 @@
     align-items: center;
     gap: var(--space-1) var(--space-3);
     min-width: 0;
-    padding: var(--space-1) var(--shell-hold-pad);
+    padding-block: var(--space-1);
+    padding-inline: var(--shell-hold-pad) calc(var(--shell-hold-pad) + var(--sheet-marks) * (2.2rem + var(--space-2)));
     background: var(--ground);
     border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
   }
