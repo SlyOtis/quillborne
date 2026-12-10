@@ -846,6 +846,10 @@
     box-shadow: var(--rim);
   }
 
+  :global(:root[data-design='plain']) .fray-name {
+    align-self: stretch;
+  }
+
   :global(:root[data-design='plain']) .fray-alarm {
     background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
     box-shadow: none;

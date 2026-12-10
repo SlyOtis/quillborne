@@ -353,11 +353,15 @@
   }
 
   :global(:root[data-design='plain']) .dnd-picker-well,
-  :global(:root[data-design='plain']) .dnd-picker-well:focus-within {
+  :global(:root[data-design='plain']) .dnd-picker-well:hover {
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     box-shadow: none;
   }
 
   :global(:root[data-design='plain']) .dnd-picker-well:focus-within {
+    border-color: transparent;
     box-shadow: var(--focus-ring);
   }
 

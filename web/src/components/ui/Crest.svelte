@@ -108,4 +108,23 @@
     stroke-width: 1.4;
     filter: drop-shadow(0 0.15rem 0.3rem var(--shade));
   }
+
+  :global(:root[data-design='plain']) .dnd-crest-gild-bright,
+  :global(:root[data-design='plain']) .dnd-crest-gild-dim {
+    stop-color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-crest-field-top,
+  :global(:root[data-design='plain']) .dnd-crest-field-foot {
+    stop-color: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-crest-glow,
+  :global(:root[data-design='plain']) .dnd-crest-keyline {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-crest-shield {
+    filter: none;
+  }
 </style>

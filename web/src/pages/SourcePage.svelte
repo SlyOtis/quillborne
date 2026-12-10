@@ -282,6 +282,14 @@
     box-shadow: none;
   }
 
+  :global(:root[data-design='plain']) .source-trait {
+    box-shadow: 0 var(--border-hair) 0 var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .source-trait:last-child {
+    box-shadow: none;
+  }
+
   :global(:root[data-design='plain']) .source-alarm {
     background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
     box-shadow: none;
