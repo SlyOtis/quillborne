@@ -96,7 +96,7 @@
     padding: var(--space-5) var(--space-4) var(--space-4);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
@@ -143,7 +143,7 @@
     background:
       radial-gradient(ellipse 80% 60% at 50% 100%, var(--ember-glow) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim), inset 0 0 26px -8px var(--realm-light), var(--glow-metal);
   }
 

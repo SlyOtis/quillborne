@@ -181,7 +181,7 @@
     padding: var(--space-2);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);

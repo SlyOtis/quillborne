@@ -370,7 +370,7 @@
     padding: var(--space-6) var(--space-5);
     border: var(--border-hair) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }

@@ -3768,7 +3768,7 @@
     width: calc(var(--space-8) * 4);
     overflow: hidden;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
     outline: none;
   }
@@ -3914,7 +3914,7 @@
     overflow-y: auto;
     padding: var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
   }
 

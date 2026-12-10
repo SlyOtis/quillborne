@@ -247,7 +247,7 @@
     background:
       radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--metal) 7%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 18px 2px var(--shade-hard), var(--shadow-sm);
     transition: box-shadow 0.18s ease, filter 0.18s ease;
   }
@@ -358,7 +358,7 @@
     padding: var(--space-2) var(--space-3);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down);
   }
 
@@ -457,5 +457,49 @@
     width: 1rem;
     height: 1rem;
     flex: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-seat,
+  :global(:root[data-design='plain']) .dnd-catalog-seat:hover {
+    background: var(--ground);
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-seat:hover {
+    background: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-seat-taken,
+  :global(:root[data-design='plain']) .dnd-catalog-own-live,
+  :global(:root[data-design='plain']) .dnd-catalog-own:focus-within {
+    box-shadow: var(--rim);
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-face {
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-more,
+  :global(:root[data-design='plain']) .dnd-catalog-import {
+    background: var(--ground-veil);
+    box-shadow: none;
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-more:hover,
+  :global(:root[data-design='plain']) .dnd-catalog-import:hover:not(:disabled) {
+    background: var(--metal-wash);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-more:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-catalog-waits {
+    border: none;
+    box-shadow: none;
   }
 </style>

@@ -398,7 +398,7 @@ import Toast from '$components/ui/Toast.svelte'
     background:
       var(--texture-stars),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     --shell-menu: 0px;
     --shell-chat: 0px;
     --size-chat-max: 400px;
@@ -676,7 +676,7 @@ import Toast from '$components/ui/Toast.svelte'
     background:
       linear-gradient(var(--metal-dim), var(--metal-dim)) 0 0.22em / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
       linear-gradient(var(--metal-dim), var(--metal-dim)) 0 calc(100% - 0.22em) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
   }
 
   .dnd-shell-chip:hover {

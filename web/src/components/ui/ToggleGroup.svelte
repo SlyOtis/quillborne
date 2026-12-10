@@ -42,7 +42,7 @@
     gap: var(--space-1);
     min-width: 0;
     padding: 0 var(--space-1);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid var(--togglegroup-line);
     border-radius: var(--togglegroup-radius);
     box-shadow: var(--bevel-down);
@@ -57,7 +57,7 @@
     overflow: hidden;
     border: var(--border-hair) solid var(--togglegroup-line);
     border-radius: var(--togglegroup-radius);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down);
   }
 

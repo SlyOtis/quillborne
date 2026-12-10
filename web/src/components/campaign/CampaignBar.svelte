@@ -113,7 +113,7 @@
     padding: var(--space-1) var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal-dim);
     font-family: var(--font-display);
     font-size: var(--text-xs);
@@ -157,5 +157,29 @@
     height: var(--border-hair);
     background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
     box-shadow: 0 1px 0 var(--shadow-ink);
+  }
+
+  :global(:root[data-design='plain']) .camp-bar {
+    background: var(--ground);
+    box-shadow: 0 var(--border-hair) 0 var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .camp-jump,
+  :global(:root[data-design='plain']) .camp-jump:hover {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .camp-jump-on {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .camp-jump:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .camp-bar-run {
+    background: var(--metal);
+    box-shadow: none;
   }
 </style>

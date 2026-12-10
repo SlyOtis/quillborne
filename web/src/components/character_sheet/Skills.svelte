@@ -67,7 +67,7 @@
         align-items: stretch;
         gap: var(--space-3);
         padding: var(--space-3);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+        background: var(--texture-noise), var(--ground-plate);
         box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
     }
 

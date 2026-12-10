@@ -212,14 +212,14 @@
   }
 
   .medieval-button.add-button {
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--rim-thin), var(--bevel-down);
     color: var(--ink-faint);
     font-size: var(--text-xl);
   }
 
   .medieval-button.add-button:hover:not(:disabled) {
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 18px -4px var(--ember-glow);
     color: var(--metal-bright);
     text-shadow: var(--glow-text);

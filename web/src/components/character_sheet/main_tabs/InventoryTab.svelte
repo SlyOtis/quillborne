@@ -774,7 +774,7 @@
         flex-wrap: wrap;
         gap: var(--space-2);
         padding: var(--space-2) var(--space-4);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+        background: var(--texture-noise), var(--ground-well);
         border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
         border-radius: var(--radius-sm);
         box-shadow: var(--bevel-down);
@@ -1283,5 +1283,9 @@
         border-radius: var(--radius-md);
         background: var(--ground);
         box-shadow: none;
+    }
+
+    :global(:root[data-design='plain']) .bond-on {
+        background: var(--metal-wash);
     }
 </style>

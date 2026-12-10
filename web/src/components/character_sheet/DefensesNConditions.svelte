@@ -107,7 +107,7 @@
         padding: 0 0 var(--space-2);
         z-index: 1;
         color: var(--ink);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+        background: var(--texture-noise), var(--ground-plate);
         box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
     }
 

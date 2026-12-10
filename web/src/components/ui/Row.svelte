@@ -93,7 +93,7 @@
     background:
       radial-gradient(ellipse 70% 120% at 0% 50%, color-mix(in srgb, var(--row-light) 6%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow:
       inset 0 0 0 1px var(--keyline),
       inset 0 0 0 2px var(--metal-dim),

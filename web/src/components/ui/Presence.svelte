@@ -136,4 +136,12 @@
     block-size: 100%;
     object-fit: cover;
   }
+
+  :global(:root[data-design='plain']) .dnd-presence-item {
+    background: var(--ground-lift);
+  }
+
+  :global(:root[data-design='plain']) button.dnd-presence-item:hover {
+    filter: none;
+  }
 </style>

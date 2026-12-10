@@ -181,7 +181,7 @@
     width: 100%;
     min-width: 0;
     padding: 0 var(--space-2);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, var(--metal-dim));
     border-radius: var(--radius-md);
     box-shadow: var(--bevel-down);
@@ -230,7 +230,7 @@
     padding: var(--space-2);
     list-style: none;
     overflow-y: auto;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), var(--shadow-md);
   }

@@ -361,7 +361,7 @@
     padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
     transition: box-shadow 0.18s ease, filter 0.18s ease;
   }

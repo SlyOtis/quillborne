@@ -160,7 +160,7 @@
     min-width: 0;
     padding: var(--space-4) var(--space-3) var(--space-2);
     overflow: visible;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
     border-radius: var(--radius-lg);
     box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);

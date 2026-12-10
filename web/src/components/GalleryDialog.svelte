@@ -308,7 +308,7 @@
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 12px 2px var(--shade-hard), var(--shadow-md);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
   }
 
   .gallery-shot {

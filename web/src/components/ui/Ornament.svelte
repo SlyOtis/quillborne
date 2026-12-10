@@ -576,4 +576,18 @@
     width: 100%;
     height: auto;
   }
+
+  :global(:root[data-design='plain']) .dnd-ornament-metal,
+  :global(:root[data-design='plain']) .dnd-ornament-ink {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-ornament-divider {
+    height: var(--border-width);
+    background: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-ornament-divider > :global(*) {
+    display: none;
+  }
 </style>

@@ -552,4 +552,29 @@
       opacity: 1;
     }
   }
+
+  :global(:root[data-design='plain']) .dnd-filetile-drop {
+    box-shadow: inset 0 0 0 var(--border-hair) var(--filetile-light);
+  }
+
+  :global(:root[data-design='plain']) .dnd-filetile-area {
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-filetile:hover .dnd-filetile-area {
+    box-shadow: 0 0 0 var(--border-hair) var(--filetile-light);
+  }
+
+  :global(:root[data-design='plain']) .dnd-filetile-selected .dnd-filetile-area {
+    box-shadow: 0 0 0 var(--border-width) var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-filetile-press:focus-visible .dnd-filetile-area {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-filetile-glyph {
+    filter: none;
+  }
 </style>

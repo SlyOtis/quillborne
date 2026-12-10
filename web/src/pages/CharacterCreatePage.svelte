@@ -546,7 +546,7 @@
     overflow: hidden;
     border: var(--border-width) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--make-drop-sink);
     text-align: center;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -671,7 +671,7 @@
     padding: var(--space-4);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard);
   }
 
@@ -735,7 +735,7 @@
     background:
       radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in srgb, var(--ember) 8%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard), var(--shadow-sm);
   }
 
@@ -768,7 +768,7 @@
     padding: var(--space-2) var(--space-3);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down);
   }
 
@@ -843,5 +843,36 @@
     .make-source {
       flex-wrap: wrap;
     }
+  }
+
+  :global(:root[data-design='plain']) .make-crest {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .make-gate {
+    background: color-mix(in srgb, var(--state-warn) 14%, var(--ground));
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .make-own,
+  :global(:root[data-design='plain']) .make-source,
+  :global(:root[data-design='plain']) .make-word,
+  :global(:root[data-design='plain']) .make-alarm {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .make-score {
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .make-score-drop {
+    background: var(--ground-lift);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .make-source-kind {
+    background: var(--ground-lift);
+    box-shadow: none;
   }
 </style>

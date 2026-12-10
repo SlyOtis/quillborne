@@ -364,7 +364,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+        background: var(--texture-noise), var(--ground-plate);
         z-index: 100;
     }
 
@@ -429,7 +429,7 @@
         resize: none;
         margin: var(--space-3) var(--space-2) var(--space-2) var(--space-3);
         padding: var(--space-2) var(--space-3);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+        background: var(--texture-noise), var(--ground-well);
         color: var(--ink);
         outline: none;
         font-family: var(--font-body);

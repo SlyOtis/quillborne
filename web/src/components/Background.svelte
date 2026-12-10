@@ -87,4 +87,8 @@
         transform: translateX(-50%);
         border: none;
     }
+
+    :global(:root[data-design='plain']) .inner:after {
+        background: color-mix(in srgb, var(--shadow-ink) 70%, transparent);
+    }
 </style>

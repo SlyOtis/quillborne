@@ -390,7 +390,7 @@
     min-width: 0;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), var(--shadow-md);
   }
 
@@ -478,7 +478,7 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard);

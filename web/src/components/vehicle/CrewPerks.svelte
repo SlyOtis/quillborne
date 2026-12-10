@@ -201,7 +201,7 @@
     gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin);
   }
 

@@ -901,7 +901,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     text-align: center;
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-lg);
     box-shadow: var(--rim), inset 0 0 22px 4px var(--shade-hard);
@@ -947,7 +947,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     padding: var(--space-3) var(--space-4);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard), var(--shadow-sm);
@@ -968,7 +968,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     height: var(--space-5);
     margin: 0;
     appearance: none;
-    background: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--ground-well);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down), inset 0 var(--border-width) var(--space-2) var(--shade-hard);
@@ -988,7 +988,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .source-toggle:checked {
     border-color: var(--metal);
     background: radial-gradient(circle at 50% 50%, var(--ember) 0%, var(--ember) 32%, transparent 38%),
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
     box-shadow: inset 0 var(--border-width) var(--space-2) var(--shade-hard), var(--glow-ember);
   }
 
@@ -1080,7 +1080,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     padding: var(--space-5);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
     border: var(--border-hair) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
@@ -1147,7 +1147,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard);

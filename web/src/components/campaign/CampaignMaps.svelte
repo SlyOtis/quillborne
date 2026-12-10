@@ -543,7 +543,7 @@
   .dnd-maps-number {
     min-width: 0;
     padding: var(--space-2);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep), var(--ground));
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down);

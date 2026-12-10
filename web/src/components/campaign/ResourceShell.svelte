@@ -891,7 +891,7 @@
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
     cursor: zoom-in;
     transition: box-shadow 0.18s ease, filter 0.18s ease;
@@ -929,7 +929,7 @@
     padding: var(--space-3);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep), var(--ground));
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down);
     overflow-x: auto;
     scroll-snap-type: x mandatory;

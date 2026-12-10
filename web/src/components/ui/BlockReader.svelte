@@ -784,7 +784,7 @@
     padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
   }
 
@@ -844,7 +844,7 @@
     padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
   }
 
@@ -895,7 +895,7 @@
     padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard);
     transition: box-shadow 0.15s ease, filter 0.15s ease;
     font: inherit;
@@ -1067,7 +1067,7 @@
     padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
   }
 
@@ -1321,7 +1321,7 @@
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 12px 2px var(--shade-hard), var(--shadow-lg);
     white-space: nowrap;
     font-size: var(--text-sm);
