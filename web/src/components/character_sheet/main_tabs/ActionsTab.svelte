@@ -14,6 +14,11 @@
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
 
+  const {view = 'tab'}: {
+    /** `tab` stacks the attack tables over the limited features, `page` sets the attack cards beside them. */
+    view?: 'tab' | 'page'
+  } = $props()
+
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -62,7 +67,46 @@
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
-<div class="root">
+{#snippet uses()}
+    <ul class="uses">
+        {#each limited as feat (feat.id)}
+            <FeatureUses {feat} />
+        {/each}
+    </ul>
+{/snippet}
+
+{#snippet others()}
+    <ul class="special">
+        {#each specials as action (action.name)}
+            <ActionSpecial {action}/>
+        {/each}
+    </ul>
+{/snippet}
+
+{#snippet forms()}
+    {#each shaping as feat (feat.id)}
+        {@const left = getFeatLeft($feats, feat)}
+        {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
+        <section class="form-group" aria-label={feat.title}>
+            <h3 class="dnd-heading form-title">{feat.title}</h3>
+            <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
+            {#each feat.uses?.options ?? [] as option (option.id)}
+                {@const form = formOf(option.form)}
+                {@const on = held.some(one => one.kind === 'form' && one.id === option.form)}
+                <Row
+                    title={option.title}
+                    sub={option.description ?? form?.description}
+                    mark={on ? 'Held' : undefined}
+                    tone="ember"
+                    {on}
+                    onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
+                />
+            {/each}
+        </section>
+    {/each}
+{/snippet}
+
+<div class="root" class:root-page={view === 'page'}>
     <header class="head">
         <span class="casting">{casting}</span>
         <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
@@ -79,55 +123,38 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title}>
-                    <ActionAttack actions={group.attacks} {now} />
+                    <ActionAttack actions={group.attacks} {now} {view} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
             {/each}
+            {#if view === 'page' && specials.length}
+                <Section title="Other actions">
+                    {@render others()}
+                </Section>
+            {/if}
         </div>
 
-        {#if shaping.length}
+        {#if view === 'page' ? shaping.length || limited.length : shaping.length}
             <aside class="forms">
-                {#each shaping as feat (feat.id)}
-                    {@const left = getFeatLeft($feats, feat)}
-                    {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
-                    <section class="form-group" aria-label={feat.title}>
-                        <h3 class="dnd-heading form-title">{feat.title}</h3>
-                        <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
-                        {#each feat.uses?.options ?? [] as option (option.id)}
-                            {@const form = formOf(option.form)}
-                            {@const on = held.some(one => one.kind === 'form' && one.id === option.form)}
-                            <Row
-                                title={option.title}
-                                sub={option.description ?? form?.description}
-                                mark={on ? 'Held' : undefined}
-                                tone="ember"
-                                {on}
-                                onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
-                            />
-                        {/each}
-                    </section>
-                {/each}
+                {@render forms()}
+                {#if view === 'page' && limited.length}
+                    <Section title="Limited use features">
+                        {@render uses()}
+                    </Section>
+                {/if}
             </aside>
         {/if}
     </div>
 
-    {#if limited.length}
+    {#if view === 'tab' && limited.length}
         <div class="divider"><span>Limited use features</span></div>
-        <ul class="uses">
-            {#each limited as feat (feat.id)}
-                <FeatureUses {feat} />
-            {/each}
-        </ul>
+        {@render uses()}
     {/if}
 
-    {#if specials.length}
+    {#if view === 'tab' && specials.length}
         <div class="divider"><span>Other actions</span></div>
-        <ul class="special">
-            {#each specials as action (action.name)}
-                <ActionSpecial {action}/>
-            {/each}
-        </ul>
+        {@render others()}
     {/if}
 </div>
 
@@ -242,6 +269,32 @@
     @container page (max-width: 760px) {
         .main {
             grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .root.root-page {
+        padding: 0;
+    }
+
+    .root-page .main {
+        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
+    }
+
+    .root-page .main:not(:has(.forms)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .root-page .forms .uses {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    @container page (max-width: 900px) {
+        .root-page .main {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .root-page .forms .uses {
+            grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
         }
     }
 </style>

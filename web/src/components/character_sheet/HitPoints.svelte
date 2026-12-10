@@ -14,6 +14,7 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
+  import Meter from "$components/ui/Meter.svelte";
 
   const {onrest}: {
     /** Runs when the player asks to roll hit dice, and opens the short rest. */
@@ -120,6 +121,8 @@
         <IconBtn title="Take {amount} damage, temporary hit points first" tone="ember" onclick={damage}><Glyph name="minus" size="sm" /></IconBtn>
       </span>
     </div>
+
+    <span class="vitals-bar"><Meter value={hp.current} max={hp.max} tone="life" size="sm" /></span>
 
     {#if hp.current === 0}
       <span class="vitals-divider" aria-hidden="true"></span>
@@ -481,6 +484,97 @@
     text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
+
+  .vitals-bar {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals {
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-potion,
+  :global(:root[data-design='plain']) .vitals-divider {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-title {
+    position: static;
+    align-self: flex-start;
+    padding: 0;
+    translate: none;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-block-size: 0;
+  }
+
+  :global(:root[data-design='plain']) .vitals-fields {
+    container-type: normal;
+    align-items: baseline;
+  }
+
+  :global(:root[data-design='plain']) .vitals-field {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-field .vitals-inline,
+  :global(:root[data-design='plain']) .vitals-slash {
+    font-size: var(--text-xl);
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-field-large .vitals-inline {
+    font-size: var(--text-3xl);
+  }
+
+  :global(:root[data-design='plain']) .vitals-field .vitals-inline:focus {
+    background: var(--ground-veil);
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .vitals-step {
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-amount {
+    border-inline: none;
+  }
+
+  :global(:root[data-design='plain']) .vitals-bar {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  :global(:root[data-design='plain']) .vitals-death {
+    grid-column: 1 / -1;
+  }
+
+  :global(:root[data-design='plain']) .vitals-word {
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
   @container page (max-width: 480px) {
     .vitals {
       flex-wrap: wrap;
@@ -489,6 +583,21 @@
 
     .vitals-body {
       flex-basis: 100%;
+    }
+  }
+
+  :global(:root[data-design='plain']) .vitals {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  :global(:root[data-design='plain']) .vitals-body {
+    flex-basis: auto;
+  }
+
+  @container page (max-width: 480px) {
+    :global(:root[data-design='plain']) .vitals-body {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

@@ -627,4 +627,10 @@
     border-color: color-mix(in srgb, var(--state-good) 55%, transparent);
     background: color-mix(in srgb, var(--state-good) 18%, transparent);
   }
+
+  :global(:root[data-design='plain']) .user-plate {
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: none;
+  }
 </style>

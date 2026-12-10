@@ -187,4 +187,9 @@
     font-style: italic;
     color: var(--ink-faint);
   }
+
+  :global(:root[data-design='plain']) .crest {
+    background: var(--ground-veil);
+    filter: none;
+  }
 </style>

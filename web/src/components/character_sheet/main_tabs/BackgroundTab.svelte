@@ -8,8 +8,14 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Field from "$components/ui/Field.svelte";
+  import Section from "$components/ui/Section.svelte";
   import { putNotes } from "$lib/engine";
   import { navigate } from "sly-svelte-location-router";
+
+  const {view = 'tab'}: {
+    /** `tab` stacks the story over the notes, `page` sets the prose beside the traits and the notes. */
+    view?: 'tab' | 'page'
+  } = $props()
 
   const {background, info} = getContext<CharacterContext>('character')
 
@@ -38,6 +44,73 @@
   }
 </script>
 
+{#snippet prose()}
+    <BlockEditor
+        value={story}
+        placeholder="Write their story, or press slash for a block"
+        onchange={write}
+        onsearch={seek}
+        requestMedia={getMedia}
+        uploadFile={postMedia}
+        openAsset={getAssetTab}
+    />
+
+    {#if media}
+        <MediaDialog
+            kind={media.kind}
+            current={media.current}
+            getAssets={(query, wanted) => getAssets(query, wanted, {kind: 'user'})}
+            uploadFile={postMedia}
+            onclose={(asset) => {
+                media?.resolve(asset)
+                media = null
+            }}
+        />
+    {/if}
+{/snippet}
+
+{#snippet notes()}
+    <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
+        <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
+    </Field>
+{/snippet}
+
+{#if view === 'page'}
+<div class="dnd-story">
+    <div class="dnd-story-prose">
+        <Section title={$background.title || 'Background'} note={$background.subTitle}>
+            {#snippet actions()}
+                <IconBtn title="Edit as scribe" onclick={() => navigate('/main/scribe')}><Glyph name="edit" size="sm" /></IconBtn>
+            {/snippet}
+            <div class="dnd-story-text">
+                {@render prose()}
+            </div>
+        </Section>
+    </div>
+    <div class="dnd-story-side">
+        {#if $background?.additional?.length}
+            <Section title="Traits">
+                <dl class="dnd-story-traits">
+                    {#each $background.additional as additional (additional.title)}
+                        <div class="dnd-story-trait">
+                            <dt>{additional.type}</dt>
+                            <dd>
+                                <b>{additional.title}</b>
+                                {#if additional.description}<span>{additional.description}</span>{/if}
+                            </dd>
+                        </div>
+                    {/each}
+                </dl>
+            </Section>
+        {/if}
+        <Section title="Notes">
+            <div class="dnd-story-notes">
+                {@render notes()}
+            </div>
+        </Section>
+    </div>
+</div>
+{:else}
 <div class="root">
     <div class="scroll">
         <ul>
@@ -50,28 +123,7 @@
                     <span class="sub-title">{$background.subTitle}</span>
                 {/if}
                 <div class="story">
-                    <BlockEditor
-                        value={story}
-                        placeholder="Write their story, or press slash for a block"
-                        onchange={write}
-                        onsearch={seek}
-                        requestMedia={getMedia}
-                        uploadFile={postMedia}
-                        openAsset={getAssetTab}
-                    />
-
-                    {#if media}
-                        <MediaDialog
-                            kind={media.kind}
-                            current={media.current}
-                            getAssets={(query, wanted) => getAssets(query, wanted, {kind: 'user'})}
-                            uploadFile={postMedia}
-                            onclose={(asset) => {
-                                media?.resolve(asset)
-                                media = null
-                            }}
-                        />
-                    {/if}
+                    {@render prose()}
                 </div>
                 {#if $background?.additional?.length}
                     <ul class="additional">
@@ -88,13 +140,12 @@
                 {/if}
             </li>
             <li>
-                <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
-                    <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
-                </Field>
+                {@render notes()}
             </li>
         </ul>
     </div>
 </div>
+{/if}
 
 <style>
     .title-line {
@@ -194,4 +245,80 @@
         color: var(--ink-faint);
     }
 
+
+    .dnd-story {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
+    .dnd-story-prose,
+    .dnd-story-side {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+        padding: var(--space-4) var(--space-5);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+    }
+
+    .dnd-story-text {
+        max-width: 68ch;
+        font-family: var(--font-prose);
+        font-size: var(--text-md);
+        line-height: 1.7;
+    }
+
+    .dnd-story-text :global(p) {
+        font-family: var(--font-prose);
+    }
+
+    .dnd-story-traits {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+    }
+
+    .dnd-story-trait {
+        display: grid;
+        grid-template-columns: minmax(0, 0.3fr) minmax(0, 1fr);
+        gap: var(--space-3);
+        padding-block: var(--space-2);
+        border-block-end: var(--border-hair) solid var(--stone);
+    }
+
+    .dnd-story-trait:last-child {
+        border-block-end: none;
+    }
+
+    .dnd-story-trait dt {
+        font-family: var(--font-display);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--ink-dim);
+        overflow-wrap: anywhere;
+    }
+
+    .dnd-story-trait dd {
+        display: grid;
+        gap: var(--space-0);
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink);
+    }
+
+    .dnd-story-notes :global(textarea) {
+        font-family: var(--font-prose);
+    }
+
+    @container page (max-width: 900px) {
+        .dnd-story {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
 </style>

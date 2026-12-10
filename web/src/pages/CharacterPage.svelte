@@ -670,7 +670,7 @@
           <div class="sheet-columns">
             <div class="sheet-stack">
               {@render saves()}
-              {@render defences()}
+              <DefensesNConditions part="defences" />
             </div>
             {@render skills()}
             <div class="sheet-stack">
@@ -678,19 +678,20 @@
               <Proficiencies />
             </div>
           </div>
+          <DefensesNConditions part="conditions" />
           {@render ruleBlocks()}
         {:else if leaf === 'actions'}
-          <ActionsTab/>
+          <ActionsTab view="page"/>
         {:else if leaf === 'spells'}
-          <SpellsTab/>
+          <SpellsTab view="page"/>
         {:else if leaf === 'features'}
-          <FeaturesTab/>
+          <FeaturesTab view="page"/>
         {:else if leaf === 'gear'}
           <InventoryTab part="gear"/>
         {:else if leaf === 'items'}
           <InventoryTab part="items"/>
         {:else if leaf === 'story'}
-          <BackgroundTab />
+          <BackgroundTab view="page" />
         {/if}
       </div>
     </div>
@@ -1442,7 +1443,57 @@
     min-width: 0;
   }
 
+
+  :global(:root[data-design='plain']) .sheet-marks {
+    inset-inline-end: var(--shell-hold-pad);
+  }
+
+  :global(:root[data-design='plain']) .sheet-mark {
+    padding-block-end: var(--space-2);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    clip-path: none;
+    background: var(--ground-deep);
+    box-shadow: none;
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .sheet-mark:hover,
+  :global(:root[data-design='plain']) .sheet-mark:focus-visible {
+    color: var(--metal);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .sheet-mark-on {
+    background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-deep);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .sheet-mark:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .sheet-face,
+  :global(:root[data-design='plain']) .sheet-face:hover,
+  :global(:root[data-design='plain']) .sheet-face:active {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .sheet-name,
+  :global(:root[data-design='plain']) .sheet-kin {
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .sheet-alarm {
+    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
+    box-shadow: none;
+  }
+
   @container page (min-width: 1100px) {
+    .sheet-columns {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+
     .sheet-vitals {
       grid-template-columns: minmax(0, 2.3fr);
       grid-auto-flow: column;

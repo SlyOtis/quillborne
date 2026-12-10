@@ -76,4 +76,23 @@
     letter-spacing: 0;
     color: var(--metal-bright);
   }
+
+  :global(:root[data-design='plain']) .save-pip,
+  :global(:root[data-design='plain']) .save-proficient .save-pip {
+    border-radius: var(--radius-pill);
+    border-color: var(--ink-faint);
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+
+  :global(:root[data-design='plain']) .save-proficient .save-pip {
+    border-color: var(--metal);
+    background: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .save-proficient .save-short,
+  :global(:root[data-design='plain']) .save-bonus {
+    color: var(--ink);
+  }
 </style>

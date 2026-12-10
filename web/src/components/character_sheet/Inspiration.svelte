@@ -180,4 +180,46 @@
       animation: none;
     }
   }
+
+  :global(:root[data-design='plain']) .spark {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    color: var(--ink-dim);
+  }
+
+  :global(:root[data-design='plain']) .spark-lit {
+    background: var(--metal-wash);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .spark-rays,
+  :global(:root[data-design='plain']) .spark-halo,
+  :global(:root[data-design='plain']) .spark-shield::before {
+    display: none;
+  }
+
+  :global(:root[data-design='plain']) .spark-shield {
+    inline-size: auto;
+    aspect-ratio: auto;
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .spark-figure,
+  :global(:root[data-design='plain']) .spark-lit .spark-figure {
+    color: inherit;
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .spark-word {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-shadow: none;
+  }
 </style>

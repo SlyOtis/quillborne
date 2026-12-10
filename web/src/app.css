@@ -1186,6 +1186,29 @@ textarea::placeholder {
   text-shadow: none;
 }
 
+:root[data-design='plain'] .dnd-panel.dnd-keyline > .dnd-caption {
+  justify-content: flex-start;
+  order: -1;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  border-radius: 0;
+  border-bottom: var(--border-width) solid var(--metal);
+  background: none;
+  box-shadow: none;
+  font-size: var(--text-md);
+  letter-spacing: var(--tracking-wide);
+  text-align: start;
+  text-transform: none;
+  color: var(--ink);
+}
+
+:root[data-design='plain'] .dnd-arch,
+:root[data-design='plain'] .dnd-shield {
+  border-radius: var(--radius-md);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 :root[data-design='plain'] .dnd-rule {
   height: var(--border-hair);
   background: var(--stone);
