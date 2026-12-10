@@ -142,6 +142,14 @@ for w in 1280 1600; do
   pw screenshot ".hall-grid" --filename=".playwright-cli/hearth-$w.png" >/dev/null
   pw resize "$w" 900 >/dev/null
 done
+page="/main at 420"
+pw resize 420 900 >/dev/null
+if wait_for "$hearth" "the hearth at 420"; then
+  hero_laid="$(js "(() => { const box = (s) => document.querySelector(s)?.getBoundingClientRect(); const hero = box('.hall-hero'), word = box('.hall-hero-word'), flag = box('.hall-hero-flag'), face = box('.hall-hero-portrait'); return [Math.abs(word.width - hero.width) < 1, !flag || flag.top >= word.bottom, !flag || !face || flag.right <= face.left + 1].join(',') })()")"
+  [ "${hero_laid%%,*}" = "true" ] || fail "the greeting and the name do not take the hero's full width at 420"
+  [ "$(cut -d, -f2 <<<"$hero_laid")" = "true" ] || fail "the campaign flag does not follow under the greeting at 420"
+  [ "${hero_laid##*,}" = "true" ] || fail "the campaign flag overlaps the character emblem at 420"
+fi
 pw resize 1600 900 >/dev/null
 
 page="party in the chat"
@@ -340,6 +348,13 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       covered="$(js "(() => { const box = (e) => e.getBoundingClientRect(); const marks = [...document.querySelectorAll('.sheet-mark')].map(box); return [...document.querySelectorAll('.sheet-nav-tabs, .sheet-nav .sheet-pills')].filter((e) => marks.some((m) => m.left < box(e).right && m.right > box(e).left && m.top < box(e).bottom && m.bottom > box(e).top)).length })()")"
       [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
     fi
+    tab_shown="(() => { const list = document.querySelector('.sheet-nav .dnd-pagetab-list'), on = list?.querySelector('[role=tab][aria-selected=true]'); if (!on) return ''; const b = list.getBoundingClientRect(), a = on.getBoundingClientRect(), start = b.left + list.firstElementChild.getBoundingClientRect().width, end = b.right - list.lastElementChild.getBoundingClientRect().width; return a.left >= start - 1 && a.right <= end + 1 ? on.textContent.trim() : '' })()"
+    pw goto "$base$sheet?page=gear" >/dev/null
+    wait_for "$tab_shown === 'Gear'" "the Gear tab in view of the narrow tab row as the sheet opens"
+    for leaf in Story Actions; do
+      js "[...document.querySelectorAll('.sheet-nav [role=tab]')].find((e) => e.textContent.trim() === '$leaf').click() ?? null" >/dev/null
+      wait_for "$tab_shown === '$leaf'" "the $leaf tab in view of the narrow tab row once chosen"
+    done
     pw resize 1600 900 >/dev/null
     emblem="$(js "(() => { const img = document.querySelector('.sheet-head .sheet-face img'); if (!img?.getAttribute('src')?.startsWith('/sources/art/')) return 'no art emblem'; for (let at = img; at && !at.classList.contains('sheet-face'); at = at.parentElement) if (getComputedStyle(at).maskImage !== 'none') return 'an arch mask'; return getComputedStyle(img).filter.includes('dnd-fx-emblem') ? 'bare' : 'its dark ground' })()")"
     [ "$emblem" = "bare" ] || fail "the crest of the new sheet shows $emblem, not the art emblem bare of its arch"
