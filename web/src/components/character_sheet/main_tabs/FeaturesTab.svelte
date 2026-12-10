@@ -8,6 +8,26 @@
   import Special from "../Special.svelte";
   import Senses from "../Senses.svelte";
   import Proficiencies from "../Proficiencies.svelte";
+  import {getFeatLeft} from "$lib/engine";
+  import Chip from "$components/ui/Chip.svelte";
+  import Fold from "$components/ui/Fold.svelte";
+  import Glyph from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
+  import SearchInput from "$components/ui/SearchInput.svelte";
+  import Section from "$components/ui/Section.svelte";
+
+  const {view = 'tab'}: {
+    /** `tab` lists the features in one column, `page` as a filter bar over a grid of folding cards grouped by source. */
+    view?: 'tab' | 'page'
+  } = $props()
+
+  const TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
+  const PASSIVE = 'passive'
+  const LIMITED = 'limited'
+
+  let filter = $state('')
+  let asked = $state('')
+  let shut = $state<Record<string, boolean>>({})
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -17,8 +37,90 @@
   const ranged = $derived(($rules.resolved?.senses ?? [])
     .filter((sense) => sense.unit && sense.value > 0)
     .map((sense) => ({...sense, condition: $senses.find((one) => getSkillId(one.title) === sense.id)?.condition})))
+
+  const kinds = $derived([
+    ...Object.entries(TYPES).filter(([type]) => $feats.some((feat) => feat.action === type)).map(([id, title]) => ({id, title})),
+    ...($feats.some((feat) => !feat.action) ? [{id: PASSIVE, title: 'Passive'}] : []),
+    ...($feats.some((feat) => feat.uses) ? [{id: LIMITED, title: 'Limited use'}] : [])
+  ])
+
+  const shown = $derived(orderFeats.filter((feat) => {
+    if (filter === PASSIVE && feat.action) return false
+    if (filter === LIMITED && !feat.uses) return false
+    if (filter && filter !== PASSIVE && filter !== LIMITED && feat.action !== filter) return false
+    const wanted = asked.trim().toLowerCase()
+    return !wanted || [feat.title, feat.description, feat.source].some((text) => text?.toLowerCase().includes(wanted))
+  }))
+
+  const groups = $derived([...new Set(shown.map((feat) => feat.source))].map((source) => ({
+    source,
+    title: source.charAt(0).toUpperCase() + source.slice(1),
+    feats: shown.filter((feat) => feat.source === source)
+  })))
+
+  const getRecharge = (id: string) => $rules.system?.recharges?.find((one) => one.id === id)?.title ?? id
+
+  function putShut(next: boolean) {
+    shut = Object.fromEntries($feats.map((feat) => [feat.id, next]))
+  }
 </script>
 
+{#if view === 'page'}
+<div class="dnd-features">
+    <div class="dnd-features-bar">
+        <span class="dnd-features-kinds" role="group" aria-label="Show only">
+            <Chip on={!filter} onclick={() => (filter = '')}>All</Chip>
+            {#each kinds as one (one.id)}
+                <Chip on={filter === one.id} onclick={() => (filter = filter === one.id ? '' : one.id)}>{one.title}</Chip>
+            {/each}
+        </span>
+        <span class="dnd-features-search">
+            <SearchInput bind:value={asked} placeholder="Search features" />
+        </span>
+        <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="arrowdown" size="sm" /></IconBtn>
+        <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="arrowup" size="sm" /></IconBtn>
+    </div>
+    {#if $special.max > 0}
+        <Special/>
+    {/if}
+    {#if ranged.length}
+        <Section title="Senses" note={String(ranged.length)}>
+            <div class="dnd-features-grid">
+                {#each ranged as sense (sense.id)}
+                    <Fold title={sense.title} count="{sense.value} {sense.unit}" open={shut[sense.id] !== true} ontoggle={() => (shut = {...shut, [sense.id]: shut[sense.id] !== true})}>
+                        {#if sense.condition}<div class="dnd-features-text"><Marked content={sense.condition} /></div>{/if}
+                    </Fold>
+                {/each}
+            </div>
+        </Section>
+    {/if}
+    {#each groups as group (group.source)}
+        <Section title={group.title} note={String(group.feats.length)}>
+            <div class="dnd-features-grid">
+                {#each group.feats as feat (feat.id)}
+                    <Fold
+                        title={feat.title}
+                        count={feat.uses && feat.uses.max > 0 ? `${getFeatLeft($feats, feat)}/${feat.uses.max}` : `Level ${feat.level}`}
+                        open={shut[feat.id] !== true}
+                        ontoggle={() => (shut = {...shut, [feat.id]: shut[feat.id] !== true})}
+                    >
+                        <div class="dnd-features-text">
+                            <span class="dnd-features-tags">
+                                <Chip still>{feat.action ? TYPES[feat.action] : 'Passive'}</Chip>
+                                {#if feat.uses}<Chip still>{getRecharge(feat.uses.recharge)}</Chip>{/if}
+                                <Chip still>Level {feat.level}</Chip>
+                            </span>
+                            <Marked content={feat.description} />
+                        </div>
+                    </Fold>
+                {/each}
+            </div>
+        </Section>
+    {:else}
+        <p class="dnd-features-none">{$feats.length ? 'No features match.' : 'No features yet.'}</p>
+    {/each}
+</div>
+{:else}
 <div class="root">
     <div class="scroll">
         <div class="lead">
@@ -45,6 +147,8 @@
         </ul>
     </div>
 </div>
+
+{/if}
 
 <style>
     .root {
@@ -141,4 +245,66 @@
         margin-bottom: var(--space-1);
     }
 
+
+    .dnd-features {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+        color: var(--ink);
+    }
+
+    .dnd-features-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+    }
+
+    .dnd-features-kinds {
+        display: flex;
+        flex: 1 1 16rem;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .dnd-features-search {
+        flex: 0 1 16rem;
+        min-width: 0;
+    }
+
+    .dnd-features-grid {
+        columns: 3 20rem;
+        column-gap: var(--space-3);
+    }
+
+    .dnd-features-grid > :global(*) {
+        border-radius: var(--radius-md);
+        background: var(--ground);
+        break-inside: avoid;
+        margin-block-end: var(--space-3);
+    }
+
+    .dnd-features-text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-4) var(--space-3);
+        font-size: var(--text-sm);
+    }
+
+    .dnd-features-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+    }
+
+    .dnd-features-none {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
 </style>

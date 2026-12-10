@@ -67,6 +67,10 @@
   let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
   let shownStores = $derived(stores.filter(store => (!storeQuick || quick === `in:${store.id}`) && getHeld(store).length > 0))
   let equipment = $derived(storeQuick ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
+  let sorted = $derived([
+    ...categories.map(one => ({id: `category/${one.id}`, title: one.title, items: equipment.filter(item => item.type === one.id)})),
+    {id: 'category/', title: 'Other', items: equipment.filter(item => !categories.some(one => one.id === item.type))}
+  ].filter(one => one.items.length))
   let folded = $state<string[]>([])
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
@@ -449,7 +453,11 @@
                 <span>Cost</span>
                 <span>Notes</span>
             </li>
-            {#if equipment.length}
+            {#if part === 'items'}
+                {#each sorted as one (one.id)}
+                    {@render group(one.id, one.title, one.items, '')}
+                {/each}
+            {:else if equipment.length}
                 {@render group('equipment', 'Equipment', equipment, '')}
             {/if}
             {#each shownStores as store (store.id)}
@@ -1269,4 +1277,11 @@
         color: var(--ink-dim);
     }
 
+
+    :global(:root[data-design='plain']) .header {
+        border: none;
+        border-radius: var(--radius-md);
+        background: var(--ground);
+        box-shadow: none;
+    }
 </style>

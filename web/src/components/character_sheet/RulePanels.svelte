@@ -163,4 +163,37 @@
     color: var(--ink);
     font-size: var(--text-sm);
   }
+
+  :global(:root[data-design='plain']) .dnd-rule-panel {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  :global(:root[data-design='plain']) .dnd-rule-panel-title {
+    order: -1;
+    margin: 0;
+    padding: 0 0 var(--space-1);
+    border-radius: 0;
+    border-bottom: var(--border-width) solid var(--metal);
+    background: none;
+    box-shadow: none;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wide);
+    text-align: start;
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-rule-panel-entry {
+    border: none;
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-rule-panel-value {
+    color: var(--ink);
+    text-shadow: none;
+  }
 </style>

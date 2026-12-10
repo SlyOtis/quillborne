@@ -5,6 +5,13 @@
   import type {RulesState} from "$lib/rules/store";
   import {getAppliedItems} from "$lib/rules/sheet";
   import Glyph from "$components/ui/Glyph.svelte";
+  import {deleteCondition, putCondition} from "$lib/engine";
+  import Chip from "$components/ui/Chip.svelte";
+
+  const {part = 'all'}: {
+    /** Which of the two is drawn: both boxes, the defences alone, or the conditions as chips that set and lift each one the system names. */
+    part?: 'all' | 'defences' | 'conditions'
+  } = $props()
 
   const {info, inventory} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -25,8 +32,36 @@
       .flatMap(item => item.grants.defences.map(one => ({title: getDefenceTitle(one.id, one.damage), from: item.title})))
       .filter(one => !held.has(one.title.toLowerCase()))
   })
+
+  const held = $derived($info.conditions ?? [])
+  const isHeld = (title: string) => held.some(entry => entry.title.toLowerCase() === title.toLowerCase())
+  const known = $derived($rules.system?.conditions ?? [])
+  const own = $derived(held.filter(entry => !known.some(one => one.title.toLowerCase() === entry.title.toLowerCase())))
+
+  function putHeld(title: string, description?: string) {
+    if (isHeld(title)) deleteCondition(title)
+    else putCondition({title, effects: description ? [description] : []})
+  }
 </script>
 
+{#if part === 'conditions'}
+<div class="root dnd-panel dnd-keyline dnd-conditions">
+    <div class="dnd-conditions-chips" role="group" aria-label="Conditions">
+        {#each known as one (one.id)}
+            <Chip on={isHeld(one.title)} onclick={() => putHeld(one.title, one.description)}>{one.title}</Chip>
+        {/each}
+        {#each own as condition (condition.title)}
+            <Chip on onclick={() => putHeld(condition.title)}>{condition.title}{condition.level ? ` ${condition.level}` : ''}</Chip>
+        {/each}
+    </div>
+    {#each held as condition (condition.title)}
+        <p class="dnd-conditions-line"><b>{condition.title}{condition.level ? ` ${condition.level}` : ''}.</b> {condition.effects?.join(' ') || known.find(one => one.title.toLowerCase() === condition.title.toLowerCase())?.description || ''}</p>
+    {:else}
+        <p class="dnd-conditions-line dnd-conditions-none">No conditions.</p>
+    {/each}
+    <span class="dnd-caption">Conditions</span>
+</div>
+{:else}
 <div class="root dnd-panel dnd-keyline">
     <div class="boxes">
     <div class="box">
@@ -44,6 +79,7 @@
             <span class="none">None</span>
         {/if}
     </div>
+    {#if part === 'all'}
     <div class="box">
         <span class="title">Conditions</span>
         {#each $info.conditions ?? [] as condition (condition.title)}
@@ -55,8 +91,11 @@
             <span class="none">None</span>
         {/each}
     </div>
+    {/if}
     </div>
 </div>
+
+{/if}
 
 <style>
     .root {
@@ -144,4 +183,43 @@
     }
 
 
+
+    .dnd-conditions {
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+    }
+
+    .dnd-conditions-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .dnd-conditions-line {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink);
+    }
+
+    .dnd-conditions-none {
+        color: var(--ink-dim);
+    }
+
+    :global(:root[data-design='plain']) .root {
+        border-radius: var(--radius-md);
+    }
+
+    :global(:root[data-design='plain']) .title {
+        border-block-end: var(--border-width) solid var(--metal);
+        font-size: var(--text-md);
+        font-weight: 600;
+        letter-spacing: var(--tracking-wide);
+        text-transform: none;
+        color: var(--ink);
+    }
+
+    :global(:root[data-design='plain']) .chip > span {
+        text-shadow: none;
+    }
 </style>

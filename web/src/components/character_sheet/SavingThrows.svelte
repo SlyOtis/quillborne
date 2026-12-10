@@ -119,4 +119,9 @@
             grid-auto-flow: row;
         }
     }
+
+    :global(:root[data-design='plain']) .root {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+    }
 </style>

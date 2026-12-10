@@ -161,4 +161,51 @@
     .pip:is(:hover, :has(+ :hover), :has(+ * + :hover), :has(+ * + * + :hover)) {
         border-color: var(--metal-bright);
     }
+
+    :global(:root[data-design='plain']) .root {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        container-type: inline-size;
+    }
+
+    :global(:root[data-design='plain']) .pip,
+    :global(:root[data-design='plain']) .pip-lit {
+        border-radius: var(--radius-pill);
+        background: none;
+        border-color: var(--ink-faint);
+        box-shadow: none;
+        transform: none;
+    }
+
+    :global(:root[data-design='plain']) .pip-lit {
+        background: var(--metal);
+        border-color: var(--metal);
+    }
+
+    :global(:root[data-design='plain']) .head {
+        color: var(--ink-dim);
+        text-shadow: none;
+    }
+
+    :global(:root[data-design='plain']) .pip:is(:hover, :has(+ :hover), :has(+ * + :hover), :has(+ * + * + :hover)) + span,
+    :global(:root[data-design='plain']) .pip:is(:hover, :has(+ :hover), :has(+ * + :hover), :has(+ * + * + :hover)) + span + .name {
+        background: var(--ground-veil);
+        box-shadow: none;
+        color: var(--ink);
+        text-shadow: none;
+    }
+
+    @container (min-width: 30rem) {
+        :global(:root[data-design='plain']) .skills {
+            grid-template-columns: repeat(2, auto auto minmax(0, 1fr) auto);
+        }
+
+        :global(:root[data-design='plain']) .head {
+            display: none;
+        }
+
+        :global(:root[data-design='plain']) .skills > :nth-child(8n + 9) {
+            margin-inline-start: var(--space-4);
+        }
+    }
 </style>

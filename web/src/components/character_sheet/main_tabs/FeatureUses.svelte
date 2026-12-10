@@ -101,4 +101,9 @@
         font-size: var(--text-sm);
         color: var(--ink);
     }
+
+    :global(:root[data-design='plain']) .dnd-uses {
+        background: var(--ground);
+        box-shadow: none;
+    }
 </style>

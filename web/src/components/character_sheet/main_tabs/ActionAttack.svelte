@@ -24,11 +24,13 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
 
-  let {actions, now}: {
+  let {actions, now, view = 'tab'}: {
     /** The attacks of one action type, one row each. */
     actions: CharacterAction[]
     /** The time held spells and forms are read against. */
     now: number
+    /** `tab` lists the attacks as rows of a table, `page` as cards with their figures large. */
+    view?: 'tab' | 'page'
   } = $props()
 
   const {inventory, info, spells, feats} = getContext<CharacterContext>('character')
@@ -197,7 +199,40 @@
     </IconBtn>
 {/snippet}
 
-<Table {columns} {rows} {cell} actions={used} />
+{#if view === 'page'}
+    <ul class="dnd-attacks">
+        {#each rows as row (row.id)}
+            <li class="dnd-attack" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used}>
+                <span class="dnd-attack-head">
+                    {@render cell('title', row)}
+                    {@render used(row)}
+                </span>
+                <span class="dnd-attack-figures">
+                    {#if row.save}
+                        <span class="dnd-attack-figure"><b>DC {row.save.dc}</b><small>{row.save.word} save</small></span>
+                    {:else}
+                        <span class="dnd-attack-figure"><b>{sign(row.toHit)}</b><small>to hit</small></span>
+                    {/if}
+                    {#each row.hurts as hurt, at (at)}
+                        <span class="dnd-attack-figure"><b>{hurt.label}</b><small>{hurt.damage.type || 'damage'}</small></span>
+                    {/each}
+                </span>
+                <span class="dnd-attack-acts">
+                    {#if !row.save}
+                        <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>Hit</Button>
+                    {/if}
+                    {#each row.hurts as hurt, at (at)}
+                        <Button variant="ghost" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
+                    {/each}
+                </span>
+                {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
+                {@render cell('notes', row)}
+            </li>
+        {/each}
+    </ul>
+{:else}
+    <Table {columns} {rows} {cell} actions={used} />
+{/if}
 
 <style>
     .title {
@@ -278,5 +313,81 @@
     .dry,
     .dry .name {
         color: var(--ink-faint);
+    }
+
+    .dnd-attacks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+        gap: var(--space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .dnd-attack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+    }
+
+    .dnd-attack-used {
+        background: var(--metal-wash);
+    }
+
+    .dnd-attack-dry {
+        opacity: 0.6;
+    }
+
+    .dnd-attack-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .dnd-attack-figures {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-2) var(--space-5);
+        margin-block-start: auto;
+    }
+
+    .dnd-attack-figure {
+        display: grid;
+        gap: var(--space-0);
+    }
+
+    .dnd-attack-figure b {
+        font-family: var(--font-figures);
+        font-size: var(--text-2xl);
+        font-variant-numeric: lining-nums tabular-nums;
+        line-height: 1;
+        color: var(--ink);
+    }
+
+    .dnd-attack-figure small {
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        color: var(--ink-dim);
+    }
+
+    .dnd-attack-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .dnd-attack-range {
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        color: var(--ink-dim);
     }
 </style>

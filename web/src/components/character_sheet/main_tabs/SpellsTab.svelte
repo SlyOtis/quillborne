@@ -22,11 +22,35 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Picker, {type Pick} from "$components/ui/Picker.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
+  import Marked from "$components/Marked.svelte";
+
+  const {view = 'tab'}: {
+    /** `tab` stacks the casting figures over the list, `page` holds them in a side panel beside the filtered list. */
+    view?: 'tab' | 'page'
+  } = $props()
 
   const {info, spells, inventory, feats} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
   const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  const KINDS = [
+    {id: 'prepared', title: 'Prepared'},
+    {id: 'attack', title: 'Attack'},
+    {id: 'save', title: 'Save'},
+    {id: 'healing', title: 'Healing'},
+    {id: 'concentration', title: 'Concentration'}
+  ]
+
+  let level = $state('')
+  let kind = $state('')
+  let opened = $state<Record<string, boolean>>({})
+
+  const isKind = (spell: CharacterSpell, id: string) =>
+    id === 'prepared' ? spell.prepared || Boolean(spell.alwaysPrepared)
+      : id === 'attack' ? Boolean(spell.attack)
+        : id === 'save' ? Boolean(spell.save)
+          : id === 'healing' ? Boolean(spell.healing?.length)
+            : Boolean(spell.concentration)
 
   type Draft = {
     id: string
@@ -85,9 +109,13 @@
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
   const limited = $derived($feats.filter(feat => feat.uses))
 
+  const held = $derived([0, ...LEVELS].filter(one => ($spells ?? []).some(spell => (spell.level ?? 0) === one)))
+  const kinds = $derived(KINDS.filter(one => ($spells ?? []).some(spell => isKind(spell, one.id))))
+
   const groups = $derived(
-    [0, ...LEVELS]
-      .map(level => ({level, entries: ($spells ?? []).filter(spell => (spell.level ?? 0) === level)}))
+    held
+      .filter(one => level === '' || String(one) === level)
+      .map(one => ({level: one, entries: ($spells ?? []).filter(spell => (spell.level ?? 0) === one && (!kind || isKind(spell, kind)))}))
       .filter(group => group.entries.length)
   )
 
@@ -233,7 +261,8 @@
   }
 </script>
 
-<div class="root">
+<div class="root" class:root-page={view === 'page'}>
+    <div class="casting">
     <div class="head">
         <Field label="Spellcasting ability" id="spell-ability">
             <select id="spell-ability" value={spellcasting.modifier} onchange={putModifier}>
@@ -243,7 +272,20 @@
                 {/each}
             </select>
         </Field>
-        {#if lines.length}
+        {#if view === 'page'}
+            <dl class="figures">
+                {#each lines as line (line.id)}
+                    <div class="figure">
+                        <dt>{line.title}</dt>
+                        <dd>DC {line.saveDc} · {sign(line.attack)}</dd>
+                        {#if line.note}<small>{line.note}</small>{/if}
+                    </div>
+                {:else}
+                    <div class="figure"><dt>Save DC</dt><dd>{saveDc ?? '--'}</dd></div>
+                    <div class="figure"><dt>Attack</dt><dd>{sign(attack)}</dd></div>
+                {/each}
+            </dl>
+        {:else if lines.length}
             {#each lines as line (line.id)}
                 <Field label="{line.title} DC and attack" id="spell-line-{line.id}">
                     <input id="spell-line-{line.id}" size={line.note ? 24 : 8} readonly value="DC {line.saveDc}, {sign(line.attack)}{line.note ? ` with ${line.note}` : ''}" />
@@ -257,7 +299,9 @@
                 <input id="spell-attack" size="3" readonly value={sign(attack)} />
             </Field>
         {/if}
-        <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
+        {#if view === 'tab'}
+            <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
+        {/if}
     </div>
 
     <Fold title="Casting classes" variant="row" open={classesOpen} ontoggle={() => (classesOpen = !classesOpen)}>
@@ -313,6 +357,26 @@
             {/each}
         </div>
     </Fold>
+    </div>
+
+    <div class="book">
+    {#if view === 'page'}
+        <div class="filters">
+            <span class="filter" role="group" aria-label="Show only the level">
+                <Chip on={level === ''} onclick={() => (level = '')}>All</Chip>
+                {#each held as one (one)}
+                    <Chip on={level === String(one)} onclick={() => (level = level === String(one) ? '' : String(one))}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
+                {/each}
+            </span>
+            <span class="filter" role="group" aria-label="Show only the kind">
+                <Chip on={kind === ''} onclick={() => (kind = '')}>Any</Chip>
+                {#each kinds as one (one.id)}
+                    <Chip on={kind === one.id} onclick={() => (kind = kind === one.id ? '' : one.id)}>{one.title}</Chip>
+                {/each}
+                <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
+            </span>
+        </div>
+    {/if}
 
     {#if draft && !draft.id}
         <Picker
@@ -438,7 +502,7 @@
 
     <div class="list">
         {#each groups as group (group.level)}
-            <div class="divider"><span>{group.level === 0 ? 'Cantrips' : `Level ${group.level}`}</span></div>
+            <div class="divider"><span>{group.level === 0 ? 'Cantrips' : `Level ${group.level}`}</span>{#if view === 'page'}<small>{group.entries.length}</small>{/if}</div>
             <ul>
                 {#each group.entries as spell (spell.id)}
                     {@const open = getOpenSlots(spell)}
@@ -458,7 +522,11 @@
                         </Sigil>
                         <span class="spell-name" title={spell.description}>
                             <span class="spell-title">
-                                <b>{spell.title}</b>
+                                {#if view === 'page'}
+                                    <Button variant="plain" size="sm" label="{opened[spell.id] ? 'Hide' : 'Show'} {spell.title}" onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>{spell.title}</Button>
+                                {:else}
+                                    <b>{spell.title}</b>
+                                {/if}
                                 {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
                                 {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
                             </span>
@@ -500,6 +568,20 @@
                         <IconBtn title="Remove {spell.title}" onclick={() => deleteSpell(spell.id)}>
                             <Glyph name="remove" size="sm" />
                         </IconBtn>
+                        {#if view === 'page' && opened[spell.id]}
+                            <div class="spell-detail">
+                                <dl class="dnd-facts">
+                                    <dt>Level</dt><dd>{spell.level > 0 ? spell.level : 'Cantrip'}</dd>
+                                    {#if spell.school}<dt>School</dt><dd>{spell.school}</dd>{/if}
+                                    {#if line}<dt>Cast</dt><dd>{line}</dd>{/if}
+                                    {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
+                                    {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
+                                    {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
+                                    {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
+                                </dl>
+                                {#if spell.description}<Marked content={spell.description} />{/if}
+                            </div>
+                        {/if}
                     </li>
                 {/each}
             </ul>
@@ -539,9 +621,163 @@
             </ul>
         {/each}
     </div>
+    </div>
 </div>
 
 <style>
+    .casting,
+    .book {
+        display: contents;
+    }
+
+    .root.root-page {
+        display: grid;
+        grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--space-4);
+        padding: 0;
+    }
+
+    .root-page .casting {
+        position: sticky;
+        inset-block-start: calc(var(--space-7) + var(--space-4));
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+        padding: var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+    }
+
+    .root-page .book {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+    }
+
+    .root-page .head {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .figures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+        gap: var(--space-2);
+        margin: 0;
+    }
+
+    .figure {
+        align-content: center;
+        display: grid;
+        gap: var(--space-0);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-sm);
+        background: var(--ground-veil);
+        text-align: center;
+    }
+
+    .figure dt {
+        font-family: var(--font-display);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--ink-dim);
+    }
+
+    .figure dd {
+        margin: 0;
+        font-family: var(--font-figures);
+        font-size: var(--text-lg);
+        font-weight: 700;
+        font-variant-numeric: lining-nums tabular-nums;
+        color: var(--ink);
+    }
+
+    .figure small {
+        font-size: var(--text-xs);
+        color: var(--ink-dim);
+    }
+
+    .filters {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .filter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .filter > :global(.dnd-button) {
+        margin-inline-start: auto;
+    }
+
+    .root-page .divider {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: var(--space-3);
+        padding: 0 0 var(--space-1);
+        border-radius: 0;
+        border-bottom: var(--border-width) solid var(--metal);
+        background: none;
+        box-shadow: none;
+        font-size: var(--text-md);
+        letter-spacing: var(--tracking-wide);
+        color: var(--ink);
+        text-shadow: none;
+    }
+
+    .divider small {
+        font-family: var(--font-body);
+        font-size: var(--text-sm);
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink-dim);
+    }
+
+    .root-page .spell {
+        flex-wrap: wrap;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+        box-shadow: none;
+    }
+
+    .root-page .spell:hover {
+        background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
+        box-shadow: none;
+    }
+
+    .spell-detail {
+        display: flex;
+        flex: 1 1 100%;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+        padding-block: var(--space-2);
+        font-size: var(--text-sm);
+        color: var(--ink);
+    }
+
+    @container page (max-width: 900px) {
+        .root-page {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .root-page .casting {
+            position: static;
+        }
+    }
+
     .root {
         position: relative;
         width: 100%;
