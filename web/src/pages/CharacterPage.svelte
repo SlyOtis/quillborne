@@ -548,6 +548,7 @@
         <span class="sheet-tool-glyph"><Glyph name="sources" size="sm" /></span>
         <span class="sheet-tool-word">Import sources</span>
       </button>
+      {#if !plain}
       <button type="button" class="sheet-tool" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>
         <span class="sheet-tool-glyph"><Glyph name="blocks" size="sm" /></span>
         <span class="sheet-tool-word">Lay out the sheet</span>
@@ -561,6 +562,7 @@
           <span class="sheet-tool-glyph"><Glyph name="lines" size="sm" /></span>
           <span class="sheet-tool-word">Flowing grid</span>
         </button>
+      {/if}
       {/if}
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openFrameDialog')}>
         <span class="sheet-tool-glyph"><Glyph name="gear" size="sm" /></span>
@@ -641,6 +643,7 @@
         <IconBtn title="Roll history" active={$chatOpen} onclick={uiStore.toggleChat}>
           <Glyph name="dice" size="sm" />
         </IconBtn>
+        <Inspiration />
       </span>
     </header>
 
