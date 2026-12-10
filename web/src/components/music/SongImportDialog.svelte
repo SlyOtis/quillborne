@@ -164,7 +164,7 @@
     padding: var(--space-5);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
     border: var(--border-hair) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
@@ -208,7 +208,7 @@
     max-height: 40vh;
     margin: 0;
     padding: var(--space-1);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), var(--bevel-down);
     overflow-y: auto;

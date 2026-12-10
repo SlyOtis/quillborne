@@ -107,7 +107,7 @@
     background:
       radial-gradient(ellipse 80% 70% at 50% 30%, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+      var(--ground-plate);
     filter: drop-shadow(0 0.25rem 0.5rem var(--shade-hard));
   }
 

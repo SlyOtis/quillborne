@@ -181,7 +181,7 @@
     padding: var(--space-2);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
@@ -189,5 +189,18 @@
 
   .dnd-stops-pick {
     text-align: start;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stops-stop-on {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-stops-stop:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stops-drop {
+    box-shadow: var(--shadow-lg);
   }
 </style>

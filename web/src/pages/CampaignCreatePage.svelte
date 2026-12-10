@@ -208,7 +208,7 @@
     overflow: hidden;
     border: var(--border-width) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--raise-drop-sink);
     text-align: center;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -285,5 +285,14 @@
     .raise-top {
       grid-template-columns: 1fr;
     }
+  }
+
+  :global(:root[data-design='plain']) .raise-crest {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .raise-alarm {
+    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
+    box-shadow: none;
   }
 </style>

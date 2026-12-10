@@ -342,7 +342,7 @@
     background:
       radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--state-bad) 16%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
   }
 

@@ -18,6 +18,13 @@ js() {
   fi
   jq -r . <<<"$out"
 }
+key() {
+  local out
+  if ! out="$(playwright-cli -s=walk --raw press "$1" 2>&1)"; then
+    echo "playwright-cli: $out" >&2
+    kill -s TERM $$
+  fi
+}
 fail() { failures+=("$page: $1"); echo "FAIL $page: $1"; }
 
 wait_for() {
@@ -56,19 +63,19 @@ check_page() {
   done
   pw resize 1600 900 >/dev/null
   if [ "$bar" = "out" ]; then
-    pw press Meta+k >/dev/null; expect_search false "Cmd K while signed out"
+    key Meta+k; expect_search false "Cmd K while signed out"
     return 0
   fi
-  pw press Meta+k >/dev/null; expect_search true "Cmd K"
-  pw press Meta+k >/dev/null; expect_search false "a second Cmd K"
-  pw press Meta+k >/dev/null; expect_search true "Cmd K"
-  pw press Escape >/dev/null; expect_search false "Escape"
+  key Meta+k; expect_search true "Cmd K"
+  key Meta+k; expect_search false "a second Cmd K"
+  key Meta+k; expect_search true "Cmd K"
+  key Escape; expect_search false "Escape"
   [ "$bar" = "bar" ] || return 0
   pw click "getByTitle('Toggle the menu')" >/dev/null
   wait_for "document.querySelector('.dnd-shell-menu-open .dnd-menu-search') !== null" "the search item at the top of the drawer"
   pw click "locator('.dnd-menu-search')" >/dev/null
   expect_search true "the drawer search item"
-  pw press Escape >/dev/null; expect_search false "Escape on the drawer search"
+  key Escape; expect_search false "Escape on the drawer search"
   pw click "getByTitle('Toggle the menu')" >/dev/null
   wait_for "document.querySelector('.dnd-shell-menu-open') === null" "the drawer to close after the search"
 }
@@ -165,8 +172,7 @@ else
   pw goto "$base/main/campaign/$campaign_id?tab=encounter" >/dev/null
   wait_for "document.querySelector('.fray') !== null && document.querySelector('.dnd-loading') === null" "the encounter tab"
   encounter_id="$(js "(async () => { const { postCampaignEncounter } = await import('/src/lib/api/index.ts'); return postCampaignEncounter('$campaign_id', { title: 'Walk Ambush', is_active: true, is_known: true, round: 3, turn: 1, combatants: [{ id: 'w1', name: 'Goblin Cutter', kind: 'npc', npc_id: 'w-n1', initiative: 8, hit_points: 5, max_hit_points: 12, conditions: ['prone'], is_hit_points_known: true }, { id: 'w2', name: 'Walk Hero', kind: 'character', character_id: 'w-c1', initiative: 17, hit_points: 22, max_hit_points: 30, conditions: [], is_hit_points_known: true }, { id: 'w3', name: 'Dire Wolf', kind: 'npc', npc_id: 'w-n2', initiative: 12, hit_points: 9, max_hit_points: 26, conditions: [], is_hit_points_known: true }, { id: 'w4', name: 'Goblin Warrior 1', kind: 'monster', monster_slug: 'goblin-warrior', armor_class: 15, modifier: 2, initiative: 4, hit_points: 10, max_hit_points: 10, conditions: [], is_hit_points_known: false }] }) })()")"
-  wait_for "document.querySelector('#fray-chosen option[value=\"$encounter_id\"]') !== null" "the new encounter in the picker"
-  js "(() => { const pick = document.querySelector('#fray-chosen'); pick.value = '$encounter_id'; pick.dispatchEvent(new Event('change', { bubbles: true })); return true })()" >/dev/null
+  wait_for "(() => { const pick = document.querySelector('#fray-chosen'); if (!pick?.querySelector('option[value=\"$encounter_id\"]')) return false; pick.value = '$encounter_id'; pick.dispatchEvent(new Event('change', { bubbles: true })); return true })()" "the new encounter in the picker"
   if wait_for "$rows.length === 4 && document.querySelector('.fray').textContent.includes('Walk Ambush')" "the combatants to stream into the tracker"; then
     order="$(js "$rows.map((e) => e.querySelector('.fray-initiative').textContent.trim()).join(',')")"
     [ "$order" = "17,12,8,4" ] || fail "the combatants stand in $order, not in initiative order 17,12,8,4"
@@ -235,7 +241,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$(js "document.querySelector('.trace-lit .trace-name').textContent.trim()")" = "$taken" ] && fail "the dialog still lights $taken after another frame is chosen"
   js "[...document.querySelectorAll('.trace')].find((e) => e.querySelector('.trace-name').textContent.trim() === '$taken').click() ?? null" >/dev/null
   [ "$(js "$crown_clip")" = "$worn" ] || fail "the crown does not return to $worn when $taken is chosen back"
-  pw press Escape >/dev/null
+  key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the frame dialog to close"
 
   pw click "getByTitle('Change design')" >/dev/null
@@ -247,7 +253,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$(js "$(realm_named "Golden Wood").getAttribute('aria-pressed')")" = "true" ] || fail "the dialog does not light Golden Wood after it is chosen"
   js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
   [ "$(js "document.documentElement.getAttribute('data-theme')")" = "$worn_theme" ] || fail "the document does not return to $worn_theme when $worn_realm is chosen back"
-  pw press Escape >/dev/null
+  key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the theme dialog to close"
 
   sheet_tool "Import sources"
@@ -262,16 +268,16 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   pw click "getByRole('button', { name: 'Import New Source' })" >/dev/null
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Import Character Source'" "the import dialog"
   [ "$(js "document.querySelector('#source-file') !== null")" = "true" ] || fail "the import dialog carries no file field"
-  pw press Escape >/dev/null
+  key Escape
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog after Escape on the import dialog"
-  pw press Escape >/dev/null
+  key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the sources dialog to close"
 
   pw click "getByTitle('Change design')" >/dev/null
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog before the new sheet"
   worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
   js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
-  pw press Escape >/dev/null
+  key Escape
   if wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-head .sheet-name')?.textContent.trim() === '$hero' && document.querySelector('.sheet-crown') === null" "the new sheet under Golden Wood"; then
     nav_hp="$(js "/\d+\/\d+/.test(document.querySelector('.sheet-nav .sheet-pills')?.textContent ?? '')")"
     [ "$nav_hp" = "true" ] || fail "the nav of the new sheet shows no hit point figure"
@@ -335,11 +341,22 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
     fi
     pw resize 1600 900 >/dev/null
+    emblem="$(js "(() => { const img = document.querySelector('.sheet-head .sheet-face img'); if (!img?.getAttribute('src')?.startsWith('/sources/art/')) return 'no art emblem'; for (let at = img; at && !at.classList.contains('sheet-face'); at = at.parentElement) if (getComputedStyle(at).maskImage !== 'none') return 'an arch mask'; return getComputedStyle(img).filter.includes('dnd-fx-emblem') ? 'bare' : 'its dark ground' })()")"
+    [ "$emblem" = "bare" ] || fail "the crest of the new sheet shows $emblem, not the art emblem bare of its arch"
+    page="/main/monsters/adult-red-dragon under Golden Wood"
+    pw goto "$base/main/monsters/adult-red-dragon" >/dev/null
+    if wait_for "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon under Golden Wood"; then
+      flat="$(js "(() => { const block = document.querySelector('.dnd-monster'); const s = getComputedStyle(block); return s.backgroundImage === 'none' && s.boxShadow === 'none' && [...block.querySelectorAll('*')].every((e) => getComputedStyle(e).textShadow === 'none') })()")"
+      [ "$flat" = "true" ] || fail "the monster block keeps a gradient, a rim or a lettering shadow under Golden Wood"
+    fi
+    page="$sheet"
+    pw goto "$base$sheet" >/dev/null
+    wait_for "document.querySelector('.sheet-head .sheet-name')?.textContent.trim() === '$hero'" "the new sheet after the flat monster block"
   fi
   pw click "getByTitle('Change design')" >/dev/null
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the new sheet"
   js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
-  pw press Escape >/dev/null
+  key Escape
   wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-crown') !== null && document.querySelector('.sheet-head') === null" "the current sheet when $worn_realm is chosen back"
 fi
 
@@ -364,7 +381,7 @@ if [ "$(js "$campaign_card !== null")" = "true" ]; then
     rolls="document.querySelectorAll('.dnd-sidebar-end li.roll').length"
     before="$(js "$rolls")"
     pw fill ".dnd-sidebar-end textarea" "/roll 1d20" >/dev/null
-    pw press Enter >/dev/null
+    key Enter
     if wait_for "$rolls > $before" "the roll to show in the campaign chat"; then
       here_id="$(js "location.pathname.split('/')[3]")"
       logged="$(js "(async () => { const { getCampaignChatStream } = await import('/src/lib/api/index.ts'); const held = await new Promise((done) => { let stop = () => {}; stop = getCampaignChatStream('$here_id', (entries) => { stop(); done(entries) }) }); return String(held.filter((e) => e.kind === 'roll' && e.formula === '1d20').length) })()")"

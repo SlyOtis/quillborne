@@ -35,7 +35,7 @@
     gap: var(--space-2);
     min-width: 0;
     padding: var(--space-2) var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: inset 0 calc(var(--border-hair) * -1) 0 var(--metal-dim);
   }
 

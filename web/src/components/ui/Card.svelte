@@ -106,7 +106,7 @@
       var(--rivets),
       radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--card-light) 7%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-md);
     box-shadow: var(--rim-thin), inset 0 0 18px 2px var(--shade-hard), var(--shadow-sm);
@@ -152,7 +152,7 @@
       radial-gradient(ellipse 50% 100% at 0% 50%, color-mix(in srgb, var(--card-light) 10%, transparent) 0%, transparent 70%),
       radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--card-light) 6%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
   }
 
   .dnd-card-tile {

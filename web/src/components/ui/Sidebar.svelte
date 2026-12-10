@@ -51,7 +51,7 @@
       radial-gradient(ellipse 140% 40% at var(--glow-at) 100%, color-mix(in srgb, var(--verdigris) 12%, transparent) 0%, transparent 70%),
       var(--texture-stars),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     pointer-events: none;
     transition: opacity 250ms ease-in-out;
   }

@@ -21,6 +21,8 @@
     onerror?: () => void
   } = $props()
 
+  const EMBLEMS = '/sources/art/'
+
   let resolved = $state('')
   let looked = $state(false)
   let objectUrl = ''
@@ -74,7 +76,7 @@
 </script>
 
 {#if resolved}
-  <img src={resolved} {alt} draggable={draggable} {onload} onerror={() => { void relook(); onerror?.() }} />
+  <img class:dnd-stored-image-emblem={resolved.startsWith(EMBLEMS)} src={resolved} {alt} draggable={draggable} {onload} onerror={() => { void relook(); onerror?.() }} />
 {:else}
   <span class="dnd-stored-image-missing" aria-label="{alt}, not on this device"></span>
 {/if}
@@ -90,5 +92,16 @@
       var(--texture-noise),
       var(--stone-dark);
     box-shadow: inset 0 0 0 1px var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stored-image-emblem {
+    clip-path: inset(13%);
+    transform: scale(1.35);
+    filter: url(#dnd-fx-emblem);
+  }
+
+  :global(:root[data-design='plain']) .dnd-stored-image-missing {
+    background: var(--ground-veil);
+    box-shadow: none;
   }
 </style>

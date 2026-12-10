@@ -188,7 +188,7 @@
       linear-gradient(var(--metal), var(--metal)) 0 0 / 100% var(--border-hair) no-repeat,
       linear-gradient(var(--metal), var(--metal)) 0 100% / 100% var(--border-hair) no-repeat,
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
   }
 
   .hall-hero-flag-word {

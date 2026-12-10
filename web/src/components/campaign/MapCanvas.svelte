@@ -384,7 +384,7 @@
     height: 100%;
     min-height: 20rem;
     overflow: hidden;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised), var(--ground-deep));
+    background: var(--texture-noise), var(--ground-plate);
     border-radius: var(--radius-lg);
     box-shadow: var(--rim), inset 0 0 28px 6px var(--shade-hard);
     cursor: grab;

@@ -338,7 +338,7 @@
       var(--texture-motes),
       radial-gradient(ellipse 80% 45% at 50% 0%, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
   }
 
   .dnd-frame-dragon .dnd-frame-ground {

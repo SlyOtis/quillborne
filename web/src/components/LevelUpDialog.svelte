@@ -242,7 +242,7 @@
     gap: var(--space-6);
     justify-content: center;
     padding: var(--space-4);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 16px 2px var(--shade-hard);
@@ -283,7 +283,7 @@
     padding: var(--space-4);
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--ward-rim), inset 0 0 16px 2px var(--shade-hard);
@@ -341,7 +341,7 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down);
@@ -370,7 +370,7 @@
 
   .boon {
     padding: var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: none;
     border: var(--border-hair) solid var(--verdigris);
     border-radius: var(--radius-sm);
@@ -398,7 +398,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-down);

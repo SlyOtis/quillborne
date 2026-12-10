@@ -863,4 +863,15 @@
     color: var(--metal-bright);
     text-shadow: 0 1px 0 var(--shadow-ink);
   }
+
+  :global(:root[data-design='plain']) .lair-alarm {
+    background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .lair-face,
+  :global(:root[data-design='plain']) .lair-cr {
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
 </style>

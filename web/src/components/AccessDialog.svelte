@@ -654,7 +654,7 @@
     padding: var(--space-2);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard);
     overflow-y: auto;
   }

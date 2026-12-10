@@ -233,7 +233,7 @@
     .additional {
         margin-top: var(--space-4);
         padding: var(--space-3);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+        background: var(--texture-noise), var(--ground-well);
         border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
         border-radius: var(--radius-sm);
         box-shadow: var(--bevel-down);

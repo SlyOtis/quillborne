@@ -398,7 +398,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard);
   }
 
@@ -422,7 +422,7 @@
     overflow: hidden;
     border: var(--border-width) dashed var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--user-drop-sink);
     text-align: center;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -481,7 +481,7 @@
     padding: 0 var(--space-3);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard);
     transition: box-shadow 0.18s ease;
   }
@@ -631,6 +631,20 @@
   :global(:root[data-design='plain']) .user-plate {
     border-radius: var(--radius-md);
     background: var(--ground);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .user-crown {
+    background: var(--ground);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .user-key,
+  :global(:root[data-design='plain']) .user-key:hover,
+  :global(:root[data-design='plain']) .user-key-code,
+  :global(:root[data-design='plain']) .user-state,
+  :global(:root[data-design='plain']) .user-word,
+  :global(:root[data-design='plain']) .user-alarm {
     box-shadow: none;
   }
 </style>

@@ -202,7 +202,7 @@
     background:
       radial-gradient(ellipse 70% 30% at 50% 0%, color-mix(in srgb, var(--ember) 6%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
     color: var(--ink);
     font-family: var(--font-body);
@@ -436,5 +436,25 @@
       column-gap: var(--space-6);
       column-rule: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 45%, transparent);
     }
+  }
+
+  :global(:root[data-design='plain']) .dnd-monster {
+    background: var(--ground);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-monster-rule {
+    background: var(--metal);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-monster-scores tbody th,
+  :global(:root[data-design='plain']) .dnd-monster-scores tbody td {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-monster-mark {
+    background: var(--metal);
+    box-shadow: none;
   }
 </style>

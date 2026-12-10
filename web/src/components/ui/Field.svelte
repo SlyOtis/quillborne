@@ -209,7 +209,7 @@
   .dnd-field :global(select) {
     width: 100%;
     padding: var(--space-3) var(--space-4);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     border: var(--border-hair) solid var(--field-rim);
     border-radius: var(--radius-md);
     box-shadow:

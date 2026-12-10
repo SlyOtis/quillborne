@@ -219,7 +219,7 @@
     padding: var(--space-1) var(--space-2);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard);
     cursor: text;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -307,7 +307,7 @@
     padding: var(--space-2);
     list-style: none;
     overflow-y: auto;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
     border-radius: var(--radius-sm);
     box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
@@ -350,5 +350,36 @@
     border-top: var(--border-hair) solid var(--metal-dim);
     border-radius: 0;
     color: var(--ember-core);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-well,
+  :global(:root[data-design='plain']) .dnd-picker-well:hover {
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-well:focus-within {
+    border-color: transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-tag {
+    background: var(--ground-lift);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-menu {
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-pick:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-pick-on {
+    background: var(--metal-wash);
+    box-shadow: none;
   }
 </style>

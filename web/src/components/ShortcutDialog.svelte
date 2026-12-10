@@ -158,7 +158,7 @@
     border-block: none;
     background:
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+      var(--ground-well);
     box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 16px 2px var(--shade-hard);
   }
 
@@ -307,7 +307,7 @@
     padding: 0 var(--space-4);
     border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
+    background: var(--texture-noise), var(--ground-well);
     box-shadow: var(--bevel-down);
     font-family: var(--font-display);
     font-size: var(--text-md);

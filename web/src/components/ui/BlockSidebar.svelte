@@ -102,7 +102,7 @@
     min-width: 0;
     overflow: hidden;
     border-inline-start: none;
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+    background: var(--texture-noise), var(--ground-plate);
     box-shadow: inset 1px 0 0 var(--keyline), inset 2px 0 0 var(--metal), inset 3px 0 0 var(--keyline), inset 0 0 16px 2px var(--shade-hard);
   }
 

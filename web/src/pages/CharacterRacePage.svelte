@@ -258,7 +258,7 @@
     background:
       radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 70%),
       var(--texture-noise),
-      linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
+      var(--ground-plate);
     box-shadow: var(--rim), inset 0 0 1.25rem 0.25rem var(--shade-hard), var(--shadow-md), 0 0 1.125rem var(--ember-glow);
     text-align: center;
   }
@@ -313,5 +313,24 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
+  }
+
+  :global(:root[data-design='plain']) .pick-crest {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .pick-alarm {
+    background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .pick-settled {
+    background: var(--ground);
+    box-shadow: var(--rim);
+  }
+
+  :global(:root[data-design='plain']) .pick-niche-plate {
+    background: var(--ground-lift);
+    box-shadow: none;
   }
 </style>
