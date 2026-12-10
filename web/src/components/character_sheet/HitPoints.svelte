@@ -585,4 +585,19 @@
       flex-basis: 100%;
     }
   }
+
+  :global(:root[data-design='plain']) .vitals {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  :global(:root[data-design='plain']) .vitals-body {
+    flex-basis: auto;
+  }
+
+  @container page (max-width: 480px) {
+    :global(:root[data-design='plain']) .vitals-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 </style>

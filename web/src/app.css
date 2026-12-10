@@ -1202,6 +1202,13 @@ textarea::placeholder {
   color: var(--ink);
 }
 
+:root[data-design='plain'] .dnd-arch,
+:root[data-design='plain'] .dnd-shield {
+  border-radius: var(--radius-md);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 :root[data-design='plain'] .dnd-rule {
   height: var(--border-hair);
   background: var(--stone);

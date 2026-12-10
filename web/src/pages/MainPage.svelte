@@ -296,4 +296,15 @@
     row-gap: var(--space-6);
     min-width: 0;
   }
+
+  :global(:root[data-design='plain']) .hall-hero-flag {
+    border-radius: var(--radius-md);
+    padding-inline-start: var(--space-5);
+    clip-path: none;
+    background: var(--ground);
+  }
+
+  :global(:root[data-design='plain']) .hall-hero-flag-name {
+    text-shadow: none;
+  }
 </style>

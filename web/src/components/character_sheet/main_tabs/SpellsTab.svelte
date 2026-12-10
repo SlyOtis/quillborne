@@ -658,6 +658,7 @@
     }
 
     .root-page .head {
+        flex-wrap: nowrap;
         flex-direction: column;
         align-items: stretch;
     }
@@ -769,7 +770,7 @@
     }
 
     @container page (max-width: 900px) {
-        .root-page {
+        .root.root-page {
             grid-template-columns: minmax(0, 1fr);
         }
 
