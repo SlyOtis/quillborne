@@ -339,9 +339,11 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
           ;;
       esac
     done
-    pw click "getByTitle('Roll history')" >/dev/null
+    pw click "locator('.sheet-nav').getByRole('tab', { name: 'Overview', exact: true })" >/dev/null
+    wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === 'Overview' && document.querySelector('.sheet-page .vitals') !== null" "the overview of the new sheet after Story"
+    pw click "getByTitle('Roll history', { exact: true })" >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') !== null" "the chat drawer from the roll history tool"
-    pw click "getByTitle('Roll history')" >/dev/null
+    pw click "getByTitle('Roll history', { exact: true })" >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close"
     pw resize 420 900 >/dev/null
     if wait_for "document.querySelectorAll('.sheet-mark').length > 0 && document.querySelector('.sheet-nav .sheet-pills') !== null" "the view marks over the narrow sheet"; then

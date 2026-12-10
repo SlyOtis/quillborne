@@ -48,7 +48,7 @@
       const start = box.left + (list.firstElementChild?.getBoundingClientRect().width ?? 0)
       const end = box.right - (list.lastElementChild?.getBoundingClientRect().width ?? 0)
       if (box.width === 0 || (at.left >= start && at.right <= end)) return
-      list.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: 'smooth' })
+      list.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2 })
     })
     watch.observe(list)
     return () => watch.disconnect()

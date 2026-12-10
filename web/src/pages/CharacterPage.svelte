@@ -118,7 +118,7 @@
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
   function openLeaf(next: string) {
-    if (next !== leaf) navigate(next === PAGES[0].id ? sheetPath : `${sheetPath}?page=${next}`);
+    if (next !== leaf) navigate(`${sheetPath}?page=${next}`);
   }
 
   onMount(() => {
