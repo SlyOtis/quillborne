@@ -59,7 +59,7 @@ Never hand roll a step the justfile owns.
 ## Conventions
 
 - A map is a picture with pins and, beside it, a drawn plan shown in 3D. The plan is nimling/nimap, copied into the repo with its editor rewritten in Svelte: `maps.md`.
-- The look is a dark fantasy game UI: a midnight ground, thin gold double rules, diamond studs, and the page raised between its drawers and bending into them. Tokens only, five themes: `components.md` is the rule, `buttons.md` the button primitives, `DESIGN.md` the design system as built.
+- The look is a dark fantasy game UI in two designs. Carved: a midnight ground, thin gold double rules, diamond studs, and the page raised between its drawers and bending into them. Plain: flat grounds, hairlines and a sheet of its own, one page at a time. Tokens only, seven themes, five carved and two plain: `components.md` is the rule, `buttons.md` the button primitives, `DESIGN.md` the design system as built.
 - Work reaches `main` through one pull request per feature branch, cut from its worktree and merged the moment the feature works, the next starting from a freshly pulled `main`: `workflow.md` 11 and the `features` skill.
 
 ## Index
