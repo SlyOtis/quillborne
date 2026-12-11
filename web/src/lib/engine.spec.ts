@@ -84,6 +84,13 @@ import {
   getSpellCasting,
   getSpentFeats,
   getRouteItem,
+  getStampedEntries,
+  getCountedEntry,
+  getUseLine,
+  getStatisticLines,
+  putFeatureSpent,
+  putStatistics,
+  postSpell,
   getWrittenInventory,
   isActionReady,
   postCast,
@@ -772,7 +779,7 @@ describe('a carried item written through its own route', () => {
     postItem(rope)
     await flush()
 
-    expect(wire.items).toEqual([{ route: 'add', id: expect.any(String), revision: 4, body: rope }])
+    expect(wire.items).toEqual([{ route: 'add', id: expect.any(String), revision: 4, body: { ...rope, created_at: expect.any(String) } }])
   })
 
   it('stops after a second stale answer rather than overwriting', async () => {
@@ -783,7 +790,7 @@ describe('a carried item written through its own route', () => {
 
     expect(wire.items).toEqual([])
     expect(get(characterWriteError)).not.toBe('')
-    expect(get(store.inventory)).toEqual([rope])
+    expect(get(store.inventory)).toEqual([{ ...rope, created_at: expect.any(String) }])
   })
 
   it('equips an item through its route and carries its body slot on the next sheet write, never as a remove and an add', async () => {
@@ -831,5 +838,93 @@ describe('what the item routes leave for the sheet write', () => {
 
   it('counts an item new to the sheet as written whole, since its route carried all of it', () => {
     expect(getWrittenInventory([], [{ ...rope, slot: 'belt' }])).toEqual([{ ...rope, slot: 'belt' }])
+  })
+})
+
+describe('the statistics an entry keeps', () => {
+  const at = '2026-12-11T14:30:00.000Z'
+  const later = '2026-12-12T09:05:00.000Z'
+  const bless = { id: 'bless', title: 'Bless', level: 1, prepared: true }
+  const dice = (...faces: number[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => faces.join('\n') + '\n' })))
+
+  it('stamps an entry new to the list with when it was made, and keeps a stamp it already carries', () => {
+    expect(getStampedEntries([], [bless], at)).toEqual([{ ...bless, created_at: at }])
+    expect(getStampedEntries([], [{ ...bless, created_at: later }], at)[0].created_at).toBe(later)
+  })
+
+  it('stamps when an entry changed, and not when only its statistics moved', () => {
+    const made = { ...bless, created_at: at }
+    expect(getStampedEntries([made], [{ ...made, prepared: false }], later)).toEqual([{ ...made, prepared: false, updated_at: later }])
+    expect(getStampedEntries([made], [{ ...made, click_count: 4 }], later)).toEqual([{ ...made, click_count: 4 }])
+  })
+
+  it('counts a use with its time, and adds rolls, damage and healing to what is held', () => {
+    const once = getCountedEntry(bless, { use: 1, roll: 1, damage: 7 }, at)
+    expect(once).toEqual({ ...bless, use_count: 1, last_used_at: at, roll_count: 1, damage_total: 7 })
+    expect(getCountedEntry(once, { roll: 1, healing: 5, click: 2 }, later)).toEqual({ ...once, roll_count: 2, healing_total: 5, click_count: 2 })
+  })
+
+  it('writes the quiet line as the last use and the count, or that it is not used yet', () => {
+    expect(getUseLine(bless)).toBe('Not used yet')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11 Dec 2026, 14:30 · 3 uses')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 1 })).toBe('Last used 11 Dec 2026, 14:30 · 1 use')
+  })
+
+  it('lists only the statistics an entry holds in its detail', () => {
+    expect(getStatisticLines(bless)).toEqual([])
+    expect(getStatisticLines({ use_count: 2, damage_total: 13 })).toEqual([{ label: 'Uses', value: '2' }, { label: 'Damage dealt', value: '13' }])
+  })
+
+  it('stamps a spell added through the store and counts its cast with its time', async () => {
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, spells: { modifier: 'wis', slots: { 1: 2 } } }))
+    vi.setSystemTime(new Date(at))
+    postSpell(bless)
+    expect(get(store.spells)[0].created_at).toBe(at)
+
+    vi.setSystemTime(new Date(later))
+    expect(await postCast(get(store.spells)[0], 1, null)).toBe(true)
+    expect(get(store.spells)[0]).toMatchObject({ created_at: at, use_count: 1, last_used_at: later })
+  })
+
+  it('counts each slot spent at its level, by a cast or a pip, and never a slot given back', async () => {
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, spells: { modifier: 'wis', slots: { 1: 3, 2: 1 } } }))
+    await postCast(bless, 1, null)
+    await postCast(bless, 2, null)
+    putSlots(3, 1)
+    putSlots(0, 1)
+    expect(get(store.info).spells?.slots_spent).toEqual({ 1: 3, 2: 1 })
+  })
+
+  it('counts a feature used from its button and from its pips, and not a use given back', () => {
+    const { store } = opened()
+    store.feats.set([{ id: 'hidden-step', level: 1, source: 'base', title: 'Hidden Step', description: '', uses: { max: 4, spent: 0, recharge: 'longRest' } }])
+    postFeatureUse('hidden-step')
+    putFeatureSpent('hidden-step', 3)
+    putFeatureSpent('hidden-step', 1)
+    expect(get(store.feats)[0]).toMatchObject({ use_count: 3, uses: { spent: 1 } })
+  })
+
+  it('adds the healing a potion rolled, 2 and 3 plus 2, to the potion with one roll and one use', async () => {
+    const { store } = opened()
+    const potion = {
+      id: 'potion', title: 'Potion of Healing', type: 'potion', rarity: 'common' as const, attributes: [], description: '',
+      value: { amount: 50, currency: 'gp' as const }, weight: 0.5, quantity: 2, equippable: false, equipped: false,
+      properties: { use: { roll: '2d4 + 2', effect: 'heal' } }
+    }
+    store.inventory.set([potion])
+    dice(2, 3)
+    await postItemUse(potion, system)
+    vi.unstubAllGlobals()
+    expect(get(store.inventory)[0]).toMatchObject({ use_count: 1, roll_count: 1, healing_total: 7 })
+  })
+
+  it('counts presses on an entry outside the change log, so undo never steps through them', () => {
+    const { store } = opened()
+    store.spells.set([bless])
+    putStatistics({ part: 'spells', id: 'bless' }, { click: 1 })
+    putStatistics({ part: 'spells', id: 'bless' }, { click: 1 })
+    expect(get(store.spells)[0].click_count).toBe(2)
   })
 })

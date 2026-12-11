@@ -70,7 +70,7 @@
 {#snippet uses()}
     <ul class="uses">
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} />
+            <FeatureUses {feat} {view} />
         {/each}
     </ul>
 {/snippet}

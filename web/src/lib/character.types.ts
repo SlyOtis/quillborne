@@ -128,8 +128,27 @@ export interface ItemOrigin {
   id: string
 }
 
+/** What the sheet counts of an entry and its use, kept inside the entry */
+export interface Statistics {
+  /** When the entry was made, as an ISO time */
+  created_at?: string
+  /** When anything but its statistics last changed, as an ISO time */
+  updated_at?: string
+  /** When it was last cast, spent, rolled or used up, as an ISO time */
+  last_used_at?: string
+  use_count?: number
+  /** Presses of the entry's controls */
+  click_count?: number
+  /** Rolls of it that landed in the roll log */
+  roll_count?: number
+  /** The damage its rolls came to */
+  damage_total?: number
+  /** The healing its rolls came to */
+  healing_total?: number
+}
+
 /** Complete item definition for inventory */
-export interface CharacterInventoryItem {
+export interface CharacterInventoryItem extends Statistics {
   id: string
   title: string // Name of the item
   type: ItemType
@@ -256,7 +275,7 @@ export interface ClassInfo {
 }
 
 /** Feature or feat definition */
-export interface Feat {
+export interface Feat extends Statistics {
   id: string
   level: number // The level you took the feat in, or class level it is gotten
   source: FeatureSource // Where does the feat come from, gained at a class level, taken when leveling up, or earned outside of leveling up
@@ -328,6 +347,10 @@ export interface SpellsInfo {
   expended?: {
     [level: number]: number
   }
+  /** How many slots of each level have ever been spent */
+  slots_spent?: {
+    [level: number]: number
+  }
   /** The classes the character casts through, each on its own ability */
   classes?: SpellcastingClass[]
 }
@@ -345,7 +368,7 @@ export interface SpellcastingClass {
 }
 
 /** Known/prepared spell */
-export interface CharacterSpell {
+export interface CharacterSpell extends Statistics {
   id: string
   /** The spell row it was picked from, when it came from one. */
   spell_id?: string

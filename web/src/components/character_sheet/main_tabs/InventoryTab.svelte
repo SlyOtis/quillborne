@@ -6,7 +6,7 @@
   import type {RulesState} from "$lib/rules/store";
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {addCurrencies, counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
@@ -697,6 +697,9 @@
                         <dd><Dropdown label="Wear {drawn.title} in a body slot" value={getSlot(drawn)} options={getSlotOptions(drawn)} glyph="armor" onchange={value => drawn && putItem({...drawn, slot: value || undefined})} /></dd>
                     {/if}
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
+                    {#if part !== 'all'}
+                        {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
+                    {/if}
                 {/if}
             {/snippet}
             {#snippet acts()}
@@ -776,7 +779,7 @@
     {@const gives = getGives(item)}
     {@const thumb = part === 'all' ? '' : getFace(item)}
     {@const wornIn = part === 'gear' && item.equipped ? getSlot(item) : ''}
-    <li class="item" class:item-on={isChosen(item)} aria-current={isChosen(item) || undefined}>
+    <li class="item" class:item-on={isChosen(item)} aria-current={isChosen(item) || undefined} use:counted={{part: 'inventory', id: item.id}}>
         <div class="equippable center">
             {#if isUsed(item)}
                 <Sigil
@@ -827,6 +830,9 @@
             {/if}
             {#if (item.properties?.capacity ?? 0) > 0}
                 <span class="gives">Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb{item.properties?.weightless ? ', weighing nothing' : ''}</span>
+            {/if}
+            {#if part !== 'all' && item.last_used_at}
+                <span class="stamp">{getUseLine(item)}</span>
             {/if}
             {#if item.grants && item.grants.charges.max > 0}
                 <Pool title="Charges" max={item.grants.charges.max} current={getChargesLeft(item)} view="pips" onput={current => putCharges(item, (item.grants?.charges.max ?? 0) - current)} />
@@ -1186,6 +1192,11 @@
     }
 
     .name .gives {
+        font-style: normal;
+        color: var(--ink-faint);
+    }
+
+    .name .stamp {
         font-style: normal;
         color: var(--ink-faint);
     }
