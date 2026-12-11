@@ -540,6 +540,16 @@ export function getSpellLevel(level: number): string {
   return level === 0 ? 'Cantrip' : `Level ${level}`
 }
 
+/** What a spell's casting time takes, read from the words before its trigger: an action, a bonus action, a reaction, longer, or nothing when it names none. */
+export function getCastingKind(castingTime: string): 'action' | 'bonus' | 'reaction' | 'longer' | '' {
+  const head = castingTime.split(',')[0].trim()
+  if (!head) return ''
+  if (/\bbonus action\b/i.test(head)) return 'bonus'
+  if (/\breaction\b/i.test(head)) return 'reaction'
+  if (/\baction\b/i.test(head)) return 'action'
+  return 'longer'
+}
+
 /** The words the spells carry under one field, each once whatever its case, in order. */
 export function getSpellWords(spells: Spell[], key: 'school' | 'classes' | 'tags'): string[] {
   const held = new Map<string, string>()
