@@ -3,539 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0a0806">
+<meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="{{if .App.Image}}{{.App.Image}}{{else}}/images/favicon.svg{{end}}">
 <meta http-equiv="refresh" content="0;url={{.RedirectURL}}">
 <title>Entering {{.App.Name}}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 :root {
+  color-scheme: light;
   --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
-  --font-body: "Alegreya", "Spectral", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
   --text-xs: clamp(0.70rem, 0.59rem + 0.21vw, 0.92rem);
   --text-sm: clamp(0.81rem, 0.68rem + 0.24vw, 1.06rem);
   --text-md: clamp(0.95rem, 0.80rem + 0.28vw, 1.25rem);
-  --text-xl: clamp(1.44rem, 1.20rem + 0.43vw, 1.89rem);
-  --tracking-caps: 0.14em;
-  --tracking-wide: 0.05em;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 72px;
-  --radius-sm: 3px;
-  --radius-xl: 18px;
-  --cusp: 30px;
-  --dip: 18px;
-  --corner-lift: 6px;
-  --ground-deep: #0a0806;
-  --ground: #15110c;
-  --ground-raised: #211a12;
-  --ground-lift: #30271b;
-  --keyline: #0b0703;
-  --stone: #4a4034;
-  --stone-light: #7a6c58;
-  --stone-dark: #1f1a14;
-  --metal: #d4a445;
-  --metal-bright: #ffe39a;
-  --metal-dim: #6e5120;
-  --metal-edge: rgba(255, 227, 154, 0.3);
-  --ember: #ff9f2e;
-  --ember-glow: rgba(255, 159, 46, 0.42);
-  --ember-core: #ffe2b0;
-  --ink: #f3e7cb;
-  --ink-dim: #bba888;
-  --ink-faint: #85745a;
-  --state-bad: #e0351f;
-  --shade: rgba(0, 0, 0, 0.6);
-  --shade-hard: rgba(0, 0, 0, 0.9);
-  --sheen-soft: rgba(255, 240, 210, 0.07);
-  --sheen: rgba(255, 240, 210, 0.16);
-  --sheen-strong: rgba(255, 240, 210, 0.34);
-  --texture-stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.024' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4.5' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.92 0 0 0 0 0.78 1.4 0 0 0 -0.78'/%3E%3C/filter%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.024' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4.5' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 0 0 0 0.66'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23l)'/%3E%3Crect width='256' height='256' filter='url(%23d)'/%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 0 0 0 1.05'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23m)' opacity='0.5'/%3E%3C/svg%3E");
-  --texture-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 0 0 0 0.95'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
-  --texture-motes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23ffd28a' fill-opacity='0.09'%3E%3Ccircle cx='12' cy='18' r='1.2'/%3E%3Ccircle cx='64' cy='9' r='.8'/%3E%3Ccircle cx='96' cy='42' r='1.1'/%3E%3Ccircle cx='31' cy='73' r='.9'/%3E%3Ccircle cx='78' cy='96' r='1.3'/%3E%3Ccircle cx='108' cy='110' r='.7'/%3E%3C/g%3E%3C/svg%3E");
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(255, 150, 40, 0.2) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(255, 150, 40, 0.16) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #1b150e 0%, var(--ground) 40%, var(--ground-deep) 100%);
-  --bevel-up: inset 0 1px 0 var(--sheen-strong), inset 1px 0 0 var(--sheen), inset 0 -2px 0 var(--shade-hard), inset -1px 0 0 var(--shade);
-  --bevel-down: inset 0 2px 3px var(--shade-hard), inset 0 -1px 0 var(--sheen-soft);
-  --glow-text: 0 0 6px var(--ember-glow), 0 0 14px var(--ember-glow), 0 1px 1px #000;
-  --glow-metal: 0 0 12px rgba(255, 204, 80, 0.4);
-  --focus-ring: 0 0 0 2px var(--ground-deep), 0 0 0 4px var(--metal-bright), var(--glow-metal);
-  --shadow-hearth: inset 0 0 40px -14px var(--ember-glow);
-  --drop-frame: drop-shadow(0 16px 36px var(--shade-hard));
-  --drop-crest: drop-shadow(0 4px 10px var(--shade-hard));
-  --end: radial-gradient(60% 60% at 50% 45%, color-mix(in oklab, var(--ember), transparent 55%), transparent 70%), radial-gradient(90% 70% at 50% 120%, #000, transparent 70%), var(--ground-deep);
-  color-scheme: dark;
+  --text-2xl: clamp(1.89rem, 1.58rem + 0.56vw, 2.48rem);
+  --tracking-caps: 0.09em;
+  --space-1: 0.25rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-lg: 1.125rem;
+  --border-hair: 1px;
+  --border-width: 2px;
+  --backdrop: #e8dec6;
+  --ground: #f7f0dd;
+  --stone: #cdbb94;
+  --metal: #8a2b33;
+  --ink: #2b2217;
+  --ink-dim: #74624a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --backdrop: #0d1510;
+    --ground: #14201a;
+    --stone: #2c4034;
+    --metal: #d2ad5f;
+    --ink: #ece6d2;
+    --ink-dim: #8fa396;
+  }
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; }
 body {
-  margin: 0;
+  display: grid;
+  place-items: center;
   min-height: 100%;
-  background: var(--ground-deep);
+  margin: 0;
+  padding: clamp(var(--space-4), 5vw, var(--space-6));
+  background: var(--backdrop);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
-a { color: var(--metal); }
-a:hover { color: var(--metal-bright); }
-:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+a { color: var(--metal); font-weight: 500; text-decoration: none; text-underline-offset: 0.2em; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: var(--border-width) solid var(--metal); outline-offset: var(--border-width); }
 
-.gate {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 22% 38% at 14% 26%, color-mix(in srgb, var(--ember) 26%, transparent) 0%, transparent 70%),
-    radial-gradient(ellipse 22% 38% at 86% 26%, color-mix(in srgb, var(--ember) 26%, transparent) 0%, transparent 70%),
-    radial-gradient(ellipse 45% 55% at 50% 55%, color-mix(in srgb, var(--ember-glow) 35%, transparent) 0%, transparent 75%),
-    var(--backdrop);
-}
-
-.aura { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.aura-veil {
-  position: absolute;
-  inset: -20%;
-  background:
-    radial-gradient(ellipse at 20% 15%, var(--ember) 0%, transparent 42%),
-    radial-gradient(ellipse at 82% 78%, var(--ember) 0%, transparent 46%);
-  opacity: 0.1;
-  animation: aura-breathe 12s ease-in-out infinite alternate;
-}
-.aura-motes span {
-  position: absolute;
-  bottom: -0.5rem;
-  width: 0.25rem;
-  height: 0.25rem;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--ember-core) 0%, var(--ember) 60%);
-  box-shadow: 0 0 0.5rem var(--ember), 0 0 1rem var(--ember-glow);
-  opacity: 0;
-  animation-name: aura-rise;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-
-.gate-window {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 0;
-  transform: translate(-50%, -52%) scale(1.35);
-  opacity: 0.16;
-  filter: sepia(0.6) saturate(0.7);
-  pointer-events: none;
-}
-.glass { position: relative; display: inline-block; height: 32.5rem; }
-.glass-shine {
-  position: absolute;
-  top: -13%;
-  left: 50%;
-  width: 260%;
-  height: 130%;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side ellipse at 50% 50%, var(--ember-glow) 0%, transparent 100%);
-  opacity: 0.5;
-  animation: glass-breathe 9s ease-in-out infinite alternate;
-}
-.glass-panes {
-  position: relative;
-  z-index: 1;
-  display: block;
-  height: 100%;
-  width: auto;
-  filter: drop-shadow(0 0 1.5rem var(--shade-hard));
-  animation: glass-warm 9s ease-in-out infinite alternate;
-}
-
-.gate-torch { position: absolute; top: 16%; z-index: 1; }
-.gate-torch-left { left: 12%; }
-.gate-torch-right { right: 12%; }
-
-.flame {
-  position: relative;
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: none;
-  --flame-w: 72px;
-  --flame-h: 124px;
-  --flame-churn: 1;
-}
-.flame-calm { --flame-churn: 0.6; }
-.flame-body {
-  position: relative;
-  width: var(--flame-w);
-  height: var(--flame-h);
-  overflow: visible;
-  transform-origin: 50% 100%;
-  animation: flame-sway calc(2.6s / var(--flame-churn)) ease-in-out infinite alternate;
-}
-.flame-outer { opacity: 0.55; transform-origin: 50% 100%; animation: flame-breathe calc(1.9s / var(--flame-churn)) ease-in-out infinite alternate; }
-.flame-mid { opacity: 0.92; transform-origin: 50% 100%; animation: flame-breathe calc(1.3s / var(--flame-churn)) ease-in-out infinite alternate-reverse; }
-.flame-core { opacity: 0.95; transform-origin: 50% 100%; animation: flame-breathe calc(0.8s / var(--flame-churn)) ease-in-out infinite alternate; }
-.flame-halo {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: calc(var(--flame-w) * 5);
-  height: calc(var(--flame-h) * 3);
-  transform: translate(-50%, 50%);
-  background: radial-gradient(closest-side ellipse at 50% 50%, var(--ember-glow) 0%, transparent 100%);
-  animation: flame-halo calc(3.4s / var(--flame-churn)) ease-in-out infinite alternate;
-}
-.flame-spark {
-  position: absolute;
-  bottom: 22%;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background: var(--ember-core);
-  box-shadow: 0 0 6px var(--ember);
-  opacity: 0;
-  animation: flame-spark calc(3.6s / var(--flame-churn)) linear infinite;
-}
-.flame-spark:nth-of-type(1) { --spark-x: -22px; animation-delay: 0s; }
-.flame-spark:nth-of-type(2) { --spark-x: 16px; animation-delay: 0.7s; }
-.flame-spark:nth-of-type(3) { --spark-x: -6px; animation-delay: 1.4s; }
-.flame-spark:nth-of-type(4) { --spark-x: 28px; animation-delay: 2.1s; }
-.flame-spark:nth-of-type(5) { --spark-x: -30px; animation-delay: 2.8s; }
-.flame-hanger { position: absolute; bottom: calc(var(--flame-w) * -0.225); width: 16px; height: 100vh; }
-.flame-hanger-left { left: calc(50% - var(--flame-w) * 0.379 - 8px); }
-.flame-hanger-right { right: calc(50% - var(--flame-w) * 0.379 - 8px); }
-.flame-sconce { position: absolute; left: 50%; bottom: 0; width: calc(var(--flame-w) * 1.35); height: auto; transform: translate(-50%, 78%); }
-
-.gate-content {
-  position: relative;
-  z-index: 2;
+.card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-7);
-  width: 100%;
-  padding: var(--space-6);
+  gap: var(--space-5);
+  width: min(100%, 27rem);
+  padding: clamp(var(--space-5), 6vw, var(--space-6));
+  border: var(--border-hair) solid var(--stone);
+  border-radius: var(--radius-lg);
+  background: var(--ground);
+  text-align: center;
 }
-.gate-title { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); max-width: 100%; text-align: center; }
-.gate-mark {
+.head { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.name {
   margin: 0;
   max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 8vw, 5.5rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: var(--tracking-caps);
-  color: var(--metal-bright);
-  text-shadow: 0 2px 0 #000, 0 0 18px var(--ember-glow), 0 0 42px color-mix(in srgb, var(--ember-glow) 60%, transparent);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
   overflow-wrap: anywhere;
 }
-.gate-rule { display: block; width: min(17.5rem, 60vw); }
-.gate-sub {
+.label {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--metal);
-  text-shadow: 0 1px 0 #000, 0 0 10px var(--ember-glow);
+  color: var(--ink-dim);
 }
-.gate-card { width: min(27.5rem, 92vw); filter: drop-shadow(0 0 2.5rem color-mix(in srgb, var(--ember-glow) 45%, transparent)); }
-
-.ornament { display: block; flex: none; overflow: visible; pointer-events: none; }
-.ornament-metal { color: var(--metal); filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 0.2rem color-mix(in srgb, var(--ember-glow) 50%, transparent)); }
-.ornament-accent { fill: var(--metal-bright); }
-.ornament-accent-fill { fill: var(--ember); }
-.ornament-md { width: auto; height: 48px; }
-.ornament-lg { width: auto; height: 88px; }
-.ornament-xl { width: auto; height: 150px; }
-.ornament-divider { width: 100%; height: auto; }
-
-.frame {
-  --frame-cusp: var(--cusp);
-  --frame-dip: var(--dip);
-  --frame-edge: 0.25rem;
-  --frame-gap: clamp(0.4rem, 0.3rem + 0.3vw, 0.6rem);
-  --frame-line: 2px;
-  --frame-cut: polygon(var(--frame-cusp) 0, calc(100% - var(--frame-cusp)) 0, calc(100% - var(--frame-dip)) var(--frame-dip), 100% var(--frame-cusp), 100% 100%, 0 100%, 0 var(--frame-cusp), var(--frame-dip) var(--frame-dip));
-  position: relative;
-  isolation: isolate;
-  border-radius: var(--radius-xl);
-}
-.frame-edge, .frame-gap, .frame-keyline, .frame-ground { position: absolute; z-index: 0; border-radius: inherit; clip-path: var(--frame-cut); pointer-events: none; }
-.frame-edge {
-  inset: 0;
-  background: linear-gradient(180deg, var(--metal-bright) 0%, var(--metal) 22%, var(--metal-dim) 55%, var(--metal) 82%, var(--metal-dim) 100%);
-  box-shadow: inset 0 0 0 1px var(--keyline);
-  filter: var(--drop-frame);
-}
-.frame-gap {
-  inset: var(--frame-edge);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, #000 40%, transparent) 55%, color-mix(in srgb, #000 62%, transparent) 100%),
-    var(--texture-stone),
-    var(--stone);
-  box-shadow: inset 0 0 0 1px var(--keyline), var(--bevel-up);
-}
-.frame-keyline {
-  inset: calc(var(--frame-edge) + var(--frame-gap));
-  background: linear-gradient(180deg, var(--metal-bright) 0%, var(--metal) 40%, var(--metal-dim) 100%);
-  box-shadow: 0 0 0.4rem var(--shade-hard);
-}
-.frame-ground {
-  inset: calc(var(--frame-edge) + var(--frame-gap) + var(--frame-line));
-  background:
-    var(--texture-motes),
-    radial-gradient(ellipse 80% 45% at 50% 0%, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  box-shadow: inset 0 0 0 1px var(--keyline), inset 0 0 1.5rem 0.3rem var(--shade-hard), var(--shadow-hearth);
-}
-.frame-corner { position: absolute; z-index: 2; display: block; pointer-events: none; }
-.frame-corner-tl { top: calc(var(--corner-lift) * -1); left: calc(var(--corner-lift) * -1); }
-.frame-corner-tr { top: calc(var(--corner-lift) * -1); right: calc(var(--corner-lift) * -1); }
-.frame-corner-bl { bottom: calc(var(--corner-lift) * -1); left: calc(var(--corner-lift) * -1); }
-.frame-corner-br { bottom: calc(var(--corner-lift) * -1); right: calc(var(--corner-lift) * -1); }
-.frame-rose { position: absolute; top: var(--space-4); left: 50%; z-index: 0; transform: translateX(-50%); opacity: 0.12; pointer-events: none; }
-.frame-lancet { position: absolute; bottom: var(--space-4); z-index: 0; opacity: 0.1; pointer-events: none; }
-.frame-lancet-left { left: var(--space-5); }
-.frame-lancet-right { right: var(--space-5); }
-.frame-crest { position: absolute; left: 50%; z-index: 4; pointer-events: none; filter: var(--drop-crest); }
-.frame-crest-top { top: 0; transform: translate(-50%, -55%); }
-.frame-crest-bottom { bottom: 0; transform: translate(-50%, 45%); }
-.frame-body { position: relative; z-index: 3; padding: var(--space-8); }
-
-.stack { display: flex; flex-direction: column; gap: var(--space-5); }
-.gate-welcome { text-align: center; }
-.gate-welcome h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: var(--tracking-wide);
-  color: var(--metal-bright);
-  text-shadow: 0 1px 0 #000, 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
-}
-.gate-flavor { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--ink-dim); }
-.rule {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  margin: var(--space-4) 0;
-  border: none;
-  background: linear-gradient(90deg, transparent, var(--metal-dim) 15%, var(--metal) 40%, var(--metal-bright) 50%, var(--metal) 60%, var(--metal-dim) 85%, transparent);
-  overflow: visible;
-  box-shadow: 0 1px 0 var(--keyline);
-}
-.rule::before, .rule::after { content: ""; position: absolute; top: 50%; left: 50%; }
-.rule::before { width: 2.9rem; height: 0.45rem; transform: translate(-50%, -50%); background: linear-gradient(180deg, var(--metal) 0%, var(--metal-dim) 100%); clip-path: polygon(0 50%, 22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%); opacity: 0.85; }
-.rule::after { width: 0.7rem; height: 0.7rem; transform: translate(-50%, -50%) rotate(45deg); background: linear-gradient(135deg, var(--metal-bright) 0%, var(--metal) 45%, var(--metal-dim) 100%); box-shadow: var(--glow-metal); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-
-.gate-card { animation: rise 0.4s ease-out 0.15s both; }
-.lead { margin: 0; text-align: center; font-size: var(--text-sm); color: var(--ink-dim); }
-.lead a { color: var(--metal); text-decoration: none; }
-.lead a:hover { color: var(--metal-bright); text-shadow: var(--glow-text); }
-@keyframes rise { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
-@keyframes aura-rise {
-  0% { opacity: 0; transform: translate(0, 0) scale(var(--scale)); }
-  14% { opacity: 0.9; }
-  76% { opacity: 0.55; }
-  100% { opacity: 0; transform: translate(var(--drift), -105vh) scale(calc(var(--scale) * 0.4)); }
-}
-@keyframes aura-breathe { from { opacity: 0.06; } to { opacity: 0.16; } }
-@keyframes glass-breathe { from { opacity: 0.35; transform: translateX(-50%) scale(0.95); } to { opacity: 0.75; transform: translateX(-50%) scale(1.05); } }
-@keyframes glass-warm { from { filter: drop-shadow(0 0 1.5rem var(--shade-hard)) brightness(0.92); } to { filter: drop-shadow(0 0 2.1rem var(--shade-hard)) brightness(1.12); } }
-@keyframes flame-sway { from { transform: rotate(-2.5deg) scaleY(0.97); } to { transform: rotate(2.5deg) scaleY(1.04); } }
-@keyframes flame-breathe { from { transform: scale(0.9, 0.86) translateY(4%); } to { transform: scale(1.06, 1.1) translateY(-3%); } }
-@keyframes flame-halo { from { opacity: 0.55; transform: translate(-50%, 50%) scale(0.92); } to { opacity: 0.95; transform: translate(-50%, 50%) scale(1.08); } }
-@keyframes flame-spark {
-  0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
-  12% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--spark-x)), calc(var(--flame-h) * -1.5)) scale(0.2); }
-}
-
-@media (max-width: 900px) {
-  .gate-torch { top: 6%; transform: scale(0.6); transform-origin: top center; }
-  .gate-torch-left { left: 2%; }
-  .gate-torch-right { right: 2%; }
-}
-@media (max-width: 760px) {
-  .frame-lancet { display: none; }
-  .frame-body { padding: var(--space-7) var(--space-5) var(--space-6); }
-}
-@media (max-width: 640px) {
-  .gate { align-items: flex-start; }
-  .gate-torch { display: none; }
-  .gate-content { gap: var(--space-7); padding: var(--space-5) var(--space-3) var(--space-7); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-  .aura-motes span { opacity: 0.35; }
-}
-@media (max-width: 640px) { .gate { align-items: center; } }
+.state { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--border-hair) solid var(--stone); }
+.state p { margin: 0; }
+.greeting { font-size: var(--text-md); font-weight: 500; }
+.lead { font-size: var(--text-sm); color: var(--ink-dim); }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="grad-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe39a"/><stop offset="32%" stop-color="#d4a445"/><stop offset="58%" stop-color="#6e5120"/><stop offset="80%" stop-color="#d4a445"/><stop offset="100%" stop-color="#6e5120"/></linearGradient>
-    <linearGradient id="grad-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#ff9f2e" stop-opacity="0.1"/><stop offset="18%" stop-color="#ff9f2e" stop-opacity="0.95"/><stop offset="55%" stop-color="#ffe2b0"/><stop offset="88%" stop-color="#ffe2b0" stop-opacity="0.6"/><stop offset="100%" stop-color="#ffe2b0" stop-opacity="0"/></linearGradient>
-    <pattern id="pattern-chain" width="16" height="24" patternUnits="userSpaceOnUse"><ellipse cx="8" cy="12" rx="6" ry="12" fill="none" stroke="#d4a445" stroke-width="2" stroke-opacity="0.8"/></pattern>
-    <clipPath id="glass-clip"><path d="M20 316V96C20 50 56 14 100 14s80 36 80 82v220H20Z"/></clipPath>
-    <filter id="fx-flame" x="-60%" y="-30%" width="220%" height="180%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.022 0.06" numOctaves="3" seed="7" result="churn"><animate attributeName="seed" from="0" to="48" dur="2.4s" repeatCount="indefinite"/></feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="churn" scale="26" xChannelSelector="R" yChannelSelector="G"/>
-      <feGaussianBlur stdDeviation="1.4"/>
-    </filter>
-    <filter id="fx-flame-soft" x="-80%" y="-40%" width="260%" height="200%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.014 0.038" numOctaves="2" seed="21" result="churn"><animate attributeName="seed" from="48" to="0" dur="3.9s" repeatCount="indefinite"/></feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="churn" scale="38" xChannelSelector="R" yChannelSelector="G"/>
-      <feGaussianBlur stdDeviation="4"/>
-    </filter>
-    <symbol id="cusp" viewBox="0 0 72 72" overflow="visible">
-      <path d="M4 68V26C4 14 14 4 26 4h42" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M4 44c0-12 4-22 12-30" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>
-      <path d="M18 30c8-8 18-12 30-12-2 11-8 18-18 21-8 2-14-3-12-9Z" class="ornament-accent" opacity="0.85"/>
-      <path d="M26 4c0 10-8 18-18 20" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="lancet" viewBox="0 0 120 168" overflow="visible">
-      <path d="M6 166V60C6 30 28 6 60 6s54 24 54 54v106" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M14 166V62C14 36 34 15 60 15s46 21 46 47v104" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.5"/>
-      <path d="M60 6 60 -6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-      <path d="M60 22c9 10 9 22 0 32-9-10-9-22 0-32Z" class="ornament-accent" opacity="0.9"/>
-      <path d="M32 54c0-15 12-27 28-27" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.65" stroke-linecap="round"/>
-      <path d="M88 54c0-15-12-27-28-27" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.65" stroke-linecap="round"/>
-      <path d="M6 166h108" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="flame" viewBox="0 0 60 104" overflow="visible">
-      <path class="flame-outer" d="M30 102C8 90 2 62 13 41 20 28 25 18 22 3c13 11 24 26 26 43 3 22 0 44-18 56Z" fill="url(#grad-flame)" filter="url(#fx-flame-soft)"/>
-      <path class="flame-mid" d="M30 98C16 88 13 66 21 50c5-9 7-17 6-27 8 10 13 23 14 35 1 17-2 32-11 40Z" fill="url(#grad-flame)" filter="url(#fx-flame)"/>
-      <path class="flame-core" d="M30 94c-7-6-9-19-5-29 3-6 4-11 4-18 5 7 8 16 8 24 0 11-2 19-7 23Z" fill="#ffe2b0" filter="url(#fx-flame)"/>
-    </symbol>
-    <symbol id="sconce" viewBox="0 0 64 88" overflow="visible">
-      <path d="M14 30h36l-6 14H20l-6-14Z" fill="url(#grad-metal)" stroke="#6e5120" stroke-width="1.6"/>
-      <path d="M20 44h24l-4 10H24l-4-10Z" fill="#0a0806" opacity="0.8"/>
-      <path d="M32 54v20M32 74c-8 0-14 5-14 12h28c0-7-6-12-14-12Z" fill="none" stroke="#d4a445" stroke-width="3" stroke-linecap="round"/>
-      <path d="M10 30c8-8 36-8 44 0" fill="none" stroke="#d4a445" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="32" cy="80" r="3" fill="#ffe39a"/>
-    </symbol>
-  </defs>
-</svg>
-<main class="gate">
-  <div class="aura" aria-hidden="true"><span class="aura-veil"></span></div>
-  <div class="aura aura-motes" aria-hidden="true"><span style="left:0.5%;animation-delay:-0.00s;animation-duration:9s;--drift:-30px;--scale:0.5"></span><span style="left:37.5%;animation-delay:-1.31s;animation-duration:16s;--drift:-7px;--scale:0.9"></span><span style="left:74.5%;animation-delay:-2.62s;animation-duration:12s;--drift:16px;--scale:1.3"></span><span style="left:11.5%;animation-delay:-3.93s;animation-duration:19s;--drift:-21px;--scale:0.8"></span><span style="left:48.5%;animation-delay:-5.24s;animation-duration:15s;--drift:2px;--scale:1.2"></span><span style="left:85.5%;animation-delay:-6.55s;animation-duration:11s;--drift:25px;--scale:0.7"></span><span style="left:22.5%;animation-delay:-7.86s;animation-duration:18s;--drift:-12px;--scale:1.1"></span><span style="left:59.5%;animation-delay:-9.17s;animation-duration:14s;--drift:11px;--scale:0.6"></span><span style="left:96.5%;animation-delay:-10.48s;animation-duration:10s;--drift:-26px;--scale:1"></span><span style="left:33.5%;animation-delay:-11.79s;animation-duration:17s;--drift:-3px;--scale:0.5"></span><span style="left:70.5%;animation-delay:-1.10s;animation-duration:13s;--drift:20px;--scale:0.9"></span><span style="left:7.5%;animation-delay:-2.41s;animation-duration:9s;--drift:-17px;--scale:1.3"></span><span style="left:44.5%;animation-delay:-3.72s;animation-duration:16s;--drift:6px;--scale:0.8"></span><span style="left:81.5%;animation-delay:-5.03s;animation-duration:12s;--drift:29px;--scale:1.2"></span><span style="left:18.5%;animation-delay:-6.34s;animation-duration:19s;--drift:-8px;--scale:0.7"></span><span style="left:55.5%;animation-delay:-7.65s;animation-duration:15s;--drift:15px;--scale:1.1"></span><span style="left:92.5%;animation-delay:-8.96s;animation-duration:11s;--drift:-22px;--scale:0.6"></span><span style="left:29.5%;animation-delay:-10.27s;animation-duration:18s;--drift:1px;--scale:1"></span><span style="left:66.5%;animation-delay:-11.58s;animation-duration:14s;--drift:24px;--scale:0.5"></span><span style="left:3.5%;animation-delay:-0.89s;animation-duration:10s;--drift:-13px;--scale:0.9"></span><span style="left:40.5%;animation-delay:-2.20s;animation-duration:17s;--drift:10px;--scale:1.3"></span><span style="left:77.5%;animation-delay:-3.51s;animation-duration:13s;--drift:-27px;--scale:0.8"></span><span style="left:14.5%;animation-delay:-4.82s;animation-duration:9s;--drift:-4px;--scale:1.2"></span><span style="left:51.5%;animation-delay:-6.13s;animation-duration:16s;--drift:19px;--scale:0.7"></span><span style="left:88.5%;animation-delay:-7.44s;animation-duration:12s;--drift:-18px;--scale:1.1"></span><span style="left:25.5%;animation-delay:-8.75s;animation-duration:19s;--drift:5px;--scale:0.6"></span><span style="left:62.5%;animation-delay:-10.06s;animation-duration:15s;--drift:28px;--scale:1"></span><span style="left:99.5%;animation-delay:-11.37s;animation-duration:11s;--drift:-9px;--scale:0.5"></span></div>
-
-  <div class="gate-window" aria-hidden="true">
-    <div class="glass">
-      <span class="glass-shine"></span>
-      <svg class="glass-panes" viewBox="0 0 200 320" fill="none">
-        <g clip-path="url(#glass-clip)">
-          <rect x="0" y="0" width="200" height="320" fill="#0a0806"/>
-          <path d="M20 96C20 50 56 14 100 14v130L20 96Z" fill="#ff9f2e" opacity="0.38"/>
-          <path d="M180 96C180 50 144 14 100 14v130l80-48Z" fill="#ff9f2e" opacity="0.4"/>
-          <path d="M20 96v88h80v-40L20 96Z" fill="#ff9f2e" opacity="0.3"/>
-          <path d="M180 96v88h-80v-40l80-48Z" fill="#d4a445" opacity="0.32"/>
-          <path d="M20 184h80v132H20V184Z" fill="#6e5120" opacity="0.5"/>
-          <path d="M100 184h80v132h-80V184Z" fill="#ff9f2e" opacity="0.22"/>
-          <circle cx="100" cy="112" r="30" fill="#d4a445" opacity="0.4"/>
-          <circle cx="100" cy="112" r="16" fill="#ffe2b0" opacity="0.55"/>
-          <path d="M100 220m-26 0a26 26 0 1 0 52 0a26 26 0 1 0-52 0" fill="#ffe39a" opacity="0.2"/>
-        </g>
-        <path d="M100 14v302M20 96h160M20 144h160M20 184h160M20 240h160M60 184v132M140 184v132" stroke="#0a0806" stroke-width="5"/>
-        <path d="M20 316V96C20 50 56 14 100 14s80 36 80 82v220" stroke="url(#grad-metal)" stroke-width="7"/>
-        <path d="M32 316V98C32 58 62 26 100 26s68 32 68 72v218" stroke="#6e5120" stroke-width="1.6"/>
-        <path d="M100 2 88 20h24L100 2Z" fill="#ffe39a"/>
-      </svg>
-    </div>
-  </div>
-
-  <span class="gate-torch gate-torch-left" aria-hidden="true">{{template "lantern" "flame"}}</span>
-  <span class="gate-torch gate-torch-right" aria-hidden="true">{{template "lantern" "flame flame-calm"}}</span>
-
-  <div class="gate-content" aria-live="polite">
-    <div class="gate-card">
-      <section class="frame" aria-labelledby="name">
-        <div class="frame-edge"></div>
-        <div class="frame-gap"></div>
-        <div class="frame-keyline"></div>
-        <div class="frame-ground"></div>
-
-        <svg class="frame-corner frame-corner-tl ornament ornament-md ornament-metal" viewBox="0 0 72 72" aria-hidden="true"><use href="#cusp"/></svg>
-        <svg class="frame-corner frame-corner-tr ornament ornament-md ornament-metal" viewBox="0 0 72 72" style="transform:scaleX(-1)" aria-hidden="true"><use href="#cusp"/></svg>
-        <svg class="frame-corner frame-corner-bl ornament ornament-md ornament-metal" viewBox="0 0 72 72" style="transform:rotate(-90deg)" aria-hidden="true"><use href="#cusp"/></svg>
-        <svg class="frame-corner frame-corner-br ornament ornament-md ornament-metal" viewBox="0 0 72 72" style="transform:rotate(180deg)" aria-hidden="true"><use href="#cusp"/></svg>
-
-        <span class="frame-rose" aria-hidden="true">
-          <svg class="ornament ornament-xl ornament-metal" viewBox="0 0 96 96" fill="none">
-            <circle cx="48" cy="48" r="44" stroke="currentColor" stroke-width="2.4"/>
-            <circle cx="48" cy="48" r="35" stroke="currentColor" stroke-width="1" opacity="0.5"/>
-            <path d="M48 13c12 0 22 10 22 22S60 57 48 57 26 47 26 35s10-22 22-22Z" stroke="currentColor" stroke-width="1.6" opacity="0.75"/>
-            <path d="M48 39c12 0 22 10 22 22s-10 22-22 22-22-10-22-22 10-22 22-22Z" stroke="currentColor" stroke-width="1.6" opacity="0.75"/>
-            <path d="M31 48c0-12 8-20 17-20s17 8 17 20-8 20-17 20-17-8-17-20Z" class="ornament-accent" opacity="0.55"/>
-            <circle cx="48" cy="48" r="7" fill="currentColor" opacity="0.9"/>
-            <path d="M48 4v10M48 82v10M4 48h10M82 48h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <svg class="frame-lancet frame-lancet-left ornament ornament-lg ornament-metal" viewBox="0 0 120 168" aria-hidden="true"><use href="#lancet"/></svg>
-        <svg class="frame-lancet frame-lancet-right ornament ornament-lg ornament-metal" viewBox="0 0 120 168" aria-hidden="true"><use href="#lancet"/></svg>
-
-        <span class="frame-crest frame-crest-top" aria-hidden="true">
-          <svg class="ornament ornament-lg ornament-metal" viewBox="0 0 180 96" fill="none">
-            <path d="M90 6 78 20h24L90 6Z" fill="currentColor"/>
-            <path d="M90 18c-10 0-18 6-18 16 0 14 10 24 18 34 8-10 18-20 18-34 0-10-8-16-18-16Z" fill="url(#grad-metal)" stroke="currentColor" stroke-width="1.6"/>
-            <path d="M90 30v22M82 40h16" stroke="#0a0806" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M72 34C52 30 34 38 18 58c18 4 32 0 42-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M108 34c20-4 38 4 54 24-18 4-32 0-42-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M60 48c-14 6-26 4-38-6 14-8 28-6 38 6Z" class="ornament-accent"/>
-            <path d="M120 48c14 6 26 4 38-6-14-8-28-6-38 6Z" class="ornament-accent"/>
-            <path d="M46 70c12 10 26 15 44 16 18-1 32-6 44-16" stroke="currentColor" stroke-width="1.4" opacity="0.6" stroke-linecap="round"/>
-            <circle cx="90" cy="86" r="4" fill="currentColor"/>
-            <path d="M74 86h-10M106 86h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="frame-crest frame-crest-bottom" aria-hidden="true">
-          <svg class="ornament ornament-md ornament-metal" viewBox="0 0 64 64" fill="none">
-            <g stroke="currentColor" stroke-width="1.8"><circle cx="32" cy="32" r="26" opacity="0.5"/><circle cx="32" cy="32" r="19"/><circle cx="32" cy="32" r="6" fill="currentColor"/></g>
-            <g class="ornament-accent"><path d="M32 6c5 9 5 17 0 26-5-9-5-17 0-26Z"/><path d="M32 58c-5-9-5-17 0-26 5 9 5 17 0 26Z"/><path d="M6 32c9-5 17-5 26 0-9 5-17 5-26 0Z"/><path d="M58 32c-9 5-17 5-26 0 9-5 17-5 26 0Z"/></g>
-            <g stroke="currentColor" stroke-width="1.4" opacity="0.75"><path d="M14 14 24 24M50 14 40 24M14 50l10-10M50 50 40 40"/></g>
-          </svg>
-        </span>
-
-        <div class="frame-body stack">
-          <div class="gate-welcome">
-            <h3 id="name">{{.App.Name}}</h3>
-            <p class="gate-flavor">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}}</p>
-          </div>
-          <hr class="rule">
-          <p class="lead"><a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
-        </div>
-      </section>
-    </div>
+<main class="card" aria-labelledby="name" aria-live="polite">
+  <header class="head">
+    <h1 class="name" id="name">{{.App.Name}}</h1>
+    <p class="label">Character Sheet</p>
+  </header>
+  <div class="state">
+    <p class="greeting">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}}</p>
+    <p class="lead"><a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
   </div>
 </main>
 <script>location.replace({{.RedirectURL}});</script>
 </body>
 </html>
-{{define "lantern"}}<span class="{{.}}"><span class="flame-halo"></span><svg class="flame-hanger flame-hanger-left" fill="none"><rect width="100%" height="100%" fill="url(#pattern-chain)"/></svg><svg class="flame-hanger flame-hanger-right" fill="none"><rect width="100%" height="100%" fill="url(#pattern-chain)"/></svg><svg class="flame-body" viewBox="0 0 60 104" fill="none"><use href="#flame"/></svg><span class="flame-spark"></span><span class="flame-spark"></span><span class="flame-spark"></span><span class="flame-spark"></span><span class="flame-spark"></span><svg class="flame-sconce" viewBox="0 0 64 88" fill="none"><use href="#sconce"/></svg></span>{{end}}
