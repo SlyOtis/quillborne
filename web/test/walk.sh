@@ -393,6 +393,44 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-crown') !== null && document.querySelector('.sheet-head') === null" "the current sheet when $worn_realm is chosen back"
 fi
 
+page="George's gear under Golden Wood"
+george_id="$(js "fetch('/api/character').then((r) => r.json()).then((b) => (b.data ?? b).find((one) => (one.metadata?.name ?? one.name) === 'George Gloomie')?.id ?? '')")"
+if [ -z "$george_id" ]; then
+  fail "no George Gloomie in the local table to walk the gear figure on"
+else
+  worn_theme="$(js "document.documentElement.getAttribute('data-theme')")"
+  js "import('/src/lib/dialogs/theme.ts').then((m) => { m.setTheme('grove'); return true })" >/dev/null
+  pw goto "$base/main/character/$george_id?page=gear" >/dev/null
+  pins=".sheet-page .figure .figure-slot"
+  if wait_for "document.querySelectorAll('$pins').length > 0 && document.querySelector('.sheet-page .item h4') !== null" "the gear figure beside the equipped items"; then
+    check_page plain
+    slots="$(js "fetch('/sources/systems/dnd5e.json').then((r) => r.json()).then((s) => String(s.items.slots.length))")"
+    drawn="$(js "String(document.querySelectorAll('$pins').length)")"
+    [ "$drawn" = "$slots" ] || fail "the gear figure draws $drawn pins for the $slots body slots of the system"
+    [ "$(js "document.querySelector('.figure-slot[data-slot=\"mainhand\"]')?.classList.contains('figure-slot-held') && !document.querySelector('.figure-slot[data-slot=\"head\"]')?.classList.contains('figure-slot-held')")" = "true" ] || fail "the gear figure does not fill the main hand pin for Old Smoulder and leave the head empty"
+    beside="$(js "document.querySelector('.sheet-page .figure').getBoundingClientRect().right <= document.querySelector('.sheet-page .gear > ul').getBoundingClientRect().left")"
+    [ "$beside" = "true" ] || fail "the gear figure does not stand beside the equipped items at 1600"
+    pw click "locator('.figure-slot[data-slot=\"offhand\"] rect')" >/dev/null
+    wait_for "new URLSearchParams(location.search).get('slot') === 'offhand' && [...document.querySelectorAll('.sheet-page .item-on h4')].map((e) => e.textContent.trim()).join() === 'Warded Wooden Shield'" "the off hand pin to choose the shield in the list"
+    js "[...document.querySelectorAll('.sheet-page .item .dnd-chip')].find((e) => e.textContent.trim() === 'Main hand').click() ?? null" >/dev/null
+    wait_for "document.querySelector('.figure-slot-on')?.dataset.slot === 'mainhand' && new URLSearchParams(location.search).get('slot') === 'mainhand'" "the main hand chip of Old Smoulder to light its pin"
+  fi
+
+  page="George's statistics under Golden Wood"
+  used="fetch('/api/character/$george_id').then((r) => r.json()).then((b) => String((b.data ?? b).character.feats.find((one) => one.id === 'hidden-step')?.use_count ?? 0))"
+  pw goto "$base/main/character/$george_id?page=actions" >/dev/null
+  card="[...document.querySelectorAll('.sheet-page .dnd-uses')].find((e) => e.textContent.includes('Hidden Step'))"
+  if wait_for "$card?.querySelector('.dnd-uses-stamp') != null" "the Hidden Step card with its last use under it"; then
+    js "import('/src/lib/engine.ts').then((m) => { m.putFeatureSpent('hidden-step', 0); return true })" >/dev/null
+    before="$(js "$used")"
+    pw click "getByTitle('Use Hidden Step', { exact: true })" >/dev/null
+    wait_for "$used.then((n) => Number(n) === $before + 1)" "the use count of Hidden Step to rise from $before and reach the vault"
+    wait_for "/^Last used .+ · $((before + 1)) uses?$/.test($card.querySelector('.dnd-uses-stamp').textContent.trim())" "the quiet line of Hidden Step to show the new count"
+    js "import('/src/lib/engine.ts').then((m) => { m.putFeatureSpent('hidden-step', 0); return true })" >/dev/null
+  fi
+  js "import('/src/lib/dialogs/theme.ts').then((m) => { m.setTheme('$worn_theme'); return true })" >/dev/null
+fi
+
 page="/main/character/0dead000-0000-4000-8000-000000000000"
 pw goto "$base$page" >/dev/null
 wait_for "location.pathname === '$page' && document.querySelector('.sheet-alarm[role=alert]')?.textContent.trim() === 'That character does not exist, or it is not shared with you.' && document.querySelector('.sheet-crown') === null" "the unknown character message in place of the sheet"

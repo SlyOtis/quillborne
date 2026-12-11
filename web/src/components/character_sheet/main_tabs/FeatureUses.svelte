@@ -1,7 +1,7 @@
 <script lang="ts">
   import type {Feat} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {getFeatLeft, postFeatureUse, putFeatureSpent} from "$lib/engine";
+  import {counted, getFeatLeft, getUseLine, postFeatureUse, putFeatureSpent} from "$lib/engine";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -9,9 +9,11 @@
   import Button from "$components/ui/Button.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
-  let {feat}: {
+  let {feat, view = 'tab'}: {
     /** The feature whose uses the card spends. */
     feat: Feat
+    /** `page` writes when the feature was last used under the card. */
+    view?: 'tab' | 'page'
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -27,7 +29,7 @@
   const left = $derived(getFeatLeft($feats, feat))
 </script>
 
-<li class="dnd-uses">
+<li class="dnd-uses" use:counted={{part: 'feats', id: feat.id}}>
     {#if own.length}
         <span class="dnd-uses-head">
             <span class="dnd-label">{feat.title}</span>
@@ -54,6 +56,9 @@
     {/if}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
+    {/if}
+    {#if view === 'page'}
+        <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
     {/if}
 </li>
 
@@ -95,6 +100,12 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2);
+    }
+
+    .dnd-uses-stamp {
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+        text-align: end;
     }
 
     .dnd-uses-text {

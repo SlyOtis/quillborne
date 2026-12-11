@@ -2,18 +2,23 @@
   import type {CharacterAction, Damage} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {
+    counted,
     getCastingLines,
     getFeatLeft,
     getHeld,
     getSpellCasting,
+    getUseLine,
     isActionReady,
     postCast,
     putActionUsed,
+    putStatistics,
     rollAttack,
     rollAttackWithAmmo,
     rollDamage,
-    rollDamageWithAmmo
+    rollDamageWithAmmo,
+    type CountedEntry
   } from "$lib/engine";
+  import type {Statistics} from "$lib/character.types";
   import {getAmmunition, getAmmunitionType} from "$lib/rules/sheet";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
@@ -60,6 +65,8 @@
     dryTitle: string
     used: boolean
     ammoId?: string
+    entry?: CountedEntry
+    counts?: Statistics
     leveled?: {title: string, level: number, slotLeft: boolean, free?: {title: string, left: number}}
   }
 
@@ -102,6 +109,8 @@
       dryTitle: spends && !ammo ? `No ${spent} left` : '',
       used: ($info.used ?? []).includes(action.name),
       ammoId: ammo?.id,
+      entry: weapon ? {part: 'inventory', id: weapon.id} : spell ? {part: 'spells', id: spell.id} : undefined,
+      counts: weapon ?? spell,
       leveled: leveled && {
         title: leveled.title,
         level: leveled.level,
@@ -116,16 +125,18 @@
   async function rollToHit(row: Attack) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(row.action.name, true)
-    if (row.ammoId) await rollAttackWithAmmo(row.action.name, row.toHit, row.ammoId)
-    else await rollAttack(row.action.name, row.toHit)
+    if (row.entry) putStatistics(row.entry, {use: 1})
+    if (row.ammoId) await rollAttackWithAmmo(row.action.name, row.toHit, row.ammoId, row.entry)
+    else await rollAttack(row.action.name, row.toHit, row.entry)
   }
 
   async function rollHurt(row: Attack, hurt: Hurt) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(row.action.name, true)
     const {dice, amount, bonus} = hurt.damage
-    if (row.ammoId) await rollDamageWithAmmo(hurt.name, dice, amount, bonus, row.ammoId)
-    else await rollDamage(hurt.name, dice, amount, bonus)
+    if (row.entry && row.save) putStatistics(row.entry, {use: 1})
+    if (row.ammoId) await rollDamageWithAmmo(hurt.name, dice, amount, bonus, row.ammoId, row.entry)
+    else await rollDamage(hurt.name, dice, amount, bonus, row.entry)
   }
 
   async function cast(row: Attack, withFree: boolean) {
@@ -202,7 +213,7 @@
 {#if view === 'page'}
     <ul class="dnd-attacks">
         {#each rows as row (row.id)}
-            <li class="dnd-attack" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used}>
+            <li class="dnd-attack" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
                 <span class="dnd-attack-head">
                     {@render cell('title', row)}
                     {@render used(row)}
@@ -227,6 +238,7 @@
                 </span>
                 {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
                 {@render cell('notes', row)}
+                {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
             </li>
         {/each}
     </ul>
@@ -389,5 +401,12 @@
         font-family: var(--font-body);
         font-size: var(--text-xs);
         color: var(--ink-dim);
+    }
+
+    .dnd-attack-stamp {
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+        text-align: end;
     }
 </style>

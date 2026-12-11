@@ -4,10 +4,10 @@
   import type {CharacterContext} from "$lib/types";
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, isConsumable, isItemApplied} from "$lib/rules/sheet";
+  import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {addCurrencies, deleteItem, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
-  import {navigate} from "sly-svelte-location-router";
+  import {addCurrencies, counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {navigate, resolvedRoute} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
@@ -73,6 +73,51 @@
     {id: 'category/', title: 'Other', items: equipment.filter(item => !categories.some(one => one.id === item.type))}
   ].filter(one => one.items.length))
   let folded = $state<string[]>([])
+
+  let slots = $derived($rules.system?.items?.slots ?? [])
+  let worn = $derived(part === 'gear' && $rules.system ? getWornSlots($inventory, $rules.system) : [])
+  let pins = $derived(getSlotPins(slots))
+  let chosen = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('slot') ?? '')
+  let gearList = $state<HTMLElement>()
+
+  function getSlot(item: InventoryItem): string {
+    return $rules.system ? getItemSlot(item, $rules.system) : ''
+  }
+
+  function getSlotOptions(item: InventoryItem): {value: string, label: string}[] {
+    return [...(getSlot(item) ? [] : [{value: '', label: 'No slot'}]), ...slots.map(one => ({value: one.id, label: one.title}))]
+  }
+
+  function isChosen(item: InventoryItem): boolean {
+    return part === 'gear' && Boolean(chosen) && item.equipped && getSlot(item) === chosen
+  }
+
+  function putChosen(id: string) {
+    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    if (id && id !== chosen) next.set('slot', id)
+    else next.delete('slot')
+    const search = next.toString()
+    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+  }
+
+  async function pickPin(id: string) {
+    putChosen(id)
+    await tick()
+    gearList?.querySelector('.item-on .name')?.scrollIntoView({block: 'nearest'})
+  }
+
+  function keyPin(event: KeyboardEvent, id: string) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    void pickPin(id)
+  }
+
+  function getPin(id: string, at: number) {
+    const pin = pins.find(one => one.id === id)
+    const start = pin?.start ?? at % 2 === 0
+    const box = {x: start ? 8 : 296, y: 30 + (pin && pin.rows > 1 ? pin.row * 420 / (pin.rows - 1) : 0)}
+    return {box, lead: {x: start ? box.x + 56 : box.x, y: box.y + 28}, mark: {x: start ? box.x + 8 : box.x + 48, y: box.y + 6}}
+  }
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
   let attunable = $derived($inventory.filter(item => item.attunement?.required))
@@ -340,7 +385,7 @@
   async function equipParty(item: InventoryItem) {
     if (!(await take(item, 1))) return
     const held = $inventory.find(one => one.id === item.id)
-    if (held) putEquipped(held, true)
+    if (held) putEquipped(held, true, getSlot(held))
     if (party) party.told = `${item.title} came out of the party inventory and is equipped.`
   }
 
@@ -468,7 +513,10 @@
             {/each}
         </div>
     {/if}
-    <div class="scroll">
+    <div class="scroll" class:gear={worn.length > 0} bind:this={gearList}>
+        {#if worn.length}
+            {@render figure()}
+        {/if}
         <ul>
             <li class="items-header">
                 <span>Active</span>
@@ -644,14 +692,21 @@
                         <dt>Stored in</dt>
                         <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
                     {/if}
+                    {#if part !== 'all' && drawn.equippable && slots.length}
+                        <dt>Slot</dt>
+                        <dd><Dropdown label="Wear {drawn.title} in a body slot" value={getSlot(drawn)} options={getSlotOptions(drawn)} glyph="armor" onchange={value => drawn && putItem({...drawn, slot: value || undefined})} /></dd>
+                    {/if}
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
+                    {#if part !== 'all'}
+                        {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
+                    {/if}
                 {/if}
             {/snippet}
             {#snippet acts()}
                 {#if isUsed(drawn)}
                     <Button variant="secondary" size="sm" title="Use {drawn.title}" onclick={() => drawn && useItem(drawn)}>Use</Button>
                 {:else if drawn.equippable}
-                    <Button variant="secondary" size="sm" title="{drawn.equipped ? 'Unequip' : 'Equip'} {drawn.title}" onclick={() => drawn && putEquipped(drawn, !drawn.equipped)}>{drawn.equipped ? 'Unequip' : 'Equip'}</Button>
+                    <Button variant="secondary" size="sm" title="{drawn.equipped ? 'Unequip' : 'Equip'} {drawn.title}" onclick={() => drawn && putEquipped(drawn, !drawn.equipped, getSlot(drawn))}>{drawn.equipped ? 'Unequip' : 'Equip'}</Button>
                 {/if}
                 {#if attunement && drawn.attunement?.required}
                     {#if drawn.attunement.attuned}
@@ -673,6 +728,43 @@
     <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={getPictures(pictured)} main={getFace(pictured)} alt={pictured.title} />
 {/if}
 
+{#snippet figure()}
+    <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
+        <g class="figure-body">
+            <ellipse cx="180" cy="66" rx="23" ry="28" />
+            <rect x="168" y="86" width="24" height="26" rx="6" />
+            <path d="M168 104 C158 106 142 112 130 124 C116 128 110 142 108 164 L101 290 Q100 304 113 304 Q125 304 126 290 L130 196 C132 240 146 262 148 292 L146 336 L156 530 L176 530 L180 366 L184 530 L204 530 L214 336 L212 292 C214 262 228 240 230 196 L234 290 Q235 304 247 304 Q260 304 259 290 L252 164 C250 142 244 128 230 124 C218 112 202 106 192 104 Z" />
+        </g>
+        {#each worn as one, at (one.slot.id)}
+            {@const pin = getPin(one.slot.id, at)}
+            {@const on = chosen === one.slot.id}
+            {@const names = one.items.map(item => item.title).join(', ')}
+            <g
+                class="figure-slot"
+                class:figure-slot-held={one.items.length > 0}
+                class:figure-slot-on={on}
+                role="button"
+                tabindex="0"
+                aria-pressed={on}
+                aria-label="{one.slot.title}: {names || 'empty'}"
+                data-slot={one.slot.id}
+                onclick={() => pickPin(one.slot.id)}
+                onkeydown={event => keyPin(event, one.slot.id)}
+            >
+                <title>{one.slot.title}: {names || 'empty'}</title>
+                <path class="figure-lead" d="M{pin.lead.x} {pin.lead.y} L{one.slot.x * 360} {one.slot.y * 560}" stroke-width="1.5" />
+                <circle class="figure-dot" cx={one.slot.x * 360} cy={one.slot.y * 560} r="4" />
+                <rect class="figure-box" x={pin.box.x} y={pin.box.y} width="56" height="56" rx="10" stroke-width="2.5" />
+                <foreignObject class="figure-glyph" x={pin.box.x + 15} y={pin.box.y + 15} width="26" height="26"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} size="lg" /></foreignObject>
+                <g class="figure-pin" transform="translate({pin.mark.x} {pin.mark.y})">
+                    <circle r="10" stroke-width="2.5" />
+                    <text font-size="13" text-anchor="middle" dominant-baseline="central">{at + 1}</text>
+                </g>
+            </g>
+        {/each}
+    </svg>
+{/snippet}
+
 {#snippet purse(held: Partial<Record<Currency, number>>, title: string, onclick: () => void)}
     <button type="button" class="purse" {title} {onclick}>
         {#each coins.filter(coin => (held[coin.id] ?? 0) > 0) as coin (coin.id)}
@@ -686,7 +778,8 @@
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
     {@const thumb = part === 'all' ? '' : getFace(item)}
-    <li class="item">
+    {@const wornIn = part === 'gear' && item.equipped ? getSlot(item) : ''}
+    <li class="item" class:item-on={isChosen(item)} aria-current={isChosen(item) || undefined} use:counted={{part: 'inventory', id: item.id}}>
         <div class="equippable center">
             {#if isUsed(item)}
                 <Sigil
@@ -699,7 +792,7 @@
                     <Glyph name={getEquipIcon(item.type)} size="sm" />
                 </Sigil>
             {:else if item.equippable}
-                <input class="equip" type="checkbox" checked={item.equipped} aria-label="{item.equipped ? 'Unequip' : 'Equip'} {item.title}" title="{item.equipped ? 'Equipped' : 'Not equipped'}" onchange={() => putEquipped(item, !item.equipped)} />
+                <input class="equip" type="checkbox" checked={item.equipped} aria-label="{item.equipped ? 'Unequip' : 'Equip'} {item.title}" title="{item.equipped ? 'Equipped' : 'Not equipped'}" onchange={() => putEquipped(item, !item.equipped, getSlot(item))} />
             {:else}
                 <span class="unequippable" aria-label="{item.title} is not equipped">–</span>
             {/if}
@@ -715,6 +808,9 @@
             </h4>
             <span class="kind">
                 <span class="kind-type">{getTypeLine(item)}</span>
+                {#if wornIn}
+                    <Chip on={chosen === wornIn} glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => putChosen(wornIn)}>{slots.find(one => one.id === wornIn)?.title}</Chip>
+                {/if}
                 {#if item.unidentified}
                     <Chip still glyph="conceal">Unidentified</Chip>
                     {#if isDm && item.origin}
@@ -734,6 +830,9 @@
             {/if}
             {#if (item.properties?.capacity ?? 0) > 0}
                 <span class="gives">Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb{item.properties?.weightless ? ', weighing nothing' : ''}</span>
+            {/if}
+            {#if part !== 'all' && item.last_used_at}
+                <span class="stamp">{getUseLine(item)}</span>
             {/if}
             {#if item.grants && item.grants.charges.max > 0}
                 <Pool title="Charges" max={item.grants.charges.max} current={getChargesLeft(item)} view="pips" onput={current => putCharges(item, (item.grants?.charges.max ?? 0) - current)} />
@@ -1097,6 +1196,11 @@
         color: var(--ink-faint);
     }
 
+    .name .stamp {
+        font-style: normal;
+        color: var(--ink-faint);
+    }
+
     .name .gives-on {
         color: var(--ember-core);
     }
@@ -1353,6 +1457,124 @@
         color: var(--ink-dim);
     }
 
+
+    .gear {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: start;
+        column-gap: var(--space-4);
+    }
+
+    .gear > .bonds {
+        grid-column: 1 / -1;
+    }
+
+    .figure {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        max-block-size: 78vh;
+        justify-self: center;
+        max-inline-size: min(100%, 26rem);
+    }
+
+    .figure-body {
+        fill: var(--stone);
+    }
+
+    .figure-slot {
+        cursor: pointer;
+        outline: none;
+    }
+
+    .figure-lead {
+        fill: none;
+        stroke: var(--ink-faint);
+        opacity: 0.7;
+    }
+
+    .figure-dot {
+        fill: var(--ink-faint);
+    }
+
+    .figure-box {
+        fill: var(--ground-veil);
+        stroke: color-mix(in srgb, var(--metal-dim) 80%, transparent);
+        transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+
+    .figure-glyph {
+        color: var(--ink-dim);
+        pointer-events: none;
+    }
+
+    .figure-pin circle {
+        fill: var(--ground);
+        stroke: var(--metal);
+    }
+
+    .figure-pin text {
+        fill: var(--metal-bright);
+        font-family: var(--font-figures);
+        font-weight: 700;
+        pointer-events: none;
+    }
+
+    .figure-slot-held .figure-box {
+        fill: var(--metal-wash);
+    }
+
+    .figure-slot-held .figure-lead {
+        stroke: var(--metal);
+        opacity: 1;
+    }
+
+    .figure-slot-held .figure-dot {
+        fill: var(--metal);
+    }
+
+    .figure-slot-held .figure-glyph {
+        color: var(--metal);
+    }
+
+    .figure-slot:hover .figure-box,
+    .figure-slot-on .figure-box {
+        stroke: var(--metal);
+    }
+
+    .figure-slot-on .figure-box {
+        stroke-width: 3.5;
+    }
+
+    .figure-slot-on .figure-lead {
+        stroke: var(--metal-bright);
+        opacity: 1;
+    }
+
+    .figure-slot:focus-visible .figure-box {
+        stroke: var(--metal-bright);
+        stroke-width: 3.5;
+    }
+
+    .item-on > div {
+        background-color: var(--metal-wash);
+    }
+
+    @container page (max-width: 760px) {
+        .gear {
+            grid-template-columns: minmax(0, 1fr);
+            justify-items: center;
+        }
+
+        .gear > ul,
+        .gear > .bonds {
+            justify-self: stretch;
+        }
+
+        .figure {
+            max-inline-size: min(100%, 24rem);
+        }
+    }
 
     :global(:root[data-design='plain']) .header {
         border: none;

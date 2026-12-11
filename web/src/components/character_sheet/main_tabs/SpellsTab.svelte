@@ -8,7 +8,7 @@
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {deleteSpell, getCastingLines, getFeatLeft, getSpellCasting, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getSpellCasting, getStatisticLines, getUseLine, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -125,6 +125,7 @@
   const classes = $derived(spellcasting.classes ?? [])
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
   const limited = $derived($feats.filter(feat => feat.uses))
+  const spentSlots = $derived(LEVELS.filter(one => (spellcasting.slots_spent?.[one] ?? 0) > 0).map(one => `${spellcasting.slots_spent?.[one]} of level ${one}`).join(', '))
 
   const held = $derived([0, ...LEVELS].filter(one => ($spells ?? []).some(spell => (spell.level ?? 0) === one)))
   const kinds = $derived(KINDS.filter(one => ($spells ?? []).some(spell => isKind(spell, one.id))))
@@ -358,6 +359,9 @@
         {/each}
         <AdditionalSlots />
     </div>
+    {#if view === 'page' && spentSlots}
+        <p class="spent">Slots spent: {spentSlots}</p>
+    {/if}
 
     <Fold title="Slots per level" variant="row" open={slotsOpen} ontoggle={() => (slotsOpen = !slotsOpen)}>
         <div class="maxima">
@@ -526,7 +530,7 @@
                     {@const free = getFree(spell)}
                     {@const line = getCastLine(spell)}
                     {@const row = view === 'page' ? rows.get(spell.spell_id ?? '') : undefined}
-                    <li class="spell">
+                    <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
                         <Sigil
                             frame="ring"
                             size="sm"
@@ -554,6 +558,9 @@
                             </span>
                             {#if row}
                                 <span class="spell-sub">{[row.casting_time, row.range_area, row.duration, row.components.join(', ')].filter(Boolean).join(' · ')}</span>
+                            {/if}
+                            {#if view === 'page' && spell.last_used_at}
+                                <span class="spell-stamp">{getUseLine(spell)}</span>
                             {/if}
                         </span>
                         {#if spell.level > 0 && open.length > 1}
@@ -604,6 +611,7 @@
                                     {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
                                     {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
                                     {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
+                                    {#each getStatisticLines(spell) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
                                 </dl>
                                 {#if spell.description}<Marked content={spell.description} />{/if}
                             </div>
@@ -966,5 +974,16 @@
     .spell-sub {
         font-size: var(--text-xs);
         color: var(--ink-dim);
+    }
+
+    .spell-stamp {
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .spent {
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
     }
 </style>

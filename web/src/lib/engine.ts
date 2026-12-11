@@ -3,7 +3,7 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
@@ -271,11 +271,11 @@ export async function rollPassive(name: string, modifier: number) {
   }
 }
 
-export async function rollAttack(name: string, modifier: number) {
+export async function rollAttack(name: string, modifier: number, entry?: CountedEntry) {
   const res = await rollD20();
   const total = res.sum + modifier;
   
-  writeRollLog('attack', `Rolled ${name} attack ${res.formula}`, res.formula, res.sum, total, res.rolls.join(','));
+  writeRollLog('attack', `Rolled ${name} attack ${res.formula}`, res.formula, res.sum, total, res.rolls.join(','), entry);
   
   // Trigger sound and visual feedback for attacks
   if (typeof window !== 'undefined') {
@@ -305,15 +305,15 @@ export async function rollAttack(name: string, modifier: number) {
   }
 }
 
-export async function rollAttackWithAmmo(name: string, modifier: number, ammoId: string) {
+export async function rollAttackWithAmmo(name: string, modifier: number, ammoId: string, entry?: CountedEntry) {
   // Consume ammunition first
   consumeAmmunition(ammoId);
   
   // Then perform the attack roll
-  return rollAttack(name, modifier);
+  return rollAttack(name, modifier, entry);
 }
 
-export async function rollDamage(name: string, die: number, amount: number, bonus: number) {
+export async function rollDamage(name: string, die: number, amount: number, bonus: number, entry?: CountedEntry) {
   const res = await rollDie(die, amount);
   const totalDamage = res.sum + bonus;
   
@@ -321,7 +321,7 @@ export async function rollDamage(name: string, die: number, amount: number, bonu
   const maxPossibleDamage = (die * amount) + bonus;
   const isCritical = res.rolls.some(roll => roll === die) || totalDamage === maxPossibleDamage;
   
-  writeRollLog('damage', `Rolled ${name} damage ${amount}d${die}`, `${amount}d${die}`, res.sum, totalDamage, res.rolls.join(','));
+  writeRollLog('damage', `Rolled ${name} damage ${amount}d${die}`, `${amount}d${die}`, res.sum, totalDamage, res.rolls.join(','), entry);
   
   // Trigger sound and damage display animation
   if (typeof window !== 'undefined') {
@@ -341,10 +341,10 @@ export async function rollDamage(name: string, die: number, amount: number, bonu
   }
 }
 
-export async function rollDamageWithAmmo(name: string, die: number, amount: number, bonus: number, ammoId: string) {
+export async function rollDamageWithAmmo(name: string, die: number, amount: number, bonus: number, ammoId: string, entry?: CountedEntry) {
   // Note: Ammunition is already consumed in rollAttackWithAmmo
   // This is just for the damage roll when using damage button separately
-  return rollDamage(name, die, amount, bonus);
+  return rollDamage(name, die, amount, bonus, entry);
 }
 
 export function consumeAmmunition(ammoId: string) {
@@ -398,9 +398,11 @@ export function writeRollLog(
   formula: string,
   roll: number,
   total: number,
-  details?: string
+  details?: string,
+  entry?: CountedEntry
 ) {
   const item: RollLogItem = {type, text, formula, roll, total, details, rolledAt: Date()}
+  if (entry) putStatistics(entry, { roll: 1, damage: type === 'damage' ? total : 0, healing: type === 'heal' ? total : 0 })
   const campaignId = get(currentCampaignId);
 
   if (campaignId) {
@@ -524,7 +526,11 @@ export function updateCharacterWithChangeLog<K extends keyof Character>(
   }
   
   // Apply the change
-  (store[property] as any).update(updater);
+  const stamped = property === 'feats' || property === 'spells' || property === 'inventory';
+  (store[property] as any).update((current: Character[K]) => {
+    const next = updater(current);
+    return stamped ? getStampedEntries((current ?? []) as Counted[], (next ?? []) as Counted[], new Date().toISOString()) : next;
+  });
   
   // Get state after change
   let afterState: any;
@@ -616,9 +622,122 @@ function postInventoryWrite(send: (id: string, revision: number) => Promise<{ re
   const store = characterStoreInstance;
   if (!id || id === 'local' || characterReadOnly || !store) return;
   if (characterWritten) {
-    characterWritten = JSON.stringify({ ...JSON.parse(characterWritten), inventory: get(store.inventory), currency: get(store.currency) });
+    const written = JSON.parse(characterWritten);
+    characterWritten = JSON.stringify({ ...written, inventory: getWrittenInventory(written.inventory ?? [], get(store.inventory)), currency: get(store.currency) });
   }
   void postSheetWrite(id, revision => send(id, revision));
+}
+
+const STATISTICS = ['created_at', 'updated_at', 'last_used_at', 'use_count', 'click_count', 'roll_count', 'damage_total', 'healing_total'] as const;
+
+const SHEET_FIELDS = ['slot', ...STATISTICS] as const;
+
+/** A feature, a spell or a carried item, by the part of the sheet that holds it. */
+export type CountedEntry = { part: 'feats' | 'spells' | 'inventory', id: string };
+
+type Counted = Statistics & { id: string };
+
+function getUncounted(entry: Counted): string {
+  const rest: Record<string, unknown> = { ...entry };
+  for (const key of STATISTICS) delete rest[key];
+  return JSON.stringify(rest);
+}
+
+/** The entries with `created_at` set on each one new to them and `updated_at` on each one whose fields, its statistics aside, changed. */
+export function getStampedEntries<T extends Counted>(before: T[], after: T[], now: string): T[] {
+  return after.map(entry => {
+    const held = before.find(one => one.id === entry.id);
+    if (!held) return entry.created_at ? entry : { ...entry, created_at: now };
+    return getUncounted(held) === getUncounted(entry) ? entry : { ...entry, updated_at: now };
+  });
+}
+
+/** An entry with what happened to it counted: a use stamps `last_used_at`, and each count adds to its own total. */
+export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: number, click?: number, roll?: number, damage?: number, healing?: number }, now: string): T {
+  const add = (held: number | undefined, more: number | undefined) => (held ?? 0) + (more ?? 0);
+  return {
+    ...entry,
+    ...(count.use ? { use_count: add(entry.use_count, count.use), last_used_at: now } : {}),
+    ...(count.click ? { click_count: add(entry.click_count, count.click) } : {}),
+    ...(count.roll ? { roll_count: add(entry.roll_count, count.roll) } : {}),
+    ...(count.damage ? { damage_total: add(entry.damage_total, count.damage) } : {}),
+    ...(count.healing ? { healing_total: add(entry.healing_total, count.healing) } : {})
+  };
+}
+
+const STAMP: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+
+/** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
+export function getUseLine(entry: Statistics): string {
+  if (!entry.last_used_at) return 'Not used yet';
+  const uses = entry.use_count ?? 0;
+  return [`Last used ${new Date(entry.last_used_at).toLocaleString('en-GB', STAMP)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+}
+
+/** The statistics of an entry as the lines of its detail, each one it holds. */
+export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
+  const stamp = (at: string | undefined) => (at ? new Date(at).toLocaleString('en-GB', STAMP) : '');
+  return [
+    { label: 'Added', value: stamp(entry.created_at) },
+    { label: 'Changed', value: stamp(entry.updated_at) },
+    { label: 'Last used', value: stamp(entry.last_used_at) },
+    { label: 'Uses', value: entry.use_count ? String(entry.use_count) : '' },
+    { label: 'Presses', value: entry.click_count ? String(entry.click_count) : '' },
+    { label: 'Rolls', value: entry.roll_count ? String(entry.roll_count) : '' },
+    { label: 'Damage dealt', value: entry.damage_total ? String(entry.damage_total) : '' },
+    { label: 'Healing given', value: entry.healing_total ? String(entry.healing_total) : '' }
+  ].filter(line => line.value);
+}
+
+/** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */
+export function putStatistics(entry: CountedEntry, count: Parameters<typeof getCountedEntry>[1]) {
+  const now = new Date().toISOString();
+  const store = getCharacterStore();
+  const list = store[entry.part] as unknown as Writable<Counted[]>;
+  list.update(entries => entries.map(one => one.id === entry.id ? getCountedEntry(one, count, now) : one));
+}
+
+/** Counts a press of any control inside the node as a press of the entry it belongs to, when it belongs to one. */
+export function counted(node: HTMLElement, entry: CountedEntry | undefined) {
+  let held = entry;
+  const count = (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    if (held && target?.closest('button, input, select, a, [role="button"]')) putStatistics(held, { click: 1 });
+  };
+  node.addEventListener('click', count);
+  return {
+    update(next: CountedEntry | undefined) {
+      held = next;
+    },
+    destroy() {
+      node.removeEventListener('click', count);
+    }
+  };
+}
+
+/** A carried item without what no item route sets and only the sheet write carries. */
+export function getRouteItem<T extends Partial<InventoryItem>>(item: T): T {
+  const rest = { ...item };
+  for (const key of SHEET_FIELDS) delete rest[key];
+  return rest;
+}
+
+/**
+ * The carried items as the item routes leave them written: each as it is on screen, with what only the sheet write
+ * carries kept as it was last written, so a change to it still goes out with the next sheet write. An item new to the
+ * sheet went out whole.
+ */
+export function getWrittenInventory(written: InventoryItem[], current: InventoryItem[]): InventoryItem[] {
+  return current.map(item => {
+    const held = written.find(one => one.id === item.id);
+    if (!held) return item;
+    const next: Record<string, unknown> = { ...item };
+    for (const key of SHEET_FIELDS) {
+      if (key in held) next[key] = held[key];
+      else delete next[key];
+    }
+    return next as unknown as InventoryItem;
+  });
 }
 
 // Helper function to apply state changes to character (for undo/redo)
@@ -930,11 +1049,14 @@ export function putSlots(expended: number, level?: number) {
 
       if (!info.spells) return info
       const max = info.spells.slots?.[level] ?? 0
+      const set = Math.max(0, Math.min(max, expended))
+      const more = set - (info.spells.expended?.[level] ?? 0)
       return {
         ...info,
         spells: {
           ...info.spells,
-          expended: { ...info.spells.expended, [level]: Math.max(0, Math.min(max, expended)) }
+          expended: { ...info.spells.expended, [level]: set },
+          ...(more > 0 ? { slots_spent: { ...info.spells.slots_spent, [level]: (info.spells.slots_spent?.[level] ?? 0) + more } } : {})
         }
       }
     },
@@ -1136,9 +1258,10 @@ export function postFeatureUse(id: string, optionId?: string, system?: RuleSyste
 
   const feat = feats.find((one) => one.id === id)
   const option = feat?.uses?.options?.find((one) => one.id === optionId)
+  const usedAt = new Date().toISOString()
   updateCharacterWithChangeLog(
     'feats',
-    () => next,
+    () => next.map((one) => one.id === id ? getCountedEntry(one, { use: 1 }, usedAt) : one),
     ChangeActions.SPELL_SLOT_CHANGE,
     `Used ${feat?.title ?? 'a feature'}${option ? `: ${option.title}` : ''}`
   )
@@ -1154,18 +1277,23 @@ export function postFeatureUse(id: string, optionId?: string, system?: RuleSyste
   return true
 }
 
-/** Sets how many uses of a feature, or of one of its options, are spent. */
+/** Sets how many uses of a feature, or of one of its options, are spent; spending more counts as a use of the feature. */
 export function putFeatureSpent(id: string, spent: number, optionId?: string) {
+  const usedAt = new Date().toISOString()
   updateCharacterWithChangeLog(
     'feats',
     feats => feats.map((feat) => {
       if (feat.id !== id || !feat.uses) return feat
-      if (optionId === undefined) return { ...feat, uses: { ...feat.uses, spent: Math.max(0, Math.min(feat.uses.max, spent)) } }
+      const option = feat.uses.options?.find((one) => one.id === optionId)
+      const held = optionId === undefined ? feat.uses.spent : option?.spent ?? 0
+      const set = Math.max(0, Math.min(optionId === undefined ? feat.uses.max : option?.max ?? 0, spent))
+      const counted = set > held ? getCountedEntry(feat, { use: set - held }, usedAt) : feat
+      if (optionId === undefined) return { ...counted, uses: { ...feat.uses, spent: set } }
       return {
-        ...feat,
+        ...counted,
         uses: {
           ...feat.uses,
-          options: (feat.uses.options ?? []).map((one) => one.id === optionId ? { ...one, spent: Math.max(0, Math.min(one.max ?? 0, spent)) } : one)
+          options: (feat.uses.options ?? []).map((one) => one.id === optionId ? { ...one, spent: set } : one)
         }
       }
     }),
@@ -1206,13 +1334,13 @@ export function putNotes(notes: string) {
   )
 }
 
-async function rollFormula(type: string, name: string, formula: string): Promise<number> {
+async function rollFormula(type: string, name: string, formula: string, entry?: CountedEntry): Promise<number> {
   const parsed = getFormula(formula)
   if (!parsed) return 0
   const dice = parsed.terms.filter((term): term is Extract<FormulaTerm, { die: number }> => 'die' in term)
   const rolled = await rollDice(dice.map((term) => ({ die: term.die, amount: term.amount })))
   const { roll, total } = getFormulaTotal(parsed.terms, rolled)
-  writeRollLog(type, `Rolled ${name} ${parsed.text}`, parsed.text, roll, total, rolled.flat().join(','))
+  writeRollLog(type, `Rolled ${name} ${parsed.text}`, parsed.text, roll, total, rolled.flat().join(','), entry)
   return total
 }
 
@@ -1254,6 +1382,8 @@ export async function postCast(spell: CharacterSpell, slot: number, resolved: Re
     putSlots(spent + 1, slot)
   }
 
+  const entry: CountedEntry = { part: 'spells', id: spell.id }
+  putStatistics(entry, { use: 1 })
   const info = get(store.info)
   const now = Date.now()
   const held = getHeld(info, now)
@@ -1264,9 +1394,9 @@ export async function postCast(spell: CharacterSpell, slot: number, resolved: Re
   const casting = resolved ? getSpellCasting(spell, getCastingLines(info.spells, resolved), resolved.scope) : { attack: 0, saveDc: 0 }
   const level = free ? spell.level : Math.max(slot, spell.level)
 
-  if (spell.attack) await rollAttack(spell.title, casting.attack)
-  for (const damage of getCastDice(spell.damage, spell.higherLevel, spell.level, level)) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus)
-  for (const healing of getCastDice(spell.healing, spell.higherLevel, spell.level, level)) await rollFormula('heal', `${spell.title} healing`, getDamageFormula(healing))
+  if (spell.attack) await rollAttack(spell.title, casting.attack, entry)
+  for (const damage of getCastDice(spell.damage, spell.higherLevel, spell.level, level)) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus, entry)
+  for (const healing of getCastDice(spell.healing, spell.higherLevel, spell.level, level)) await rollFormula('heal', `${spell.title} healing`, getDamageFormula(healing), entry)
 
   if (!resolved || free || slot === 0 || !spell.healing?.length) return true
   for (const form of resolved.system.forms ?? []) {
@@ -1365,20 +1495,25 @@ export async function postLongRest(resolved: ResolvedCharacter) {
 }
 
 /** Rolls a dice expression such as `1d6 + 1` into the roll log and answers its total. */
-export async function rollTotal(type: string, text: string, formula: string): Promise<number> {
+export async function rollTotal(type: string, text: string, formula: string, entry?: CountedEntry): Promise<number> {
   const parsed = getFormula(formula)
   if (!parsed) throw new Error(`${formula} is not a roll`)
   const dice = parsed.terms.filter((term): term is Extract<FormulaTerm, { die: number }> => 'die' in term)
   const rolled = await rollDice(dice.map(term => ({ die: term.die, amount: term.amount })))
   const { roll, total } = getFormulaTotal(parsed.terms, rolled)
-  writeRollLog(type, text, parsed.text, roll, total, rolled.flat().join(','))
+  writeRollLog(type, text, parsed.text, roll, total, rolled.flat().join(','), entry)
   return total
 }
 
-/** Sets how many of an item's charges are spent. */
+/** Sets how many of an item's charges are spent; spending more counts as a use of it. */
 export function putCharges(item: InventoryItem, spent: number) {
+  const usedAt = new Date().toISOString()
   putInventory(
-    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, spent: Math.max(0, Math.min(entry.grants?.charges.max ?? 0, spent)) } : entry),
+    inventory => inventory.map(entry => {
+      if (entry.id !== item.id) return entry
+      const set = Math.max(0, Math.min(entry.grants?.charges.max ?? 0, spent))
+      return { ...(set > (entry.spent ?? 0) ? getCountedEntry(entry, { use: 1 }, usedAt) : entry), spent: set }
+    }),
     ChangeActions.INVENTORY_CHANGE,
     `${item.title} has ${Math.max(0, (item.grants?.charges.max ?? 0) - spent)} charges left`
   )
@@ -1408,11 +1543,15 @@ export async function postRecharge(at: string[]) {
 export async function postItemCast(item: InventoryItem, spell: ItemSpell): Promise<boolean> {
   const next = getSpentInventory(get(getCharacterStore().inventory), item.id, spell.charges)
   if (!next) return false
+  const entry: CountedEntry = { part: 'inventory', id: item.id }
   if (spell.charges > 0) {
-    putInventory(() => next, ChangeActions.INVENTORY_CHANGE, `Cast ${spell.name} from ${item.title}`)
+    const usedAt = new Date().toISOString()
+    putInventory(() => next.map(one => one.id === item.id ? getCountedEntry(one, { use: 1 }, usedAt) : one), ChangeActions.INVENTORY_CHANGE, `Cast ${spell.name} from ${item.title}`)
+  } else {
+    putStatistics(entry, { use: 1 })
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('playSpellCast'))
-  if (spell.attack !== undefined) await rollAttack(spell.name, spell.attack)
+  if (spell.attack !== undefined) await rollAttack(spell.name, spell.attack, entry)
   return true
 }
 
@@ -1425,7 +1564,9 @@ const USES: Record<string, (amount: number) => void> = {
 /** Uses an item: rolls what its use rolls and applies it, then spends one of it when it is used up. */
 export async function postItemUse(item: InventoryItem, system: RuleSystem) {
   const use = item.properties?.use
-  if (use?.roll) USES[use.effect]?.(await rollTotal(use.effect === 'damage' ? 'damage' : 'heal', `Used ${item.title}`, use.roll))
+  const entry: CountedEntry = { part: 'inventory', id: item.id }
+  putStatistics(entry, { use: 1 })
+  if (use?.roll) USES[use.effect]?.(await rollTotal(use.effect === 'damage' ? 'damage' : 'heal', `Used ${item.title}`, use.roll, entry))
   if (!isConsumable(item, system)) return
   const held = get(getCharacterStore().inventory).find(entry => entry.id === item.id)
   if (held) putItem({ ...held, quantity: held.quantity - 1 })
@@ -1484,7 +1625,8 @@ export function deleteDefence(title: string) {
   )
 }
 
-export function postItem(item: InventoryItem) {
+export function postItem(given: InventoryItem) {
+  const item = given.created_at ? given : { ...given, created_at: new Date().toISOString() }
   updateCharacterWithChangeLog(
     'inventory',
     inventory => [...inventory, item],
@@ -1494,10 +1636,10 @@ export function postItem(item: InventoryItem) {
   postInventoryWrite((id, revision) => api.postCharacterInventory(id, item, revision))
 }
 
-/** What changed between a carried item and its next state, when only what an item route sets changed; else null. */
+/** What changed between a carried item and its next state, when only what an item route sets or the sheet write carries changed; else null. */
 function getInventoryChange(held: InventoryItem, next: InventoryItem): api.InventoryChange | null {
   const strip = ({ quantity: _q, equipped: _e, spent: _s, inside: _i, attunement, ...rest }: InventoryItem) =>
-    JSON.stringify({ ...rest, attunement: attunement && { ...attunement, attuned: false } })
+    JSON.stringify({ ...getRouteItem(rest), attunement: attunement && { ...attunement, attuned: false } })
   if (strip(held) !== strip(next)) return null
   const change: api.InventoryChange = {}
   if (held.quantity !== next.quantity) change.quantity = next.quantity
@@ -1520,7 +1662,7 @@ function postInventoryChanges(before: InventoryItem[]) {
     if (JSON.stringify(held) === JSON.stringify(next)) continue
     const change = getInventoryChange(held, next)
     if (change) {
-      postInventoryWrite((id, revision) => api.putCharacterInventory(id, next.id, change, revision))
+      if (Object.keys(change).length) postInventoryWrite((id, revision) => api.putCharacterInventory(id, next.id, change, revision))
     } else {
       postInventoryWrite((id, revision) => api.deleteCharacterInventory(id, next.id, revision))
       postInventoryWrite((id, revision) => api.postCharacterInventory(id, next, revision))
@@ -1568,9 +1710,10 @@ export function putInside(item: InventoryItem, inside: string) {
   )
 }
 
-export function putEquipped(item: InventoryItem, equipped: boolean) {
+/** Equips an item or takes it off; equipping it wears it in the body slot given, when one is. */
+export function putEquipped(item: InventoryItem, equipped: boolean, slot = '') {
   putInventory(
-    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, equipped } : entry),
+    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, equipped, ...(equipped && slot ? { slot } : {}) } : entry),
     ChangeActions.EQUIPMENT_CHANGE,
     `${equipped ? 'Equipped' : 'Unequipped'} ${item.title}`
   )

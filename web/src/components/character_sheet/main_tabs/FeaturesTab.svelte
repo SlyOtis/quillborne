@@ -8,7 +8,7 @@
   import Special from "../Special.svelte";
   import Senses from "../Senses.svelte";
   import Proficiencies from "../Proficiencies.svelte";
-  import {getFeatLeft} from "$lib/engine";
+  import {getFeatLeft, getStatisticLines} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
@@ -111,6 +111,11 @@
                                 <Chip still>Level {feat.level}</Chip>
                             </span>
                             <Marked content={feat.description} />
+                            {#if getStatisticLines(feat).length}
+                                <dl class="dnd-facts dnd-features-counts">
+                                    {#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
+                                </dl>
+                            {/if}
                         </div>
                     </Fold>
                 {/each}
@@ -300,6 +305,11 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-1);
+    }
+
+    .dnd-features-counts {
+        font-size: var(--text-xs);
+        color: var(--ink-dim);
     }
 
     .dnd-features-none {
