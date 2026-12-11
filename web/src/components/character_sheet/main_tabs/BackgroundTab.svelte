@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { getAssets, getAssetTab, postFile } from '$lib/api'
+  import { getAssets, getAssetTab, isDeadFile, postFile } from '$lib/api'
   import {getContext} from "svelte";
   import type {CharacterContext} from "$lib/types";
-  import type {MediaAsset, MediaKind, Mention} from "$lib/blocks";
+  import {getColumns, getDocument, type Block, type MediaAsset, type MediaKind, type Mention} from "$lib/blocks";
   import BlockEditor from "$components/ui/BlockEditor.svelte";
+  import GalleryDialog from "$components/GalleryDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
+  import StoredImage from "$components/ui/StoredImage.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Field from "$components/ui/Field.svelte";
@@ -22,6 +24,22 @@
   let media = $state<{kind: MediaKind, current?: string, resolve: (asset: MediaAsset | null) => void} | null>(null)
 
   const story = $derived($background.description ?? '')
+  const pictures = $derived(view === 'page' ? [...new Set([$info.imageUrl, ...getPictures(getDocument(story).blocks)])].filter(address => address && !isDeadFile(address)) : [])
+  let galleryOpen = $state(false)
+  let galleryAt = $state(0)
+
+  function getPictures(blocks: Block[]): string[] {
+    return blocks.flatMap((block) =>
+      block.kind === 'columns' ? getColumns(block.text).flatMap((column) => getPictures(getDocument(column).blocks))
+        : block.kind === 'image' && block.options.src ? [block.options.src]
+          : []
+    )
+  }
+
+  function openPicture(at: number) {
+    galleryAt = at
+    galleryOpen = true
+  }
 
   function write(next: string) {
     background.update((state) => ({...state, description: next}))
@@ -88,6 +106,17 @@
         </Section>
     </div>
     <div class="dnd-story-side">
+        {#if pictures.length}
+            <Section title="Pictures" note="{pictures.length}">
+                <div class="dnd-story-pictures">
+                    {#each pictures as address, at (address)}
+                        <button type="button" class="dnd-story-picture" title="Show picture {at + 1} of {$info.name || 'the character'}" onclick={() => openPicture(at)}>
+                            <StoredImage src={address} alt={$info.name || 'Character'} />
+                        </button>
+                    {/each}
+                </div>
+            </Section>
+        {/if}
         {#if $background?.additional?.length}
             <Section title="Traits">
                 <dl class="dnd-story-traits">
@@ -110,6 +139,9 @@
         </Section>
     </div>
 </div>
+{#if galleryOpen}
+    <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={pictures} main={$info.imageUrl} alt={$info.name || 'Character'} />
+{/if}
 {:else}
 <div class="root">
     <div class="scroll">
@@ -310,6 +342,40 @@
         margin: 0;
         font-size: var(--text-sm);
         color: var(--ink);
+    }
+
+    .dnd-story-pictures {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(6rem, 100%), 1fr));
+        gap: var(--space-2);
+    }
+
+    .dnd-story-picture {
+        display: block;
+        aspect-ratio: 1;
+        padding: 0;
+        overflow: hidden;
+        border: none;
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
+        cursor: zoom-in;
+        transition: background 0.15s ease;
+    }
+
+    .dnd-story-picture:hover {
+        background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-veil);
+    }
+
+    .dnd-story-picture:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .dnd-story-picture :global(img) {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
     }
 
     .dnd-story-notes :global(textarea) {
