@@ -192,4 +192,9 @@
     background: var(--ground-veil);
     filter: none;
   }
+
+  :global(:root[data-design='plain']) .slot {
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
 </style>

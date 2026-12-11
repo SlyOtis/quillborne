@@ -136,4 +136,9 @@
     min-width: 0;
   }
 
+  :global(:root[data-design='plain']) .camps-divide-run {
+    background: var(--stone);
+    box-shadow: none;
+  }
+
 </style>
