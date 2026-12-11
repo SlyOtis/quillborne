@@ -616,9 +616,37 @@ function postInventoryWrite(send: (id: string, revision: number) => Promise<{ re
   const store = characterStoreInstance;
   if (!id || id === 'local' || characterReadOnly || !store) return;
   if (characterWritten) {
-    characterWritten = JSON.stringify({ ...JSON.parse(characterWritten), inventory: get(store.inventory), currency: get(store.currency) });
+    const written = JSON.parse(characterWritten);
+    characterWritten = JSON.stringify({ ...written, inventory: getWrittenInventory(written.inventory ?? [], get(store.inventory)), currency: get(store.currency) });
   }
   void postSheetWrite(id, revision => send(id, revision));
+}
+
+const SHEET_FIELDS = ['slot'] as const;
+
+/** A carried item without what no item route sets and only the sheet write carries. */
+export function getRouteItem<T extends Partial<InventoryItem>>(item: T): T {
+  const rest = { ...item };
+  for (const key of SHEET_FIELDS) delete rest[key];
+  return rest;
+}
+
+/**
+ * The carried items as the item routes leave them written: each as it is on screen, with what only the sheet write
+ * carries kept as it was last written, so a change to it still goes out with the next sheet write. An item new to the
+ * sheet went out whole.
+ */
+export function getWrittenInventory(written: InventoryItem[], current: InventoryItem[]): InventoryItem[] {
+  return current.map(item => {
+    const held = written.find(one => one.id === item.id);
+    if (!held) return item;
+    const next: Record<string, unknown> = { ...item };
+    for (const key of SHEET_FIELDS) {
+      if (key in held) next[key] = held[key];
+      else delete next[key];
+    }
+    return next as unknown as InventoryItem;
+  });
 }
 
 // Helper function to apply state changes to character (for undo/redo)
@@ -1494,10 +1522,10 @@ export function postItem(item: InventoryItem) {
   postInventoryWrite((id, revision) => api.postCharacterInventory(id, item, revision))
 }
 
-/** What changed between a carried item and its next state, when only what an item route sets changed; else null. */
+/** What changed between a carried item and its next state, when only what an item route sets or the sheet write carries changed; else null. */
 function getInventoryChange(held: InventoryItem, next: InventoryItem): api.InventoryChange | null {
   const strip = ({ quantity: _q, equipped: _e, spent: _s, inside: _i, attunement, ...rest }: InventoryItem) =>
-    JSON.stringify({ ...rest, attunement: attunement && { ...attunement, attuned: false } })
+    JSON.stringify({ ...getRouteItem(rest), attunement: attunement && { ...attunement, attuned: false } })
   if (strip(held) !== strip(next)) return null
   const change: api.InventoryChange = {}
   if (held.quantity !== next.quantity) change.quantity = next.quantity
@@ -1520,7 +1548,7 @@ function postInventoryChanges(before: InventoryItem[]) {
     if (JSON.stringify(held) === JSON.stringify(next)) continue
     const change = getInventoryChange(held, next)
     if (change) {
-      postInventoryWrite((id, revision) => api.putCharacterInventory(id, next.id, change, revision))
+      if (Object.keys(change).length) postInventoryWrite((id, revision) => api.putCharacterInventory(id, next.id, change, revision))
     } else {
       postInventoryWrite((id, revision) => api.deleteCharacterInventory(id, next.id, revision))
       postInventoryWrite((id, revision) => api.postCharacterInventory(id, next, revision))
@@ -1568,9 +1596,10 @@ export function putInside(item: InventoryItem, inside: string) {
   )
 }
 
-export function putEquipped(item: InventoryItem, equipped: boolean) {
+/** Equips an item or takes it off; equipping it wears it in the body slot given, when one is. */
+export function putEquipped(item: InventoryItem, equipped: boolean, slot = '') {
   putInventory(
-    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, equipped } : entry),
+    inventory => inventory.map(entry => entry.id === item.id ? { ...entry, equipped, ...(equipped && slot ? { slot } : {}) } : entry),
     ChangeActions.EQUIPMENT_CHANGE,
     `${equipped ? 'Equipped' : 'Unequipped'} ${item.title}`
   )

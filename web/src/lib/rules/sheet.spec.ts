@@ -18,7 +18,7 @@ import longswordDocument from '../../../public/sources/items/longsword.json'
 import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSpentInventory, getTierId, getWeaponAttacks, isActionShown } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSlotPins, getSpentInventory, getTierId, getWeaponAttacks, getWornSlots, isActionShown } from './sheet'
 import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -599,5 +599,63 @@ describe('what the actions tab shows under each filter', () => {
   it('takes a filter it does not know as All, and a feature of no type as Other', () => {
     expect(isActionShown('sideways', 'special', 'Reaction')).toBe(true)
     expect([isActionShown('other', 'limited'), isActionShown('action', 'limited')]).toEqual([true, false])
+  })
+})
+
+describe('the body slots an item is worn in', () => {
+  const carried = (id: string, type: string, change: Partial<CharacterInventoryItem> = {}): CharacterInventoryItem => ({
+    id,
+    title: id,
+    type,
+    rarity: 'common',
+    attributes: [],
+    description: '',
+    value: { amount: 0, currency: 'gp' },
+    weight: 0,
+    quantity: 1,
+    equippable: true,
+    equipped: true,
+    ...change
+  })
+  const staff = carried('Old Smoulder', 'weapon')
+  const hide = carried('Hide Armor', 'armor', { attributes: ['medium'] })
+  const shield = carried('Shield', 'armor', { attributes: ['shield'] })
+  const cloak = carried('Cloak of Protection', 'misc', { slot: 'back' })
+  const potion = carried('Potion of Healing', 'potion', { equippable: false, equipped: false })
+
+  it('wears a weapon in the main hand, body armor on the chest and a shield in the off hand by the system', () => {
+    expect([getItemSlot(staff, core), getItemSlot(hide, core), getItemSlot(shield, core)]).toEqual(['mainhand', 'chest', 'offhand'])
+  })
+
+  it('keeps a slot the item names over its category, and names none for a kind the system gives none', () => {
+    expect(getItemSlot({ ...staff, slot: 'back' }, core)).toBe('back')
+    expect([getItemSlot(cloak, core), getItemSlot(potion, core)]).toEqual(['back', ''])
+  })
+
+  it('takes no slot the system does not declare', () => {
+    expect(getItemSlot({ ...potion, slot: 'tail' }, core)).toBe('')
+  })
+
+  it('fills each slot with what is equipped in it, in the system order, and leaves a carried item out', () => {
+    const slots = getWornSlots([staff, hide, shield, cloak, { ...carried('Spare Cloak', 'misc', { slot: 'back' }), equipped: false }], core)
+    expect(slots.map((one) => one.slot.id)).toEqual(core.items!.slots!.map((one) => one.id))
+    expect(slots.filter((one) => one.items.length).map((one) => `${one.slot.id}:${one.items.map((item) => item.title).join('+')}`)).toEqual([
+      'back:Cloak of Protection',
+      'chest:Hide Armor',
+      'mainhand:Old Smoulder',
+      'offhand:Shield'
+    ])
+  })
+
+  it('stands the head, chest, main hand, wrists and legs to the left of the figure from top to bottom, and the rest to the right', () => {
+    const pins = getSlotPins(core.items!.slots!)
+    const side = (start: boolean) => pins.filter((one) => one.start === start).sort((a, b) => a.row - b.row).map((one) => one.id)
+    expect(side(true)).toEqual(['head', 'chest', 'mainhand', 'wrists', 'legs'])
+    expect(side(false)).toEqual(['neck', 'back', 'pack', 'belt', 'offhand', 'feet'])
+    expect(pins.every((one) => one.rows === (one.start ? 5 : 6))).toBe(true)
+  })
+
+  it('stands a lone slot first of its side', () => {
+    expect(getSlotPins([{ id: 'head', title: 'Head', x: 0.6, y: 0.1 }])).toEqual([{ id: 'head', start: false, row: 0, rows: 1 }])
   })
 })

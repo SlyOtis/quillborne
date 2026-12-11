@@ -143,6 +143,8 @@ export interface CharacterInventoryItem {
   equippable: boolean
   /** Worn or wielded, so its grants reach the character; carried when not */
   equipped: boolean
+  /** The body slot it is worn in, one of the rule system's `slots` */
+  slot?: string
   attunement?: Attunement
   origin?: ItemOrigin
   /** What it gives the character while it applies, by the rule system's rule for items */

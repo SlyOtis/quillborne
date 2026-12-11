@@ -137,22 +137,35 @@
     "attunement": "3",
     "applies": "equipped && (attuned || !attunement)",
     "categories": [
-      { "id": "weapon", "title": "Weapon", "glyph": "weapon", "art": "/sources/art/items/weapon.svg", "stats": "weapon" },
-      { "id": "armor", "title": "Armor", "glyph": "armor", "art": "/sources/art/items/armor.svg", "stats": "armor" },
+      { "id": "weapon", "title": "Weapon", "glyph": "weapon", "art": "/sources/art/items/weapon.svg", "stats": "weapon", "slot": "mainhand" },
+      { "id": "armor", "title": "Armor", "glyph": "armor", "art": "/sources/art/items/armor.svg", "stats": "armor", "slot": "chest" },
       { "id": "ammunition", "title": "Ammunition", "glyph": "ammunition", "art": "/sources/art/items/ammunition.svg" },
       { "id": "adventuring gear", "title": "Adventuring gear", "glyph": "gear", "art": "/sources/art/items/adventuring-gear.svg" },
-      { "id": "container", "title": "Container", "glyph": "chest", "art": "/sources/art/items/container.svg", "stats": "container" },
+      { "id": "container", "title": "Container", "glyph": "chest", "art": "/sources/art/items/container.svg", "stats": "container", "slot": "pack" },
       { "id": "consumable", "title": "Consumable", "glyph": "potion", "art": "/sources/art/items/consumable.svg", "consumable": true },
       { "id": "potion", "title": "Potion", "glyph": "potion", "art": "/sources/art/items/potion.svg", "consumable": true },
       { "id": "scroll", "title": "Scroll", "glyph": "scroll", "art": "/sources/art/items/scroll.svg", "consumable": true },
       { "id": "ring", "title": "Ring", "glyph": "gem", "art": "/sources/art/items/ring.svg" },
-      { "id": "rod", "title": "Rod", "glyph": "gear", "art": "/sources/art/items/rod.svg" },
-      { "id": "staff", "title": "Staff", "glyph": "gear", "art": "/sources/art/items/staff.svg" },
-      { "id": "wand", "title": "Wand", "glyph": "gear", "art": "/sources/art/items/wand.svg" },
+      { "id": "rod", "title": "Rod", "glyph": "gear", "art": "/sources/art/items/rod.svg", "slot": "mainhand" },
+      { "id": "staff", "title": "Staff", "glyph": "gear", "art": "/sources/art/items/staff.svg", "slot": "mainhand" },
+      { "id": "wand", "title": "Wand", "glyph": "gear", "art": "/sources/art/items/wand.svg", "slot": "mainhand" },
       { "id": "wondrous item", "title": "Wondrous item", "glyph": "gem", "art": "/sources/art/items/wondrous-item.svg" },
       { "id": "tool", "title": "Tool", "glyph": "tool", "art": "/sources/art/items/tool.svg" },
       { "id": "treasure", "title": "Treasure", "glyph": "gem", "art": "/sources/art/items/treasure.svg" },
       { "id": "misc", "title": "Other", "glyph": "scroll", "art": "/sources/art/items/misc.svg" }
+    ],
+    "slots": [
+      { "id": "head", "title": "Head", "glyph": "user", "x": 0.444, "y": 0.111 },
+      { "id": "neck", "title": "Neck", "glyph": "gem", "x": 0.517, "y": 0.179 },
+      { "id": "back", "title": "Back", "glyph": "wind", "x": 0.639, "y": 0.268 },
+      { "id": "chest", "title": "Chest", "glyph": "armor", "x": 0.422, "y": 0.271 },
+      { "id": "mainhand", "title": "Main hand", "glyph": "weapon", "x": 0.317, "y": 0.468 },
+      { "id": "offhand", "title": "Off hand", "glyph": "shield", "x": 0.686, "y": 0.529 },
+      { "id": "wrists", "title": "Wrists", "glyph": "link", "x": 0.311, "y": 0.529 },
+      { "id": "belt", "title": "Belt", "glyph": "wallet", "x": 0.578, "y": 0.504 },
+      { "id": "pack", "title": "Pack", "glyph": "backpack", "x": 0.617, "y": 0.35 },
+      { "id": "legs", "title": "Legs", "glyph": "personstanding", "x": 0.45, "y": 0.768 },
+      { "id": "feet", "title": "Feet", "glyph": "sportshoe", "x": 0.544, "y": 0.932 }
     ],
     "weaponProperties": [
       { "id": "ammunition", "title": "Ammunition", "description": "Each attack uses up one piece of the ammunition it fires.", "spends": "ammunition" },
@@ -171,10 +184,10 @@
       { "id": "martial", "title": "Martial Weapons" }
     ],
     "armorCategories": [
-      { "id": "light", "title": "Light Armor", "description": "Padded or leather. Your full Dexterity modifier adds to it.", "dex": true, "cap": 0 },
-      { "id": "medium", "title": "Medium Armor", "description": "Hide, mail or scale. Your Dexterity adds, up to +2.", "dex": true, "cap": 2 },
-      { "id": "heavy", "title": "Heavy Armor", "description": "Mail or plate. Dexterity adds nothing, and some need Strength to move freely.", "dex": false, "cap": 0 },
-      { "id": "shield", "title": "Shield", "description": "Held in one hand, adds its bonus on top of whatever you wear.", "shield": true }
+      { "id": "light", "title": "Light Armor", "description": "Padded or leather. Your full Dexterity modifier adds to it.", "dex": true, "cap": 0, "slot": "chest" },
+      { "id": "medium", "title": "Medium Armor", "description": "Hide, mail or scale. Your Dexterity adds, up to +2.", "dex": true, "cap": 2, "slot": "chest" },
+      { "id": "heavy", "title": "Heavy Armor", "description": "Mail or plate. Dexterity adds nothing, and some need Strength to move freely.", "dex": false, "cap": 0, "slot": "chest" },
+      { "id": "shield", "title": "Shield", "description": "Held in one hand, adds its bonus on top of whatever you wear.", "shield": true, "slot": "offhand" }
     ],
     "attack": {
       "reach": "reach ? 10 : 5",

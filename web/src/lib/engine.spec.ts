@@ -83,6 +83,8 @@ import {
   getRestedFeats,
   getSpellCasting,
   getSpentFeats,
+  getRouteItem,
+  getWrittenInventory,
   isActionReady,
   postCast,
   postFeatureUse,
@@ -782,5 +784,52 @@ describe('a carried item written through its own route', () => {
     expect(wire.items).toEqual([])
     expect(get(characterWriteError)).not.toBe('')
     expect(get(store.inventory)).toEqual([rope])
+  })
+
+  it('equips an item through its route and carries its body slot on the next sheet write, never as a remove and an add', async () => {
+    loaded()
+    postItem(rope)
+    await flush()
+    putEquipped(rope, true, 'belt')
+    await flush()
+
+    expect(wire.items.map(({ route }) => route)).toEqual(['add', 'set'])
+    expect(wire.items[1].body).toEqual({ itemId: 'rope', change: { equipped: true } })
+    vi.advanceTimersByTime(2000)
+    await flush()
+    expect(wire.updates.at(-1)?.character.inventory[0]).toMatchObject({ equipped: true, slot: 'belt' })
+  })
+
+  it('changes only a body slot with one sheet write and no item route', async () => {
+    loaded()
+    postItem(rope)
+    await flush()
+    putItem({ ...rope, slot: 'pack' })
+    await flush()
+
+    expect(wire.items.map(({ route }) => route)).toEqual(['add'])
+    vi.advanceTimersByTime(2000)
+    await flush()
+    expect(wire.updates.map((one) => one.character.inventory[0].slot)).toEqual(['pack'])
+  })
+})
+
+describe('what the item routes leave for the sheet write', () => {
+  const rope = {
+    id: 'rope', title: 'Rope', type: 'misc', rarity: 'common' as const, attributes: [], description: '',
+    value: { amount: 1, currency: 'gp' as const }, weight: 10, quantity: 2, equippable: true, equipped: false
+  }
+
+  it('drops the body slot from what an item route compares', () => {
+    expect(getRouteItem({ ...rope, slot: 'belt' })).toEqual(rope)
+  })
+
+  it('counts a route write as written but keeps the slot as it was last written, so the sheet write still owes it', () => {
+    expect(getWrittenInventory([rope], [{ ...rope, quantity: 3, slot: 'belt' }])).toEqual([{ ...rope, quantity: 3 }])
+    expect(getWrittenInventory([{ ...rope, slot: 'pack' }], [{ ...rope, equipped: true }])).toEqual([{ ...rope, equipped: true, slot: 'pack' }])
+  })
+
+  it('counts an item new to the sheet as written whole, since its route carried all of it', () => {
+    expect(getWrittenInventory([], [{ ...rope, slot: 'belt' }])).toEqual([{ ...rope, slot: 'belt' }])
   })
 })

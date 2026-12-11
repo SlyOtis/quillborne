@@ -80,6 +80,15 @@ export type ItemCategorySpec = TitledSpec & {
   stats?: 'weapon' | 'armor' | 'container'
   /** An item of this kind is used up when it is used, unless it says otherwise. */
   consumable?: boolean
+  /** The body slot an item of this kind is worn in when it names none, one of the system's `slots`. */
+  slot?: string
+}
+
+/** A body slot an equipped item is worn in, and the point of the figure its pin leads to, as a share of the figure's width and height. */
+export type SlotSpec = TitledSpec & {
+  glyph?: string
+  x: number
+  y: number
 }
 
 /** A property a weapon may carry. */
@@ -95,6 +104,8 @@ export type ArmorCategorySpec = TitledSpec & {
   cap?: number
   /** Worn beside armor and adds to it, rather than being armor. */
   shield?: boolean
+  /** The body slot armor of this kind is worn in when it names none, before its item category's. */
+  slot?: string
 }
 
 /**
@@ -116,6 +127,8 @@ export type ItemRules = {
   /** Whether an item's grants reach the character, against `equipped`, `attuned` and `attunement`, each 1 or 0. */
   applies: Expression
   categories?: ItemCategorySpec[]
+  /** The body slots an equipped item is worn in, in order. */
+  slots?: SlotSpec[]
   weaponProperties?: WeaponPropertySpec[]
   /** What a character's weapon proficiencies name. */
   weaponCategories?: TitledSpec[]

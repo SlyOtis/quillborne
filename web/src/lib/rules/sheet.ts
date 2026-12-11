@@ -2,7 +2,7 @@ import type { ActionType, Character, CharacterAction, CharacterCurrency, Charact
 import { getResolvedCharacter } from './derive'
 import { getExpressionNames, getExpressionValue } from './expression'
 import type { ItemGrants } from './item.types'
-import type { ArmorCategorySpec, CharacterSheet, EncumbranceSpec, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from './spec.types'
+import type { ArmorCategorySpec, CharacterSheet, EncumbranceSpec, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem, SlotSpec } from './spec.types'
 
 export type AppliedItem = CharacterInventoryItem & { grants: ItemGrants }
 
@@ -300,6 +300,32 @@ export function getAttackActions(actions: CharacterAction[], inventory: Characte
 /** Whether an item is used up when it is used: by its own flag, or else by its category. */
 export function isConsumable(item: CharacterInventoryItem, system: RuleSystem): boolean {
   return item.consumable ?? Boolean(system.items?.categories?.find((one) => one.id === item.type)?.consumable)
+}
+
+/** The body slot a carried item is worn in: its own, else its armor category's, else its category's, or empty when the system names none. */
+export function getItemSlot(item: CharacterInventoryItem, system: RuleSystem): string {
+  const slots = system.items?.slots ?? []
+  const named = [item.slot, getArmorCategory(item, system)?.slot, system.items?.categories?.find((one) => one.id === item.type)?.slot]
+  return named.find((id) => id && slots.some((one) => one.id === id)) ?? ''
+}
+
+/** Each of the system's body slots in order, with the equipped items worn in it. */
+export function getWornSlots(inventory: CharacterInventoryItem[], system: RuleSystem): { slot: SlotSpec; items: CharacterInventoryItem[] }[] {
+  const worn = inventory.filter((item) => item.equipped)
+  return (system.items?.slots ?? []).map((slot) => ({ slot, items: worn.filter((item) => getItemSlot(item, system) === slot.id) }))
+}
+
+/**
+ * Where each body slot's pin stands beside the figure: on the side of the figure its point lies on, and among the pins
+ * of that side in the order their points run down the figure, so no two leads cross.
+ */
+export function getSlotPins(slots: SlotSpec[]): { id: string; start: boolean; row: number; rows: number }[] {
+  const side = (start: boolean) => slots.filter((one) => (one.x < 0.5) === start).sort((a, b) => a.y - b.y)
+  const sides = [side(true), side(false)]
+  return slots.map((one) => {
+    const held = sides[one.x < 0.5 ? 0 : 1]
+    return { id: one.id, start: one.x < 0.5, row: held.indexOf(one), rows: held.length }
+  })
 }
 
 /** How many of the charges an item's grants hold are left. */
