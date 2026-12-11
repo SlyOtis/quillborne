@@ -107,7 +107,7 @@
     </div>
     <div class="dnd-story-side">
         {#if pictures.length}
-            <Section title="Pictures" note="{pictures.length}">
+            <Section title="Pictures" note={String(pictures.length)}>
                 <div class="dnd-story-pictures">
                     {#each pictures as address, at (address)}
                         <button type="button" class="dnd-story-picture" title="Show picture {at + 1} of {$info.name || 'the character'}" onclick={() => openPicture(at)}>
