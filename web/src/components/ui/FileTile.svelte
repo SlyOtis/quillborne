@@ -502,7 +502,7 @@
     text-align: center;
     color: var(--metal-bright);
     text-shadow: 0 1px 0 var(--keyline);
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;

@@ -297,6 +297,30 @@
     min-width: 0;
   }
 
+  @container page (max-width: 760px) {
+    .hall-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'word'
+        'face'
+        'acts';
+    }
+
+    .hall-hero-face {
+      justify-content: space-between;
+      gap: var(--space-3);
+      block-size: calc(var(--space-8) * 2.5);
+      margin-block-end: 0;
+    }
+
+    .hall-hero-flag {
+      flex: 1 1 0;
+      max-width: none;
+      margin-inline-end: 0;
+      padding-inline-end: var(--space-4);
+    }
+  }
+
   :global(:root[data-design='plain']) .hall-hero-flag {
     border-radius: var(--radius-md);
     padding-inline-start: var(--space-5);

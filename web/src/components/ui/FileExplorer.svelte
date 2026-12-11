@@ -783,7 +783,7 @@
     line-height: 1.3;
     text-align: center;
     color: var(--metal);
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;

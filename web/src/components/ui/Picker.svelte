@@ -194,6 +194,7 @@
   .dnd-picker {
     position: relative;
     display: grid;
+    align-content: start;
     gap: var(--space-2);
     min-width: 0;
   }
