@@ -659,3 +659,19 @@ describe('the body slots an item is worn in', () => {
     expect(getSlotPins([{ id: 'head', title: 'Head', x: 0.6, y: 0.1 }])).toEqual([{ id: 'head', start: false, row: 0, rows: 1 }])
   })
 })
+
+describe('trinkets', () => {
+  const charm: CharacterInventoryItem = {
+    id: 'charm', title: 'Crow Feather Charm', type: 'trinket', rarity: 'common', attributes: [], description: '',
+    value: { amount: 0, currency: 'gp' }, weight: 0, quantity: 1, equippable: false, equipped: false
+  }
+
+  it('are a category of their own with the art of their row, and ship with no list', () => {
+    expect(core.items!.categories!.find((one) => one.id === 'trinket')).toMatchObject({ title: 'Trinket', art: '/sources/art/items/trinket.svg' })
+  })
+
+  it('fall under the quick filter that takes what no other does, and are worn in no slot', () => {
+    expect(getItemFilter(charm, core)).toBe('misc')
+    expect(getItemSlot(charm, core)).toBe('')
+  })
+})

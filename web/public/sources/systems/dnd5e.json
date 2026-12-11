@@ -152,6 +152,7 @@
       { "id": "wondrous item", "title": "Wondrous item", "glyph": "gem", "art": "/sources/art/items/wondrous-item.svg" },
       { "id": "tool", "title": "Tool", "glyph": "tool", "art": "/sources/art/items/tool.svg" },
       { "id": "treasure", "title": "Treasure", "glyph": "gem", "art": "/sources/art/items/treasure.svg" },
+      { "id": "trinket", "title": "Trinket", "glyph": "gift", "art": "/sources/art/items/trinket.svg" },
       { "id": "misc", "title": "Other", "glyph": "scroll", "art": "/sources/art/items/misc.svg" }
     ],
     "slots": [
