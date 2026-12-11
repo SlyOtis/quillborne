@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="{{if .App.Image}}{{.App.Image}}{{else}}/images/favicon.svg{{end}}">
 <meta http-equiv="refresh" content="0;url={{.RedirectURL}}">
 <title>Entering {{.App.Name}}</title>
+<link rel="icon" href="{{if .App.Image}}{{.App.Image}}{{else}}/images/favicon.svg{{end}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -16,22 +16,10 @@
   color-scheme: light;
   --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
   --font-body: "Inter", system-ui, sans-serif;
-  --text-xs: clamp(0.70rem, 0.59rem + 0.21vw, 0.92rem);
   --text-sm: clamp(0.81rem, 0.68rem + 0.24vw, 1.06rem);
-  --text-md: clamp(0.95rem, 0.80rem + 0.28vw, 1.25rem);
   --text-2xl: clamp(1.89rem, 1.58rem + 0.56vw, 2.48rem);
-  --tracking-caps: 0.09em;
-  --space-1: 0.25rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --radius-lg: 1.125rem;
-  --border-hair: 1px;
-  --border-width: 2px;
+  --border-width: 0.125em;
   --backdrop: #e8dec6;
-  --ground: #f7f0dd;
-  --stone: #cdbb94;
   --metal: #8a2b33;
   --ink: #2b2217;
   --ink-dim: #74624a;
@@ -40,8 +28,6 @@
   :root {
     color-scheme: dark;
     --backdrop: #0d1510;
-    --ground: #14201a;
-    --stone: #2c4034;
     --metal: #d2ad5f;
     --ink: #ece6d2;
     --ink-dim: #8fa396;
@@ -50,69 +36,69 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; }
 body {
+  margin: 0;
+  min-height: 100%;
   display: grid;
   place-items: center;
-  min-height: 100%;
-  margin: 0;
-  padding: clamp(var(--space-4), 5vw, var(--space-6));
+  padding: clamp(1.25em, 5vw, 4em) clamp(1em, 4vw, 2em);
   background: var(--backdrop);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
-a { color: var(--metal); font-weight: 500; text-decoration: none; text-underline-offset: 0.2em; }
-a:hover { text-decoration: underline; }
 :focus-visible { outline: var(--border-width) solid var(--metal); outline-offset: var(--border-width); }
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  width: min(100%, 27rem);
-  padding: clamp(var(--space-5), 6vw, var(--space-6));
-  border: var(--border-hair) solid var(--stone);
-  border-radius: var(--radius-lg);
-  background: var(--ground);
+main {
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  width: min(100%, 26em);
   text-align: center;
+  animation: rise 0.4s ease-out 0.15s both;
 }
-.head { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.glyph { width: clamp(2.5em, 12vw, 3.5em); height: auto; color: var(--metal); }
 .name {
   margin: 0;
   max-width: 100%;
+  color: var(--metal);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   overflow-wrap: anywhere;
 }
-.label {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--ink-dim);
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: min(100%, 14em);
+  color: var(--metal);
 }
-.state { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--border-hair) solid var(--stone); }
-.state p { margin: 0; }
-.greeting { font-size: var(--text-md); font-weight: 500; }
-.lead { font-size: var(--text-sm); color: var(--ink-dim); }
+.rule::before, .rule::after {
+  content: "";
+  flex: 1;
+  height: 0.25em;
+  border-block: thin solid currentColor;
+}
+.rule i { flex: none; width: 0.5em; height: 0.5em; background: currentColor; rotate: 45deg; }
+.lead { margin: 0; color: var(--ink-dim); font-size: var(--text-sm); font-weight: 500; }
+.lead a { color: var(--metal); text-decoration: none; text-underline-offset: 0.2em; }
+.lead a:hover { text-decoration: underline; }
+@keyframes rise { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  main { animation: none; }
+}
 </style>
 </head>
 <body>
-<main class="card" aria-labelledby="name" aria-live="polite">
-  <header class="head">
-    <h1 class="name" id="name">{{.App.Name}}</h1>
-    <p class="label">Character Sheet</p>
-  </header>
-  <div class="state">
-    <p class="greeting">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}}</p>
-    <p class="lead"><a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
-  </div>
+<main aria-live="polite">
+  <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>
+  <p class="name">{{.App.Name}}</p>
+  <div class="rule" aria-hidden="true"><i></i></div>
+  <p class="lead">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}} <a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
 </main>
 <script>location.replace({{.RedirectURL}});</script>
 </body>
