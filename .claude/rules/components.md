@@ -30,11 +30,11 @@ Never declare `style` or `class` as a prop name.
 
 Colour, spacing, radius, type, shadow, border width and the focus ring come from the tokens in `web/src/app.css`. No literal colour values anywhere.
 
-`web/src/app.css` holds five themes: medieval, forest, fire, arcane and ocean. A theme is a token re-declaration under `[data-theme]` and no component knows which one is active.
+`web/src/app.css` holds seven themes in two designs: medieval, forest, fire, arcane and ocean are carved, vellum and grove are plain. A theme is a token re-declaration under `[data-theme]`, a plain theme declares the relief flat as well, and no component knows which theme is active. A token carries the difference between the designs wherever a token can; where a shape has to change, the component that draws it draws it flat in place under `:root[data-design='plain']`, through tokens, and the carved design stays as it is. `CharacterPage` is the one component that reads the `design` store, and a sheet component that lays out differently under it takes that from a prop.
 
-The look is `DESIGN.md`: the tokens, the five skins and the named rules. `Shell` raises the page between its two drawers, the menu on the start edge and friends and chat on the end edge, and bends it into each open drawer with a gold double line and a stud on that edge. `Sidebar` takes `edge`: `rule` draws its own gold rule and stud, `none` leaves the edge to what it sits beside, as in `Shell`.
+The look is `DESIGN.md`: the tokens, the seven skins, the two designs and the named rules. `Shell` raises the page between its two drawers, the menu on the start edge and friends and chat on the end edge, and bends it into each open drawer with a gold double line and a stud on that edge. `Sidebar` takes `edge`: `rule` draws its own gold rule and stud, `none` leaves the edge to what it sits beside, as in `Shell`.
 
-`web/src/lib/dialogs/theme.ts` owns the theme list and the `dnd_theme` key. `getTheme` and `setTheme` are the only way a theme is read or applied. Never write `data-theme` or the key directly.
+`web/src/lib/dialogs/theme.ts` owns the theme list, the design each theme names in `availableThemes`, the `design` store and the `dnd_theme` key. `getTheme` and `setTheme` are the only way a theme is read or applied, and `setTheme` writes both `data-theme` and `data-design` on the root. Never write either attribute or the key directly.
 
 ## Accessibility
 
@@ -61,7 +61,7 @@ A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped
 ## Good and bad
 
 - Good: a `Button` that will not fit gets a prop on `Button`, or the fix lands in `Button`. Bad: a `<span>` or a `<div>` around it with flex, padding or a width.
-- Good: a new colour is a token in `:root` and in all five themes. Bad: a hex, an `rgb()` or a branch on `data-theme` in a component.
+- Good: a new colour is a token in `:root` and in all seven themes. Bad: a hex, an `rgb()` or a branch on `data-theme` in a component.
 - Good: state a reader can return to lives in a query parameter. Bad: a view, a sort or a selection kept only in component state.
 - Good: a page shows what the api answered. Bad: a component that filters rows by who may see them.
 
