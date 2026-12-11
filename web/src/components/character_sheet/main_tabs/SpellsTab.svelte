@@ -11,7 +11,7 @@
   import {deleteSpell, getCastingLines, getFeatLeft, getSpellCasting, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
-  import {getCarriedSpell, getReachedSpells, getSpellLevel} from "$lib/resources";
+  import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
   import AdditionalSlots from "./AdditionalSlots.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
@@ -38,7 +38,12 @@
     {id: 'attack', title: 'Attack'},
     {id: 'save', title: 'Save'},
     {id: 'healing', title: 'Healing'},
-    {id: 'concentration', title: 'Concentration'}
+    {id: 'concentration', title: 'Concentration'},
+    {id: 'action', title: 'Action'},
+    {id: 'bonus', title: 'Bonus action'},
+    {id: 'reaction', title: 'Reaction'},
+    {id: 'ritual', title: 'Ritual'},
+    {id: 'longer', title: 'Longer'}
   ]
 
   let level = $state('')
@@ -50,7 +55,9 @@
       : id === 'attack' ? Boolean(spell.attack)
         : id === 'save' ? Boolean(spell.save)
           : id === 'healing' ? Boolean(spell.healing?.length)
-            : Boolean(spell.concentration)
+            : id === 'concentration' ? Boolean(spell.concentration)
+              : id === 'ritual' ? Boolean(rows.get(spell.spell_id ?? '')?.is_ritual)
+                : getCastingKind(rows.get(spell.spell_id ?? '')?.casting_time ?? '') === id
 
   type Draft = {
     id: string
@@ -100,6 +107,16 @@
   let note = $state('')
   let reached = $state<Spell[]>([])
   let picked = $state<Record<string, string>>({})
+  const rows = $derived(new Map(reached.map(one => [one.id, one])))
+  const linking = $derived(view === 'page' && ($spells ?? []).some(spell => spell.spell_id))
+
+  $effect(() => {
+    if (!linking) return
+    getCampaigns()
+      .then(getReachedSpells)
+      .then(found => (reached = found))
+      .catch(reason => (note = `Your spells did not load: ${reason instanceof Error ? reason.message : String(reason)}`))
+  })
 
   const attributes = $derived($rules.system?.attributes ?? [])
   const saveDc = $derived($rules.resolved?.scope['derived.spellSaveDc'])
@@ -508,6 +525,7 @@
                     {@const open = getOpenSlots(spell)}
                     {@const free = getFree(spell)}
                     {@const line = getCastLine(spell)}
+                    {@const row = view === 'page' ? rows.get(spell.spell_id ?? '') : undefined}
                     <li class="spell">
                         <Sigil
                             frame="ring"
@@ -529,10 +547,14 @@
                                 {/if}
                                 {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
                                 {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
+                                {#if row?.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
                             </span>
                             <span class="spell-sub">
                                 {[spell.school, line, spell.damage?.[0] ? renderDamage(spell.damage[0]) : '', spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : ''].filter(Boolean).join(' · ')}
                             </span>
+                            {#if row}
+                                <span class="spell-sub">{[row.casting_time, row.range_area, row.duration, row.components.join(', ')].filter(Boolean).join(' · ')}</span>
+                            {/if}
                         </span>
                         {#if spell.level > 0 && open.length > 1}
                             <Dropdown
@@ -573,6 +595,10 @@
                                 <dl class="dnd-facts">
                                     <dt>Level</dt><dd>{spell.level > 0 ? spell.level : 'Cantrip'}</dd>
                                     {#if spell.school}<dt>School</dt><dd>{spell.school}</dd>{/if}
+                                    {#if row?.casting_time}<dt>Casting time</dt><dd>{row.casting_time}{row.is_ritual ? ', or as a ritual' : ''}</dd>{/if}
+                                    {#if row?.range_area}<dt>Range</dt><dd>{row.range_area}</dd>{/if}
+                                    {#if row?.duration}<dt>Duration</dt><dd>{row.is_concentration ? `Concentration, ${row.duration}` : row.duration}</dd>{/if}
+                                    {#if row?.components.length}<dt>Components</dt><dd>{row.components.join(', ')}{row.components.includes('M') && row.material.trim() ? ` (${row.material.trim()})` : ''}</dd>{/if}
                                     {#if line}<dt>Cast</dt><dd>{line}</dd>{/if}
                                     {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
                                     {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
@@ -751,6 +777,14 @@
         border-radius: var(--radius-md);
         background: var(--ground);
         box-shadow: none;
+    }
+
+    .root-page .spell-name {
+        flex: 1 1 14rem;
+    }
+
+    .root-page .spell-sub {
+        white-space: normal;
     }
 
     .root-page .spell:hover {

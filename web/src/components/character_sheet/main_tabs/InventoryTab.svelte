@@ -13,6 +13,7 @@
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
+  import GalleryDialog from "$components/GalleryDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -182,21 +183,45 @@
 
   let drawerOpen = $state(false)
   let drawnId = $state('')
-  let picture = $state('')
   let drawn = $derived($inventory.find(item => item.id === drawnId) ?? null)
-  let face = $derived(picture || categories.find(one => one.id === drawn?.type)?.art || '')
+  let face = $derived(drawn ? getFace(drawn) : '')
+  let pictured = $state<InventoryItem | null>(null)
+  let galleryOpen = $state(false)
+  let galleryAt = $state(0)
+
+  function getOrigin(item: InventoryItem): Item | undefined {
+    return item.origin && !item.unidentified ? room?.find(one => one.id === item.origin?.id) : undefined
+  }
+
+  function getFace(item: InventoryItem): string {
+    return getOrigin(item)?.image || categories.find(one => one.id === item.type)?.art || ''
+  }
+
+  function getPictures(item: InventoryItem): string[] {
+    const held = getOrigin(item)?.images ?? []
+    return held.length ? held : [getFace(item)]
+  }
+
+  function openPicture(item: InventoryItem) {
+    pictured = item
+    galleryAt = Math.max(0, getPictures(item).indexOf(getFace(item)))
+    galleryOpen = true
+  }
+
+  $effect(() => {
+    if (part === 'all' || room || !$inventory.some(item => item.origin && !item.unidentified)) return
+    getItemRoom()
+      .then(items => (room = items))
+      .catch(reason => (roomError = reason instanceof Error ? reason.message : String(reason)))
+  })
 
   function openDrawer(item: InventoryItem) {
     drawnId = item.id
-    picture = ''
     drawerOpen = true
-    if (!item.origin || item.unidentified) return
-    const origin = item.origin.id
-    ;(room ? Promise.resolve(room) : getItemRoom().then(items => (room = items)))
-      .then(items => {
-        if (drawnId === item.id) picture = items.find(one => one.id === origin)?.image ?? ''
-      })
-      .catch(() => (picture = ''))
+    if (!item.origin || item.unidentified || room) return
+    getItemRoom()
+      .then(items => (room = items))
+      .catch(() => undefined)
   }
 
   function getOrdinal(level: number): string {
@@ -644,6 +669,10 @@
     {/if}
 </Drawer>
 
+{#if pictured}
+    <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={getPictures(pictured)} main={getFace(pictured)} alt={pictured.title} />
+{/if}
+
 {#snippet purse(held: Partial<Record<Currency, number>>, title: string, onclick: () => void)}
     <button type="button" class="purse" {title} {onclick}>
         {#each coins.filter(coin => (held[coin.id] ?? 0) > 0) as coin (coin.id)}
@@ -656,6 +685,7 @@
 
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
+    {@const thumb = part === 'all' ? '' : getFace(item)}
     <li class="item">
         <div class="equippable center">
             {#if isUsed(item)}
@@ -674,7 +704,12 @@
                 <span class="unequippable" aria-label="{item.title} is not equipped">–</span>
             {/if}
         </div>
-        <div class="name" style:padding-inline-start="calc(var(--space-4) * {depth})">
+        <div class="name" class:name-pictured={Boolean(thumb)} style:padding-inline-start="calc(var(--space-4) * {depth})">
+            {#if thumb}
+                <button type="button" class="thumb" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
+                    <StoredImage src={thumb} alt={item.title} />
+                </button>
+            {/if}
             <h4 title={item.title}>
                 <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => openDrawer(item)}>{item.title}</Button>
             </h4>
@@ -960,6 +995,47 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .name-pictured {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center;
+        column-gap: var(--space-3);
+        padding-block: var(--space-1);
+    }
+
+    .name-pictured > :not(.thumb) {
+        grid-column: 2;
+    }
+
+    .name > .thumb {
+        grid-column: 1;
+        grid-row: 1 / span 6;
+        align-self: center;
+        inline-size: var(--space-7);
+        aspect-ratio: 1;
+        border: none;
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
+        cursor: zoom-in;
+        transition: background 0.15s ease;
+    }
+
+    .name > .thumb:hover {
+        background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-veil);
+    }
+
+    .name > .thumb:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .thumb :global(img) {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
     }
 
     .name h4 {

@@ -44,6 +44,7 @@ import {
   getCarriedItems,
   getDamageLine,
   getCarriedSpell,
+  getCastingKind,
   getEmptySpellFilter,
   getGivenItem,
   getGrantLines,
@@ -214,6 +215,19 @@ describe('getSpellLevel', () => {
 
   it('writes level 0 as a cantrip', () => {
     expect(getSpellLevel(0)).toBe('Cantrip')
+  })
+})
+
+describe('getCastingKind', () => {
+  it('reads an action, a bonus action, a reaction with its trigger, and a minute as longer', () => {
+    expect(getCastingKind('1 Action')).toBe('action')
+    expect(getCastingKind('1 Bonus Action')).toBe('bonus')
+    expect(getCastingKind('1 Reaction, which you take when you see a creature within 60 feet of you casting a spell')).toBe('reaction')
+    expect(getCastingKind('1 minute')).toBe('longer')
+  })
+
+  it('reads no kind from an empty casting time', () => {
+    expect(getCastingKind('  ')).toBe('')
   })
 })
 

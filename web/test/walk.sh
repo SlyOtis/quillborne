@@ -319,6 +319,15 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
             js "document.querySelector('.sheet-page .filter .dnd-chip').click() ?? null" >/dev/null
             js "document.querySelector('.sheet-page .spell .spell-title .dnd-button').click() ?? null" >/dev/null
             wait_for "document.querySelector('.sheet-page .spell .spell-detail') !== null" "a spell row to open its detail"
+            linked="$(js "fetch('/api/character/' + location.pathname.split('/')[3]).then((r) => r.json()).then((b) => String((b.data ?? b).character.spells.some((s) => s.spell_id)))")"
+            if [ "$linked" = "true" ]; then
+              wait_for "document.querySelector('.sheet-page .spell-name .spell-sub + .spell-sub') !== null" "a linked spell row to show its casting time, range, duration and components"
+              timed="[...document.querySelectorAll('.sheet-page .filter .dnd-chip')].find((e) => ['Action', 'Bonus action', 'Reaction', 'Ritual', 'Longer'].includes(e.textContent.trim()))"
+              wait_for "$timed !== undefined" "a casting time chip over the spell list"
+              js "$timed.click() ?? null" >/dev/null
+              wait_for "(() => { const titles = [...document.querySelectorAll('.sheet-page .spell-title')]; return titles.length > 0 && titles.every((e) => e.parentElement.querySelector('.spell-sub + .spell-sub') !== null) })()" "the casting time chip to keep only the spells whose row says it"
+              js "[...document.querySelectorAll('.sheet-page .filter .dnd-chip')].find((e) => e.textContent.trim() === 'Any').click() ?? null" >/dev/null
+            fi
           fi
           ;;
         Features)
@@ -336,6 +345,13 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
         Story)
           prose="$(js "(() => { const text = document.querySelector('.sheet-page .dnd-story-text'); return text !== null && document.querySelector('.sheet-page .dnd-story-side #character-notes') !== null && text.getBoundingClientRect().right <= document.querySelector('.sheet-page .dnd-story-side').getBoundingClientRect().left })()")"
           [ "$prose" = "true" ] || fail "the story page does not set the prose beside the notes at 1600"
+          if [ "$(js "document.querySelector('.sheet-head .sheet-face img') !== null")" = "true" ]; then
+            wait_for "document.querySelector('.sheet-page .dnd-story-side .dnd-story-picture img') !== null" "the portrait among the pictures beside the prose"
+            js "document.querySelector('.sheet-page .dnd-story-picture').click() ?? null" >/dev/null
+            wait_for "document.querySelector('.gallery .gallery-glass img') !== null" "a picture of the story to open the gallery"
+            key Escape
+            wait_for "document.querySelector('.gallery') === null" "the gallery to close"
+          fi
           ;;
       esac
     done

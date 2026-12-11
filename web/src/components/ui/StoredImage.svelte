@@ -95,8 +95,6 @@
   }
 
   :global(:root[data-design='plain']) .dnd-stored-image-emblem {
-    clip-path: inset(13%);
-    transform: scale(1.35);
     filter: url(#dnd-fx-emblem);
   }
 
