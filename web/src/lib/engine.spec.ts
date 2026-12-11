@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
-import type { Character, Feat } from './character.types'
+import type { Character, CharacterSpell, Feat } from './character.types'
 
 const wire = vi.hoisted(() => {
   const values: Record<string, string> = {}
@@ -844,7 +844,7 @@ describe('what the item routes leave for the sheet write', () => {
 describe('the statistics an entry keeps', () => {
   const at = '2026-12-11T14:30:00.000Z'
   const later = '2026-12-12T09:05:00.000Z'
-  const bless = { id: 'bless', title: 'Bless', level: 1, prepared: true }
+  const bless: CharacterSpell = { id: 'bless', title: 'Bless', level: 1, prepared: true }
   const dice = (...faces: number[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => faces.join('\n') + '\n' })))
 
   it('stamps an entry new to the list with when it was made, and keeps a stamp it already carries', () => {
