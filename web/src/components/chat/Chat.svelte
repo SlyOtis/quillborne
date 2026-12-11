@@ -615,4 +615,38 @@
         color: var(--state-bad);
         text-shadow: 0 1px 0 var(--shadow-ink);
     }
+
+    :global(:root[data-design='plain']) .input {
+        background: var(--ground-plate);
+        box-shadow: none;
+        border-top: var(--border-hair) solid var(--stone);
+    }
+
+    :global(:root[data-design='plain']) .input > textarea,
+    :global(:root[data-design='plain']) .input > textarea:focus {
+        box-shadow: none;
+    }
+
+    :global(:root[data-design='plain']) .modes,
+    :global(:root[data-design='plain']) .tabs {
+        background: var(--ground-veil);
+        box-shadow: none;
+    }
+
+    :global(:root[data-design='plain']) .mode,
+    :global(:root[data-design='plain']) .tab {
+        background: transparent;
+        box-shadow: none;
+        text-shadow: none;
+    }
+
+    :global(:root[data-design='plain']) .mode-on,
+    :global(:root[data-design='plain']) .tab-on {
+        background: var(--metal);
+        color: var(--keyline);
+    }
+
+    :global(:root[data-design='plain']) .status {
+        text-shadow: none;
+    }
 </style>
