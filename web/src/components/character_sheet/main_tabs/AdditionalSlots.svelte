@@ -29,6 +29,7 @@
         <span class="dnd-slots-pips">
             {#each Array.from({length: max}, (_, i) => i) as index (index)}
                 <Sigil
+                    frame="ring"
                     size="sm"
                     tone="arcane"
                     active={index < left}
@@ -45,18 +46,21 @@
 
 <style>
     .dnd-slots {
-        display: grid;
-        grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2) var(--space-3);
+        gap: var(--space-2);
         min-width: 0;
     }
 
     .dnd-slots-title {
-        font-family: var(--font-body);
-        font-size: var(--text-sm);
-        font-weight: 600;
-        color: var(--ink-dim);
+        font-family: var(--font-display);
+        font-size: var(--text-xs);
+        font-weight: 700;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--metal);
+        text-shadow: 0 1px 0 var(--shadow-ink);
         white-space: nowrap;
     }
 
@@ -70,8 +74,9 @@
     .dnd-slots-count {
         font-family: var(--font-figures);
         font-size: var(--text-sm);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink);
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 </style>

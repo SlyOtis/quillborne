@@ -15,7 +15,6 @@
   import PageHead from '$components/ui/PageHead.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
-  import Chip from '$components/ui/Chip.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
 
   type Column = 'name' | 'level' | 'casting_time' | 'duration' | 'range_area' | 'school' | 'attack_save' | 'damage_effect'
@@ -160,9 +159,9 @@
 </script>
 
 {#snippet actions()}
-  <Button variant="primary" size="sm" onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New spell
-  </Button>
+  <IconBtn title="New spell" onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name="add" size="md" />
+  </IconBtn>
 {/snippet}
 
 {#snippet center()}
@@ -170,12 +169,7 @@
 {/snippet}
 
 {#snippet tools()}
-  <div class="tome-levels" role="group" aria-label="Spell level">
-    {#each levels as one (one.value)}
-      {@const on = filter.level === one.value}
-      <Chip {on} onclick={() => put({ level: on ? null : one.value || null })}>{one.value === '' ? 'All levels' : one.label}</Chip>
-    {/each}
-  </div>
+  <Dropdown label="Level" value={filter.level} options={levels} onchange={(next) => put({ level: next || null })} />
   <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => put({ school: next || null })} />
   <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => put({ class: next || null })} />
   <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
@@ -295,27 +289,15 @@
     padding-block: var(--space-1);
   }
 
-  .tome-levels {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
   .tome-title {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     text-decoration: none;
+    text-shadow: 0 1px 0 var(--shadow-ink);
     overflow-wrap: anywhere;
-  }
-
-  .tome-title:hover {
-    color: var(--metal-bright);
   }
 
   .tome-title:focus-visible {
@@ -324,16 +306,18 @@
   }
 
   .tome-under {
-    font-family: var(--font-body);
     font-size: var(--text-xs);
+    font-style: italic;
     color: var(--ink-faint);
   }
 
   .tome-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
+    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
+    box-shadow: var(--bevel-down);
     font-size: var(--text-sm);
     color: var(--ink);
   }

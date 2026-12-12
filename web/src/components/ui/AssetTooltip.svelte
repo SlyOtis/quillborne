@@ -62,11 +62,11 @@
   .dnd-assettooltip {
     width: max-content;
     max-width: 29em;
-    padding: var(--space-3) var(--space-4);
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--shadow-ink) 88%, transparent);
+    box-shadow: var(--shadow-md);
     font-family: var(--font-body);
     font-size: var(--text-xs);
     line-height: 1.4;
@@ -76,10 +76,9 @@
   .dnd-assettooltip-name {
     margin-bottom: var(--space-1);
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--ink);
+    font-weight: 700;
+    color: var(--metal-bright);
     overflow-wrap: anywhere;
   }
 
@@ -114,6 +113,9 @@
   }
 
   .dnd-assettooltip-tag {
-    color: var(--ink-dim);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wide);
+    color: var(--verdigris);
   }
 </style>

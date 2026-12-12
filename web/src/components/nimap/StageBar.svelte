@@ -70,8 +70,8 @@
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-4);
-    background: var(--ground);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--ground-raised);
+    border-bottom: var(--border-hair) solid var(--metal-dim);
   }
 
   .dnd-stage-bar-start,
@@ -89,10 +89,9 @@
 
   .dnd-stage-bar-title {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal-bright);
   }
 </style>

@@ -12,19 +12,19 @@
     ontoggle,
     children
   }: {
-    /** The name written in the header. */
+    /** The name written across the band. */
     title: string
-    /** A figure written at the end of the header. */
+    /** A figure written at the end of the band. */
     count?: string | number
     /** A mark drawn before the title. */
     glyph?: GlyphName
     /** Draws the body when it is set. */
     open?: boolean
-    /** `band` is a header row, `row` a flush line in a list with a hairline under it. */
+    /** `band` is the cut plate, `row` a flush line in a list. */
     variant?: 'band' | 'row'
-    /** `lg` is the taller header that heads a whole group of rows. */
+    /** `lg` is the taller band that heads a whole group of rows. */
     size?: 'md' | 'lg'
-    /** Runs when the header is pressed. */
+    /** Runs when the band is pressed. */
     ontoggle?: () => void
     /** What the fold holds. */
     children?: Snippet
@@ -48,10 +48,11 @@
 
 <style>
   .dnd-fold {
-    --fold-row: 2.5rem;
-    --fold-caret: 0.4rem;
+    --fold-row: 2.6rem;
+    --fold-cusp: 0.56rem;
+    --fold-caret: 0.32rem;
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
   }
 
@@ -62,17 +63,31 @@
     gap: var(--space-2);
     width: 100%;
     min-height: var(--fold-row);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
+      var(--texture-noise),
+      var(--ground-raised);
     border: none;
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal-dim), inset 0 -1px 0 1px var(--keyline);
+    clip-path: polygon(
+      var(--fold-cusp) 0,
+      calc(100% - var(--fold-cusp)) 0,
+      100% 50%,
+      calc(100% - var(--fold-cusp)) 100%,
+      var(--fold-cusp) 100%,
+      0 50%
+    );
+    color: var(--metal-bright);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+    text-shadow: 0 1px 0 var(--shadow-ink);
+    transition: filter 0.15s ease, text-shadow 0.15s ease;
   }
 
   .dnd-fold-marked .dnd-fold-head {
@@ -80,16 +95,15 @@
   }
 
   .dnd-fold-lg {
-    --fold-row: 3rem;
-    --fold-caret: 0.46rem;
+    --fold-row: 3.6rem;
+    --fold-cusp: 0.8rem;
+    --fold-caret: 0.42rem;
   }
 
   .dnd-fold-lg .dnd-fold-head {
     gap: var(--space-3);
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    letter-spacing: var(--tracking-tight);
+    padding: 0 var(--space-5);
+    font-size: var(--text-md);
   }
 
   .dnd-fold-lg .dnd-fold-count {
@@ -99,10 +113,23 @@
   .dnd-fold-glyph {
     display: flex;
     color: var(--metal);
+    filter: drop-shadow(0 1px 0 var(--shadow-ink));
+    transition: color 0.15s ease, filter 0.15s ease;
+  }
+
+  .dnd-fold-open .dnd-fold-glyph,
+  .dnd-fold-head:hover .dnd-fold-glyph {
+    color: var(--metal-bright);
+    filter: drop-shadow(0 0 6px var(--ember-glow));
   }
 
   .dnd-fold-head:hover {
-    background: var(--ground-veil);
+    filter: brightness(1.12) drop-shadow(0 0 8px var(--ember-glow));
+    text-shadow: var(--glow-text);
+  }
+
+  .dnd-fold-head:active {
+    filter: brightness(0.85);
   }
 
   .dnd-fold-head:focus-visible {
@@ -110,22 +137,28 @@
     box-shadow: var(--focus-ring);
   }
 
+  .dnd-fold-open .dnd-fold-head {
+    box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal), inset 0 -1px 0 1px var(--keyline), inset 0 0 16px var(--ember-glow);
+  }
+
   .dnd-fold-caret {
-    width: var(--fold-caret);
-    height: var(--fold-caret);
-    margin-inline: var(--space-1);
-    border-block-end: var(--border-width) solid var(--ink-faint);
-    border-inline-end: var(--border-width) solid var(--ink-faint);
-    transform: rotate(-45deg);
-    transition: transform var(--speed) var(--ease), border-color var(--speed) var(--ease);
+    width: 0;
+    height: 0;
+    border-top: var(--fold-caret) solid transparent;
+    border-bottom: var(--fold-caret) solid transparent;
+    border-inline-start: var(--fold-caret) solid var(--metal);
+    filter: drop-shadow(0 1px 0 var(--shadow-ink));
+    transition: transform 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
   }
 
   .dnd-fold-open .dnd-fold-caret {
-    transform: rotate(45deg);
+    transform: rotate(90deg);
+    border-inline-start-color: var(--metal-bright);
+    filter: drop-shadow(0 0 4px var(--ember-glow));
   }
 
   .dnd-fold-head:hover .dnd-fold-caret {
-    border-color: var(--ink-dim);
+    border-inline-start-color: var(--metal-bright);
   }
 
   .dnd-fold-title {
@@ -135,18 +168,18 @@
   }
 
   .dnd-fold-count {
-    color: var(--ink-faint);
+    color: var(--ink-dim);
     font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
-    font-weight: 500;
+    font-weight: 400;
+    letter-spacing: var(--tracking-wide);
   }
 
   .dnd-fold-body {
     display: grid;
     grid-template-rows: 0fr;
     min-width: 0;
-    transition: grid-template-rows 0.3s var(--ease);
+    transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-fold-open .dnd-fold-body {
@@ -160,7 +193,7 @@
     min-height: 0;
     overflow: hidden;
     opacity: 0;
-    transition: opacity 0.3s var(--ease);
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-fold-open .dnd-fold-inner {
@@ -170,12 +203,30 @@
 
   .dnd-fold-row {
     gap: 0;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-fold-body,
+    .dnd-fold-inner {
+      transition: none;
+    }
   }
 
   .dnd-fold-row .dnd-fold-head {
-    padding: 0 var(--space-3);
-    border-radius: 0;
+    padding: 0 var(--space-4);
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+  }
+
+  .dnd-fold-row .dnd-fold-head:hover {
+    filter: none;
+    text-shadow: var(--glow-text);
+  }
+
+  .dnd-fold-row.dnd-fold-open .dnd-fold-head {
+    box-shadow: none;
   }
 
   .dnd-fold-row .dnd-fold-inner {
@@ -186,10 +237,63 @@
     padding-block: 0 var(--space-3);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-fold-body,
-    .dnd-fold-inner {
-      transition: none;
-    }
+  :global(:root[data-design='plain']) .dnd-fold-head {
+    background: var(--ground);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    clip-path: none;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-lg .dnd-fold-head {
+    font-size: var(--text-md);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:hover {
+    background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
+    filter: none;
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:active {
+    filter: brightness(0.96);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-head:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-head {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-glyph,
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-glyph,
+  :global(:root[data-design='plain']) .dnd-fold-head:hover .dnd-fold-glyph {
+    color: var(--metal);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-caret,
+  :global(:root[data-design='plain']) .dnd-fold-open .dnd-fold-caret,
+  :global(:root[data-design='plain']) .dnd-fold-head:hover .dnd-fold-caret {
+    border-inline-start-color: var(--metal);
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head,
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head:hover {
+    background: none;
+    border-radius: 0;
+  }
+
+  :global(:root[data-design='plain']) .dnd-fold-row .dnd-fold-head:hover {
+    color: var(--metal);
   }
 </style>

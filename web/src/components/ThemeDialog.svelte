@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import BaseDialog from './BaseDialog.svelte';
+  import Ornament from '$components/ui/Ornament.svelte';
   import { availableThemes, getTheme, setTheme } from '$lib/dialogs/theme';
 
   let { isOpen = $bindable(false) } = $props();
@@ -19,9 +20,13 @@
   }
 </script>
 
-<BaseDialog bind:isOpen title="Theme" width="40rem">
+<BaseDialog bind:isOpen title="Choose Your Realm" width="600px">
   <div class="content">
-    <p class="description">Choose how the table looks. The choice is kept on this device.</p>
+    <div class="crest">
+      <Ornament name="crest" size="md" tone="metal" />
+    </div>
+
+    <p class="description">Select a mystical theme for your character sheet</p>
 
     <div class="realms">
       {#each themes as theme}
@@ -32,19 +37,24 @@
           aria-pressed={currentTheme === theme.id}
           onclick={() => applyTheme(theme.id)}
         >
-          <span class="realm-glass" style:--realm-ground={theme.colors[2]}>
-            {#each theme.colors.slice(0, 2) as color}
-              <span class="realm-hue" style:--realm-hue={color}></span>
+          <span class="realm-cusp">
+            <Ornament name="cusp" size="xs" tone="metal" />
+          </span>
+
+          <span class="realm-glass">
+            {#each theme.colors as color}
+              <span class="realm-hue" style="background-color: {color}"></span>
             {/each}
           </span>
 
-          <span class="realm-text">
-            <span class="realm-name">
-              {theme.name}
-              {#if currentTheme === theme.id}<span class="realm-mark" aria-hidden="true"></span>{/if}
+          <span class="realm-name">{theme.name}</span>
+          <span class="realm-note">{theme.description}</span>
+
+          {#if currentTheme === theme.id}
+            <span class="realm-mark">
+              <Ornament name="quatrefoil" size="xs" tone="ember" />
             </span>
-            <span class="realm-note">{theme.description}</span>
-          </span>
+          {/if}
         </button>
       {/each}
     </div>
@@ -53,107 +63,150 @@
 
 <style>
   .content {
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
+
+  .crest {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-5);
+    justify-content: center;
+    opacity: 0.9;
   }
 
   .description {
-    margin: 0;
+    margin: var(--space-2) 0 var(--space-5);
+    text-align: center;
     color: var(--ink-dim);
+    font-style: italic;
     font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
   }
 
   .realms {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(15.5rem, 100%), 1fr));
+    gap: var(--space-4);
   }
 
   .realm {
+    --realm-light: transparent;
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-2) var(--space-3);
-    background: var(--ground-veil);
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4) var(--space-4);
+    background:
+      var(--texture-noise),
+      var(--ground-plate);
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
     color: var(--ink);
-    font: inherit;
-    text-align: start;
+    text-align: left;
     cursor: pointer;
-    transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
+    transition: box-shadow 0.18s ease, filter 0.18s ease;
+  }
+
+  .realm::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-2);
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    border-radius: var(--radius-md);
+    pointer-events: none;
   }
 
   .realm:hover {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--keyline),
+      inset 0 0 0 2px var(--metal-bright),
+      inset 0 0 0 3px var(--keyline),
+      inset 0 0 16px 2px var(--shade-hard),
+      var(--shadow-md);
+  }
+
+  .realm:hover .realm-name {
+    color: var(--metal-bright);
+    text-shadow: var(--glow-text);
   }
 
   .realm:active {
-    transform: scale(0.98);
+    filter: brightness(0.85);
   }
 
   .realm:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow: var(--rim-thin), var(--focus-ring);
   }
 
-  .realm-lit,
-  .realm-lit:hover {
-    background: var(--metal-wash);
+  .realm-lit {
+    --realm-light: var(--ember-glow);
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 100%, var(--ember-glow) 0%, transparent 70%),
+      var(--texture-noise),
+      var(--ground-plate);
+    box-shadow: var(--rim), inset 0 0 26px -8px var(--realm-light), var(--glow-metal);
+  }
+
+  .realm-cusp {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0.7;
+    pointer-events: none;
   }
 
   .realm-glass {
     display: flex;
-    align-items: flex-end;
     gap: var(--space-2);
-    block-size: clamp(3rem, 8vw, 4.5rem);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--realm-ground);
+    justify-content: center;
+    margin-bottom: var(--space-2);
   }
 
   .realm-hue {
-    inline-size: var(--space-5);
-    block-size: var(--space-5);
+    width: 1.9rem;
+    height: 1.9rem;
     border-radius: var(--radius-pill);
-    background: var(--realm-hue);
-  }
-
-  .realm-text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding-inline: var(--space-2);
+    border: none;
+    box-shadow: var(--rim-thin), inset 0 -6px 10px -6px var(--shade-hard), 0 0 10px -2px var(--realm-light);
   }
 
   .realm-name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
+    transition: color 0.18s ease, text-shadow 0.18s ease;
   }
 
   .realm-lit .realm-name {
     color: var(--metal-bright);
-  }
-
-  .realm-mark {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--metal);
+    text-shadow: var(--glow-text);
   }
 
   .realm-note {
     color: var(--ink-dim);
     font-size: var(--text-xs);
     line-height: 1.4;
+  }
+
+  .realm-mark {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: flex;
+    pointer-events: none;
+  }
+
+  @media (max-width: 640px) {
+    .content {
+      padding: var(--space-4);
+    }
+
+    .realms {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

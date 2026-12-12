@@ -840,11 +840,17 @@
     position: relative;
     inline-size: 100%;
     block-size: 100%;
-    --map-wood: color-mix(in srgb, var(--metal-dim) 62%, var(--stone-dark));
-    --map-wood-dark: color-mix(in srgb, var(--metal-dim) 30%, var(--ground-deep));
-    --map-keyline: var(--ground-deep);
     border-radius: var(--radius-lg);
     background: var(--ground-deep);
+  }
+
+  .dnd-vehicle-map::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--rim-thin);
+    pointer-events: none;
   }
 
   .dnd-vehicle-map-sheet {
@@ -890,19 +896,19 @@
   }
 
   .hull-dark {
-    stop-color: var(--map-wood-dark);
+    stop-color: var(--wood-dark);
   }
 
   .hull-mid {
-    stop-color: var(--map-wood);
+    stop-color: var(--wood);
   }
 
   .hull-light {
-    stop-color: color-mix(in srgb, var(--map-wood) 75%, var(--stone-light));
+    stop-color: color-mix(in srgb, var(--wood) 75%, var(--stone-light));
   }
 
   .deck-edge {
-    stop-color: color-mix(in srgb, var(--stone-light) 55%, var(--map-wood));
+    stop-color: color-mix(in srgb, var(--stone-light) 55%, var(--wood));
   }
 
   .deck-mid {
@@ -938,7 +944,7 @@
   }
 
   .drop {
-    flood-color: var(--map-keyline);
+    flood-color: var(--keyline);
     flood-opacity: 0.65;
   }
 
@@ -986,15 +992,15 @@
   }
 
   .hull-shadow {
-    fill: var(--map-keyline);
+    fill: var(--keyline);
   }
 
   .hull-edge {
-    stroke: var(--map-keyline);
+    stroke: var(--keyline);
   }
 
   .plank {
-    stroke: var(--map-wood-dark);
+    stroke: var(--wood-dark);
   }
 
   .trim {
@@ -1004,7 +1010,7 @@
 
   .trim-shade {
     fill: none;
-    stroke: var(--map-wood-dark);
+    stroke: var(--wood-dark);
   }
 
   .hull-on {
@@ -1031,7 +1037,7 @@
   }
 
   .state-functional {
-    --edge: var(--map-keyline);
+    --edge: var(--keyline);
     --cond-line: none;
     --cond-wash: color-mix(in srgb, var(--state-good) 20%, transparent);
   }
@@ -1091,7 +1097,7 @@
   }
 
   .tone-hull {
-    --tone: var(--map-wood);
+    --tone: var(--wood);
   }
 
   .mark-ok {
@@ -1133,15 +1139,15 @@
   }
 
   .timber {
-    fill: var(--map-wood);
+    fill: var(--wood);
   }
 
   .axle {
-    fill: var(--map-wood-dark);
+    fill: var(--wood-dark);
   }
 
   .barrel {
-    stroke: var(--map-wood);
+    stroke: var(--wood);
   }
 
   .brass {
@@ -1154,7 +1160,7 @@
   }
 
   .bearing {
-    fill: color-mix(in srgb, var(--map-wood) 60%, var(--stone-light));
+    fill: color-mix(in srgb, var(--wood) 60%, var(--stone-light));
   }
 
   .steel-line {
@@ -1200,7 +1206,7 @@
   }
 
   .yard {
-    stroke: var(--map-wood);
+    stroke: var(--wood);
   }
 
   .sail {
@@ -1225,7 +1231,7 @@
   }
 
   .label.on .label-text {
-    fill: var(--map-keyline);
+    fill: var(--keyline);
   }
 
   .dnd-vehicle-map-top {
@@ -1249,15 +1255,14 @@
 
   .dnd-vehicle-map-plate {
     padding: var(--space-0) var(--space-2);
-    border: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 70%, transparent);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--ground-deep) 75%, transparent);
-    font-family: var(--font-body);
-    font-weight: 600;
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: var(--ink-faint);
+    color: var(--metal);
     pointer-events: none;
   }
 

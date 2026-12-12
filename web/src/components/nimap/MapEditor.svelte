@@ -146,7 +146,7 @@
         {@render plan()}
       {/if}
     </div>
-    <Panel title={editor.stage.label} pad="sm">
+    <Panel title={editor.stage.label} pad="sm" corners={false}>
       <p class="dnd-map-editor-heading">{editor.stage.heading}</p>
       {#if levels && editor.activeStage === 'setup'}
         <LevelsSection {levels} />
@@ -199,8 +199,8 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-md);
   }
 
   .dnd-map-editor-stage-split {
@@ -225,9 +225,10 @@
     font-size: var(--text-sm);
     white-space: nowrap;
     color: var(--ink);
-    background: var(--ground-lift);
+    background: var(--ground-raised);
+    border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
     pointer-events: none;
   }
 

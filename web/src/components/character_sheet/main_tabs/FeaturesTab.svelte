@@ -212,31 +212,36 @@
         margin-bottom: var(--space-2);
     }
 
-    li:not(:last-child) {
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    li:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        right: 10%;
+        bottom: 0;
+        left: 10%;
+        height: var(--border-hair);
+        background: linear-gradient(90deg, transparent, var(--metal-dim) 20%, var(--metal) 50%, var(--metal-dim) 80%, transparent);
+        box-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     h4 {
         margin: 0;
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-md);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        color: var(--ink);
+        font-weight: 700;
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.6rem var(--ember-glow);
     }
 
     h4 i {
         font-family: var(--font-figures);
         font-size: var(--text-sm);
         font-style: normal;
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink-faint);
+        color: var(--metal);
     }
 
     .source {
         display: block;
-        font-family: var(--font-body);
+        font-family: var(--font-display);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
@@ -249,7 +254,7 @@
     .dnd-features {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-4);
         min-width: 0;
         color: var(--ink);
     }
@@ -259,6 +264,9 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-2) var(--space-3);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground);
     }
 
     .dnd-features-kinds {
@@ -275,25 +283,22 @@
 
     .dnd-features-grid {
         columns: 3 20rem;
-        column-gap: var(--space-4);
+        column-gap: var(--space-3);
     }
 
     .dnd-features-grid > :global(*) {
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
+        border-radius: var(--radius-md);
+        background: var(--ground);
         break-inside: avoid;
-        margin-block-end: var(--space-4);
+        margin-block-end: var(--space-3);
     }
 
     .dnd-features-text {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
-        padding: var(--space-1) var(--space-5) var(--space-5);
-        font-family: var(--font-prose);
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-4) var(--space-3);
         font-size: var(--text-sm);
-        line-height: 1.65;
-        color: var(--ink-dim);
     }
 
     .dnd-features-tags {
@@ -303,7 +308,6 @@
     }
 
     .dnd-features-counts {
-        font-family: var(--font-body);
         font-size: var(--text-xs);
         color: var(--ink-dim);
     }

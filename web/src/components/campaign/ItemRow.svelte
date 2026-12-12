@@ -69,6 +69,9 @@
   }
 
   .dnd-item-row-tag {
-    color: var(--ink-dim);
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--keyline);
   }
 </style>

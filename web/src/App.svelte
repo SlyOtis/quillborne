@@ -5,6 +5,8 @@
   import { get } from "svelte/store";
   import { initializeAuth, isAuthenticated, isLoading } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
+  import Aura from "$components/ui/Aura.svelte";
+  import Ornament from "$components/ui/Ornament.svelte";
   import Search from "$components/search/Search.svelte";
   import Dialogs from "$dialogs/Dialogs.svelte";
   import SoundManager from "$components/SoundManager.svelte";
@@ -247,10 +249,16 @@
 
 {#if $isLoading}
   <div class="loading-screen">
+    <Aura variant="motes" tone="ember" density="thick" />
+    <Aura variant="runes" tone="verdigris" />
+
     <div class="loading-content">
       <img class="loading-mark" src="/favicon.svg" alt="" />
       <h2 class="dnd-heading dnd-heading-hero">Quillborne</h2>
-      <p class="loading-note">Lighting the braziers</p>
+      <span class="loading-rule">
+        <Ornament name="divider" tone="metal" />
+      </span>
+      <p class="dnd-label loading-note">Lighting the braziers</p>
     </div>
   </div>
 {:else}
@@ -283,33 +291,42 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: var(--ground);
+    background: var(--backdrop);
     z-index: 9999;
   }
 
   .loading-content {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-4);
     text-align: center;
     padding: var(--space-7);
   }
 
   .loading-mark {
     display: block;
-    inline-size: clamp(3rem, 8vw, 4.5rem);
+    inline-size: clamp(4rem, 12vw, 7rem);
     aspect-ratio: 100 / 120;
     object-fit: cover;
     -webkit-mask: var(--mask-shield) center / 100% 100% no-repeat;
     mask: var(--mask-shield) center / 100% 100% no-repeat;
     margin-bottom: var(--space-2);
+    filter: drop-shadow(0 0 1.5rem var(--ember-glow));
+  }
+
+  .loading-rule {
+    display: block;
+    width: min(21.25rem, 70vw);
   }
 
   .loading-note {
     margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-faint);
+    color: var(--ink-dim);
+    font-style: italic;
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .page-broke {
@@ -322,14 +339,18 @@
     padding: var(--space-6);
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--state-bad) 16%, transparent) 0%, transparent 70%),
+      var(--texture-noise),
+      var(--ground-plate);
+    box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
   }
 
   .page-broke-text {
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    color: var(--state-bad);
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
@@ -340,29 +361,31 @@
   }
 
   .page-broke-again {
-    min-height: 2.25rem;
     padding: var(--space-2) var(--space-5);
     border: none;
-    border-radius: var(--radius-pill);
-    background: var(--metal);
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--ink-on);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
+      var(--texture-noise),
+      var(--stone);
+    box-shadow: var(--rim-thin), var(--bevel-up), var(--shadow-sm);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
     cursor: pointer;
-    transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .page-broke-again:hover {
-    background: var(--metal-bright);
+    color: var(--metal-bright);
+    text-shadow: var(--glow-text);
+    filter: brightness(1.1);
   }
 
   .page-broke-again:active {
-    transform: scale(0.98);
-  }
-
-  .page-broke-again:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
+    filter: brightness(0.85);
   }
 </style>

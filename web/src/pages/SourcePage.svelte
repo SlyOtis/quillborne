@@ -57,7 +57,7 @@
   {:else}
     <header class="source-crown">
       {#if entry.image}
-        <Portrait src={String(entry.image)} alt={entry.name} frame="arch" size="lg" />
+        <Portrait src={String(entry.image)} alt={entry.name} frame="lancet" size="lg" />
       {:else}
         <span class="source-crest">
           <span class="source-plate dnd-shield"></span>
@@ -65,7 +65,8 @@
         </span>
       {/if}
       <p class="dnd-label source-eyebrow">{one}</p>
-      <h1 class="source-name">{entry.name}</h1>
+      <h1 class="dnd-heading dnd-heading-hero source-name">{entry.name}</h1>
+      <span class="source-rule"><Ornament name="divider" tone="metal" /></span>
       <p class="source-lede">{entry.description}</p>
 
       <dl class="source-facts">
@@ -123,13 +124,13 @@
 
 <style>
   .source-crown {
-    --source-crest-w: calc(var(--space-7) + var(--space-3));
+    --source-crest-lift: drop-shadow(0 var(--space-1) var(--space-3) var(--shade-hard));
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding-block: var(--space-4) var(--space-2);
+    text-align: center;
   }
 
   .source-crest {
@@ -138,80 +139,71 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--source-crest-w);
-    aspect-ratio: 5 / 6;
-    margin-block-end: var(--space-2);
-  }
-
-  .source-plate {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--ground-raised);
+    padding: var(--space-3) var(--space-6) var(--space-5);
+    filter: var(--source-crest-lift);
   }
 
   .source-eyebrow {
     margin: 0;
+    color: var(--metal);
   }
 
   .source-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-3xl);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.1;
-    color: var(--ink);
+    font-size: var(--text-2xl);
+    color: var(--metal-bright);
+    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.875rem var(--ember-glow), 0 0 2rem color-mix(in srgb, var(--ember-glow) 55%, transparent);
     overflow-wrap: anywhere;
   }
 
   .source-lede {
-    max-width: var(--size-read-max);
+    max-width: 72ch;
     margin: 0;
-    font-size: var(--text-md);
-    line-height: 1.6;
-    color: var(--ink-dim);
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
   .source-facts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
-    margin: var(--space-3) 0 0;
+    justify-content: center;
+    gap: var(--space-5);
+    margin: var(--space-4) 0 0;
   }
 
   .source-fact {
     display: flex;
     flex-direction: column;
-    gap: var(--space-0);
+    gap: var(--space-1);
+    align-items: center;
     padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--ground-raised);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard);
   }
 
   .source-fact dt {
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: var(--ink-faint);
+    color: var(--metal);
+    text-shadow: 0 0.0625rem 0 var(--ground-deep);
   }
 
   .source-fact dd {
     margin: 0;
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: lining-nums tabular-nums;
-    color: var(--ink);
+    color: var(--metal-bright);
+    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.5rem var(--ember-glow);
   }
 
   .source-list {
     display: flex;
     flex-direction: column;
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -220,44 +212,37 @@
   .source-trait {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-    padding-block: var(--space-4);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .source-trait:first-child {
-    padding-top: 0;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: none;
+    box-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0.125rem 0 color-mix(in srgb, var(--metal-dim) 70%, transparent);
   }
 
   .source-trait:last-child {
     padding-bottom: 0;
-    border-bottom: none;
+    box-shadow: none;
   }
 
   .source-trait-name {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal-bright);
+    text-shadow: 0 0.0625rem 0 var(--ground-deep);
   }
 
   .source-trait-note {
     margin: 0;
-    max-width: var(--size-read-max);
-    font-family: var(--font-prose);
+    max-width: 78ch;
     font-size: var(--text-sm);
-    line-height: 1.65;
     color: var(--ink-dim);
     overflow-wrap: anywhere;
   }
 
   .source-prose {
-    max-width: var(--size-read-max);
+    max-width: 78ch;
     margin: 0;
-    font-family: var(--font-prose);
     font-size: var(--text-md);
     line-height: 1.7;
     color: var(--ink);
@@ -275,8 +260,10 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
+    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 18%, transparent), transparent), var(--texture-noise), var(--ground-deep);
+    box-shadow: var(--bevel-down);
   }
 
   .source-alarm-text {
@@ -285,5 +272,26 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .source-crest {
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .source-fact {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .source-trait {
+    box-shadow: 0 var(--border-hair) 0 var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .source-trait:last-child {
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .source-alarm {
+    background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
+    box-shadow: none;
   }
 </style>

@@ -239,37 +239,41 @@
 
     h4 {
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-lg);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        color: var(--ink);
+        font-weight: 700;
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.6rem var(--ember-glow);
     }
 
     h5 {
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-md);
-        font-weight: 600;
-        color: var(--ink);
+        font-size: var(--text-sm);
+        font-weight: 700;
+        letter-spacing: var(--tracking-wide);
+        color: var(--metal);
+        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     .sub-title {
         display: block;
         font-size: var(--text-sm);
-        color: var(--ink-faint);
+        font-style: italic;
+        color: var(--ink-dim);
         margin-bottom: var(--space-2);
     }
 
     .additional {
         margin-top: var(--space-4);
-        padding: var(--space-4);
-        background: var(--ground-veil);
-        border-radius: var(--radius-md);
+        padding: var(--space-3);
+        background: var(--texture-noise), var(--ground-well);
+        border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--bevel-down);
     }
 
     .additional span {
         font-size: var(--text-xs);
+        font-style: italic;
         color: var(--ink-faint);
     }
 
@@ -278,7 +282,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
         align-items: start;
-        gap: var(--space-5);
+        gap: var(--space-4);
         min-width: 0;
     }
 
@@ -286,11 +290,11 @@
     .dnd-story-side {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-4);
         min-width: 0;
-        padding: var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
+        padding: var(--space-4) var(--space-5);
+        border-radius: var(--radius-md);
+        background: var(--ground);
     }
 
     .dnd-story-text {
@@ -314,8 +318,8 @@
         display: grid;
         grid-template-columns: minmax(0, 0.3fr) minmax(0, 1fr);
         gap: var(--space-3);
-        padding-block: var(--space-3);
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        padding-block: var(--space-2);
+        border-block-end: var(--border-hair) solid var(--stone);
     }
 
     .dnd-story-trait:last-child {
@@ -323,13 +327,12 @@
     }
 
     .dnd-story-trait dt {
-        padding-block-start: var(--space-0);
-        font-family: var(--font-body);
+        font-family: var(--font-display);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
         text-transform: uppercase;
-        color: var(--ink-faint);
+        color: var(--ink-dim);
         overflow-wrap: anywhere;
     }
 
@@ -338,12 +341,6 @@
         gap: var(--space-0);
         margin: 0;
         font-size: var(--text-sm);
-        line-height: 1.55;
-        color: var(--ink-dim);
-    }
-
-    .dnd-story-trait dd b {
-        font-weight: 600;
         color: var(--ink);
     }
 
@@ -362,15 +359,11 @@
         border-radius: var(--radius-md);
         background: var(--ground-veil);
         cursor: zoom-in;
-        transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
+        transition: background 0.15s ease;
     }
 
     .dnd-story-picture:hover {
-        background: color-mix(in srgb, var(--ink) 10%, transparent);
-    }
-
-    .dnd-story-picture:active {
-        transform: scale(0.98);
+        background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-veil);
     }
 
     .dnd-story-picture:focus-visible {

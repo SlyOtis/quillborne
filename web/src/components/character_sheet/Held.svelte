@@ -67,6 +67,7 @@
 
     .dnd-held-save {
         font-size: var(--text-xs);
+        font-style: italic;
         color: var(--ink-dim);
     }
 </style>

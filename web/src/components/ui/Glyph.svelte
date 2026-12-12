@@ -471,18 +471,18 @@
     display: block;
     width: var(--glyph-d);
     height: var(--glyph-d);
-    --glyph-d: 1.25rem;
+    --glyph-d: 20px;
   }
 
   .dnd-glyph-sm {
-    --glyph-d: 0.9375rem;
+    --glyph-d: 15px;
   }
 
   .dnd-glyph-md {
-    --glyph-d: 1.25rem;
+    --glyph-d: 20px;
   }
 
   .dnd-glyph-lg {
-    --glyph-d: 1.625rem;
+    --glyph-d: 26px;
   }
 </style>

@@ -384,8 +384,9 @@
     height: 100%;
     min-height: 20rem;
     overflow: hidden;
-    background: var(--ground-raised);
+    background: var(--texture-noise), var(--ground-plate);
     border-radius: var(--radius-lg);
+    box-shadow: var(--rim), inset 0 0 28px 6px var(--shade-hard);
     cursor: grab;
     touch-action: none;
   }
@@ -427,10 +428,10 @@
     height: 1.9rem;
     border: var(--border-width) solid var(--metal);
     border-radius: 50% 50% 50% 0;
-    background: var(--ground-raised);
+    background: radial-gradient(circle at 38% 26%, var(--ground-lift) 0%, var(--ground-deep) 84%);
     transform: rotate(-45deg);
-    box-shadow: var(--shadow-sm);
-    transition: border-color var(--speed) var(--ease), transform var(--speed) var(--ease);
+    box-shadow: 0 3px 6px var(--shade-hard), inset 0 0 0 1px var(--keyline), inset 0 1px 0 var(--sheen);
+    transition: border-color 0.15s ease, filter 0.15s ease;
   }
 
   .dnd-map-drop-face {
@@ -446,13 +447,11 @@
   .dnd-map-pin:hover .dnd-map-drop,
   .dnd-map-pin:focus-visible .dnd-map-drop {
     border-color: var(--metal-bright);
-    transform: rotate(-45deg) scale(1.08);
+    filter: drop-shadow(0 0 8px var(--ember-glow));
   }
 
   .dnd-map-pin:focus-visible {
     outline: none;
-    border-radius: var(--radius-pill);
-    box-shadow: var(--focus-ring);
   }
 
   .dnd-map-pin-hidden .dnd-map-drop {
@@ -474,7 +473,6 @@
     flex-direction: column;
     gap: var(--space-1);
     width: min(15rem, 80vw);
-    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     text-align: start;
     white-space: normal;
@@ -488,7 +486,9 @@
     width: var(--space-2);
     height: var(--space-2);
     transform: translate(-50%, -50%) rotate(45deg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
+    border-right: var(--border-hair) solid var(--metal);
+    border-bottom: var(--border-hair) solid var(--metal);
   }
 
   .dnd-map-pin-label {
@@ -533,10 +533,13 @@
     gap: var(--space-2);
     width: min(11.25rem, 45%);
     padding: var(--space-3);
-    background: var(--ground-raised);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent), color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent)),
+      var(--texture-noise),
+      var(--stone);
     border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), var(--bevel-up), var(--shadow-md);
   }
 
   .dnd-map-bar {
@@ -549,8 +552,10 @@
     position: relative;
     width: 100%;
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
     background: var(--ground-deep);
+    box-shadow: var(--bevel-down);
     pointer-events: none;
   }
 
@@ -570,8 +575,9 @@
 
   .dnd-map-where {
     margin: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-figures);
     font-variant-numeric: lining-nums tabular-nums;
+    text-shadow: 0 1px 0 var(--shadow-ink);
     font-size: var(--text-xs);
     color: var(--ink-faint);
     text-align: center;

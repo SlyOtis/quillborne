@@ -81,8 +81,9 @@
 <div class="vcrew">
   <section class="vcrew-part" aria-label="Crew">
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">Crew</h2>
+      <h2 class="dnd-label vcrew-name">Crew</h2>
       <span class="vcrew-note">{vehicle.crew.length} aboard</span>
+      <span class="vcrew-run"></span>
     </header>
 
     {#if error}
@@ -144,8 +145,9 @@
 
   <section class="vcrew-part" aria-label={system.crew.perks}>
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">{system.crew.perks}</h2>
+      <h2 class="dnd-label vcrew-name">{system.crew.perks}</h2>
       {#if crewman}<span class="vcrew-note">{crewman.name}</span>{/if}
+      <span class="vcrew-run"></span>
     </header>
     {#if crewman}
       <CrewPerks {system} {crewman} {rulings} editable={characters.some((entry) => entry.id === crewman.id && entry.user_id === me)} onsave={onperks} />
@@ -172,23 +174,25 @@
 
   .vcrew-divide {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-3);
   }
 
   .vcrew-name {
     margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    color: var(--metal-bright);
   }
 
   .vcrew-note {
-    font-size: var(--text-sm);
+    font-family: var(--font-figures);
+    font-size: var(--text-xs);
     color: var(--ink-faint);
+  }
+
+  .vcrew-run {
+    flex: 1;
+    height: var(--border-hair);
+    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
   }
 
   .vcrew-list {
@@ -215,6 +219,7 @@
   .vcrew-quiet {
     margin: 0;
     font-size: var(--text-sm);
+    font-style: italic;
     color: var(--ink-faint);
   }
 

@@ -4,6 +4,7 @@
   import Button from '$components/ui/Button.svelte';
   import Field from '$components/ui/Field.svelte';
   import Glyph from '$components/ui/Glyph.svelte';
+  import Ornament from '$components/ui/Ornament.svelte';
   import { aiService } from '$lib/ai';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
 
@@ -724,27 +725,34 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 </script>
 
 {#if isOpen && !showImportDialog}
-  <BaseDialog bind:isOpen title="Character sources" onClose={closeDialog} width="48rem">
+  <BaseDialog bind:isOpen title="Character Sources" onClose={closeDialog} width="760px">
     <div class="content">
+      <div class="crest">
+        <Ornament name="crest" size="md" tone="metal" />
+      </div>
+
       <p class="description">Manage character progression sources for level-up capabilities</p>
 
       <div class="actions">
         <Button variant="primary" onclick={openImportDialog}>
           <Glyph name="sources" size="sm" />
-          Import a source
+          Import New Source
         </Button>
-        <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild the database</Button>
+        <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild Database</Button>
         <Button variant="secondary" onclick={exportStructuredData}>
           <Glyph name="export" size="sm" />
-          Export the database
+          Export Database
         </Button>
       </div>
 
       {#if sources.length === 0}
         <div class="niche">
-          <h3 class="niche-title">No sources yet</h3>
+          <span class="niche-arch">
+            <Ornament name="lancet" size="lg" tone="metal" />
+          </span>
+          <h3 class="niche-title">No Sources Imported</h3>
           <p class="niche-note">Import D&D sourcebooks, class descriptions, or character sheets to unlock level-up capabilities.</p>
-          <Button variant="primary" onclick={openImportDialog}>Import the first source</Button>
+          <Button variant="primary" onclick={openImportDialog}>Import Your First Source</Button>
         </div>
       {:else}
         <ul class="sources">
@@ -758,6 +766,10 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
                 aria-label="Use {getFileName(source)}"
                 onchange={() => toggleSource(index)}
               />
+
+              <span class="source-rune">
+                <Ornament name="rune" size="sm" tone={source.enabled ? 'metal' : 'ink'} />
+              </span>
 
               <div class="source-info">
                 <h4 class="source-name">{getFileName(source)}</h4>
@@ -776,8 +788,8 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
       {/if}
 
       <p class="tally">
-        <strong>Enabled</strong> {sources.filter(s => s.enabled).length} / {sources.length}
-        <span class="tally-sep" aria-hidden="true">·</span>
+        <strong>Enabled sources:</strong> {sources.filter(s => s.enabled).length} / {sources.length}
+        <span class="tally-sep" aria-hidden="true"><Ornament name="quatrefoil" size="xs" tone="metal" /></span>
         Only enabled sources are used for level-up calculations
       </p>
     </div>
@@ -785,8 +797,12 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 {/if}
 
 {#if showImportDialog}
-  <BaseDialog bind:isOpen={showImportDialog} title="Import a character source" onClose={closeImportDialog} width="40rem">
+  <BaseDialog bind:isOpen={showImportDialog} title="Import Character Source" onClose={closeImportDialog} width="600px">
     <div class="content">
+      <div class="crest">
+        <Ornament name="crest" size="md" tone="metal" />
+      </div>
+
       <p class="description">Upload character class descriptions, PDFs, or images to extract level progression data</p>
 
       {#if processing}
@@ -820,14 +836,14 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       {#if successMessage}
         <div class="message message-good" role="status">
-          <span class="message-mark"><Glyph name="check" size="sm" /></span>
+          <span class="message-mark"><Ornament name="quatrefoil" size="xs" tone="metal" /></span>
           <p class="message-text">{successMessage}</p>
           <Button variant="secondary" size="sm" onclick={closeImportDialog}>Done</Button>
         </div>
       {/if}
 
       <div class="formats">
-        <h4 class="formats-title">Supported formats</h4>
+        <h4 class="formats-title">Supported Formats:</h4>
         <ul class="formats-list">
           <li><strong>JSON:</strong> Structured character class data (recommended)</li>
           <li><strong>Text:</strong> Plain text class descriptions with level info</li>
@@ -835,7 +851,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
           <li><strong>Images:</strong> Analyze character sheets with Claude 4 Sonnet</li>
         </ul>
         <div class="formats-note formats-note-schema">
-          <h5 class="formats-note-title">JSON shape</h5>
+          <h5 class="formats-note-title">JSON Schema Example:</h5>
           <small>Your JSON should include: <code>className</code>, <code>hitDie</code>, and <code>levels[]</code> array with level progression data.</small>
         </div>
         <div class="formats-note formats-note-tip">
@@ -850,20 +866,30 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .content {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-5);
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
+
+  .crest {
+    display: flex;
+    justify-content: center;
+    opacity: 0.9;
   }
 
   .description {
-    margin: 0;
-    font-size: var(--text-sm);
+    margin: calc(var(--space-2) * -1) 0 0;
+    text-align: center;
     color: var(--ink-dim);
+    font-style: italic;
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    justify-content: center;
+    gap: var(--space-3);
   }
 
   .niche {
@@ -871,32 +897,44 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-7) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
+    padding: var(--space-6) var(--space-4);
     text-align: center;
+    background:
+      var(--texture-noise),
+      var(--ground-plate);
+    border: none;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--rim), inset 0 0 22px 4px var(--shade-hard);
+  }
+
+  .niche-arch {
+    display: flex;
+    opacity: 0.85;
   }
 
   .niche-title {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 12px color-mix(in srgb, var(--ember-glow) 60%, transparent);
   }
 
   .niche-note {
-    max-width: 30rem;
-    margin: 0;
-    font-size: var(--text-sm);
+    max-width: 46ch;
+    margin: 0 0 var(--space-2);
     color: var(--ink-dim);
+    font-size: var(--text-sm);
+    line-height: 1.5;
   }
 
   .sources {
     display: flex;
     flex-direction: column;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -905,15 +943,19 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .source {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-3) var(--space-2);
-    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-    transition: opacity var(--speed) var(--ease);
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    background:
+      var(--texture-noise),
+      var(--ground-plate);
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard), var(--shadow-sm);
+    transition: box-shadow 0.15s ease, opacity 0.15s ease;
   }
 
-  .source:first-child {
-    border-block-start: none;
+  .source:hover {
+    box-shadow: inset 0 0 0 1px var(--keyline), inset 0 0 0 2px var(--metal-bright), inset 0 0 0 3px var(--keyline), inset 0 0 14px 2px var(--shade-hard), var(--shadow-sm);
   }
 
   .source-dim {
@@ -922,11 +964,20 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
   .source-toggle {
     flex: none;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    width: var(--space-5);
+    height: var(--space-5);
     margin: 0;
-    accent-color: var(--metal);
+    appearance: none;
+    background: var(--ground-well);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--bevel-down), inset 0 var(--border-width) var(--space-2) var(--shade-hard);
     cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .source-toggle:hover {
+    border-color: var(--metal);
   }
 
   .source-toggle:focus-visible {
@@ -934,99 +985,129 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     box-shadow: var(--focus-ring);
   }
 
-  .source-info {
+  .source-toggle:checked {
+    border-color: var(--metal);
+    background: radial-gradient(circle at 50% 50%, var(--ember) 0%, var(--ember) 32%, transparent 38%),
+      var(--ground-well);
+    box-shadow: inset 0 var(--border-width) var(--space-2) var(--shade-hard), var(--glow-ember);
+  }
+
+  .source-rune {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-0);
+    flex: none;
+  }
+
+  .source-info {
     flex: 1;
     min-width: 0;
   }
 
   .source-name {
-    margin: 0;
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink);
     overflow: hidden;
-    font-size: var(--text-md);
-    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ink);
   }
 
   .source-note {
     margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
+    color: var(--ink-faint);
+    font-size: var(--text-xs);
   }
 
   .source-levels {
-    align-self: flex-start;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+    display: inline-block;
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background: color-mix(in srgb, var(--verdigris) 18%, transparent);
+    border: var(--border-hair) solid var(--verdigris-dim);
+    border-radius: var(--radius-sm);
+    color: var(--verdigris);
     font-size: var(--text-xs);
-    color: var(--ink-dim);
+    letter-spacing: var(--tracking-wide);
   }
 
   .tally {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
     margin: 0;
-    font-size: var(--text-xs);
+    padding-top: var(--space-4);
+    border-top: var(--border-hair) solid var(--metal-dim);
+    box-shadow: inset 0 1px 0 var(--keyline);
     color: var(--ink-faint);
+    font-size: var(--text-xs);
+    text-align: center;
   }
 
   .tally strong {
-    font-weight: 600;
-    color: var(--ink-dim);
+    font-family: var(--font-figures);
+    color: var(--metal-bright);
   }
 
   .tally-sep {
-    margin-inline: var(--space-2);
+    display: flex;
+    opacity: 0.7;
   }
 
   .reading {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6);
+    gap: var(--space-4);
+    padding: var(--space-7) var(--space-4);
   }
 
   .reading-note {
     margin: 0;
-    font-size: var(--text-sm);
     color: var(--ink-dim);
+    font-size: var(--text-sm);
     text-align: center;
   }
 
   .drop {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
     padding: var(--space-5);
-    border: var(--border-hair) dashed color-mix(in srgb, var(--ink) 18%, transparent);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-    transition: border-color var(--speed) var(--ease), background-color var(--speed) var(--ease);
+    background:
+      var(--texture-noise),
+      var(--ground-well);
+    border: var(--border-hair) dashed var(--metal-dim);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .drop-live,
   .drop:focus-within {
-    border-color: var(--metal);
+    border-color: var(--metal-bright);
     border-style: solid;
-    background: var(--metal-wash);
+    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard), inset 0 0 30px -10px var(--ember-glow), var(--glow-metal);
   }
 
   .drop-title {
     margin: 0;
+    text-align: center;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .drop :global(input[type='file']) {
-    max-width: 100%;
+    cursor: pointer;
   }
 
   .message {
@@ -1034,88 +1115,117 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
+    border: var(--border-hair) solid var(--message-rim);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--message-rim) 14%, transparent), transparent), var(--texture-noise), var(--ground-deep);
+    box-shadow: var(--bevel-down);
   }
 
   .message-bad {
-    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
+    --message-rim: var(--state-bad);
   }
 
   .message-good {
-    background: color-mix(in srgb, var(--state-good) 14%, transparent);
+    --message-rim: var(--state-good);
   }
 
   .message-mark {
     display: flex;
     flex: none;
-    color: var(--ink-dim);
+    color: var(--message-rim);
   }
 
   .message-text {
     flex: 1;
-    min-width: 0;
     margin: 0;
-    font-size: var(--text-sm);
     color: var(--ink);
+    font-size: var(--text-sm);
   }
 
   .formats {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
+    padding: var(--space-4);
+    background: var(--texture-noise), var(--ground-plate);
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard);
   }
 
   .formats-title {
     margin: 0;
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .formats-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
     margin: 0;
-    padding-inline-start: var(--space-5);
-    font-size: var(--text-sm);
+    padding-left: var(--space-5);
     color: var(--ink-dim);
+    font-size: var(--text-xs);
+    line-height: 1.6;
   }
 
   .formats-list strong {
-    font-weight: 600;
     color: var(--ink);
   }
 
   .formats-note {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
+    padding: var(--space-3);
+    border: var(--border-hair) solid var(--note-rim);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--note-rim) 10%, transparent), transparent), var(--ground-deep);
+    box-shadow: var(--bevel-down);
     color: var(--ink-dim);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .formats-note-schema {
+    --note-rim: var(--verdigris);
+  }
+
+  .formats-note-tip {
+    --note-rim: var(--state-warn);
   }
 
   .formats-note-title {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--ink);
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--verdigris);
   }
 
   .formats-note strong {
-    font-weight: 600;
-    color: var(--ink);
+    color: var(--state-warn);
   }
 
   .formats-note code {
     padding: 0 var(--space-1);
+    background: var(--ground-deep);
+    border: var(--border-hair) solid var(--metal-dim);
+    box-shadow: var(--bevel-down);
     border-radius: var(--radius-sm);
-    background: var(--ground-lift);
+    color: var(--metal-bright);
     font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--ink);
+  }
+
+  @media (max-width: 640px) {
+    .content {
+      padding: var(--space-4);
+    }
+
+    .source {
+      flex-wrap: wrap;
+    }
   }
 </style>

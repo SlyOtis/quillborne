@@ -675,11 +675,11 @@
   .fray-state {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-4);
     margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums lining-nums;
+    font-family: var(--font-figures);
+    letter-spacing: var(--tracking-wide);
+    font-size: var(--text-xs);
     color: var(--ink-faint);
   }
 
@@ -693,54 +693,58 @@
 
   .fray-row {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 9rem) minmax(0, 7rem) 8rem;
+    grid-template-columns: minmax(0, 0.15fr) minmax(0, 1fr) repeat(3, auto);
     align-items: end;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border: none;
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-    transition: background-color var(--speed) var(--ease);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    transition: box-shadow 0.18s ease, filter 0.18s ease;
   }
 
   .fray-row:hover {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    filter: brightness(1.06);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), 0 0 12px color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
   .fray-row-on {
-    background: var(--metal-wash);
+    background:
+      radial-gradient(ellipse 60% 120% at 0% 50%, var(--ember-glow) 0%, transparent 70%),
+      var(--texture-noise),
+      linear-gradient(180deg, var(--ground-lift), var(--ground-deep));
+    box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), 0 0 14px var(--ember-glow);
   }
 
   .fray-initiative {
     align-self: center;
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 8px var(--ember-glow);
   }
 
   .fray-who {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: var(--space-0);
     align-self: center;
     min-width: 0;
   }
 
   .fray-armor {
-    font-family: var(--font-body);
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: var(--tracking-wide);
     color: var(--ink-faint);
   }
 
   .fray-row-acts {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: var(--space-2);
   }
 
@@ -770,8 +774,8 @@
   }
 
   .fray-count {
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-faint);
   }
 
@@ -786,11 +790,10 @@
 
   .fray-name {
     min-width: 0;
+    align-self: center;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -813,16 +816,42 @@
 
   .fray-alarm {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
+    padding: var(--space-3);
+    border: var(--border-hair) solid var(--state-bad);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
+    box-shadow: var(--bevel-down);
     font-size: var(--text-sm);
     color: var(--ink);
   }
-
   @media (max-width: 40rem) {
     .fray-row {
       grid-template-columns: auto minmax(0, 1fr);
     }
+  }
+
+  :global(:root[data-design='plain']) .fray-row,
+  :global(:root[data-design='plain']) .fray-row:hover {
+    box-shadow: none;
+    filter: none;
+  }
+
+  :global(:root[data-design='plain']) .fray-row:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .fray-row-on,
+  :global(:root[data-design='plain']) .fray-row-on:hover {
+    background: var(--metal-wash);
+    box-shadow: var(--rim);
+  }
+
+  :global(:root[data-design='plain']) .fray-name {
+    align-self: stretch;
+  }
+
+  :global(:root[data-design='plain']) .fray-alarm {
+    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
+    box-shadow: none;
   }
 </style>

@@ -233,7 +233,7 @@
                         <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>Hit</Button>
                     {/if}
                     {#each row.hurts as hurt, at (at)}
-                        <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
+                        <Button variant="ghost" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
                     {/each}
                 </span>
                 {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
@@ -259,11 +259,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        color: var(--ink);
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     .sub {
@@ -274,7 +271,8 @@
         font-family: var(--font-body);
         font-size: var(--text-xs);
         font-weight: 400;
-        color: var(--ink-faint);
+        font-style: italic;
+        color: var(--ink-dim);
     }
 
     .need {
@@ -284,8 +282,7 @@
     .range {
         white-space: nowrap;
         font-family: var(--font-figures);
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink-dim);
+        color: var(--ink);
     }
 
     .stack {
@@ -301,8 +298,8 @@
     .save b {
         font-family: var(--font-figures);
         font-variant-numeric: lining-nums tabular-nums;
-        font-weight: 600;
-        color: var(--ink);
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     .notes {
@@ -321,6 +318,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: var(--text-xs);
+        font-style: italic;
         color: var(--ink-faint);
     }
 
@@ -341,13 +339,13 @@
     .dnd-attack {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
+        gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-4) var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground);
+        font-family: var(--font-display);
         font-size: var(--text-sm);
-        transition: background-color var(--speed) var(--ease);
     }
 
     .dnd-attack-used {
@@ -372,7 +370,6 @@
         align-items: flex-end;
         gap: var(--space-2) var(--space-5);
         margin-block-start: auto;
-        padding-block-start: var(--space-1);
     }
 
     .dnd-attack-figure {
@@ -382,10 +379,8 @@
 
     .dnd-attack-figure b {
         font-family: var(--font-figures);
-        font-size: var(--text-xl);
-        font-weight: 600;
+        font-size: var(--text-2xl);
         font-variant-numeric: lining-nums tabular-nums;
-        letter-spacing: var(--tracking-tight);
         line-height: 1;
         color: var(--ink);
     }
@@ -393,13 +388,13 @@
     .dnd-attack-figure small {
         font-family: var(--font-body);
         font-size: var(--text-xs);
-        color: var(--ink-faint);
+        color: var(--ink-dim);
     }
 
     .dnd-attack-acts {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-1);
+        gap: var(--space-2);
     }
 
     .dnd-attack-range {

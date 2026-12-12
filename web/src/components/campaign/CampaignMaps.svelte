@@ -481,7 +481,8 @@
     flex: 1;
     min-height: 0;
     display: flex;
-    border-radius: var(--radius-lg);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-md);
     overflow: hidden;
   }
 
@@ -523,12 +524,13 @@
 
   .dnd-maps-title {
     margin: 0;
-    font-family: var(--font-body);
+    color: var(--metal);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: var(--ink-faint);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-maps-pair {
@@ -540,21 +542,22 @@
   .dnd-maps-input,
   .dnd-maps-number {
     min-width: 0;
-    min-height: 2.25rem;
-    padding: var(--space-2) var(--space-3);
-    background: var(--ground-veil);
-    border: none;
-    border-radius: var(--radius-md);
+    padding: var(--space-2);
+    background: var(--texture-noise), var(--ground-well);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--bevel-down);
     color: var(--ink);
     font-family: inherit;
     font-size: var(--text-sm);
-    transition: box-shadow var(--speed) var(--ease);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .dnd-maps-input:focus,
   .dnd-maps-number:focus {
     outline: none;
-    box-shadow: var(--focus-ring);
+    border-color: var(--metal-bright);
+    box-shadow: var(--bevel-down), var(--glow-metal);
   }
 
   .dnd-maps-input {
@@ -601,9 +604,11 @@
 
   .dnd-maps-error {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
+    padding: var(--space-3);
+    border: var(--border-hair) solid var(--state-bad);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
+    box-shadow: var(--bevel-down);
     color: var(--ink);
     font-size: var(--text-sm);
   }

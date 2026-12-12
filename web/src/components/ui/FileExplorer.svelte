@@ -650,8 +650,8 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    border-radius: var(--radius-md);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
     font-size: var(--text-md);
     user-select: text;
   }
@@ -687,9 +687,8 @@
   }
 
   .dnd-fileexplorer-group-count {
-    font-family: var(--font-body);
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-faint);
   }
 
@@ -697,7 +696,7 @@
     flex: 1;
     min-width: 0;
     block-size: var(--border-hair);
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    background: linear-gradient(90deg, var(--metal-dim), transparent);
   }
 
   .dnd-fileexplorer-skeleton {
@@ -711,29 +710,29 @@
   .dnd-fileexplorer-skeleton-area,
   .dnd-fileexplorer-skeleton-label {
     display: block;
-    background: var(--ground-raised);
-    animation: dnd-fileexplorer-pulse 1.4s var(--ease) infinite;
+    background: linear-gradient(90deg, var(--ground-raised) 0%, var(--ground-lift) 50%, var(--ground-raised) 100%) 0 0 / 200% 100%;
+    animation: dnd-fileexplorer-shimmer 1.4s ease-in-out infinite;
   }
 
   .dnd-fileexplorer-skeleton-area {
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
   }
 
   .dnd-fileexplorer-skeleton-label {
     width: 70%;
     height: 0.6667em;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
   }
 
   .dnd-fileexplorer-skeleton:nth-child(even) .dnd-fileexplorer-skeleton-label {
     width: 50%;
   }
 
-  @keyframes dnd-fileexplorer-pulse {
-    50% {
-      opacity: 0.45;
+  @keyframes dnd-fileexplorer-shimmer {
+    to {
+      background-position: -200% 0;
     }
   }
 
@@ -745,16 +744,11 @@
     min-width: 0;
     padding: 1em 0.6667em;
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    transition: background var(--speed) var(--ease);
-  }
-
-  .dnd-fileexplorer-add:hover {
-    background: var(--ground-veil);
   }
 
   .dnd-fileexplorer-add-area {
@@ -763,11 +757,10 @@
     justify-content: center;
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border: none;
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-    color: var(--ink-faint);
-    transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
+    border: calc(var(--border-hair) * 2) dashed var(--metal-dim);
+    border-radius: var(--radius-md);
+    color: var(--metal-dim);
+    transition: border-color 0.15s ease, color 0.15s ease;
   }
 
   .dnd-fileexplorer-add-area :global(svg) {
@@ -776,7 +769,7 @@
   }
 
   .dnd-fileexplorer-add:hover .dnd-fileexplorer-add-area {
-    background: var(--metal-wash);
+    border-color: var(--metal);
     color: var(--metal-bright);
   }
 
@@ -784,12 +777,12 @@
     display: -webkit-box;
     max-width: 100%;
     overflow: hidden;
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.3;
     text-align: center;
-    color: var(--ink-dim);
+    color: var(--metal);
     text-overflow: ellipsis;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -816,9 +809,9 @@
     z-index: 30;
     width: calc(var(--space-8) * 4);
     overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
     font-size: var(--text-md);
     outline: none;
     user-select: text;
@@ -828,7 +821,7 @@
     display: flex;
     align-items: flex-start;
     width: 200%;
-    transition: transform 0.25s var(--ease);
+    transition: transform 0.25s ease;
   }
 
   .dnd-fileexplorer-menu-sub {
@@ -855,7 +848,6 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    min-height: 2.25rem;
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
@@ -868,8 +860,8 @@
   }
 
   .dnd-fileexplorer-menu-row:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 90%);
+    color: var(--metal-bright);
   }
 
   .dnd-fileexplorer-menu-row-bane {
@@ -887,7 +879,7 @@
     align-items: center;
     justify-content: center;
     width: var(--space-5);
-    color: var(--ink-dim);
+    color: var(--metal);
   }
 
   .dnd-fileexplorer-menu-text {
@@ -927,6 +919,7 @@
     margin: 0;
     padding: var(--space-2);
     font-size: var(--text-xs);
+    font-style: italic;
     color: var(--ink-faint);
   }
 
