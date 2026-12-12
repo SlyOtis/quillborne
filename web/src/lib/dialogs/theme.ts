@@ -28,7 +28,7 @@ export const availableThemes: ThemeOption[] = [
 
 export const SHEET_LAYOUTS: { id: SheetLayout; title: string; note: string }[] = [
   { id: 'tabs', title: 'Tabs', note: 'One part at a time: overview, actions, spells and the rest' },
-  { id: 'scroll', title: 'Scroll', note: 'The whole sheet on one page, like the paper one' }
+  { id: 'sheet', title: 'Character sheet', note: 'The whole sheet on one page, with actions, spells and gear in a tabbed panel beside it' }
 ];
 
 export const sheetLayout = derived(userProfile, ($profile): SheetLayout =>

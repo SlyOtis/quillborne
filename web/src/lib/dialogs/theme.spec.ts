@@ -107,8 +107,8 @@ describe('the sheet layout a reader wears', () => {
   const wear = (sheet_layout?: string) => userProfile.set({ preferences: { sheet_layout } } as unknown as Profile)
 
   it('wears the layout the profile holds', () => {
-    wear('scroll')
-    expect(get(sheetLayout)).toBe('scroll')
+    wear('sheet')
+    expect(get(sheetLayout)).toBe('sheet')
     wear('tabs')
     expect(get(sheetLayout)).toBe('tabs')
   })

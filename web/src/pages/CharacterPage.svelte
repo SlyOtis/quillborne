@@ -46,6 +46,7 @@
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
+  import PillTabs from "$components/ui/PillTabs.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import type { MediaAsset } from "$lib/blocks";
@@ -113,16 +114,11 @@
   const summary = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown'].join(' · '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
-  const scrolling = $derived($sheetLayout === 'scroll');
-  let seen = $state(PAGES[0].id);
-  let pageEl = $state<HTMLElement>();
+  const carved = $derived($sheetLayout === 'sheet');
+  const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
+  const desk = $derived(leaf === 'overview' ? DESK[0].value : leaf);
 
   function openLeaf(next: string) {
-    if (scrolling) {
-      seen = next;
-      document.getElementById(`sheet-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
     if (next !== leaf) navigate(`${sheetPath}?page=${next}`);
   }
 
@@ -133,22 +129,6 @@
     await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout })
       .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
   }
-
-  $effect(() => {
-    const page = pageEl;
-    if (!scrolling || !page) return;
-    const root = page.closest<HTMLElement>('.dnd-shell-scroll');
-    const parts = [...page.querySelectorAll<HTMLElement>('.sheet-part')];
-    if (!root) return;
-    const mark = () => {
-      const line = root.getBoundingClientRect().top + root.clientHeight * 0.3;
-      const passed = parts.filter((part) => part.getBoundingClientRect().top <= line).at(-1);
-      seen = (passed ?? parts[0]).id.replace('sheet-', '');
-    };
-    mark();
-    root.addEventListener('scroll', mark, { passive: true });
-    return () => root.removeEventListener('scroll', mark);
-  });
 
   onMount(() => {
     setTheme(getTheme());
@@ -368,18 +348,19 @@
 {#snippet saves()}<SavingThrows/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
 {#snippet skills()}<Skills/>{/snippet}
+{#snippet vitals()}
+  <HitPoints onrest={() => (shortResting = true)} />
+  {@render armorStat()}
+  <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+  {@render paceStats()}
+  {#each slots as slot (slot.id)}
+    <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
+  {/each}
+{/snippet}
 {#snippet part(id: string)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals">
-      <HitPoints onrest={() => (shortResting = true)} />
-      {@render armorStat()}
-      <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-      {@render paceStats()}
-      {#each slots as slot (slot.id)}
-        <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-      {/each}
-    </div>
+    <div class="sheet-vitals">{@render vitals()}</div>
     <div class="sheet-stats">
       <Abilities/>
     </div>
@@ -474,13 +455,13 @@
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
-      <PageTab value={scrolling ? seen : leaf} tabs={PAGES} onchange={openLeaf} />
+      {#if !carved}<PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />{/if}
     </span>
     <span class="sheet-pills">
       <span class="sheet-layout"><ToggleGroup label="Sheet layout">
         {#each SHEET_LAYOUTS as one (one.id)}
           <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-            <Glyph name={one.id === 'scroll' ? 'alignjustify' : 'blocks'} size="sm" />
+            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
           </IconBtn>
         {/each}
       </ToggleGroup></span>
@@ -537,7 +518,7 @@
     {/if}
     {#each SHEET_LAYOUTS as one (one.id)}
       <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-        <span class="sheet-tool-glyph"><Glyph name={one.id === 'scroll' ? 'alignjustify' : 'blocks'} size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
         <span class="sheet-tool-word">{one.title} layout</span>
       </button>
     {/each}
@@ -623,17 +604,30 @@
     {@render alarm()}
 
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-      <div class="sheet-page" class:sheet-page-scroll={scrolling} bind:this={pageEl}>
-        {#if scrolling}
-          {#each PAGES as one (one.id)}
-            <section class="sheet-part" id="sheet-{one.id}" aria-labelledby="sheet-{one.id}-title">
-              <h2 class="sheet-part-title" id="sheet-{one.id}-title">
-                <span class="sheet-part-glyph"><Glyph name={one.glyph ?? 'book'} size="sm" /></span>
-                {one.label}
-              </h2>
-              {@render part(one.id)}
+      <div class="sheet-page">
+        {#if carved}
+          <Held />
+          <div class="sheet-vitals">{@render vitals()}</div>
+          <div class="sheet-stats">
+            <Abilities/>
+          </div>
+          <div class="sheet-carved">
+            <div class="sheet-carved-side">
+              {@render saves()}
+              {@render skills()}
+              <DefensesNConditions part="defences" />
+              <Senses />
+              <Proficiencies />
+            </div>
+            <section class="sheet-desk" aria-label="Actions and inventory">
+              <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
+              <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}">
+                {@render part(desk)}
+              </div>
             </section>
-          {/each}
+          </div>
+          <DefensesNConditions part="conditions" />
+          {@render ruleBlocks()}
         {:else}
           {@render part(leaf)}
         {/if}
@@ -983,47 +977,45 @@
     contain: inline-size;
   }
 
-  .sheet-page-scroll {
-    gap: var(--space-8);
+  .sheet-carved {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+    min-width: 0;
   }
 
-  .sheet-part {
+  .sheet-carved-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .sheet-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+    background: var(--ground-deep);
+    container-type: inline-size;
+  }
+
+  .sheet-desk-pane {
+    justify-self: stretch;
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
-    scroll-margin-top: calc(var(--space-8) + var(--space-5));
   }
 
-  .sheet-part-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-2xl);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
-  }
-
-  .sheet-part-title::after {
-    content: '';
-    flex: 1;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--metal) 45%, transparent), transparent);
-  }
-
-  .sheet-part-glyph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-    border-radius: var(--radius-pill);
-    background: var(--metal-wash);
-    color: var(--metal-bright);
+  @media (max-width: 60rem) {
+    .sheet-carved {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .sheet-vitals {

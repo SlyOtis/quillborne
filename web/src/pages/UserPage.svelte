@@ -553,6 +553,20 @@
     background: var(--ground-lift);
   }
 
+  .user-layout-sheet {
+    display: grid;
+    grid-template-columns: 2fr 5fr;
+    grid-template-rows: 1fr 3fr;
+  }
+
+  .user-layout-sheet > span:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .user-layout-sheet > span:last-child {
+    background: linear-gradient(var(--metal-wash) 0 22%, var(--ground-lift) 22%);
+  }
+
   .user-layout-tabs {
     flex-direction: row;
     flex-wrap: wrap;

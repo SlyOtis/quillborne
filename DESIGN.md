@@ -233,7 +233,7 @@ Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` o
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
-A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference: **Tabs** shows one part at a time behind the page tabs, **Scroll** sets every part on one page under a Fraunces title with a hairline gold rule, and the same tabs scroll to a part and follow the reading. The band's toggle and the Preferences on `/user` switch it; on a phone the toggle moves into the sheet's tools.
+A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference. **Tabs** shows one part at a time behind the page tabs in the band. **Character sheet** sets the whole sheet on one page: vitals and abilities across the top, saves, skills, senses and proficiencies in a side column, and beside them a recessed `--ground-deep` panel whose `PillTabs` switch between actions, spells, features, gear, items and story. Both render the same part components. The band's toggle and the Preferences on `/user` switch it; on a phone the toggle moves into the sheet's tools.
 
 ### Named Rules
 **The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider where rows need one, in a table or a list: `color-mix(in srgb, var(--ink) 8%, transparent)` at `--border-hair`.

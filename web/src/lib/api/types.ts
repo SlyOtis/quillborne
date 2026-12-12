@@ -32,7 +32,7 @@ export interface UserPreferences {
   shortcuts?: Shortcut[]
 }
 
-export type SheetLayout = 'scroll' | 'tabs'
+export type SheetLayout = 'sheet' | 'tabs'
 
 export interface Shortcut {
   action: string
