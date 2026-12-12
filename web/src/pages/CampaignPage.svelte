@@ -245,11 +245,11 @@
 {/snippet}
 
 {#snippet head()}
-  <header class="camp-hero" class:camp-hero-covered={Boolean(picture)}>
+  <header class="camp-hero dnd-map" class:camp-hero-covered={Boolean(picture)}>
     {#if picture}
       <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" /></span>
     {/if}
-    <div class="camp-hero-words">
+    <div class="camp-hero-words dnd-enter">
       <p class="dnd-label camp-hero-eyebrow">{isDm ? 'You run this table' : `Run by ${owners[campaign?.dm_id ?? ''] ?? 'the dungeon master'}`}</p>
       <h1 class="camp-hero-name">{campaign?.name}</h1>
       {#if campaign?.description}
@@ -509,7 +509,7 @@
     min-width: 0;
     padding: clamp(var(--space-5), 4cqi, var(--space-7));
     border-radius: var(--radius-xl);
-    background: var(--ground-raised);
+    background: radial-gradient(ellipse 80% 90% at 85% 10%, var(--metal-wash), transparent 70%), var(--ground-raised);
   }
 
   .camp-hero-covered {

@@ -544,7 +544,7 @@
       <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
-    <header class="sheet-head" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+    <header class="sheet-head" class:dnd-map={true} style:--sheet-marks={views.length > 1 ? views.length : 0}>
       {@render face('sm')}
       <span class="sheet-head-lines">
         <span class="sheet-title">
@@ -889,7 +889,9 @@
     align-items: center;
     gap: var(--space-3) var(--space-5);
     min-width: 0;
-    padding-inline-end: calc(var(--sheet-marks) * (2.25rem + var(--space-1)));
+    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
   }
 
   .sheet-head-lines {

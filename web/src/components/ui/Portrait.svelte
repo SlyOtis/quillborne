@@ -92,7 +92,7 @@
     overflow: hidden;
     container-type: size;
     border-radius: var(--portrait-radius);
-    background: var(--ground-lift);
+    background: radial-gradient(circle at 50% 30%, var(--metal-wash), transparent 70%), var(--ground-lift);
     -webkit-mask: var(--portrait-mask) center / 100% 100% no-repeat;
     mask: var(--portrait-mask) center / 100% 100% no-repeat;
   }
@@ -109,7 +109,9 @@
     font-size: 34cqh;
     line-height: 1;
     font-weight: 600;
-    color: var(--metal);
+    font-style: italic;
+    font-variation-settings: var(--font-flourish-axes);
+    color: var(--metal-bright);
   }
 
   .dnd-portrait-shield .dnd-portrait-initial {
