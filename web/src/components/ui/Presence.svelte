@@ -139,5 +139,9 @@
     .dnd-presence-item ~ .dnd-presence-item {
       margin-inline-start: var(--space-2);
     }
+
+    .dnd-presence-item {
+      font-size: var(--text-md);
+    }
   }
 </style>

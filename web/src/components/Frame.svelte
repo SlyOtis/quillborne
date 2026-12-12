@@ -871,5 +871,16 @@ import Toast from '$components/ui/Toast.svelte'
     .dnd-shell-run {
       display: none;
     }
+
+    .dnd-shell-chip {
+      min-height: 2.75rem;
+      padding: 0;
+      background: none;
+    }
+
+    .dnd-shell-chip-face {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
   }
 </style>
