@@ -127,4 +127,11 @@
     outline: none;
     box-shadow: var(--focus-ring);
   }
+
+  @media (max-width: 40rem) {
+    .dnd-chip {
+      min-height: 2.75rem;
+      padding-inline: var(--space-4);
+    }
+  }
 </style>

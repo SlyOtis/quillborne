@@ -300,4 +300,9 @@
   .dnd-searchinput-field:disabled {
     cursor: not-allowed;
   }
+
+  .dnd-searchinput-field:focus-visible {
+    outline: none;
+    color: var(--metal-bright);
+  }
 </style>

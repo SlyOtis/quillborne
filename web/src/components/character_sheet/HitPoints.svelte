@@ -264,4 +264,11 @@
     align-items: center;
     gap: var(--space-1);
   }
+
+  @media (max-width: 40rem) {
+    .vitals-inline,
+    .vitals-amount {
+      min-block-size: 2.75rem;
+    }
+  }
 </style>
