@@ -98,17 +98,17 @@
 
 <Shell drawers title="Hearth" width="wide">
   <div class="hall-grid">
-    <header class="hall-hero">
-      <div class="hall-hero-word">
+    <header class="hall-hero dnd-map">
+      <div class="hall-hero-word dnd-enter">
         <p class="dnd-label">The hearth is lit</p>
-        <h1 class="hall-hero-name">Welcome back, {name}</h1>
+        <h1 class="hall-hero-name">Welcome back, <span class="dnd-flourish">{name}</span></h1>
         <p class="hall-hero-note">{$userCharacters.length} characters and {$userCampaigns.length} campaigns at your table.</p>
       </div>
     </header>
 
     {#if heroCampaign}
       <section class="hall-feature" aria-label="Featured campaign">
-        <a class="hall-feature-picture" href="/main/campaign/{heroCampaign.id}" tabindex="-1" aria-hidden="true">
+        <a class="hall-feature-picture dnd-map dnd-map-full" href="/main/campaign/{heroCampaign.id}" tabindex="-1" aria-hidden="true">
           {#if heroPicture}
             <Portrait src={heroPicture} alt="" frame="square" size="fill" />
           {:else}
@@ -170,6 +170,9 @@
 
   .hall-hero {
     min-width: 0;
+    padding: clamp(var(--space-6), 6cqi, var(--space-8)) clamp(var(--space-5), 5cqi, var(--space-8));
+    border-radius: var(--radius-xl);
+    background: radial-gradient(ellipse 80% 90% at 85% 10%, var(--metal-wash), transparent 70%), var(--ground-raised);
   }
 
   .hall-hero-word {
@@ -229,8 +232,7 @@
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-3xl);
     font-weight: 600;
-    color: var(--verdigris);
-    background: color-mix(in srgb, var(--verdigris) 10%, transparent);
+    color: var(--metal-bright);
   }
 
   .hall-feature-body {

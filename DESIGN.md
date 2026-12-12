@@ -174,7 +174,7 @@ components:
 
 Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space, never by lines; nothing is framed, riveted, bevelled, textured or lit.
 
-The fantasy is a light touch and comes from four places only: the type (Fraunces for names, headings and figures), the small diamond `Ornament` used sparingly as a section marker, the arch mask on portraits, and the warm palette with gold kept for what matters. One accent per view.
+The fantasy is a light touch and comes from six places only: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name); the cartographer's map, `--map-contours`, drawn faintly in gold behind a hero (`.dnd-map`, fading out behind the words) and inside a portrait tile; a small gold diamond before every section title; the arch mask on portraits; a warm lamp light, a soft gold or ember radial at one corner of a hero or the hit points card; and the warm palette with gold kept for what matters. One accent per view.
 
 The character sheet is dense and stays readable at a glance: Figtree for every control and label, large Fraunces figures for the numbers that matter, and generous, consistent spacing between surfaces.
 
@@ -248,7 +248,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no glow, no gradient on a surface, no texture, no clip-path frame, no studs, no rivets, no double rules. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no glow, no texture, no gradient on a surface but the one lamp light of a hero or the hit points card, no clip-path frame, no studs, no rivets, no double rules. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 

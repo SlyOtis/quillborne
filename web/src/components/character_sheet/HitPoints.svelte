@@ -135,7 +135,7 @@
     min-width: 0;
     padding: var(--space-4) var(--space-5) var(--space-5);
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: radial-gradient(ellipse 90% 80% at 0% 100%, var(--ember-glow), transparent 65%), var(--ground-raised);
   }
 
   .vitals-head {

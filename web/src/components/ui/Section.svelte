@@ -64,6 +64,9 @@
   }
 
   .dnd-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
@@ -72,6 +75,14 @@
     letter-spacing: var(--tracking-tight);
     line-height: 1.25;
     color: var(--ink);
+  }
+
+  .dnd-section-title::before {
+    content: '';
+    width: 0.38em;
+    aspect-ratio: 1;
+    background: var(--metal);
+    transform: rotate(45deg);
   }
 
   .dnd-section-note {
