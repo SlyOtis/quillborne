@@ -532,7 +532,6 @@
                     {@const row = view === 'page' ? rows.get(spell.spell_id ?? '') : undefined}
                     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
                         <Sigil
-                            frame="ring"
                             size="sm"
                             tone="arcane"
                             active={spell.prepared || spell.alwaysPrepared}
@@ -664,12 +663,20 @@
         display: contents;
     }
 
+    .root {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
     .root.root-page {
         display: grid;
         grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
         align-items: start;
-        gap: var(--space-4);
-        padding: 0;
+        gap: var(--space-6);
     }
 
     .root-page .casting {
@@ -677,16 +684,24 @@
         inset-block-start: calc(var(--space-7) + var(--space-4));
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
+        gap: var(--space-4);
         min-width: 0;
-        padding: var(--space-4);
-        border-radius: var(--radius-md);
-        background: var(--ground);
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
     }
 
     .root-page .book {
         display: flex;
         flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
+    .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
         gap: var(--space-3);
         min-width: 0;
     }
@@ -707,34 +722,72 @@
     .figure {
         align-content: center;
         display: grid;
-        gap: var(--space-0);
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-sm);
+        gap: var(--space-1);
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
         background: var(--ground-veil);
         text-align: center;
     }
 
     .figure dt {
-        font-family: var(--font-display);
+        font-family: var(--font-body);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
         text-transform: uppercase;
-        color: var(--ink-dim);
+        color: var(--ink-faint);
     }
 
     .figure dd {
         margin: 0;
         font-family: var(--font-figures);
         font-size: var(--text-lg);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
+        letter-spacing: var(--tracking-tight);
         color: var(--ink);
     }
 
     .figure small {
         font-size: var(--text-xs);
-        color: var(--ink-dim);
+        line-height: 1.3;
+        color: var(--ink-faint);
+    }
+
+    .slots {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .maxima {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+        gap: var(--space-2);
+        padding-block: var(--space-2);
+    }
+
+    .classes {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+        padding-block: var(--space-2);
+    }
+
+    .class-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+        align-items: end;
+        gap: var(--space-2);
+        inline-size: 100%;
+    }
+
+    .spent {
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
     }
 
     .filters {
@@ -754,111 +807,15 @@
         margin-inline-start: auto;
     }
 
-    .root-page .divider {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        margin-top: var(--space-3);
-        padding: 0 0 var(--space-1);
-        border-radius: 0;
-        border-bottom: var(--border-width) solid var(--metal);
-        background: none;
-        box-shadow: none;
-        font-size: var(--text-md);
-        letter-spacing: var(--tracking-wide);
-        color: var(--ink);
-        text-shadow: none;
-    }
-
-    .divider small {
-        font-family: var(--font-body);
-        font-size: var(--text-sm);
-        font-weight: 400;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-dim);
-    }
-
-    .root-page .spell {
-        flex-wrap: wrap;
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-md);
-        background: var(--ground);
-        box-shadow: none;
-    }
-
-    .root-page .spell-name {
-        flex: 1 1 14rem;
-    }
-
-    .root-page .spell-sub {
-        white-space: normal;
-    }
-
-    .root-page .spell:hover {
-        background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
-        box-shadow: none;
-    }
-
-    .spell-detail {
-        display: flex;
-        flex: 1 1 100%;
-        flex-direction: column;
-        gap: var(--space-2);
-        min-width: 0;
-        padding-block: var(--space-2);
-        font-size: var(--text-sm);
-        color: var(--ink);
-    }
-
-    @container page (max-width: 900px) {
-        .root.root-page {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .root-page .casting {
-            position: static;
-        }
-    }
-
-    .root {
-        position: relative;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-        min-width: 0;
-        padding: 0 var(--space-3);
-    }
-
-    .head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: var(--space-3);
-        min-width: 0;
-    }
-
-    .slots {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
-        min-width: 0;
-    }
-
-    .maxima {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
-        gap: var(--space-2);
-        padding-block: var(--space-2);
-    }
-
     .draft {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-        gap: var(--space-2);
+        grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+        gap: var(--space-3);
         align-items: end;
         min-width: 0;
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
     }
 
     .draft-acts {
@@ -868,9 +825,8 @@
     }
 
     .note {
-        font-size: var(--text-xs);
-        font-style: italic;
-        color: var(--ink-dim);
+        font-size: var(--text-sm);
+        color: var(--ink-faint);
     }
 
     .list {
@@ -880,65 +836,71 @@
     }
 
     .divider {
-        margin-top: var(--space-2);
-        padding: var(--space-1) var(--space-3);
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal-dim), inset 0 -1px 0 1px var(--keyline), 0 2px 4px var(--shade);
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        margin-block-start: var(--space-5);
         font-family: var(--font-display);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        line-height: 1.25;
+        color: var(--ink);
+    }
+
+    .list > .divider:first-child {
+        margin-block-start: 0;
+    }
+
+    .divider small {
+        font-family: var(--font-body);
+        font-size: var(--text-sm);
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--ink-faint);
     }
 
     ul {
         margin: 0;
-        padding: var(--space-2) 0;
+        padding: var(--space-2) 0 0;
         list-style: none;
         display: flex;
         flex-direction: column;
-        gap: var(--space-2);
     }
 
     .spell {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-2) var(--space-3);
         min-width: 0;
-        padding: var(--space-1) var(--space-2);
-        border-radius: var(--radius-sm);
-        box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--metal-dim) 45%, transparent);
-        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+        padding: var(--space-3) var(--space-2);
+        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        border-radius: 0;
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .spell:last-child {
+        border-block-end: none;
     }
 
     .spell:hover {
-        background-color: color-mix(in srgb, var(--ember) 8%, transparent);
-        box-shadow: inset 0 0 0 1px var(--metal-dim), inset 0 0 1rem -0.4rem var(--ember-glow);
-    }
-
-    .spell:hover b {
-        color: var(--metal-bright);
-        text-shadow: var(--glow-text);
+        background-color: color-mix(in srgb, var(--ink) 4%, transparent);
     }
 
     .spell b {
-        font-family: var(--font-display);
+        font-family: var(--font-body);
         font-size: var(--text-sm);
+        font-weight: 600;
         color: var(--ink);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-        transition: color 0.15s ease, text-shadow 0.15s ease;
     }
 
     .spell-name {
         display: flex;
-        flex: 1;
+        flex: 1 1 14rem;
         flex-direction: column;
+        gap: var(--space-0);
         min-width: 0;
     }
 
@@ -948,27 +910,19 @@
         white-space: nowrap;
     }
 
+    .spell-name + :global(*) {
+        margin-inline-start: auto;
+    }
+
+    .root-page .spell-sub {
+        white-space: normal;
+    }
+
     .spell-title {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-2);
-    }
-
-    .classes {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-2);
-        padding-block: var(--space-2);
-    }
-
-    .class-row {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-        align-items: end;
-        gap: var(--space-2);
-        inline-size: 100%;
     }
 
     .spell-sub {
@@ -981,9 +935,40 @@
         color: var(--ink-faint);
     }
 
-    .spent {
-        margin: 0;
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
+    .spell-detail {
+        display: flex;
+        flex: 1 1 100%;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+        padding: var(--space-2) 0 var(--space-2) calc(var(--space-7) - var(--space-2));
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
+        line-height: 1.65;
+        color: var(--ink-dim);
+    }
+
+    .spell-detail :global(.dnd-facts) {
+        font-family: var(--font-body);
+    }
+
+    @container page (max-width: 900px) {
+        .root.root-page {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .root-page .casting {
+            position: static;
+        }
+    }
+
+    @container page (max-width: 520px) {
+        .spell-name {
+            flex-basis: calc(100% - var(--space-7));
+        }
+
+        .spell-detail {
+            padding-inline-start: 0;
+        }
     }
 </style>

@@ -35,8 +35,8 @@
     gap: var(--space-2);
     min-width: 0;
     padding: var(--space-2) var(--space-3);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: inset 0 calc(var(--border-hair) * -1) 0 var(--metal-dim);
+    background: var(--ground-raised);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-filebanner-meta {
@@ -49,9 +49,11 @@
   .dnd-filebanner-name {
     overflow: hidden;
     font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
     font-weight: 600;
-    color: var(--metal-bright);
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

@@ -56,17 +56,18 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-0) var(--space-2);
-    border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
-    border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    font-family: var(--font-display);
+    padding: var(--space-0) var(--space-3);
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
+    font-weight: 500;
+    line-height: 1.6;
     white-space: nowrap;
     color: var(--ink-dim);
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-chip-word {
@@ -82,90 +83,48 @@
   }
 
   .dnd-chip:hover {
-    border-color: var(--metal);
-    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
   }
 
   .dnd-chip:active {
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
-  .dnd-chip-on {
-    border-color: var(--metal);
+  .dnd-chip-on,
+  .dnd-chip-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    box-shadow: inset 0 0 8px var(--ember-glow), 0 0 12px var(--ember-glow);
+  }
+
+  .dnd-chip-on .dnd-chip-glyph {
+    color: inherit;
   }
 
   .dnd-chip-still,
   .dnd-chip-still:hover {
-    border-color: color-mix(in srgb, var(--metal-dim) 80%, transparent);
+    background: var(--ground-veil);
     cursor: default;
-    color: var(--metal);
+    color: var(--ink-dim);
   }
 
-  .dnd-chip-rarity {
-    color: color-mix(in srgb, var(--chip-ink) 65%, var(--ink-faint));
+  .dnd-chip-still:active {
+    transform: none;
   }
 
+  .dnd-chip-rarity,
   .dnd-chip-rarity:hover,
-  .dnd-chip-rarity.dnd-chip-on,
   .dnd-chip-rarity.dnd-chip-still {
     color: var(--chip-ink);
   }
 
   .dnd-chip-rarity.dnd-chip-on {
-    border-color: var(--chip-ink);
-    box-shadow: inset 0 0 8px color-mix(in srgb, var(--chip-ink) 45%, transparent), 0 0 12px color-mix(in srgb, var(--chip-ink) 45%, transparent);
+    background: color-mix(in srgb, var(--chip-ink) 16%, transparent);
+    color: var(--chip-ink);
   }
 
   .dnd-chip:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip {
-    padding: var(--space-0) var(--space-3);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    font-family: var(--font-body);
-    letter-spacing: 0;
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip:hover {
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip-on,
-  :global(:root[data-design='plain']) .dnd-chip-on:hover {
-    background: var(--metal);
-    box-shadow: none;
-    font-weight: 600;
-    color: var(--keyline);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip-on .dnd-chip-glyph {
-    color: inherit;
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip-still,
-  :global(:root[data-design='plain']) .dnd-chip-still:hover {
-    color: var(--ink-dim);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip-rarity,
-  :global(:root[data-design='plain']) .dnd-chip-rarity:hover,
-  :global(:root[data-design='plain']) .dnd-chip-rarity.dnd-chip-still {
-    color: var(--chip-ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip-rarity.dnd-chip-on {
-    background: var(--chip-ink);
-    box-shadow: none;
-    color: var(--keyline);
-  }
-
-  :global(:root[data-design='plain']) .dnd-chip:focus-visible {
     box-shadow: var(--focus-ring);
   }
 </style>

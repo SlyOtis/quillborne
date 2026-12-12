@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaigns, getCharacters, getProfiles } from '$lib/api'
+  import { getCampaignPicture, getCampaigns, getCharacters, getProfiles } from '$lib/api'
   import type { Profile } from '$lib/api/types'
   import { getTheme, setTheme } from "$lib/dialogs/theme";
   import { onMount, setContext, onDestroy } from "svelte";
@@ -13,12 +13,12 @@
   import { navigate } from "sly-svelte-location-router";
   import CharactersPanel from "./main/CharactersPanel.svelte";
   import CampaignsPanel from "./main/CampaignsPanel.svelte";
+  import FriendsPanel from "./main/FriendsPanel.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
   import Section from "$components/ui/Section.svelte";
-  import Sigil from "$components/ui/Sigil.svelte";
   import Shell from "$components/ui/Shell.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
-  import IconBtn from "$components/ui/IconBtn.svelte";
+  import Button from "$components/ui/Button.svelte";
 
   const {unsubscribe, ...chStore} = getCharacterStore('local')
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -39,7 +39,29 @@
 
   const name = $derived($userDetails?.display_name || $userProfile?.display_name || 'Adventurer');
   const newestCharacter = $derived(getRecentFirst($userCharacters, $userProfile?.preferences?.recent_characters ?? [])[0] ?? null);
-  const heroCampaign = $derived($userCampaigns.find((one) => one.id === newestCharacter?.owner_id) ?? null);
+  const heroCampaign = $derived($userCampaigns.find((one) => one.id === newestCharacter?.owner_id) ?? $userCampaigns[0] ?? null);
+  const heroCharacter = $derived(newestCharacter && newestCharacter.owner_id === heroCampaign?.id ? newestCharacter : null);
+
+  let heroPicture = $state('');
+  let friends = $state<Profile[]>([]);
+  let friendsLoading = $state(true);
+
+  $effect(() => {
+    const id = heroCampaign?.id;
+    heroPicture = '';
+    if (!id) return;
+    getCampaignPicture(id).then((picture) => {
+      if (heroCampaign?.id === id) heroPicture = picture;
+    });
+  });
+
+  $effect(() => {
+    const ids = $userProfile?.friends ?? [];
+    friendsLoading = true;
+    getProfiles(ids)
+      .then((known) => friends = known)
+      .finally(() => friendsLoading = false);
+  });
 
   onMount(async () => {
     setTheme(getTheme());
@@ -74,261 +96,250 @@
   }
 </script>
 
-<Shell drawers title="Hearth" width="full">
+<Shell drawers title="Hearth" width="wide">
   <div class="hall-grid">
-    <section class="hall-hero" aria-label="Hearth">
+    <header class="hall-hero">
       <div class="hall-hero-word">
-        <p class="dnd-label hall-hero-eyebrow">The hearth is lit</p>
-        <h1 class="dnd-heading hall-hero-name">{name}</h1>
-        <p class="hall-hero-note">
-          {$userCharacters.length} characters, {$userCampaigns.length} campaigns.
-        </p>
+        <p class="dnd-label">The hearth is lit</p>
+        <h1 class="hall-hero-name">Welcome back, {name}</h1>
+        <p class="hall-hero-note">{$userCharacters.length} characters and {$userCampaigns.length} campaigns at your table.</p>
       </div>
-      {#if newestCharacter}
-        <div class="hall-hero-face">
-          {#if heroCampaign}
-            <a class="hall-hero-flag" href="/main/campaign/{heroCampaign.id}">
-              <span class="dnd-label hall-hero-flag-word">Campaign</span>
-              <span class="hall-hero-flag-name">{heroCampaign.name}</span>
-              <span class="hall-hero-flag-note">Players {heroCampaign.player_ids.length} </span>
-              <span class="hall-hero-flag-note">Characters {heroCampaign.character_ids.length}</span>
-              {#if heroCampaign.description}
-                <span class="hall-hero-flag-lede">{heroCampaign.description}</span>
-              {/if}
-            </a>
-          {/if}
-          <button type="button" class="hall-hero-portrait" title="Open {newestCharacter.metadata.name}" onclick={() => navigate(`/main/character/${newestCharacter.id}`)}>
-            <Portrait src={newestCharacter.character.info?.imageUrl} alt={newestCharacter.metadata.name} frame="shield" size="fill" initial={newestCharacter.metadata.name.charAt(0)} />
-          </button>
-        </div>
-      {/if}
-      <div class="hall-hero-acts">
-        <Sigil title="Forge a character" size="sm" onclick={createCharacter}><Glyph name="character" size="sm" /></Sigil>
-        <Sigil title="Raise a campaign" size="sm" onclick={createCampaign}><Glyph name="campaign" size="sm" /></Sigil>
-      </div>
-    </section>
+    </header>
 
-    <Section title="Campaigns" note="{$userCampaigns.length} under way" count={$userCampaigns.length}>
+    {#if heroCampaign}
+      <section class="hall-feature" aria-label="Featured campaign">
+        <a class="hall-feature-picture" href="/main/campaign/{heroCampaign.id}" tabindex="-1" aria-hidden="true">
+          {#if heroPicture}
+            <Portrait src={heroPicture} alt="" frame="square" size="fill" />
+          {:else}
+            <span class="hall-feature-initial">{heroCampaign.name.charAt(0)}</span>
+          {/if}
+        </a>
+        <div class="hall-feature-body">
+          <p class="dnd-label">{heroCharacter ? 'Where you left off' : 'Your campaign'}</p>
+          <h2 class="hall-feature-name"><a href="/main/campaign/{heroCampaign.id}">{heroCampaign.name}</a></h2>
+          {#if heroCampaign.description}
+            <p class="hall-feature-lede">{heroCampaign.description}</p>
+          {/if}
+          <p class="hall-feature-facts">
+            <span>{heroCampaign.player_ids.length} {heroCampaign.player_ids.length === 1 ? 'player' : 'players'}</span>
+            <span>{heroCampaign.character_ids.length} {heroCampaign.character_ids.length === 1 ? 'character' : 'characters'}</span>
+          </p>
+          <div class="hall-feature-acts">
+            <Button variant="primary" size="sm" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}>Open campaign</Button>
+            {#if heroCharacter}
+              <button type="button" class="hall-feature-who" onclick={() => navigate(`/main/character/${heroCharacter.id}`)}>
+                <span class="hall-feature-face"><Portrait src={heroCharacter.character.info?.imageUrl} alt="" frame="round" size="fill" initial={heroCharacter.metadata.name.charAt(0)} /></span>
+                <span>Continue as {heroCharacter.metadata.name}</span>
+              </button>
+            {/if}
+          </div>
+        </div>
+      </section>
+    {/if}
+
+    <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length}>
       {#snippet actions()}
-        <IconBtn title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" size="sm" /></IconBtn>
+        <Button variant="ghost" size="sm" title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" size="sm" /> New campaign</Button>
       {/snippet}
       <CampaignsPanel {loading} search={campaignSearch} {profiles} />
     </Section>
 
-    <Section title="Characters" note="{$userCharacters.length} on the roll" count={$userCharacters.length}>
+    <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length}>
       {#snippet actions()}
-        <IconBtn title="Forge a new character" onclick={createCharacter}><Glyph name="character" size="sm" /></IconBtn>
+        <Button variant="ghost" size="sm" title="Forge a new character" onclick={createCharacter}><Glyph name="character" size="sm" /> New character</Button>
       {/snippet}
       <CharactersPanel {loading} search={characterSearch} />
+    </Section>
+
+    <Section title="Friends" note={String(friends.length)}>
+      <FriendsPanel loading={friendsLoading} bind:friends />
     </Section>
   </div>
 </Shell>
 
 <style>
-  .hall-hero {
+  .hall-grid {
+    --hall-feature-picture: clamp(calc(var(--space-8) * 2), 28%, calc(var(--space-8) * 3.5));
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'word face'
-      'acts acts';
-    align-items: end;
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-7);
     min-width: 0;
+    padding-block: var(--space-5) var(--space-7);
   }
 
-  .hall-hero-face {
-    grid-area: face;
-    display: flex;
-    align-items: center;
-    justify-content: end;
+  .hall-hero {
     min-width: 0;
-    block-size: calc(var(--space-8) * 4);
-    margin-block-end: var(--space-5);
-  }
-
-  .hall-hero-portrait {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex: none;
-    block-size: 100%;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    cursor: pointer;
-  }
-
-  .hall-hero-portrait:focus-visible,
-  .hall-hero-flag:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  .hall-hero-flag {
-    --flag-tail: var(--space-5);
-    position: relative;
-    z-index: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    max-width: calc(var(--space-8) * 5);
-    min-width: 0;
-    min-block-size: calc(var(--space-8) * 2);
-    max-block-size: 100%;
-    justify-content: center;
-    overflow: hidden;
-    margin-inline-end: calc(var(--space-8) * -1.5);
-    padding: var(--space-4) calc(var(--space-8) * 1.5 + var(--space-5)) var(--space-4) calc(var(--flag-tail) + var(--space-4));
-    color: var(--ink);
-    text-decoration: none;
-    text-align: end;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--flag-tail) 50%);
-    background:
-      linear-gradient(var(--metal), var(--metal)) 0 0 / 100% var(--border-hair) no-repeat,
-      linear-gradient(var(--metal), var(--metal)) 0 100% / 100% var(--border-hair) no-repeat,
-      var(--texture-noise),
-      var(--ground-well);
-  }
-
-  .hall-hero-flag-word {
-    margin: 0;
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    color: var(--metal-dim);
-  }
-
-  .hall-hero-flag-name {
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.5rem var(--ember-glow);
-    color: var(--metal-bright);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .hall-hero-flag-note {
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .hall-hero-flag-lede {
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-style: italic;
-    color: var(--ink-dim);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .hall-hero-word {
-    grid-area: word;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    display: grid;
+    gap: var(--space-2);
     min-width: 0;
   }
 
-  .hall-hero-eyebrow {
+  .hall-hero-word > p {
     margin: 0;
-    color: var(--metal);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.5rem var(--ember-glow);
   }
 
   .hall-hero-name {
-    font-size: calc(var(--text-3xl) * 1.25);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    color: var(--metal-bright);
-    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.125rem var(--ground-deep), 0 0 1rem var(--ember-glow), 0 0 2.5rem color-mix(in srgb, var(--ember-glow) 60%, transparent);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
 
   .hall-hero-note {
     margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-style: italic;
+    font-size: var(--text-md);
     color: var(--ink-dim);
   }
 
-  .hall-hero-acts {
-    grid-area: acts;
+  .hall-feature {
+    display: grid;
+    grid-template-columns: var(--hall-feature-picture) minmax(0, 1fr);
+    gap: var(--space-5);
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--ground-raised);
+    border-radius: var(--radius-xl);
+  }
+
+  .hall-feature-picture {
+    display: flex;
+    aspect-ratio: 4 / 3;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--ground-lift);
+  }
+
+  .hall-feature-initial {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--verdigris);
+    background: color-mix(in srgb, var(--verdigris) 10%, transparent);
+  }
+
+  .hall-feature-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .hall-feature-body > p {
+    margin: 0;
+  }
+
+  .hall-feature-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.15;
+  }
+
+  .hall-feature-name a {
+    color: var(--ink);
+  }
+
+  .hall-feature-name a:hover {
+    color: var(--metal-bright);
+  }
+
+  .hall-feature-lede {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: var(--size-read-max);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+
+  .hall-feature-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
+  }
+
+  .hall-feature-acts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    min-width: 0;
+    margin-block-start: var(--space-3);
   }
 
-  .hall-hero-acts::before,
-  .hall-hero-acts::after {
-    content: '';
-    height: var(--border-hair);
-    background: color-mix(in srgb, var(--metal) 45%, transparent);
+  .hall-feature-who {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.25rem;
+    padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
-  .hall-hero-acts::before {
-    flex: 1 1 var(--space-8);
+  .hall-feature-who:hover {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
-  .hall-hero-acts::after {
-    flex: 0 0 var(--space-6);
+  .hall-feature-who:active {
+    transform: scale(0.98);
   }
 
-  .hall-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-6);
-    min-width: 0;
+  .hall-feature-face {
+    display: flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
   }
 
-  @container page (max-width: 760px) {
-    .hall-hero {
+  @container page (max-width: 640px) {
+    .hall-grid {
+      row-gap: var(--space-6);
+    }
+
+    .hall-feature {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'word'
-        'face'
-        'acts';
     }
 
-    .hall-hero-face {
-      justify-content: space-between;
-      gap: var(--space-3);
-      block-size: calc(var(--space-8) * 2.5);
-      margin-block-end: 0;
+    .hall-feature-picture {
+      aspect-ratio: 16 / 9;
     }
 
-    .hall-hero-flag {
-      flex: 1 1 0;
-      max-width: none;
-      margin-inline-end: 0;
-      padding-inline-end: var(--space-4);
+    .hall-feature-body {
+      padding: 0 var(--space-1) var(--space-1);
     }
-  }
-
-  :global(:root[data-design='plain']) .hall-hero-flag {
-    border-radius: var(--radius-md);
-    padding-inline-start: var(--space-5);
-    clip-path: none;
-    background: var(--ground);
-  }
-
-  :global(:root[data-design='plain']) .hall-hero-flag-name {
-    text-shadow: none;
   }
 </style>

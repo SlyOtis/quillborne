@@ -226,7 +226,6 @@
   .scribe-empty {
     margin: 0;
     padding: var(--space-4) 0;
-    font-style: italic;
     color: var(--ink-faint);
   }
 </style>

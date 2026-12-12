@@ -481,8 +481,7 @@
     flex: 1;
     min-height: 0;
     display: flex;
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
 
@@ -524,13 +523,12 @@
 
   .dnd-maps-title {
     margin: 0;
-    color: var(--metal);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink-faint);
   }
 
   .dnd-maps-pair {
@@ -542,22 +540,21 @@
   .dnd-maps-input,
   .dnd-maps-number {
     min-width: 0;
-    padding: var(--space-2);
-    background: var(--texture-noise), var(--ground-well);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down);
+    min-height: 2.25rem;
+    padding: var(--space-2) var(--space-3);
+    background: var(--ground-veil);
+    border: none;
+    border-radius: var(--radius-md);
     color: var(--ink);
     font-family: inherit;
     font-size: var(--text-sm);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: box-shadow var(--speed) var(--ease);
   }
 
   .dnd-maps-input:focus,
   .dnd-maps-number:focus {
     outline: none;
-    border-color: var(--metal-bright);
-    box-shadow: var(--bevel-down), var(--glow-metal);
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-maps-input {
@@ -604,11 +601,9 @@
 
   .dnd-maps-error {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     color: var(--ink);
     font-size: var(--text-sm);
   }

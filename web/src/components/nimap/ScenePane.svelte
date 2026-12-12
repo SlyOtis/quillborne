@@ -100,20 +100,19 @@
     display: flex;
     gap: var(--space-1);
     padding: var(--space-1);
-    background: var(--ground-raised);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-md);
+    background: var(--ground-lift);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-lg);
   }
 
   .dnd-scene-pane-look {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-3);
-    background: var(--ground-raised);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
+    padding: var(--space-4);
+    background: var(--ground-lift);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
   }
 
   .dnd-scene-pane-check {

@@ -8,10 +8,7 @@ import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell } from '$lib/stores/ui.store'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
-  import Aura from '$components/ui/Aura.svelte'
   import Crest from '$components/ui/Crest.svelte'
-    import Flame from '$components/ui/Flame.svelte'
-  import Glass from '$components/ui/Glass.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
@@ -226,7 +223,7 @@ import Toast from '$components/ui/Toast.svelte'
         </Sigil>
       {/if}
       <button type="button" class="dnd-shell-handle" title="Home" onclick={() => navigate('/main')}>
-        <Crest lit={$resolvedRoute.path === '/main'} />
+        <Crest />
       </button>
       <Sigil title="Back" size="sm" disabled={!canBack} onclick={() => history.back()}>
         <Glyph name="back" size="sm" />
@@ -248,7 +245,6 @@ import Toast from '$components/ui/Toast.svelte'
 
     <span class="dnd-shell-stack" bind:this={stackEl}>
       <button type="button" class="dnd-shell-chip dnd-shell-chip-round" title={character ? (onSheet ? "Open the sheet's tools" : `Open ${character.metadata.name}`) : 'Forge a character'} aria-expanded={onSheet ? toolsOpen : undefined} onclick={openCharacter}>
-        <span class="dnd-shell-chip-plate"></span>
         <span class="dnd-shell-chip-face">
           {#if character?.character?.info?.imageUrl}
             <StoredImage src={character.character.info.imageUrl} alt="" />
@@ -264,7 +260,6 @@ import Toast from '$components/ui/Toast.svelte'
         </span>
       </button>
       <button type="button" class="dnd-shell-chip" title={campaign ? `Open ${campaign.name}` : 'Raise a campaign'} onclick={() => navigate(campaign ? `/main/campaign/${campaign.id}` : '/main/create/campaign')}>
-        <span class="dnd-shell-chip-plate"></span>
         <span class="dnd-shell-chip-face">
           {#if campaign}
             <span class="dnd-shell-chip-initial">{campaign.name.charAt(0).toUpperCase()}</span>
@@ -301,7 +296,7 @@ import Toast from '$components/ui/Toast.svelte'
   >{tipText}</div>
 
   {#if toolsOpen && $shell.tools}
-    <div class="dnd-shell-drop" role="group" aria-label="The sheet's tools" style:--drop-left="{dropLeft}px">{@render $shell.tools()}</div>
+    <div class="dnd-shell-drop" role="group" aria-label="The sheet's tools" style:--shell-drop-left="{dropLeft}px">{@render $shell.tools()}</div>
   {/if}
 
   {#if $track}
@@ -341,8 +336,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   {/if}
 
-  <Sidebar side="start" open={$shell.drawers && $menuOpen} run="var(--size-menu-max)" edge="none"><MenuPanel onimport={openImport} /></Sidebar>
-  <span class="dnd-shell-stud dnd-shell-stud-start" aria-hidden="true"></span>
+  <Sidebar side="start" open={$shell.drawers && $menuOpen} run="var(--size-menu-max)"><MenuPanel onimport={openImport} /></Sidebar>
 
   <div class="dnd-shell-content">
     {#if $shell.backdrop}
@@ -350,16 +344,6 @@ import Toast from '$components/ui/Toast.svelte'
     {/if}
 
     <div class="dnd-scroll dnd-shell-scroll dnd-shell-scroll-{$shell.width}" class:dnd-shell-scroll-flush={$shell.flush} bind:this={scroller}>
-      {#if !$shell.backdrop}
-        <span class="dnd-shell-veil" aria-hidden="true">
-          <span class="dnd-shell-window"><Glass size="xl" /></span>
-          <span class="dnd-shell-lantern dnd-shell-lantern-start"><Flame size="sm" intensity="steady" sconce hung /></span>
-          <span class="dnd-shell-lantern dnd-shell-lantern-end"><Flame size="sm" intensity="calm" sconce hung /></span>
-          <Aura variant="veil" tone="ember" />
-          <Aura variant="motes" tone="ember" density="normal" />
-        </span>
-      {/if}
-
       {#if $shell.crown}
         <div class="dnd-shell-crown">{@render $shell.crown()}</div>
       {/if}
@@ -374,8 +358,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   </div>
 
-  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)" edge="none"><Chat /></Sidebar>
-  <span class="dnd-shell-stud dnd-shell-stud-end" aria-hidden="true"></span>
+  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)"><Chat /></Sidebar>
   <Toast />
   {#if importOpen}
     <SongImportDialog bind:isOpen={importOpen} campaignId={importTo} files={dropped} />
@@ -394,14 +377,10 @@ import Toast from '$components/ui/Toast.svelte'
       'topbar topbar topbar'
       'menu content chat';
     overflow: hidden;
-    transition: grid-template-columns 250ms ease-in-out;
-    background:
-      var(--texture-stars),
-      var(--texture-noise),
-      var(--ground-plate);
-    --shell-menu: 0px;
-    --shell-chat: 0px;
-    --size-chat-max: 400px;
+    transition: grid-template-columns 250ms var(--ease);
+    background: var(--ground);
+    --shell-menu: 0rem;
+    --shell-chat: 0rem;
   }
 
   .dnd-shell-menu-open {
@@ -419,26 +398,63 @@ import Toast from '$components/ui/Toast.svelte'
     align-items: center;
     gap: var(--space-3);
     height: var(--size-bar);
-    padding: 0 var(--space-5);
-    font-size: calc(var(--size-bar) * 0.275);
-    background: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 70%, var(--ground-raised) 100%);
+    padding: 0 var(--space-4);
+    background: var(--ground);
     z-index: 20;
   }
 
-  .dnd-shell-bar::before {
-    content: '';
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline: 0;
-    block-size: calc(var(--size-bar) * 0.09);
-    pointer-events: none;
-    background:
-      linear-gradient(90deg, transparent 2%, var(--metal-dim) 2% 98%, transparent 98%) 0 0 / 100% var(--border-hair) no-repeat,
-      linear-gradient(90deg, var(--metal-dim), var(--metal) 8% 92%, var(--metal-dim)) 0 100% / 100% var(--border-hair) no-repeat;
+  .dnd-shell-handle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: inherit;
+  }
+
+  .dnd-shell-handle-start {
+    gap: var(--space-1);
+  }
+
+  .dnd-shell-handle-start > :global(.dnd-sigil:not(.dnd-sigil-active)),
+  .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil:not(.dnd-sigil-active)) {
+    background: none;
+    color: var(--ink-dim);
+  }
+
+  .dnd-shell-handle-start > :global(.dnd-sigil:not(.dnd-sigil-active):hover:not(:disabled)),
+  .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil:not(.dnd-sigil-active):hover:not(:disabled)) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
+
+  button.dnd-shell-handle {
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    margin-inline: var(--space-1);
+    cursor: pointer;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  button.dnd-shell-handle:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  button.dnd-shell-handle:active {
+    transform: scale(0.98);
+  }
+
+  button.dnd-shell-handle:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-shell-handle > :global(.dnd-crest) {
-    block-size: calc(var(--size-bar) * 0.92);
+    block-size: 1.6rem;
   }
 
   .dnd-shell-player {
@@ -481,16 +497,16 @@ import Toast from '$components/ui/Toast.svelte'
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    color: var(--ink);
   }
 
   .dnd-shell-player-time {
     grid-area: time;
     font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
     white-space: nowrap;
@@ -507,39 +523,27 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-drop {
-    --drop-tail: var(--space-5);
     position: absolute;
     inset-block-start: var(--size-bar);
-    inset-inline-start: var(--drop-left);
+    inset-inline-start: var(--shell-drop-left);
     z-index: 19;
     transform-origin: top center;
-    animation: drop-roll 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: drop-roll 180ms var(--ease);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
+    gap: var(--space-1);
     min-inline-size: calc(var(--space-8) * 3);
-    padding: var(--space-2) var(--space-2) calc(var(--drop-tail) + var(--space-2));
-    background:
-      linear-gradient(var(--metal), var(--metal)) 0 100% / 100% var(--border-hair) no-repeat,
-      linear-gradient(90deg, var(--metal-dim), var(--metal) 50%, var(--metal-dim)) 0 0 / 100% var(--border-hair) no-repeat,
-      var(--texture-weave),
-      var(--texture-noise),
-      radial-gradient(ellipse 80% 40% at 50% 0%, color-mix(in srgb, var(--ember-glow) 25%, transparent) 0%, transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 38%, var(--ground)) 0%, color-mix(in srgb, var(--state-bad) 26%, var(--ground-deep)) 100%);
-    border-inline: var(--border-hair) solid var(--metal);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--drop-tail)), 50% 100%, 0 calc(100% - var(--drop-tail)));
-    filter: drop-shadow(0 var(--space-4) var(--space-5) var(--shade-hard)) drop-shadow(0 var(--space-2) var(--space-3) var(--shade-hard)) drop-shadow(0 0 var(--space-1) var(--shade-hard));
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-lg);
   }
 
   @keyframes drop-roll {
     from {
-      scale: 1 0;
-      opacity: 0.6;
-    }
-    to {
-      scale: 1 1;
-      opacity: 1;
+      opacity: 0;
+      translate: 0 calc(var(--space-1) * -1);
     }
   }
 
@@ -550,50 +554,6 @@ import Toast from '$components/ui/Toast.svelte'
     padding-block: var(--space-1);
   }
 
-  .dnd-shell-tools {
-    display: flex;
-    flex: 0 1 auto;
-    min-width: 0;
-    align-items: center;
-    gap: var(--space-2);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-
-  .dnd-shell-tools::-webkit-scrollbar {
-    display: none;
-  }
-
-  .dnd-shell-handle {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: inherit;
-  }
-
-  .dnd-shell-handle-start > :global(.dnd-sigil-active) {
-    animation: dnd-lit 5.5s ease-in-out infinite alternate;
-  }
-
-  .dnd-shell-handle-start > :global(.dnd-sigil-active .dnd-sigil-trace) {
-    animation: dnd-spin 9s linear infinite;
-  }
-
-  button.dnd-shell-handle {
-    cursor: pointer;
-  }
-
-  button.dnd-shell-handle:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
   .dnd-shell-nav {
     display: flex;
     flex: 20 1 0;
@@ -601,8 +561,7 @@ import Toast from '$components/ui/Toast.svelte'
     height: 100%;
     align-items: center;
     gap: var(--space-2);
-    padding-inline-start: var(--space-4);
-    background: linear-gradient(180deg, transparent 25%, var(--metal-dim) 50%, transparent 75%) 0 0 / var(--border-hair) 100% no-repeat;
+    padding-inline-start: var(--space-3);
   }
 
   .dnd-shell-run {
@@ -614,123 +573,68 @@ import Toast from '$components/ui/Toast.svelte'
     display: flex;
     flex: none;
     align-items: center;
+    gap: var(--space-2);
     min-width: 0;
   }
 
-  .dnd-shell-stack > .dnd-shell-chip {
-    position: relative;
-  }
-
-  .dnd-shell-stack > .dnd-shell-chip-round {
-    z-index: 0;
-    margin-inline-end: calc((var(--chip-tail) + var(--space-4)) * -1);
-    padding-inline-end: calc(var(--chip-tail) + var(--space-6));
-    scale: 0.95;
-    transform-origin: center right;
-  }
-
-  .dnd-shell-stack > .dnd-shell-chip:last-child {
-    z-index: 1;
-    filter: drop-shadow(calc(var(--space-1) * -1) 0 var(--space-2) var(--shade-hard));
-  }
-
-  .dnd-shell-stack > .dnd-shell-chip-round::before,
-  .dnd-shell-stack > .dnd-shell-chip-round > .dnd-shell-chip-plate {
-    clip-path: inset(0 round var(--radius-md) 0 0 var(--radius-md));
-  }
-
   .dnd-shell-chip {
-    --chip-tail: 0.9em;
-    --chip-quatrefoil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M28 28A22 22 0 0 1 46.18 6.33L50 1l3.82 5.33A22 22 0 0 1 72 28 22 22 0 0 1 93.67 46.18L99 50l-5.33 3.82A22 22 0 0 1 72 72 22 22 0 0 1 53.82 93.67L50 99l-3.82-5.33A22 22 0 0 1 28 72 22 22 0 0 1 6.33 53.82L1 50l5.33-3.82A22 22 0 0 1 28 28Z'/%3E%3C/svg%3E");
-    position: relative;
-    isolation: isolate;
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-2);
     max-width: var(--size-chip-max);
-    padding: var(--space-1) calc(var(--chip-tail) + var(--space-3)) var(--space-1) 0;
-    background: none;
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
     border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    color: inherit;
     cursor: pointer;
     text-align: start;
-    transition: filter 0.15s ease;
-  }
-
-  .dnd-shell-chip::before,
-  .dnd-shell-chip-plate {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    clip-path: polygon(0 0, 100% 0, calc(100% - var(--chip-tail)) 50%, 100% 100%, 0 100%);
-    pointer-events: none;
-  }
-
-  .dnd-shell-chip::before {
-    inset: 0 0 0 calc(var(--size-face) / 2);
-    background: linear-gradient(180deg, var(--metal-bright) 0%, var(--metal) 55%, var(--metal-dim) 100%);
-  }
-
-  .dnd-shell-chip-plate {
-    inset: var(--border-hair) var(--border-hair) var(--border-hair) calc(var(--size-face) / 2 + var(--border-hair));
-    background:
-      linear-gradient(var(--metal-dim), var(--metal-dim)) 0 0.22em / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
-      linear-gradient(var(--metal-dim), var(--metal-dim)) 0 calc(100% - 0.22em) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
-      var(--ground-well);
+    transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-shell-chip:hover {
-    filter: drop-shadow(0 0 0.35rem var(--ember-glow));
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
 
-  .dnd-shell-chip:hover .dnd-shell-chip-name {
-    color: var(--metal-bright);
+  .dnd-shell-chip:active {
+    transform: scale(0.98);
+  }
+
+  .dnd-shell-chip[aria-expanded='true'] {
+    background: var(--metal-wash);
   }
 
   .dnd-shell-chip:focus-visible {
     outline: none;
-    border-radius: var(--radius-sm);
     box-shadow: var(--focus-ring);
   }
 
   .dnd-shell-chip-face {
-    position: relative;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
     width: var(--size-face);
     height: var(--size-face);
-    background: linear-gradient(180deg, var(--metal-bright) 0%, var(--metal) 55%, var(--metal-dim) 100%);
-    -webkit-mask: var(--chip-quatrefoil) center / 100% 100% no-repeat;
-    mask: var(--chip-quatrefoil) center / 100% 100% no-repeat;
-  }
-
-  .dnd-shell-chip-face::before,
-  .dnd-shell-chip-face :global(img) {
-    -webkit-mask: var(--chip-quatrefoil) center / calc(100% - 2 * var(--border-hair)) calc(100% - 2 * var(--border-hair)) no-repeat;
-    mask: var(--chip-quatrefoil) center / calc(100% - 2 * var(--border-hair)) calc(100% - 2 * var(--border-hair)) no-repeat;
-  }
-
-  .dnd-shell-chip-face::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 40%, var(--ground-lift) 0%, var(--ground-deep) 80%);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--ground-lift);
   }
 
   .dnd-shell-chip-face :global(img) {
-    position: relative;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
   .dnd-shell-chip-initial {
-    position: relative;
+    display: flex;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     color: var(--metal-bright);
   }
@@ -739,14 +643,13 @@ import Toast from '$components/ui/Toast.svelte'
     display: flex;
     flex-direction: column;
     min-width: 0;
-    line-height: 1.15;
+    line-height: 1.2;
   }
 
   .dnd-shell-chip-name {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -756,7 +659,6 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-chip-mail {
     font-family: var(--font-body);
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-faint);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -773,80 +675,7 @@ import Toast from '$components/ui/Toast.svelte'
     overflow: hidden;
     z-index: 11;
     container: shell / inline-size;
-    background:
-      var(--texture-noise),
-      var(--backdrop);
-    transition: box-shadow 250ms ease-in-out;
-  }
-
-  .dnd-shell-content::before,
-  .dnd-shell-content::after {
-    content: '';
-    position: absolute;
-    z-index: 5;
-    border: var(--border-hair) solid transparent;
-    pointer-events: none;
-    transition: border-color 250ms ease-in-out;
-  }
-
-  .dnd-shell-content::after {
-    inset: 0;
-  }
-
-  .dnd-shell-content::before {
-    inset: var(--space-1);
-  }
-
-  .dnd-shell-menu-open > .dnd-shell-content,
-  .dnd-shell-chat-open > .dnd-shell-content {
-    box-shadow: 0 0 var(--space-6) var(--shade-hard);
-  }
-
-  .dnd-shell-menu-open > .dnd-shell-content::after {
-    border-inline-start-color: var(--metal);
-  }
-
-  .dnd-shell-menu-open > .dnd-shell-content::before {
-    border-inline-start-color: var(--metal-dim);
-  }
-
-  .dnd-shell-chat-open > .dnd-shell-content::after {
-    border-inline-end-color: var(--metal);
-  }
-
-  .dnd-shell-chat-open > .dnd-shell-content::before {
-    border-inline-end-color: var(--metal-dim);
-  }
-
-  .dnd-shell-stud {
-    grid-area: content;
-    align-self: center;
-    z-index: 12;
-    inline-size: var(--space-3);
-    block-size: var(--space-3);
-    background:
-      linear-gradient(135deg, var(--metal-bright), var(--metal) 50%, var(--metal-dim)) center / 45% 45% no-repeat,
-      var(--ground-deep);
-    border: var(--border-hair) solid var(--metal);
-    box-shadow: var(--glow-metal);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 250ms ease-in-out;
-  }
-
-  .dnd-shell-stud-start {
-    justify-self: start;
-    transform: translateX(-50%) rotate(45deg);
-  }
-
-  .dnd-shell-stud-end {
-    justify-self: end;
-    transform: translateX(50%) rotate(45deg);
-  }
-
-  .dnd-shell-menu-open > .dnd-shell-stud-start,
-  .dnd-shell-chat-open > .dnd-shell-stud-end {
-    opacity: 1;
+    background: var(--ground);
   }
 
   .dnd-shell-ground {
@@ -855,47 +684,6 @@ import Toast from '$components/ui/Toast.svelte'
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-  }
-
-  .dnd-shell-veil {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    block-size: 100%;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(180deg, black 60%, transparent 100%);
-    mask-image: linear-gradient(180deg, black 60%, transparent 100%);
-    background:
-      var(--texture-motes),
-      radial-gradient(ellipse 22% 38% at 6% 22%, color-mix(in srgb, var(--ember) 24%, transparent) 0%, transparent 70%),
-      radial-gradient(ellipse 22% 38% at 94% 22%, color-mix(in srgb, var(--ember) 24%, transparent) 0%, transparent 70%),
-      radial-gradient(ellipse 45% 55% at 50% 45%, color-mix(in srgb, var(--ember-glow) 30%, transparent) 0%, transparent 75%),
-      radial-gradient(ellipse 90% 70% at 50% 50%, transparent 55%, color-mix(in srgb, var(--ground-deep) 85%, transparent) 100%);
-  }
-
-  .dnd-shell-window {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1.35);
-    opacity: 0.12;
-    filter: sepia(0.6) saturate(0.7);
-  }
-
-  .dnd-shell-lantern {
-    position: absolute;
-    top: 14%;
-    opacity: 0.4;
-  }
-
-  .dnd-shell-lantern-start {
-    left: clamp(var(--space-1), 1.5cqi, var(--space-5));
-  }
-
-  .dnd-shell-lantern-end {
-    right: clamp(var(--space-1), 1.5cqi, var(--space-5));
   }
 
   .dnd-shell-crown {
@@ -908,11 +696,12 @@ import Toast from '$components/ui/Toast.svelte'
     top: 0;
     z-index: 3;
     width: 100%;
+    background: var(--ground);
   }
 
   .dnd-shell-scroll {
     --shell-hold-max: var(--size-page-max);
-    --shell-hold-pad: clamp(var(--space-3), 3cqi, var(--space-6));
+    --shell-hold-pad: clamp(var(--space-4), 3cqi, var(--space-7));
     position: relative;
     z-index: 2;
     flex: 1;
@@ -933,11 +722,15 @@ import Toast from '$components/ui/Toast.svelte'
     container: page / inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-6);
     min-width: 0;
     padding: clamp(var(--space-4), 3cqi, var(--space-6)) var(--shell-hold-pad) var(--space-8);
     max-width: min(100%, var(--shell-hold-max));
     margin: 0 auto;
+  }
+
+  .dnd-shell-crown ~ .dnd-shell-hold:not(.dnd-shell-hold-flush) {
+    padding-block-start: var(--space-3);
   }
 
   .dnd-shell-hold > :global(*) {
@@ -952,8 +745,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   @media (prefers-reduced-motion: reduce) {
     .dnd-shell-hold > :global(*),
-    .dnd-shell-handle-start > :global(.dnd-sigil-active),
-    .dnd-shell-handle-start > :global(.dnd-sigil-active .dnd-sigil-trace) {
+    .dnd-shell-drop {
       animation: none;
     }
   }
@@ -975,10 +767,12 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell > :global(.dnd-sidebar-start) {
     grid-area: menu;
+    border-start-end-radius: var(--radius-xl);
   }
 
   .dnd-shell > :global(.dnd-sidebar-end) {
     grid-area: chat;
+    border-start-start-radius: var(--radius-xl);
   }
 
   .dnd-shell-tip {
@@ -987,13 +781,13 @@ import Toast from '$components/ui/Toast.svelte'
     margin: 0;
     width: max-content;
     padding: var(--space-1) var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
+    border: none;
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--shadow-ink) 88%, transparent);
-    box-shadow: var(--shadow-sm);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-md);
     font-family: var(--font-body);
     font-size: var(--text-xs);
-    font-weight: 400;
+    font-weight: 500;
     letter-spacing: normal;
     text-transform: none;
     white-space: nowrap;
@@ -1008,20 +802,12 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (max-width: 1100px) {
-    .dnd-shell-chip-lines,
-    .dnd-shell-chip::before,
-    .dnd-shell-chip-plate {
+    .dnd-shell-chip-lines {
       display: none;
     }
 
     .dnd-shell-chip {
-      padding: 0;
-    }
-  }
-
-  @container shell (max-width: 47.5rem) {
-    .dnd-shell-lantern {
-      display: none;
+      padding: var(--space-1);
     }
   }
 
@@ -1037,140 +823,53 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell-nav {
       padding-inline-start: 0;
-      background: none;
     }
 
     .dnd-shell-scroll {
       padding: var(--space-4) var(--space-4) var(--space-7);
     }
+
+    .dnd-shell-menu-open,
+    .dnd-shell-chat-open {
+      --shell-menu: 0rem;
+      --shell-chat: 0rem;
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-start),
+    .dnd-shell > :global(.dnd-sidebar-end) {
+      position: absolute;
+      inset-block: var(--size-bar) 0;
+      z-index: 20;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-start) {
+      inset-inline-start: 0;
+      width: min(var(--size-menu-max), 88vw);
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-end) {
+      inset-inline-end: 0;
+      width: min(var(--size-chat-max), 92vw);
+    }
+
+    .dnd-shell > :global(.dnd-sidebar:not(.dnd-sidebar-open)) {
+      box-shadow: none;
+    }
   }
 
   @media (max-width: 560px) {
     .dnd-shell-bar {
-      gap: var(--space-2);
-      padding: 0 var(--space-3);
+      gap: var(--space-1);
+      padding: 0 var(--space-2);
+    }
+
+    .dnd-shell-stack {
+      gap: var(--space-1);
     }
 
     .dnd-shell-run {
       display: none;
-    }
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell,
-  :global(:root[data-design='plain']) .dnd-shell-bar {
-    background: var(--ground);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-bar::before {
-    block-size: var(--border-hair);
-    background: var(--stone);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-nav {
-    background: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-drop {
-    padding: var(--space-2);
-    border: none;
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-    background: var(--ground);
-    box-shadow: var(--shadow-lg);
-    clip-path: none;
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip-round {
-    margin-inline-end: var(--space-2);
-    padding-inline-end: var(--space-3);
-    scale: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip:last-child {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip {
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip::before,
-  :global(:root[data-design='plain']) .dnd-shell-chip-plate,
-  :global(:root[data-design='plain']) .dnd-shell-chip-face::before {
-    display: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip:hover {
-    background: var(--metal-wash);
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip:hover .dnd-shell-chip-name {
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip:focus-visible {
-    border-radius: var(--radius-pill);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip-face {
-    overflow: hidden;
-    border-radius: var(--radius-pill);
-    background: none;
-    -webkit-mask: none;
-    mask: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip-face :global(img) {
-    -webkit-mask: none;
-    mask: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip-initial {
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip-name {
-    font-family: var(--font-body);
-    letter-spacing: 0;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-chip-mail {
-    font-style: normal;
-    color: var(--ink-dim);
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-content::before,
-  :global(:root[data-design='plain']) .dnd-shell-content::after,
-  :global(:root[data-design='plain']) .dnd-shell-stud,
-  :global(:root[data-design='plain']) .dnd-shell-veil {
-    display: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-menu-open > .dnd-shell-content,
-  :global(:root[data-design='plain']) .dnd-shell-chat-open > .dnd-shell-content {
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-shell-tip {
-    border: none;
-    background: var(--ink);
-    box-shadow: none;
-    font-weight: 500;
-    color: var(--ground);
-  }
-
-  @media (max-width: 1100px) {
-    :global(:root[data-design='plain']) .dnd-shell-chip {
-      padding: 0;
-      background: none;
-    }
-
-    :global(:root[data-design='plain']) .dnd-shell-stack > .dnd-shell-chip-round {
-      margin-inline-end: var(--space-1);
-      padding-inline-end: 0;
     }
   }
 </style>

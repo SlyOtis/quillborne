@@ -2,7 +2,10 @@
     import {format} from "date-fns";
     import {marked} from 'marked';
     import type {LogItem} from "../../lib/chat";
+    import {getAuthor} from "$lib/engine";
     let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
+
+    const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
 
     marked.setOptions({
         breaks: true,
@@ -14,33 +17,33 @@
     }
 </script>
 
+{#snippet asked(query: string, at: Date)}
+    <div class="chat-title chat-title-own">
+        <span class="date">{format(at, 'MMM d h:mm')}</span>
+    </div>
+    <span class="query">{query}</span>
+{/snippet}
+
+{#snippet answered(at: Date)}
+    <div class="chat-title">
+        <span>Answer</span>
+        <span class="date">{format(at, 'MMM d h:mm')}</span>
+    </div>
+{/snippet}
+
 {#if logItem.type === 'chat'}
     {#if logItem.data.hidden}
         <li class="chat" class:hidden={!showHidden}>
-            <div class="chat-title">
-                <span>Query:</span>
-                <span class="date">{format(logItem.data.sentAt, 'MMM d h:mm')}</span>
-            </div>
-            <span class="query">{logItem.data.query}</span>
-            <div class="chat-title">
-                <span>Response:</span>
-                <span class="date">{format(logItem.data.returnedAt, 'MMM d h:mm')}</span>
-            </div>
+            {@render asked(logItem.data.query, logItem.data.sentAt)}
+            {@render answered(logItem.data.returnedAt)}
             <div class="response">
                 <span>{logItem.data.response}</span>
             </div>
         </li>
     {:else}
         <li class="chat">
-            <div class="chat-title">
-                <span>Query:</span>
-                <span class="date">{format(logItem.data.sentAt, 'MMM d h:mm')}</span>
-            </div>
-            <span class="query">{logItem.data.query}</span>
-            <div class="chat-title">
-                <span>Response:</span>
-                <span class="date">{format(logItem.data.returnedAt, 'MMM d h:mm')}</span>
-            </div>
+            {@render asked(logItem.data.query, logItem.data.sentAt)}
+            {@render answered(logItem.data.returnedAt)}
             {#if logItem.data.message}
                 <div class="message" class:card={logItem.data.data?.type === 'item_card' || logItem.data.data?.type === 'npc_card'}>
                     <div class="formatted-content">
@@ -55,27 +58,30 @@
         </li>
     {/if}
 {:else }
-    <li class="roll">
+    <li class="roll" class:roll-own={own}>
         <div class="chat-title">
-            <h4>{logItem.data.text}</h4>
-            <span class="date">{format(logItem.data.rolledAt, 'MMM d h:mm')}</span>
-        </div>
-
-        <div class="roll-by">
             {#if logItem.data.author}
                 <span class="roll-author">{logItem.data.author}</span>
             {/if}
-            {#if logItem.data.formula}
-                <span class="roll-formula">{logItem.data.formula}</span>
-            {/if}
-            {#if logItem.data.details}
-                <span class="roll-dice">{logItem.data.details}</span>
-            {/if}
+            <span class="date">{format(logItem.data.rolledAt, 'MMM d h:mm')}</span>
         </div>
 
-        <div class="result">
-            <span>On the die: <b>{logItem.data.roll}</b></span>
-            <span>Total with modifiers: <b>{logItem.data.total}</b></span>
+        <div class="roll-bubble">
+            <h4>{logItem.data.text}</h4>
+
+            <div class="roll-by">
+                {#if logItem.data.formula}
+                    <span class="roll-formula">{logItem.data.formula}</span>
+                {/if}
+                {#if logItem.data.details}
+                    <span class="roll-dice">{logItem.data.details}</span>
+                {/if}
+            </div>
+
+            <div class="result">
+                <span>On the die <b>{logItem.data.roll}</b></span>
+                <span>Total <b>{logItem.data.total}</b></span>
+            </div>
         </div>
     </li>
 {/if}
@@ -83,52 +89,135 @@
 <style>
     li {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
         width: 100%;
-        height: auto;
         margin: 0;
-        padding: var(--space-2) var(--space-3);
+        padding: 0;
         list-style: none;
         color: var(--ink);
-        border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 45%, transparent);
-        box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--shadow-ink) 70%, transparent);
+    }
+
+    .chat {
+        align-items: stretch;
+    }
+
+    .chat-title {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        padding-inline: var(--space-2);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .chat-title-own {
+        justify-content: flex-end;
+    }
+
+    .chat-title:not(:first-child) {
+        margin-top: var(--space-2);
+    }
+
+    .date {
+        flex: none;
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--ink-faint);
+    }
+
+    .query {
+        align-self: flex-end;
+        max-width: 85%;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+        background: var(--metal-wash);
+        font-size: var(--text-sm);
+        line-height: 1.45;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+
+    .response,
+    .message {
+        align-self: flex-start;
+        max-width: 92%;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+        background: var(--ground-raised);
+        font-size: var(--text-sm);
+        line-height: 1.5;
+    }
+
+    .response > span {
+        color: var(--ink);
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    .message.card {
+        max-width: 100%;
+        padding: var(--space-4);
+        background: var(--ground-raised);
+        border-radius: var(--radius-lg);
     }
 
     .roll {
-        margin: var(--space-1) 0;
-        padding: var(--space-2) var(--space-3);
-        border-bottom: none;
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 12%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 55%, color-mix(in srgb, var(--shadow-ink) 70%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone-dark);
-        box-shadow: var(--rim-thin), var(--bevel-up), inset 0 0 14px 2px var(--shade-hard);
+        align-items: flex-start;
     }
 
+    .roll-own {
+        align-items: flex-end;
+    }
+
+    .roll-own .chat-title {
+        justify-content: flex-end;
+    }
+
+    .roll-author {
+        font-weight: 600;
+        color: var(--ink-dim);
+    }
+
+    .roll-bubble {
+        display: grid;
+        gap: var(--space-1);
+        min-width: min(14rem, 100%);
+        max-width: 92%;
+        padding: var(--space-3);
+        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+        background: var(--ground-raised);
+    }
+
+    .roll-own .roll-bubble {
+        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+        background: var(--metal-wash);
+    }
+
+    h4 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
+    }
 
     .roll-by {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
         gap: var(--space-1) var(--space-2);
-        margin-bottom: var(--space-1);
         font-size: var(--text-xs);
-    }
-
-    .roll-author {
-        font-family: var(--font-display);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal);
-        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     .roll-formula {
         padding: 0 var(--space-2);
-        border: var(--border-hair) solid var(--metal-dim);
-        border-radius: var(--radius-sm);
-        background: var(--texture-noise), var(--ground-deep);
-        box-shadow: var(--bevel-down);
+        border-radius: var(--radius-pill);
+        background: var(--ground-veil);
         font-family: var(--font-mono);
         color: var(--ink-dim);
     }
@@ -139,151 +228,27 @@
     }
 
     .result {
-        position: relative;
-        width: 100%;
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        flex-direction: row;
-        gap: var(--space-2);
-        overflow: hidden;
+        align-items: baseline;
+        gap: var(--space-3);
+        margin-top: var(--space-1);
         font-size: var(--text-xs);
-        color: var(--ink-dim);
-    }
-
-    .result > span {
-        position: relative;
-        width: auto;
-        padding: var(--space-1) var(--space-2);
+        color: var(--ink-faint);
     }
 
     .result b {
         font-family: var(--font-figures);
-        font-weight: 700;
-        color: var(--ink);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    .result > *:last-child {
-        background: var(--texture-noise), var(--ground-well);
-        border: var(--border-hair) solid var(--metal-dim);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down);
-        overflow: hidden;
+        font-variation-settings: var(--font-display-axes);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--ink-dim);
     }
 
     .result > *:last-child b {
-        font-size: var(--text-lg);
-        color: var(--metal-bright);
-        text-shadow: var(--glow-text);
-        vertical-align: middle;
-    }
-
-    h4 {
-        margin: 0 0 var(--space-1);
-        padding: 0;
-        font-family: var(--font-display);
-        font-size: var(--text-sm);
-        font-weight: 700;
-        letter-spacing: var(--tracking-wide);
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    .date {
-        flex: none;
-        font-family: var(--font-figures);
-        font-size: 0.7em;
-        letter-spacing: var(--tracking-wide);
-        color: var(--ink-faint);
-    }
-
-    .chat-title {
-        position: relative;
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        flex-direction: row;
-        gap: var(--space-2);
-        margin-bottom: var(--space-1);
-        font-family: var(--font-display);
-        font-size: var(--text-xs);
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--ink-faint);
-    }
-
-    .chat-title:not(:first-child) {
-        margin-top: var(--space-2);
-    }
-
-    .chat {
-        position: relative;
-        width: 100%;
-        height: auto;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .query {
-        position: relative;
-        width: 100%;
-        padding: 0 0 0 var(--space-2);
-        overflow: hidden;
-        border: var(--border-hair) solid var(--metal);
-        font-weight: 500;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    .response {
-        position: relative;
-        width: 100%;
-        padding: var(--space-2) var(--space-3);
-        background: var(--texture-noise), var(--ground-well);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down), inset 0 0 0 1px color-mix(in srgb, var(--metal-dim) 60%, transparent);
-    }
-
-    .response > span {
-        font-size: var(--text-sm);
+        font-size: var(--text-xl);
         color: var(--ink);
-    }
-
-    .hidden {
-        display: none;
-        max-height: 0;
-    }
-
-    .message {
-        position: relative;
-        width: 100%;
-        font-size: var(--text-sm);
-        line-height: 1.45;
-    }
-
-    .message.card {
-        margin: var(--space-2) 0;
-        padding: var(--space-4);
-        background: var(--rivets), var(--texture-leather), var(--texture-parchment);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--rim), inset 0 0 24px 4px color-mix(in srgb, #5a3a12 45%, transparent), var(--shadow-md);
-        --ink: var(--ink-parchment);
-        --ink-dim: color-mix(in srgb, var(--ink-parchment) 75%, #d7c091);
-        --metal: color-mix(in srgb, var(--ink-parchment) 70%, #8a5a14);
-        --metal-bright: var(--ink-parchment);
-    }
-
-    .message.card .formatted-content :global(:is(h1, h2, h3, h4)) {
-        text-shadow: none;
-    }
-
-    .message.card .formatted-content :global(a:hover) {
-        text-shadow: none;
+        vertical-align: middle;
     }
 
     .formatted-content {
@@ -296,17 +261,25 @@
     .formatted-content :global(h2),
     .formatted-content :global(h3),
     .formatted-content :global(h4) {
-        margin: var(--space-3) 0 var(--space-2);
+        margin: var(--space-3) 0 var(--space-1);
         font-family: var(--font-display);
-        font-weight: 700;
-        letter-spacing: var(--tracking-wide);
-        color: var(--metal);
-        text-shadow: 0 1px 0 var(--shadow-ink);
+        font-variation-settings: var(--font-display-axes);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
+    }
+
+    .formatted-content :global(:first-child) {
+        margin-top: 0;
+    }
+
+    .formatted-content :global(:last-child) {
+        margin-bottom: 0;
     }
 
     .formatted-content :global(strong) {
-        color: var(--metal-bright);
-        font-weight: 700;
+        font-weight: 600;
+        color: var(--ink);
     }
 
     .formatted-content :global(em) {
@@ -323,7 +296,6 @@
 
     .formatted-content :global(a:hover) {
         color: var(--metal-bright);
-        text-shadow: var(--glow-text);
     }
 
     .formatted-content :global(ul),
@@ -333,12 +305,13 @@
     }
 
     .formatted-content :global(li) {
+        display: list-item;
         margin: var(--space-1) 0;
         color: var(--ink);
     }
 
     .formatted-content :global(li::marker) {
-        color: var(--metal);
+        color: var(--ink-faint);
     }
 
     .formatted-content :global(p) {
@@ -350,17 +323,14 @@
         max-width: 100%;
         height: auto;
         margin: var(--space-2) 0;
-        border-radius: var(--radius-sm);
-        box-shadow: var(--rim-thin), var(--shadow-sm);
+        border-radius: var(--radius-md);
     }
 
     .formatted-content :global(code) {
         padding: var(--space-0) var(--space-1);
-        background: var(--ground-deep);
-        border: var(--border-hair) solid var(--metal-dim);
         border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down);
-        color: var(--ember-core);
+        background: var(--ground-veil);
+        color: var(--ink);
         font-family: var(--font-mono);
         font-size: 0.9em;
     }
@@ -368,24 +338,21 @@
     .formatted-content :global(pre) {
         padding: var(--space-2) var(--space-3);
         overflow-x: auto;
-        background: var(--texture-noise), var(--ground-deep);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal-dim);
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
     }
 
     .formatted-content :global(pre code) {
         padding: 0;
-        border: none;
-        box-shadow: none;
         background: none;
     }
 
     .formatted-content :global(blockquote) {
-        margin: var(--space-4) 0;
-        padding: var(--space-2) var(--space-4);
-        border-block: var(--border-hair) solid var(--metal-dim);
-        background: linear-gradient(180deg, var(--sheen-soft), transparent);
+        margin: var(--space-3) 0;
+        padding: var(--space-1) var(--space-3);
+        border-left: var(--border-width) solid var(--stone);
         color: var(--ink-dim);
+        font-family: var(--font-prose);
         font-style: italic;
     }
 </style>

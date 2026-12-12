@@ -92,48 +92,68 @@
         position: relative;
         width: 100%;
         height: 100%;
+        font-family: var(--font-prose);
+        font-size: var(--text-md);
+        line-height: 1.7;
+        color: var(--ink);
     }
 
     :global(.marked-link) {
-        display: inline-block;
-        width: max-content;
         color: var(--metal);
         text-decoration: underline;
-        text-decoration-color: var(--metal-dim);
+        text-decoration-color: color-mix(in srgb, var(--metal) 40%, transparent);
         text-underline-offset: 0.15em;
+        transition: color var(--speed) var(--ease);
     }
 
     :global(.marked-link:hover) {
         color: var(--metal-bright);
-        text-shadow: var(--glow-text);
-    }
-
-    :global(em) {
-        display: inline-block;
     }
 
     :global(.marked-callout) {
-        display: inline-block;
-        border-block: var(--border-hair) solid var(--metal-dim);
-        background: linear-gradient(180deg, var(--sheen-soft), transparent);
-        padding: var(--space-2) var(--space-5);
-        margin: 0;
+        margin: var(--space-4) 0;
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
+        color: var(--ink-dim);
+    }
+
+    :global(.marked-callout > :first-child) {
+        margin-block-start: 0;
+    }
+
+    :global(.marked-callout > :last-child) {
+        margin-block-end: 0;
+    }
+
+    :global(.marked-image) {
+        max-inline-size: 100%;
+        border-radius: var(--radius-md);
+    }
+
+    :global(.marked-root :is(h1, h2, h3, h4)) {
+        margin: var(--space-5) 0 var(--space-2);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        line-height: 1.25;
+        color: var(--ink);
     }
 
     :global(.marked-root h1) {
-        font-size: var(--text-lg);
+        font-size: var(--text-xl);
     }
 
     :global(.marked-root h2) {
-        font-size: var(--text-md);
+        font-size: var(--text-lg);
     }
 
     :global(.marked-root h3) {
-        font-size: var(--text-sm);
+        font-size: var(--text-md);
     }
 
     :global(.marked-root h4) {
-        font-size: var(--text-xs);
+        font-size: var(--text-sm);
     }
-
 </style>

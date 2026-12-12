@@ -101,9 +101,7 @@
     height: 100%;
     min-width: 0;
     overflow: hidden;
-    border-inline-start: none;
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: inset 1px 0 0 var(--keyline), inset 2px 0 0 var(--metal), inset 3px 0 0 var(--keyline), inset 0 0 16px 2px var(--shade-hard);
+    background: var(--ground-raised);
   }
 
   .dnd-blocks-head {
@@ -111,30 +109,21 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-    border-bottom: none;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 -1px 0 var(--keyline), 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
-    position: relative;
-    z-index: 1;
-    margin-inline-start: 0.1875rem;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-blocks-name {
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink-dim);
   }
 
   .dnd-blocks-groups {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
     flex: 1;
     min-height: 0;
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-2);
     overflow-y: auto;
     scrollbar-width: thin;
   }
@@ -148,8 +137,6 @@
   .dnd-blocks-group-name {
     margin: 0 0 var(--space-1);
     padding-inline: var(--space-2);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-blocks-item {
@@ -157,26 +144,26 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
+    min-height: 2.25rem;
     padding: var(--space-1) var(--space-2);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     text-align: start;
     color: var(--ink-dim);
     cursor: grab;
     touch-action: none;
-    transition: background 0.1s ease, color 0.1s ease;
+    transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-blocks-item:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 90%);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal-dim) 70%, transparent);
-    color: var(--metal-bright);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
   .dnd-blocks-item:active {
     cursor: grabbing;
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
   .dnd-blocks-item:focus-visible {
@@ -192,8 +179,11 @@
     width: var(--space-5);
     font-family: var(--font-figures);
     font-size: var(--text-xs);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink-faint);
+  }
+
+  .dnd-blocks-item:hover .dnd-blocks-item-mark {
+    color: var(--metal-bright);
   }
 
   .dnd-blocks-item-text {

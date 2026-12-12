@@ -45,7 +45,8 @@
 </script>
 
 {#if part === 'conditions'}
-<div class="root dnd-panel dnd-keyline dnd-conditions">
+<div class="root dnd-conditions">
+    <h2 class="title">Conditions</h2>
     <div class="dnd-conditions-chips" role="group" aria-label="Conditions">
         {#each known as one (one.id)}
             <Chip on={isHeld(one.title)} onclick={() => putHeld(one.title, one.description)}>{one.title}</Chip>
@@ -59,135 +60,121 @@
     {:else}
         <p class="dnd-conditions-line dnd-conditions-none">No conditions.</p>
     {/each}
-    <span class="dnd-caption">Conditions</span>
 </div>
 {:else}
-<div class="root dnd-panel dnd-keyline">
+<div class="root">
     <div class="boxes">
     <div class="box">
-        <span class="title">Defences</span>
-        {#each $info.defences ?? [] as defence (defence.title)}
-            <span class="chip"><span>{defence.title}</span></span>
-        {/each}
-        {#each worn as defence (defence.title + defence.from)}
-            <span class="chip" title="From {defence.from}">
-                <span>{defence.title}</span>
-                <Glyph name="shield" size="sm" />
-            </span>
-        {/each}
-        {#if ($info.defences ?? []).length === 0 && worn.length === 0}
-            <span class="none">None</span>
-        {/if}
+        <h2 class="title">Defences</h2>
+        <div class="chips">
+            {#each $info.defences ?? [] as defence (defence.title)}
+                <span class="chip"><span>{defence.title}</span></span>
+            {/each}
+            {#each worn as defence (defence.title + defence.from)}
+                <span class="chip" title="From {defence.from}">
+                    <span>{defence.title}</span>
+                    <Glyph name="shield" size="sm" />
+                </span>
+            {/each}
+            {#if ($info.defences ?? []).length === 0 && worn.length === 0}
+                <span class="none">None</span>
+            {/if}
+        </div>
     </div>
     {#if part === 'all'}
     <div class="box">
-        <span class="title">Conditions</span>
-        {#each $info.conditions ?? [] as condition (condition.title)}
-            <span class="chip" title={condition.effects?.join(' ')}>
-                <span>{condition.title}</span>
-                {#if condition.level}<span class="level">{condition.level}</span>{/if}
-            </span>
-        {:else}
-            <span class="none">None</span>
-        {/each}
+        <h2 class="title">Conditions</h2>
+        <div class="chips">
+            {#each $info.conditions ?? [] as condition (condition.title)}
+                <span class="chip" title={condition.effects?.join(' ')}>
+                    <span>{condition.title}</span>
+                    {#if condition.level}<span class="level">{condition.level}</span>{/if}
+                </span>
+            {:else}
+                <span class="none">None</span>
+            {/each}
+        </div>
     </div>
     {/if}
     </div>
 </div>
-
 {/if}
 
 <style>
     .root {
-        position: relative;
         display: flex;
         flex-direction: column;
+        gap: var(--space-4);
         min-width: 0;
-        gap: var(--space-3);
-        padding: 0 0 var(--space-2);
-        z-index: 1;
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
         color: var(--ink);
-        background: var(--texture-noise), var(--ground-plate);
-        box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
     }
 
     .boxes {
         display: grid;
-        flex: 1 1 auto;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-        align-items: stretch;
-        gap: var(--space-3);
+        gap: var(--space-5);
         min-width: 0;
     }
 
     .box {
-        position: relative;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: start;
-        align-content: start;
-        align-items: center;
-        flex-direction: row;
-        gap: var(--space-1) var(--space-2);
+        flex-direction: column;
+        gap: var(--space-3);
         min-width: 0;
-        padding-inline: var(--space-3);
     }
 
     .title {
-        flex: 1 0 100%;
-        margin-inline: calc(var(--space-3) * -1);
-        padding: var(--space-1) var(--space-3);
-        border-block-end: var(--border-hair) solid var(--metal-dim);
+        margin: 0;
         font-family: var(--font-display);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal-bright);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        line-height: 1.25;
+        color: var(--ink);
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        min-width: 0;
     }
 
     .chip {
         display: inline-flex;
         align-items: center;
-        gap: var(--space-0);
+        gap: var(--space-1);
         min-width: 0;
         max-width: 100%;
-        padding: 0;
+        padding: var(--space-1) var(--space-3);
+        border-radius: var(--radius-pill);
+        background: var(--ground-veil);
+        color: var(--ink-dim);
     }
 
     .chip > span {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font-family: var(--font-display);
-        font-size: var(--text-xs);
-        letter-spacing: var(--tracking-wide);
+        font-size: var(--text-sm);
         white-space: nowrap;
         color: var(--ink);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    .none {
-        font-size: var(--text-xs);
-        font-style: italic;
-        white-space: nowrap;
-        color: var(--ink-faint);
     }
 
     .chip > .level {
         font-family: var(--font-figures);
-        font-size: var(--text-xs);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--metal-bright);
     }
 
-
-
-    .dnd-conditions {
-        gap: var(--space-2);
-        padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
+    .none {
+        font-size: var(--text-sm);
+        color: var(--ink-faint);
     }
 
     .dnd-conditions-chips {
@@ -203,23 +190,6 @@
     }
 
     .dnd-conditions-none {
-        color: var(--ink-dim);
-    }
-
-    :global(:root[data-design='plain']) .root {
-        border-radius: var(--radius-md);
-    }
-
-    :global(:root[data-design='plain']) .title {
-        border-block-end: var(--border-width) solid var(--metal);
-        font-size: var(--text-md);
-        font-weight: 600;
-        letter-spacing: var(--tracking-wide);
-        text-transform: none;
-        color: var(--ink);
-    }
-
-    :global(:root[data-design='plain']) .chip > span {
-        text-shadow: none;
+        color: var(--ink-faint);
     }
 </style>

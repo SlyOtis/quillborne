@@ -126,7 +126,7 @@
     display: grid;
     gap: var(--space-1);
     padding-block: var(--space-2);
-    border-block: var(--border-hair) solid var(--metal-dim);
+    border-block: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .item-card-spells {
@@ -136,7 +136,7 @@
     margin: 0;
     padding: 0 0 var(--space-2);
     list-style: none;
-    border-bottom: var(--border-hair) solid var(--metal-dim);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .item-card-spells li {
@@ -156,7 +156,6 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: var(--radius-md);
-    box-shadow: var(--bevel-down);
   }
 
   .item-card-face :global(img) {
@@ -170,12 +169,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    font-style: italic;
     color: var(--ink-dim);
   }
 
   .item-card-prose {
     margin: 0;
+    font-family: var(--font-prose);
     color: var(--ink);
   }
 

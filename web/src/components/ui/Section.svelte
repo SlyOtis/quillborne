@@ -29,7 +29,7 @@
 
 <section class="dnd-section" aria-label={title}>
   <header class="dnd-section-divide">
-    <h2 class="dnd-label dnd-section-title">{title}</h2>
+    <h2 class="dnd-section-title">{title}</h2>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     <span class="dnd-section-run"></span>
     {#if count > 0}
@@ -59,31 +59,38 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1) var(--space-3);
     min-width: 0;
-    padding-block: 0.5em;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, transparent);
   }
 
   .dnd-section-title {
     margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--metal-bright);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.5rem var(--ember-glow);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.25;
+    color: var(--ink);
   }
 
   .dnd-section-note {
     font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-style: italic;
-    color: var(--ink);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
   }
 
   .dnd-section-run {
     flex: 1;
     min-width: 0;
+  }
+
+  .dnd-section-divide > :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-faint);
+  }
+
+  .dnd-section-divide > :global(.dnd-iconbtn:hover:not(:disabled)) {
+    --icon-tone: var(--ink);
   }
 
   .dnd-section-fold {
@@ -98,24 +105,5 @@
   .dnd-section-shut {
     -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
     mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
-  }
-
-  :global(:root[data-design='plain']) .dnd-section-divide {
-    padding-block: 0 var(--space-1);
-    border-bottom: var(--border-width) solid var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-section-title {
-    font-size: var(--text-md);
-    letter-spacing: var(--tracking-wide);
-    text-transform: none;
-    color: var(--ink);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-section-note {
-    font-style: normal;
-    color: var(--ink-dim);
-    text-shadow: none;
   }
 </style>

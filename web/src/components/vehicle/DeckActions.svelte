@@ -124,7 +124,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding-block-end: var(--space-3);
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .da-step-off {
@@ -133,7 +133,6 @@
 
   .da-head {
     margin: 0;
-    color: var(--metal-bright);
   }
 
   .da-blocked {
@@ -176,8 +175,7 @@
     gap: var(--space-1);
     padding: var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin);
+    background: var(--ground-veil);
   }
 
   .da-weapon-off {
@@ -190,8 +188,10 @@
     border: none;
     background: none;
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
     text-align: start;
     cursor: pointer;
   }
@@ -208,7 +208,6 @@
   .da-link:hover,
   .da-link:focus-visible {
     outline: none;
-    text-shadow: var(--glow-text);
   }
 
   .da-name small,
@@ -268,8 +267,10 @@
 
   .da-perk-name {
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .da-text {

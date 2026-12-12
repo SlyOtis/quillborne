@@ -27,7 +27,7 @@
     placeholder?: string
     /** The accessible name of the field. */
     label?: string
-    /** `well` is the rimmed rounded field; `band` runs edge to edge, square, on a solid ground with one hairline below. */
+    /** `well` is the rounded pill; `band` runs edge to edge, square. */
     variant?: 'well' | 'band'
     /** Disables the native input and dims it. */
     disabled?: boolean
@@ -177,43 +177,38 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-1) var(--space-2);
     width: 100%;
     min-width: 0;
-    padding: 0 var(--space-2);
-    background: var(--texture-noise), var(--ground-well);
-    border: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, var(--metal-dim));
-    border-radius: var(--radius-md);
-    box-shadow: var(--bevel-down);
+    min-height: 2.5rem;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    background: var(--ground-veil);
+    border: none;
+    border-radius: var(--radius-pill);
     color: var(--ink);
-    transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
 
   .dnd-searchinput:hover:not(:focus-within):not(.dnd-searchinput-off) {
-    border-color: var(--metal);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-searchinput:focus-within {
-    border-color: var(--metal);
-    box-shadow: var(--bevel-down), var(--glow-metal);
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-searchinput-tagged {
     padding-block: var(--space-1);
+    border-radius: var(--radius-lg);
   }
 
   .dnd-searchinput-band {
-    padding: 0 var(--space-4);
-    background: var(--ground-deep);
-    border: none;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
+    padding-inline: var(--space-4);
     border-radius: 0;
-    box-shadow: none;
   }
 
   .dnd-searchinput-band:focus-within {
-    border-color: var(--metal);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 var(--border-width) color-mix(in srgb, var(--metal) 60%, transparent);
   }
 
   .dnd-searchinput-menu {
@@ -227,12 +222,12 @@
     gap: var(--space-0);
     max-height: calc(var(--space-8) * 4);
     margin: var(--space-1) 0 0;
-    padding: var(--space-2);
+    padding: var(--space-1);
     list-style: none;
     overflow-y: auto;
-    background: var(--texture-noise), var(--ground-plate);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), var(--shadow-md);
+    background: var(--ground-raised);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
   }
 
   .dnd-searchinput-option {
@@ -240,15 +235,14 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     text-align: start;
-    color: var(--ink-dim);
+    color: var(--ink);
     cursor: pointer;
   }
 
@@ -257,15 +251,18 @@
     color: var(--metal);
   }
 
-  .dnd-searchinput-option:hover,
-  .dnd-searchinput-option-on {
-    background: color-mix(in srgb, var(--metal) 16%, transparent);
+  .dnd-searchinput-option:hover {
+    background: var(--ground-veil);
+  }
+
+  .dnd-searchinput-option-on,
+  .dnd-searchinput-option-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
   }
 
   .dnd-searchinput-off {
     opacity: 0.55;
-    box-shadow: none;
     cursor: not-allowed;
   }
 
@@ -285,7 +282,7 @@
     background: transparent;
     box-shadow: none;
     font-family: var(--font-body);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.4;
     color: inherit;
     caret-color: var(--metal);
@@ -302,59 +299,5 @@
 
   .dnd-searchinput-field:disabled {
     cursor: not-allowed;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-searchinput {
-      transition: none;
-    }
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput {
-    padding-inline: var(--space-3);
-    background: var(--ground-veil);
-    border: none;
-    border-radius: var(--radius-pill);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-tagged {
-    border-radius: var(--radius-md);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput:focus-within {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-band {
-    padding-inline: var(--space-4);
-    border-radius: 0;
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-band:focus-within {
-    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-menu {
-    background: var(--ground);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-option {
-    font-family: var(--font-body);
-    letter-spacing: 0;
-    color: var(--ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-option:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-searchinput-option-on,
-  :global(:root[data-design='plain']) .dnd-searchinput-option-on:hover {
-    background: var(--metal-wash);
-    color: var(--metal);
   }
 </style>

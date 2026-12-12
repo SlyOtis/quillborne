@@ -112,14 +112,15 @@
     flex: none;
     align-items: center;
     min-width: 0;
+    min-height: 2.25rem;
     border-radius: var(--radius-pill);
-    color: var(--metal);
-    transition: color 0.15s ease, background 0.15s ease;
+    background: var(--ground-veil);
+    color: var(--ink);
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-dropdown:hover {
-    color: var(--metal-bright);
-    background: color-mix(in srgb, var(--metal) 16%, transparent);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-dropdown-glyph,
@@ -130,33 +131,34 @@
   }
 
   .dnd-dropdown-glyph {
-    inset-inline-start: var(--space-1);
+    inset-inline-start: var(--space-3);
+    color: var(--metal);
   }
 
   .dnd-dropdown-chevron {
-    inset-inline-end: var(--space-1);
+    inset-inline-end: var(--space-2);
+    color: var(--ink-faint);
   }
 
   .dnd-dropdown-pick {
     flex: none;
     field-sizing: content;
-    padding: var(--space-1) var(--space-5) var(--space-1) var(--space-2);
+    min-height: 2.25rem;
+    padding: var(--space-1) calc(var(--space-5) + var(--space-1)) var(--space-1) var(--space-3);
     border: none;
+    border-radius: var(--radius-pill);
     background: none;
     color: inherit;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     appearance: none;
   }
 
   .dnd-dropdown-marked .dnd-dropdown-pick {
-    padding-inline-start: var(--space-5);
+    padding-inline-start: calc(var(--space-6) + var(--space-1));
   }
 
   .dnd-dropdown-pick:focus-visible {
@@ -168,31 +170,29 @@
   }
 
   .dnd-dropdown-pick option {
-    background: var(--ground-deep);
+    background: var(--ground-raised);
     color: var(--ink);
     font-family: var(--font-body);
-    text-transform: none;
-    letter-spacing: normal;
   }
 
   .dnd-dropdown-panel {
     position: fixed;
     z-index: 30;
     display: grid;
+    gap: var(--space-0);
     min-width: max-content;
-    padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
-    text-shadow: none;
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-lg);
   }
 
   .dnd-dropdown-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
     font-family: var(--font-body);
     font-size: var(--text-sm);
     color: var(--ink);
@@ -200,17 +200,24 @@
   }
 
   .dnd-dropdown-row:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 90%);
+    background: var(--ground-veil);
+  }
+
+  .dnd-dropdown-row:not(.dnd-dropdown-row-held):has(input:checked) {
+    background: var(--metal-wash);
     color: var(--metal-bright);
   }
 
-  .dnd-dropdown-row-held {
+  .dnd-dropdown-row-held,
+  .dnd-dropdown-row-held:hover {
+    background: none;
     color: var(--ink-faint);
     cursor: default;
   }
 
   .dnd-dropdown-row input {
     margin: 0;
+    accent-color: var(--metal);
   }
 
   .dnd-dropdown-row-label {
@@ -220,53 +227,5 @@
   .dnd-dropdown-disabled {
     opacity: 0.4;
     pointer-events: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown {
-    border-radius: var(--radius-md);
-    color: var(--ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown:hover {
-    background: var(--ground-veil);
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-glyph {
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-pick {
-    font-family: var(--font-body);
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-pick option {
-    background: var(--ground);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-panel {
-    border-radius: var(--radius-md);
-    background: var(--ground);
-    box-shadow: var(--shadow-lg);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-row:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-row:not(.dnd-dropdown-row-held):has(input:checked) {
-    background: var(--metal-wash);
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-dropdown-row-held,
-  :global(:root[data-design='plain']) .dnd-dropdown-row-held:hover {
-    background: none;
-    color: var(--ink-faint);
   }
 </style>

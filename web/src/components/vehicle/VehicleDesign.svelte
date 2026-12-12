@@ -463,8 +463,7 @@
   }
 
   .vd-slot-on {
-    background: var(--ground-lift);
-    box-shadow: var(--rim-thin);
+    background: var(--metal-wash);
   }
 
   .vd-slot-code {
@@ -488,7 +487,6 @@
   }
 
   .vd-slot-empty {
-    font-style: italic;
     color: var(--ink-faint);
   }
 
@@ -536,17 +534,18 @@
   }
 
   .vd-table th {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     text-align: start;
-    color: var(--metal);
+    color: var(--ink-faint);
   }
 
   .vd-table td {
     padding: var(--space-1) var(--space-2) var(--space-1) 0;
-    border-top: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     font-variant-numeric: tabular-nums;
   }
 
@@ -613,10 +612,9 @@
   }
 
   .vd-chip dt {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    color: var(--metal);
+    font-weight: 600;
+    color: var(--ink-faint);
   }
 
   .vd-chip dd {
@@ -649,7 +647,8 @@
   }
 
   .vd-kind {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
@@ -680,7 +679,7 @@
     display: grid;
     gap: var(--space-2);
     padding-block: var(--space-2);
-    border-top: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .vd-browse {

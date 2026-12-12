@@ -111,8 +111,7 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    background: var(--ground-veil);
   }
 
   .vh-line {
@@ -125,8 +124,10 @@
 
   .vh-number {
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .vh-meta {
@@ -136,7 +137,8 @@
   }
 
   .vh-now {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;

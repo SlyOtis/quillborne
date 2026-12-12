@@ -23,7 +23,6 @@
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
-  import Ornament from '$components/ui/Ornament.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
   import Stops from '$components/ui/Stops.svelte'
@@ -303,14 +302,13 @@
     <div class="ves">
       {#if stop === 'deck'}
         <header class="ves-line">
-          <h1 class="dnd-heading ves-title">{vehicle.name}</h1>
+          <h1 class="ves-title">{vehicle.name}</h1>
           <p class="dnd-label ves-eyebrow">{campaign ? campaign.name : 'Your own'} · {system.kind} · {system.title}</p>
         </header>
       {:else}
         <header class="ves-crown">
           <p class="dnd-label ves-eyebrow">{campaign ? campaign.name : 'Your own'} · {system.kind} · {system.title}</p>
-          <h1 class="dnd-heading dnd-heading-hero ves-name">{vehicle.name}</h1>
-          <span class="ves-rule"><Ornament name="divider" tone="metal" /></span>
+          <h1 class="ves-name">{vehicle.name}</h1>
         </header>
       {/if}
 
@@ -424,7 +422,13 @@
 
   .ves-title {
     margin: 0;
-    font-size: var(--text-xl);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.15;
+    color: var(--ink);
   }
 
   .ves-crown {
@@ -435,17 +439,18 @@
 
   .ves-eyebrow {
     margin: 0;
-    color: var(--metal);
   }
 
   .ves-name {
     margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    color: var(--ink);
     overflow-wrap: anywhere;
-  }
-
-  .ves-rule {
-    display: block;
-    width: min(21.25rem, 70%);
   }
 
   .ves-void {
@@ -456,11 +461,9 @@
 
   .ves-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -475,7 +478,7 @@
     display: grid;
     gap: var(--space-2);
     padding-block-end: var(--space-3);
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .ves-overlays {

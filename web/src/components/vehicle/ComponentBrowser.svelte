@@ -248,17 +248,16 @@
     padding: var(--space-3);
     border: none;
     border-radius: var(--radius-md);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    background: var(--ground-veil);
     color: var(--ink);
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: filter 0.18s ease, box-shadow 0.18s ease;
+    transition: background var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
 
   .cb-row:hover {
-    filter: brightness(1.08);
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
 
   .cb-row:focus-visible {
@@ -267,7 +266,8 @@
   }
 
   .cb-row-on {
-    box-shadow: var(--rim-thin), inset 0 0 22px -6px var(--ember-glow), 0 0 12px var(--ember-glow);
+    background: var(--metal-wash);
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
   }
 
   .cb-row-off {
@@ -283,8 +283,10 @@
 
   .cb-row-name {
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .cb-row-sub {
@@ -294,7 +296,8 @@
 
   .cb-mark {
     flex: none;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
@@ -360,18 +363,18 @@
   }
 
   .cb-table th {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     text-align: start;
-    color: var(--metal);
+    color: var(--ink-faint);
   }
 
   .cb-table td {
     padding: var(--space-1) var(--space-2) var(--space-1) 0;
-    border-top: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     font-variant-numeric: tabular-nums;
   }
 

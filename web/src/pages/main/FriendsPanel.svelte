@@ -55,12 +55,12 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else}
   {#if friends.length === 0}
-    <div class="dnd-empty friends-empty">
-      <span class="dnd-empty-mark"><Glyph name="character" size="lg" /></span>
-      <span>No friend has answered the call yet</span>
+    <div class="friends-empty">
+      <span class="dnd-empty-mark"><Glyph name="character" size="md" /></span>
+      <span>No friend has answered the call yet. Add one by their email to seat them at your table.</span>
     </div>
   {:else}
-    <div class="dnd-stack">
+    <div class="friends-list">
       {#each friends as entry (entry.user_id)}
         <Card
           title={entry.display_name || entry.email}
@@ -93,11 +93,33 @@
 
 <style>
   .friends-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    font-size: var(--text-sm);
+    color: var(--ink-dim);
+  }
+
+  .friends-empty > .dnd-empty-mark {
     flex: none;
+  }
+
+  .friends-list {
+    --friends-seat: 16rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--friends-seat), 100%), 1fr));
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .friends-add {
     display: grid;
+    max-width: var(--size-read-max);
     min-width: 0;
+    margin-block-start: var(--space-4);
   }
 </style>

@@ -116,94 +116,95 @@
   }
 </script>
 
-<div class="dnd-table" role="table" style:--table-columns={template}>
-  <div class="dnd-table-head" role="row">
-    {#each columns as column (column.key)}
-      {#if column.sortable}
-        <button
-          type="button"
-          class="dnd-table-th dnd-table-th-sortable"
-          class:dnd-table-th-on={sortKey === column.key}
-          role="columnheader"
-          aria-sort={sortKey === column.key ? (ascending ? 'ascending' : 'descending') : 'none'}
-          onclick={() => sortBy(column)}
-        >
-          <span class="dnd-table-th-label">{column.label}</span>
-          <span class="dnd-table-th-sort" aria-hidden="true">
-            <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} size="sm" />
-          </span>
-        </button>
-      {:else}
-        <div class="dnd-table-th" class:dnd-table-th-blank={!column.label} role="columnheader">
-          <span class="dnd-table-th-label">{column.label}</span>
-        </div>
-      {/if}
-    {/each}
-  </div>
-
-  <div class="dnd-table-body" role="rowgroup" aria-busy={loading || undefined}>
-    {#if loading && rows.length === 0}
-      {#each SKELETONS as at (at)}
-        <div class="dnd-table-row dnd-table-row-skeleton" role="row" aria-hidden="true">
-          {#each columns as column (column.key)}
-            <div class="dnd-table-td" role="cell"><span class="dnd-table-bone"></span></div>
-          {/each}
-        </div>
-      {/each}
-    {:else if rows.length === 0}
-      <p class="dnd-table-empty">{emptyMessage}</p>
-    {:else}
-      {#each shown as row (row.id)}
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-        <div
-          class="dnd-table-row"
-          class:dnd-table-row-selected={selectedIds.has(row.id)}
-          class:dnd-table-row-press={Boolean(onrow)}
-          role="row"
-          aria-selected={selectedIds.has(row.id) || undefined}
-          tabindex={onrow ? 0 : undefined}
-          onclick={(event) => onrow?.(row, event)}
-          onkeydown={(event) => onKey(row, event)}
-        >
-          {#each columns as column, at (column.key)}
-            <div
-              class="dnd-table-td"
-              class:dnd-table-td-lead={at === 0}
-              class:dnd-table-td-actions={column.key === 'actions'}
-              role="cell"
-              data-label={column.label}
-            >
-              {#if column.key === 'actions'}
-                <span class="dnd-table-actions">{@render actions?.(row)}</span>
-              {:else if cell}
-                {@render cell(column.key, row)}
-              {:else if column.kind === 'tags'}
-                {@const words = wordsOf(row[column.key])}
-                {#if words.length > 0}
-                  <span class="dnd-table-tags" title={words.join(', ')}>
-                    {#each words.slice(0, 3) as word (word)}<Chip still>#{word}</Chip>{/each}
-                    {#if words.length > 3}<Chip still>+{words.length - 3}</Chip>{/if}
-                  </span>
-                {/if}
-              {:else if textOf(row[column.key])}
-                <span class="dnd-table-text">{textOf(row[column.key])}</span>
-              {/if}
-            </div>
-          {/each}
-        </div>
-        {#if rowExpanded && expandedRowKeys.has(row.id)}
-          <div class="dnd-table-expanded" role="row" transition:slide={{ duration: 260 }}>
-            <div class="dnd-table-expanded-cell" role="cell">{@render rowExpanded(row)}</div>
+<div class="dnd-table" style:--table-columns={template}>
+  <div class="dnd-table-grid" role="table">
+    <div class="dnd-table-head" role="row">
+      {#each columns as column (column.key)}
+        {#if column.sortable}
+          <button
+            type="button"
+            class="dnd-table-th dnd-table-th-sortable"
+            class:dnd-table-th-on={sortKey === column.key}
+            role="columnheader"
+            aria-sort={sortKey === column.key ? (ascending ? 'ascending' : 'descending') : 'none'}
+            onclick={() => sortBy(column)}
+          >
+            <span class="dnd-table-th-label">{column.label}</span>
+            <span class="dnd-table-th-sort" aria-hidden="true">
+              <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} size="sm" />
+            </span>
+          </button>
+        {:else}
+          <div class="dnd-table-th" class:dnd-table-th-blank={!column.label} role="columnheader">
+            <span class="dnd-table-th-label">{column.label}</span>
           </div>
         {/if}
       {/each}
-    {/if}
+    </div>
+
+    <div class="dnd-table-body" role="rowgroup" aria-busy={loading || undefined}>
+      {#if loading && rows.length === 0}
+        {#each SKELETONS as at (at)}
+          <div class="dnd-table-row dnd-table-row-skeleton" role="row" aria-hidden="true">
+            {#each columns as column (column.key)}
+              <div class="dnd-table-td" role="cell"><span class="dnd-table-bone"></span></div>
+            {/each}
+          </div>
+        {/each}
+      {:else if rows.length === 0}
+        <p class="dnd-table-empty">{emptyMessage}</p>
+      {:else}
+        {#each shown as row (row.id)}
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
+          <div
+            class="dnd-table-row"
+            class:dnd-table-row-selected={selectedIds.has(row.id)}
+            class:dnd-table-row-press={Boolean(onrow)}
+            role="row"
+            aria-selected={selectedIds.has(row.id) || undefined}
+            tabindex={onrow ? 0 : undefined}
+            onclick={(event) => onrow?.(row, event)}
+            onkeydown={(event) => onKey(row, event)}
+          >
+            {#each columns as column, at (column.key)}
+              <div
+                class="dnd-table-td"
+                class:dnd-table-td-lead={at === 0}
+                class:dnd-table-td-actions={column.key === 'actions'}
+                role="cell"
+                data-label={column.label}
+              >
+                {#if column.key === 'actions'}
+                  <span class="dnd-table-actions">{@render actions?.(row)}</span>
+                {:else if cell}
+                  {@render cell(column.key, row)}
+                {:else if column.kind === 'tags'}
+                  {@const words = wordsOf(row[column.key])}
+                  {#if words.length > 0}
+                    <span class="dnd-table-tags" title={words.join(', ')}>
+                      {#each words.slice(0, 3) as word (word)}<Chip still>#{word}</Chip>{/each}
+                      {#if words.length > 3}<Chip still>+{words.length - 3}</Chip>{/if}
+                    </span>
+                  {/if}
+                {:else if textOf(row[column.key])}
+                  <span class="dnd-table-text">{textOf(row[column.key])}</span>
+                {/if}
+              </div>
+            {/each}
+          </div>
+          {#if rowExpanded && expandedRowKeys.has(row.id)}
+            <div class="dnd-table-expanded" role="row" transition:slide={{ duration: 260 }}>
+              <div class="dnd-table-expanded-cell" role="cell">{@render rowExpanded(row)}</div>
+            </div>
+          {/if}
+        {/each}
+      {/if}
+    </div>
   </div>
 </div>
 
 <style>
   .dnd-table {
-    display: grid;
     min-width: 0;
     width: 100%;
     max-width: 100%;
@@ -212,22 +213,34 @@
     color: var(--ink);
   }
 
-  .dnd-table-head,
-  .dnd-table-row {
+  .dnd-table-grid {
     display: grid;
     grid-template-columns: var(--table-columns);
-    align-items: center;
-    column-gap: var(--space-3);
+    column-gap: var(--space-4);
     min-width: 0;
-    padding: 0 var(--space-2);
+  }
+
+  .dnd-table-head,
+  .dnd-table-body,
+  .dnd-table-row {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .dnd-table-head,
+  .dnd-table-row {
+    padding: 0 var(--space-3);
   }
 
   .dnd-table-head {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--ground);
-    border-bottom: var(--border-hair) solid var(--metal-dim);
+    background: var(--table-ground, var(--ground));
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-table-th {
@@ -235,31 +248,32 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-3) 0;
+    padding: var(--space-3) 0 var(--space-2);
     border: none;
     background: none;
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     text-align: start;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink-faint);
   }
 
   .dnd-table-th-sortable {
     cursor: pointer;
+    transition: color var(--speed) var(--ease);
   }
 
-  .dnd-table-th-sortable:hover {
-    color: var(--metal-bright);
+  .dnd-table-th-sortable:hover,
+  .dnd-table-th-on {
+    color: var(--ink-dim);
   }
 
   .dnd-table-th-sort {
     display: flex;
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--speed) var(--ease);
   }
 
   .dnd-table-th-sortable:hover .dnd-table-th-sort,
@@ -269,6 +283,7 @@
 
   .dnd-table-th:focus-visible {
     outline: none;
+    border-radius: var(--radius-sm);
     box-shadow: var(--focus-ring);
   }
 
@@ -278,15 +293,10 @@
     white-space: nowrap;
   }
 
-  .dnd-table-body {
-    display: grid;
-    min-width: 0;
-  }
-
   .dnd-table-row {
-    min-height: 2.25rem;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
-    transition: background 0.15s ease, box-shadow 0.15s ease;
+    min-height: 2.75rem;
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-table-row-press {
@@ -294,24 +304,21 @@
   }
 
   .dnd-table-row-press:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 85%);
+    background: var(--ground-veil);
   }
 
   .dnd-table-row-press:hover .dnd-table-td-lead {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
-  .dnd-table-row-selected {
-    background:
-      linear-gradient(90deg, color-mix(in srgb, var(--ember) 22%, transparent) 0%, color-mix(in srgb, var(--ember) 6%, transparent) 70%, transparent 100%),
-      var(--texture-noise),
-      var(--ground-deep);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal-dim) 70%, transparent), inset 0 0 0.75rem var(--ember-glow);
+  .dnd-table-row-selected,
+  .dnd-table-row-selected:hover {
+    background: var(--metal-wash);
   }
 
   .dnd-table-row:focus-visible {
     outline: none;
+    border-radius: var(--radius-sm);
     box-shadow: var(--focus-ring);
   }
 
@@ -319,25 +326,34 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    padding: var(--space-1) 0;
+    padding: var(--space-2) 0;
     font-family: var(--font-body);
+    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-dim);
   }
 
   .dnd-table-td-lead {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-table-td-actions {
     justify-content: flex-end;
   }
 
+  .dnd-table-expanded,
+  .dnd-table-empty {
+    grid-column: 1 / -1;
+  }
+
   .dnd-table-expanded {
     min-width: 0;
-    padding: var(--space-2) var(--space-2) var(--space-3);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-table-expanded-cell {
@@ -371,29 +387,33 @@
     display: block;
     width: 70%;
     height: 0.75em;
-    border-radius: var(--radius-sm);
-    background: linear-gradient(90deg, var(--ground-raised) 0%, var(--ground-lift) 50%, var(--ground-raised) 100%) 0 0 / 200% 100%;
-    animation: dnd-table-shimmer 1.4s ease-in-out infinite;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    animation: dnd-table-pulse 1.4s var(--ease) infinite;
   }
 
   .dnd-table-row-skeleton:nth-child(even) .dnd-table-bone {
     width: 50%;
   }
 
-  @keyframes dnd-table-shimmer {
-    to {
-      background-position: -200% 0;
+  @keyframes dnd-table-pulse {
+    50% {
+      opacity: 0.4;
     }
   }
 
   .dnd-table-empty {
     margin: 0;
-    padding: var(--space-4) var(--space-2);
-    font-style: italic;
+    padding: var(--space-5) var(--space-3);
     color: var(--ink-faint);
   }
 
   @container (max-width: 40em) {
+    .dnd-table-grid,
+    .dnd-table-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .dnd-table-head {
       display: none;
     }
@@ -402,11 +422,19 @@
       grid-template-columns: minmax(0, 1fr) max-content;
       grid-auto-flow: row dense;
       row-gap: var(--space-0);
-      padding: var(--space-2);
+      padding: var(--space-3);
     }
 
     .dnd-table-td {
       grid-column: 1;
+      align-items: baseline;
+      padding: 0;
+      font-size: var(--text-sm);
+      line-height: 1.5;
+    }
+
+    .dnd-table-td-lead {
+      margin-block-end: var(--space-1);
     }
 
     .dnd-table-td-lead {
@@ -421,85 +449,23 @@
     .dnd-table-td:not(.dnd-table-td-lead):not(.dnd-table-td-actions)::before {
       content: attr(data-label);
       flex: none;
-      margin-inline-end: var(--space-2);
-      font-family: var(--font-display);
-      font-size: var(--text-xs);
+      min-inline-size: 6rem;
+      margin-inline-end: var(--space-3);
+      font-family: var(--font-body);
+      font-size: calc(var(--text-xs) * 0.86);
+      font-weight: 500;
       letter-spacing: var(--tracking-caps);
       text-transform: uppercase;
       color: var(--ink-faint);
     }
 
-    .dnd-table-td:not(.dnd-table-td-lead):not(.dnd-table-td-actions):not(:has(*)) {
+    .dnd-table-td:not(.dnd-table-td-lead):not(.dnd-table-td-actions):empty {
       display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .dnd-table-bone {
-      animation: none;
-    }
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-head {
-    border-bottom-color: var(--stone);
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-th {
-    color: var(--ink-dim);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-th-sortable:hover {
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-row,
-  :global(:root[data-design='plain']) .dnd-table-expanded {
-    border-bottom-color: var(--stone);
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-row-press:hover {
-    background: var(--ground-veil);
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-row-press:hover .dnd-table-td-lead {
-    color: var(--metal);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-row-selected,
-  :global(:root[data-design='plain']) .dnd-table-row-selected:hover {
-    background: var(--metal-wash);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-row:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-td-lead {
-    font-family: var(--font-body);
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-    :global(:root[data-design='plain']) .dnd-table-bone {
-    background: var(--ground-veil);
-    animation: dnd-table-pulse 1.4s ease-in-out infinite;
-  }
-
-  @keyframes dnd-table-pulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
-
-  :global(:root[data-design='plain']) .dnd-table-empty {
-    font-style: normal;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(:root[data-design='plain']) .dnd-table-bone {
       animation: none;
     }
   }

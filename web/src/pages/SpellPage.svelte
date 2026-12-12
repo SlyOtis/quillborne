@@ -103,7 +103,7 @@
       <div class="dnd-loading" role="status" aria-label="Opening the spell"><span class="dnd-spinner"></span></div>
     {/if}
   {:else}
-    <header class="dnd-band rune-band">
+    <header class="rune-band">
       <div class="dnd-band-line">
         <span class="rune-lead">
           <IconBtn title="Back to the spells" onclick={() => navigate('/main/spells')}>
@@ -154,7 +154,7 @@
 
 <style>
   .rune-band {
-    padding-block: var(--space-4);
+    padding-block: var(--space-2) var(--space-4);
   }
 
   .rune-lead {
@@ -167,16 +167,13 @@
   .rune-where {
     margin: 0;
     min-width: 0;
-    color: var(--metal);
   }
 
   .rune-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -184,7 +181,6 @@
   .rune-note {
     margin: 0;
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
   }
 

@@ -142,8 +142,12 @@
 
 <Shell title="Choose a Class">
   <header class="pick-crown">
-    <span class="pick-crest"><Ornament name="blade" size="lg" tone="metal" /></span>
-    <h1 class="dnd-heading dnd-heading-hero pick-name">Choose Your Class</h1>
+    <ol class="pick-steps" aria-label="Steps">
+      <li class="pick-step pick-step-done">Character</li>
+      <li class="pick-step pick-step-on" aria-current="step">Class</li>
+      <li class="pick-step">Race</li>
+    </ol>
+    <h1 class="pick-name">Choose your class</h1>
   </header>
 
   {#if isAnalyzing}
@@ -192,27 +196,78 @@
 
 <style>
   .pick-crown {
-    --pick-crest-lift: drop-shadow(0 var(--space-1) var(--space-3) var(--shade-hard));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
+    --pick-dot: var(--space-2);
+    display: grid;
+    gap: var(--space-4);
     min-width: 0;
-    text-align: center;
+    padding-block: var(--space-4) var(--space-2);
   }
 
-  .pick-crest {
-    position: relative;
-    isolation: isolate;
+  .pick-steps {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: pick-step;
+  }
+
+  .pick-step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-faint);
+    counter-increment: pick-step;
+  }
+
+  .pick-step::before {
+    content: counter(pick-step);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: var(--space-3) var(--space-6) var(--space-5);
-    filter: var(--pick-crest-lift);
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-figures);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .pick-step-done {
+    color: var(--ink-dim);
+  }
+
+  .pick-step-done::before {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .pick-step-on {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .pick-step-on::before {
+    background: var(--metal);
+    color: var(--ink-on);
   }
 
   .pick-name {
-    font-size: var(--text-2xl);
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
@@ -230,29 +285,22 @@
   .pick-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 18%, transparent), transparent), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .pick-settled {
-    --pick-niche-w: calc(var(--space-8) + var(--space-5));
-    --pick-niche-h: calc(var(--space-8) * 2);
+    --pick-niche-w: calc(var(--space-8) + var(--space-3));
+    --pick-niche-h: calc(var(--space-8) * 1.5);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-6);
-    border: none;
     border-radius: var(--radius-lg);
-    background:
-      radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim), inset 0 0 1.25rem 0.25rem var(--shade-hard), var(--shadow-md), 0 0 1.125rem var(--ember-glow);
+    background: var(--ground-raised);
     text-align: center;
   }
 
@@ -271,27 +319,21 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--ground-deep) 45%, transparent) 60%, color-mix(in srgb, var(--ground-deep) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim-thin), var(--bevel-up);
+    background: var(--ground-lift);
   }
 
   .pick-settled-eyebrow {
     margin: 0;
-    color: var(--metal);
   }
 
   .pick-settled-name {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal-bright);
-    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.875rem var(--ember-glow), 0 0 2rem color-mix(in srgb, var(--ember-glow) 55%, transparent);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
@@ -302,28 +344,14 @@
   }
 
   .pick-acts {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
-  }
-
-  :global(:root[data-design='plain']) .pick-crest {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .pick-alarm {
-    background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .pick-settled {
-    background: var(--ground);
-    box-shadow: var(--rim);
-  }
-
-  :global(:root[data-design='plain']) .pick-niche-plate {
-    background: var(--ground-lift);
-    box-shadow: none;
+    padding-block: var(--space-4);
+    background: linear-gradient(180deg, transparent, var(--ground) 40%);
   }
 </style>

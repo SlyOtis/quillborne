@@ -286,8 +286,12 @@
 
 <Shell drawers title="New Character" width="narrow">
   <header class="make-crown">
-    <span class="make-crest"><Ornament name="forge" size="lg" tone="metal" /></span>
-    <h1 class="dnd-heading dnd-heading-hero make-name">Forge a Character</h1>
+    <ol class="make-steps" aria-label="Steps">
+      <li class="make-step make-step-on" aria-current="step">Character</li>
+      <li class="make-step">Class</li>
+      <li class="make-step">Race</li>
+    </ol>
+    <h1 class="make-name">Forge a character</h1>
   </header>
 
   <Panel title="The character">
@@ -491,36 +495,75 @@
 
 <style>
   .make-crown {
-    --make-crest-lift: drop-shadow(0 var(--space-1) var(--space-3) var(--shade-hard));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
+    display: grid;
+    gap: var(--space-4);
     min-width: 0;
-    text-align: center;
+    padding-block: var(--space-4) var(--space-2);
   }
 
-  .make-crest {
-    position: relative;
-    isolation: isolate;
+  .make-steps {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: make-step;
+  }
+
+  .make-step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-faint);
+    counter-increment: make-step;
+  }
+
+  .make-step::before {
+    content: counter(make-step);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    filter: var(--make-crest-lift);
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-figures);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .make-step-on {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .make-step-on::before {
+    background: var(--metal);
+    color: var(--ink-on);
   }
 
   .make-name {
-    font-size: var(--text-2xl);
-    color: var(--metal-bright);
-    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.875rem var(--ember-glow), 0 0 2rem color-mix(in srgb, var(--ember-glow) 55%, transparent);
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    color: var(--ink);
   }
 
   .make-top {
     --make-portrait-col: calc(var(--space-8) * 3);
     display: grid;
     grid-template-columns: minmax(0, var(--make-portrait-col)) minmax(0, 1fr);
-    gap: var(--space-4);
+    gap: var(--space-5);
     align-items: stretch;
   }
 
@@ -533,8 +576,7 @@
   }
 
   .make-drop {
-    --make-drop-sink: inset 0 var(--border-width) var(--space-3) var(--shade-hard);
-    --make-band-h: calc(var(--space-8) + var(--space-7));
+    --make-band-h: calc(var(--space-8) + var(--space-6));
     position: relative;
     display: flex;
     flex-direction: column;
@@ -544,22 +586,21 @@
     padding: var(--space-4);
     min-width: 0;
     overflow: hidden;
-    border: var(--border-width) dashed var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--make-drop-sink);
+    border: var(--border-hair) dashed color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     text-align: center;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease);
   }
 
+  .make-drop:hover,
   .make-drop-live {
     border-color: var(--metal);
-    box-shadow: var(--make-drop-sink), var(--glow-metal), inset 0 0 2rem -0.5rem var(--ember-glow);
+    background: var(--metal-wash);
   }
 
   .make-drop-live .make-drop-note {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .make-drop:focus-within {
@@ -593,11 +634,9 @@
 
   .make-drop-note {
     margin: 0;
-    font-family: var(--font-display);
     font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--ink-dim);
-    letter-spacing: var(--tracking-wide);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
   }
 
   .make-drop-help {
@@ -626,10 +665,8 @@
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-warn) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--state-warn) 14%, transparent), transparent), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-warn) 12%, transparent);
   }
 
   .make-gate-text {
@@ -669,10 +706,8 @@
     align-items: flex-end;
     gap: var(--space-3);
     padding: var(--space-4);
-    border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .make-own-acts {
@@ -684,35 +719,31 @@
 
   .make-score-drop {
     position: absolute;
-    top: var(--make-drop-out);
-    right: var(--make-drop-out);
+    top: var(--space-1);
+    right: var(--space-1);
     display: flex;
     align-items: center;
     justify-content: center;
     width: var(--make-drop-d);
     height: var(--make-drop-d);
     padding: 0;
-    border: var(--border-hair) solid var(--metal-dim);
+    border: none;
     border-radius: var(--radius-pill);
-    background: radial-gradient(circle at 38% 26%, var(--ground-lift) 0%, var(--ground-deep) 84%);
-    box-shadow: 0 var(--border-width) var(--space-2) var(--shade-hard);
+    background: transparent;
     color: var(--ink-faint);
     cursor: pointer;
     opacity: 0;
-    transform: scale(0.7);
-    transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: opacity var(--speed) var(--ease), color var(--speed) var(--ease), background var(--speed) var(--ease);
   }
 
   .make-score:hover .make-score-drop,
   .make-score-drop:focus-visible {
     opacity: 1;
-    transform: scale(1);
   }
 
   .make-score-drop:hover {
-    border-color: var(--state-bad);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     color: var(--state-bad);
-    box-shadow: 0 0 var(--space-3) color-mix(in srgb, var(--state-bad) 45%, transparent);
   }
 
   .make-score-drop:focus-visible {
@@ -722,21 +753,15 @@
 
   .make-score {
     --make-drop-d: var(--space-5);
-    --make-drop-out: calc(var(--space-2) * -1);
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-4) var(--space-3) var(--space-3);
+    padding: var(--space-3);
     min-width: 0;
-    border: none;
-    border-radius: 50% 50% var(--radius-lg) var(--radius-lg) / var(--radius-xl) var(--radius-xl) var(--radius-lg) var(--radius-lg);
-    background:
-      radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in srgb, var(--ember) 8%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard), var(--shadow-sm);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .make-score-label {
@@ -746,10 +771,9 @@
   .make-score-mod {
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
-    color: var(--metal);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
+    color: var(--ink-dim);
   }
 
   .make-sources {
@@ -766,27 +790,18 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .make-source-kind {
     flex: none;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--ground-deep) 45%, transparent) 60%, color-mix(in srgb, var(--ground-deep) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 0 0 0.0625rem var(--ground-deep);
-    font-family: var(--font-display);
+    padding: var(--space-0) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--metal-wash);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
+    font-weight: 600;
+    color: var(--metal-bright);
   }
 
   .make-source-name {
@@ -801,7 +816,6 @@
 
   .make-source-size {
     flex: none;
-    font-family: var(--font-figures);
     font-variant-numeric: lining-nums tabular-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
@@ -811,68 +825,42 @@
   .make-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid transparent;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .make-alarm {
-    border-color: color-mix(in srgb, var(--state-bad) 55%, transparent);
-    background: color-mix(in srgb, var(--state-bad) 18%, transparent);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
   }
 
   .make-word {
-    border-color: color-mix(in srgb, var(--state-good) 55%, transparent);
-    background: color-mix(in srgb, var(--state-good) 18%, transparent);
+    background: color-mix(in srgb, var(--state-good) 14%, transparent);
   }
 
   .make-acts {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
+    padding-block: var(--space-4);
+    background: linear-gradient(180deg, transparent, var(--ground) 40%);
   }
 
-  @media (max-width: 720px) {
+  @container page (max-width: 640px) {
     .make-top {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .make-face {
+      aspect-ratio: 4 / 3;
     }
 
     .make-source {
       flex-wrap: wrap;
     }
-  }
-
-  :global(:root[data-design='plain']) .make-crest {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .make-gate {
-    background: color-mix(in srgb, var(--state-warn) 14%, var(--ground));
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .make-own,
-  :global(:root[data-design='plain']) .make-source,
-  :global(:root[data-design='plain']) .make-word,
-  :global(:root[data-design='plain']) .make-alarm {
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .make-score {
-    background: var(--ground-veil);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .make-score-drop {
-    background: var(--ground-lift);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .make-source-kind {
-    background: var(--ground-lift);
-    box-shadow: none;
   }
 </style>

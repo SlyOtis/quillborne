@@ -51,15 +51,21 @@
 
 <Drawer bind:open {title}>
   <div class="dnd-coin-drawer">
-    <dl class="dnd-facts">
+    <ul class="coin-row">
       {#each coins as coin (coin.id)}
-        <dt>{coin.title} ({coin.id}){#if getRate(coin.value)}<span class="coin-rate">{getRate(coin.value)}</span>{/if}</dt>
-        <dd>{held[coin.id as Currency] ?? 0}</dd>
+        <li class="coin" title={getRate(coin.value) || coin.title}>
+          <span class="coin-figure">{held[coin.id as Currency] ?? 0}</span>
+          <span class="coin-id">{coin.id}</span>
+        </li>
       {/each}
-      {#each worth as line (line.label)}
-        <dt>{line.label}</dt><dd>{line.value}</dd>
-      {/each}
-    </dl>
+    </ul>
+    {#if worth.length > 0}
+      <dl class="dnd-facts">
+        {#each worth as line (line.label)}
+          <dt>{line.label}</dt><dd>{line.value}</dd>
+        {/each}
+      </dl>
+    {/if}
     <form class="coin-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
       <span class="coin-fields">
         {#each coins as coin (coin.id)}
@@ -80,9 +86,40 @@
     gap: var(--space-5);
   }
 
-  .coin-rate {
-    display: block;
+  .coin-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .coin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-0);
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+  }
+
+  .coin-figure {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .coin-id {
     font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     color: var(--ink-faint);
   }
 
@@ -110,7 +147,6 @@
 
   .coin-status {
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-dim);
   }
 </style>

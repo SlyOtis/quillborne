@@ -34,7 +34,7 @@
     name: string
     /** The picture, when the person has one. */
     image?: string
-    /** Marks the reader's own disc with the ember ring and names it as theirs. */
+    /** Marks the reader's own disc in ember and names it as theirs. */
     self?: boolean
   }
 </script>
@@ -72,34 +72,31 @@
   }
 
   .dnd-presence-item {
-    --presence-ring: var(--metal-dim);
+    --presence-ring: var(--ground);
     position: relative;
     z-index: var(--presence-depth);
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: 2em;
-    block-size: 2em;
+    inline-size: 2rem;
+    block-size: 2rem;
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
     overflow: hidden;
-    background: radial-gradient(circle at 38% 26%, var(--ground-lift) 0%, var(--ground-deep) 84%);
-    box-shadow:
-      0 0 0 var(--border-hair) var(--keyline),
-      0 0 0 calc(var(--border-hair) * 2) var(--presence-ring),
-      var(--shadow-sm);
-    font-family: var(--font-display);
-    font-size: inherit;
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
+    background: var(--ground-lift);
+    box-shadow: 0 0 0 var(--border-width) var(--presence-ring);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-dim);
     user-select: none;
+    transition: transform var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-presence-item ~ .dnd-presence-item {
-    margin-inline-start: calc(-2em / 3);
+    margin-inline-start: calc(var(--space-2) * -1);
   }
 
   button.dnd-presence-item {
@@ -108,8 +105,8 @@
 
   button.dnd-presence-item:hover {
     z-index: 3;
-    color: var(--metal-bright);
-    filter: drop-shadow(0 0 0.35rem var(--ember-glow));
+    color: var(--ink);
+    transform: translateY(calc(var(--space-0) * -1));
   }
 
   button.dnd-presence-item:focus-visible {
@@ -119,29 +116,17 @@
   }
 
   .dnd-presence-item-self {
-    --presence-ring: var(--ember);
     color: var(--ember-core);
+    background: color-mix(in srgb, var(--ember) 28%, var(--ground-lift));
   }
 
   .dnd-presence-overflow {
     color: var(--ink);
   }
 
-  .dnd-presence-initials {
-    font-size: 0.8em;
-  }
-
   .dnd-presence-item :global(img) {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-  }
-
-  :global(:root[data-design='plain']) .dnd-presence-item {
-    background: var(--ground-lift);
-  }
-
-  :global(:root[data-design='plain']) button.dnd-presence-item:hover {
-    filter: none;
   }
 </style>

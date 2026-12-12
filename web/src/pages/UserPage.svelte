@@ -175,14 +175,16 @@
 
 <Shell title="Profile" width="narrow">
   <header class="user-crown">
-    <Portrait
-      src={$userProfile?.photo_url}
-      alt={displayName || $userProfile?.email || 'Adventurer'}
-      frame="shield"
-      size="sm"
-    />
+    <span class="user-face">
+      {#if $userProfile?.photo_url}
+        <Portrait src={$userProfile.photo_url} alt={displayName || $userProfile?.email || 'Adventurer'} frame="square" size="fill" />
+      {:else}
+        <span class="user-initial" aria-hidden="true">{(displayName || 'A').charAt(0).toUpperCase()}</span>
+      {/if}
+    </span>
     <span class="user-lines">
-      <h1 class="dnd-heading user-name">{displayName || 'Adventurer'}</h1>
+      <p class="dnd-label">Settings</p>
+      <h1 class="user-name">{displayName || 'Adventurer'}</h1>
       <p class="user-mail">{$userProfile?.email ?? ''}</p>
     </span>
     <span class="user-mark">
@@ -202,15 +204,25 @@
       <input id="user-name" bind:value={displayName} />
     </Field>
 
-    <Field label="Theme" id="user-theme" help="The realm every sheet opens in until you pick another">
-      <select id="user-theme" bind:value={theme} onchange={() => setTheme(theme)}>
+    <fieldset class="user-themes">
+      <legend class="user-label">Theme</legend>
+      <p class="user-note">The realm every sheet opens in until you pick another</p>
+      <div class="user-theme-grid">
         {#each availableThemes as one (one.id)}
-          <option value={one.id}>{one.name}</option>
+          <label class="user-theme" class:user-theme-on={theme === one.id}>
+            <input type="radio" name="user-theme" value={one.id} bind:group={theme} onchange={() => setTheme(theme)} />
+            <span class="user-theme-glass" style:--user-theme-ground={one.colors[2]}>
+              <span class="user-theme-dot" style:--user-theme-dot={one.colors[0]}></span>
+              <span class="user-theme-dot" style:--user-theme-dot={one.colors[1]}></span>
+            </span>
+            <span class="user-theme-name">{one.name}</span>
+            <span class="user-theme-note">{one.description}</span>
+          </label>
         {/each}
-      </select>
-    </Field>
+      </div>
+    </fieldset>
 
-    <p class="dnd-label user-label">Picture</p>
+    <p class="user-label">Picture</p>
     <div
       class="user-drop"
       class:user-drop-live={dragging}
@@ -224,7 +236,7 @@
       ondrop={dropAvatar}
     >
       {#if $userProfile?.photo_url}
-        <Portrait src={$userProfile.photo_url} alt="Your picture" frame="ogee" size="lg" />
+        <Portrait src={$userProfile.photo_url} alt="Your picture" frame="arch" size="md" />
       {:else}
         <span class="dnd-empty-mark"><Ornament name="quatrefoil" size="sm" tone="metal" /></span>
       {/if}
@@ -301,7 +313,7 @@
       {#each INTEGRATIONS as entry (entry.id)}
         <li class="user-service">
           <div class="user-service-head">
-            <h3 class="dnd-heading user-service-name">{entry.title}</h3>
+            <h3 class="user-service-name">{entry.title}</h3>
             <span class="user-state user-state-{statusState(entry)}">{statusLabel(entry)}</span>
           </div>
 
@@ -332,7 +344,7 @@
     {/snippet}
   </Panel>
   <div class="user-leave">
-    <Button variant="danger" onclick={signOut}>Sign Out</Button>
+    <Button variant="danger" onclick={signOut}>Sign out</Button>
   </div>
 
   {#if shortcutOpen}
@@ -342,20 +354,37 @@
 
 <style>
   .user-crown {
-    --user-mark-w: calc(var(--space-6) + var(--space-4));
-    --user-mark-h: calc(var(--space-7) + var(--space-2));
+    --user-face: calc(var(--space-7) + var(--space-4));
+    --user-mark-w: calc(var(--space-5) + var(--space-3));
+    --user-mark-h: calc(var(--space-6) + var(--space-2));
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
     min-width: 0;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--ground-deep) 45%, transparent) 60%, color-mix(in srgb, var(--ground-deep) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--rim), var(--bevel-up), inset 0 0 1rem 0.125rem var(--shade-hard), var(--shadow-md);
+    padding-block: var(--space-4) var(--space-2);
+  }
+
+  .user-face {
+    display: flex;
+    flex: none;
+    width: var(--user-face);
+    height: var(--user-face);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+
+  .user-initial {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    background: var(--metal-wash);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--metal-bright);
   }
 
   .user-lines {
@@ -366,20 +395,25 @@
     min-width: 0;
   }
 
+  .user-lines > p {
+    margin: 0;
+  }
+
   .user-name {
     margin: 0;
-    font-size: clamp(var(--text-md), 5.5cqi, var(--text-xl));
-    color: var(--metal-bright);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.75rem var(--ember-glow);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.15;
+    color: var(--ink);
     overflow-wrap: break-word;
   }
 
-  .user-mail {
-    margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
+  .user-lines > .user-mail {
+    font-size: var(--text-sm);
     color: var(--ink-dim);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
     overflow-wrap: anywhere;
   }
 
@@ -392,25 +426,112 @@
     justify-content: center;
     width: var(--user-mark-w);
     height: var(--user-mark-h);
+    opacity: 0.8;
   }
 
   .user-plate {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard);
+    background: var(--ground-raised);
   }
 
   .user-label {
     margin: 0;
-    color: var(--metal);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
+    padding: 0;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .user-themes {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .user-theme-grid {
+    --user-theme-seat: calc(var(--space-8) * 1.75);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--user-theme-seat), 100%), 1fr));
+    gap: var(--space-3);
+    margin-block-start: var(--space-1);
+  }
+
+  .user-theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    cursor: pointer;
+    transition: background var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  }
+
+  .user-theme:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  .user-theme:has(input:focus-visible) {
+    box-shadow: var(--focus-ring);
+  }
+
+  .user-theme-on,
+  .user-theme-on:hover {
+    background: var(--metal-wash);
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
+  }
+
+  .user-theme input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .user-theme-glass {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+    aspect-ratio: 16 / 9;
+    margin-block-end: var(--space-1);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--user-theme-ground);
+  }
+
+  .user-theme-dot {
+    width: var(--space-4);
+    height: var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--user-theme-dot);
+  }
+
+  .user-theme-name {
+    padding-inline: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .user-theme-on .user-theme-name {
+    color: var(--metal-bright);
+  }
+
+  .user-theme-note {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--ink-faint);
   }
 
   .user-drop {
-    --user-drop-h: calc(var(--space-8) * 2 + var(--space-6));
-    --user-drop-sink: inset 0 var(--border-width) var(--space-3) var(--shade-hard);
+    --user-drop-h: calc(var(--space-8) * 2);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -420,33 +541,34 @@
     min-height: var(--user-drop-h);
     padding: var(--space-4);
     overflow: hidden;
-    border: var(--border-width) dashed var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--user-drop-sink);
+    border: var(--border-hair) dashed color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     text-align: center;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease);
   }
 
+  .user-drop:hover,
   .user-drop-live,
   .user-drop:focus-within {
     border-color: var(--metal);
-    box-shadow: var(--user-drop-sink), var(--glow-metal), inset 0 0 2rem -0.5rem var(--ember-glow);
+    background: var(--metal-wash);
+  }
+
+  .user-drop:focus-within {
+    box-shadow: var(--focus-ring);
   }
 
   .user-drop-live .user-drop-note,
   .user-drop:focus-within .user-drop-note {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .user-drop-note {
     margin: 0;
-    font-family: var(--font-display);
     font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--ink-dim);
-    letter-spacing: var(--tracking-wide);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
   }
 
   .user-drop-input {
@@ -461,12 +583,12 @@
   .user-leave {
     display: flex;
     justify-content: flex-end;
+    padding-block-end: var(--space-6);
   }
 
   .user-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -478,16 +600,12 @@
     align-items: center;
     gap: var(--space-3);
     min-height: var(--user-key-row);
-    padding: 0 var(--space-3);
-    border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard);
-    transition: box-shadow 0.18s ease;
+    padding: 0 var(--space-1);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
-  .user-key:hover {
-    box-shadow: var(--rim-thin), inset 0 0 0.75rem 0.125rem var(--shade-hard), 0 0 0.75rem var(--ember-glow);
+  .user-key:last-child {
+    border-bottom: none;
   }
 
   .user-key-mark {
@@ -502,27 +620,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-display);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .user-key-code {
     flex: none;
-    padding: 0 var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
+    padding: var(--space-0) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
-    font-family: var(--font-body);
+    background: var(--ground-veil);
     font-size: var(--text-xs);
-    color: var(--metal);
+    font-weight: 600;
+    color: var(--ink-dim);
   }
 
   .user-key-acts {
     display: flex;
     flex: none;
-    height: var(--space-6);
   }
 
   .user-service {
@@ -530,7 +644,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-4) 0;
-    border-top: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 45%, transparent);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .user-service:last-child {
@@ -548,44 +662,39 @@
 
   .user-service-name {
     margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    color: var(--metal-bright);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
   .user-state {
     flex: none;
-    padding: var(--space-1) var(--space-3);
-    border: var(--border-hair) solid transparent;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down);
-    font-family: var(--font-display);
+    padding: var(--space-0) var(--space-3);
+    border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
+    font-weight: 600;
     color: var(--ink);
   }
 
   .user-state-live {
-    border-color: color-mix(in srgb, var(--state-good) 55%, transparent);
-    background: color-mix(in srgb, var(--state-good) 22%, transparent);
+    background: color-mix(in srgb, var(--state-good) 18%, transparent);
   }
 
   .user-state-waiting {
-    border-color: color-mix(in srgb, var(--metal) 55%, transparent);
-    background: color-mix(in srgb, var(--metal) 20%, transparent);
+    background: var(--metal-wash);
   }
 
   .user-state-planned {
-    border-color: color-mix(in srgb, var(--state-warn) 55%, transparent);
-    background: color-mix(in srgb, var(--state-warn) 22%, transparent);
+    background: color-mix(in srgb, var(--state-warn) 18%, transparent);
   }
 
   .user-state-blocked {
-    border-color: color-mix(in srgb, var(--state-bad) 55%, transparent);
-    background: color-mix(in srgb, var(--state-bad) 22%, transparent);
+    background: color-mix(in srgb, var(--state-bad) 18%, transparent);
   }
 
   .user-purpose {
@@ -611,40 +720,16 @@
   .user-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid transparent;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .user-alarm {
-    border-color: color-mix(in srgb, var(--state-bad) 55%, transparent);
-    background: color-mix(in srgb, var(--state-bad) 18%, transparent);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
   }
 
   .user-word {
-    border-color: color-mix(in srgb, var(--state-good) 55%, transparent);
-    background: color-mix(in srgb, var(--state-good) 18%, transparent);
-  }
-
-  :global(:root[data-design='plain']) .user-plate {
-    border-radius: var(--radius-md);
-    background: var(--ground);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .user-crown {
-    background: var(--ground);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .user-key,
-  :global(:root[data-design='plain']) .user-key:hover,
-  :global(:root[data-design='plain']) .user-key-code,
-  :global(:root[data-design='plain']) .user-state,
-  :global(:root[data-design='plain']) .user-word,
-  :global(:root[data-design='plain']) .user-alarm {
-    box-shadow: none;
+    background: color-mix(in srgb, var(--state-good) 14%, transparent);
   }
 </style>

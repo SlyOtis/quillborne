@@ -366,7 +366,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       covered="$(js "(() => { const box = (e) => e.getBoundingClientRect(); const marks = [...document.querySelectorAll('.sheet-mark')].map(box); return [...document.querySelectorAll('.sheet-nav-tabs, .sheet-nav .sheet-pills')].filter((e) => marks.some((m) => m.left < box(e).right && m.right > box(e).left && m.top < box(e).bottom && m.bottom > box(e).top)).length })()")"
       [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
     fi
-    tab_shown="(() => { const list = document.querySelector('.sheet-nav .dnd-pagetab-list'), on = list?.querySelector('[role=tab][aria-selected=true]'); if (!on) return ''; const b = list.getBoundingClientRect(), a = on.getBoundingClientRect(), start = b.left + list.firstElementChild.getBoundingClientRect().width, end = b.right - list.lastElementChild.getBoundingClientRect().width; return a.left >= start - 1 && a.right <= end + 1 ? on.textContent.trim() : '' })()"
+    tab_shown="(() => { const list = document.querySelector('.sheet-nav .dnd-pagetab-list'), on = list?.querySelector('[role=tab][aria-selected=true]'); if (!on) return ''; const b = list.getBoundingClientRect(), a = on.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 ? on.textContent.trim() : '' })()"
     pw goto "$base$sheet?page=gear" >/dev/null
     wait_for "$tab_shown === 'Gear'" "the Gear tab in view of the narrow tab row as the sheet opens"
     for leaf in Story Actions; do

@@ -11,22 +11,24 @@
 }
 
 :root {
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Alegreya', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-prose: 'Literata', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
-  --font-figures: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --font-figures: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-display-axes: 'SOFT' 60, 'WONK' 0;
 
-  --text-xs: clamp(0.70rem, 0.59rem + 0.21vw, 0.92rem);
-  --text-sm: clamp(0.81rem, 0.68rem + 0.24vw, 1.06rem);
-  --text-md: clamp(0.95rem, 0.80rem + 0.28vw, 1.25rem);
-  --text-lg: clamp(1.15rem, 0.96rem + 0.34vw, 1.51rem);
-  --text-xl: clamp(1.44rem, 1.20rem + 0.43vw, 1.89rem);
-  --text-2xl: clamp(1.89rem, 1.58rem + 0.56vw, 2.48rem);
-  --text-3xl: clamp(2.61rem, 2.18rem + 0.77vw, 3.42rem);
+  --text-xs: clamp(0.74rem, 0.68rem + 0.12vw, 0.84rem);
+  --text-sm: clamp(0.84rem, 0.78rem + 0.14vw, 0.96rem);
+  --text-md: clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem);
+  --text-lg: clamp(1.12rem, 1.02rem + 0.24vw, 1.3rem);
+  --text-xl: clamp(1.38rem, 1.22rem + 0.38vw, 1.68rem);
+  --text-2xl: clamp(1.8rem, 1.56rem + 0.6vw, 2.3rem);
+  --text-3xl: clamp(2.3rem, 1.9rem + 1vw, 3.2rem);
 
-  --tracking-caps: 0.14em;
-  --tracking-wide: 0.05em;
+  --tracking-caps: 0.08em;
+  --tracking-wide: 0.01em;
+  --tracking-tight: -0.015em;
 
   --space-0: 2px;
   --space-1: 4px;
@@ -40,533 +42,195 @@
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
   --radius-pill: 9999px;
 
-  --chamfer: 0.75rem;
   --border-hair: 1px;
   --border-width: 2px;
-  --border-heavy: 3px;
 
-  --cusp: 30px;
-  --cusp-sm: 18px;
-  --cusp-xs: 16px;
-  --dip: 18px;
-  --dip-sm: 11px;
-  --dip-xs: 10px;
-  --arcade: 8px;
-  --arcade-step: 14px;
-  --beam: 14px;
-  --reach: 34px;
-  --corner-lift: 6px;
-  --plank: 58px;
-  --plank-gap: 60px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --speed: 0.18s;
 
-  --size-bar: clamp(3.6rem, 3.0rem + 1.06vw, 4.7rem);
+  --size-bar: clamp(3.4rem, 3rem + 0.6vw, 4rem);
   --size-face: 2.2rem;
   --size-split: 1.75rem;
   --size-chip-max: 15rem;
-  --size-page-max: 1600px;
+  --size-page-max: 1440px;
+  --size-read-max: 44rem;
 
   --size-sidebar-curr: 0;
   --size-sidebar-max: 400px;
   --size-menu-curr: 0;
-  --size-menu-max: 320px;
+  --size-menu-max: 300px;
   --size-chat-curr: 0;
-  --size-chat-max: 420px;
+  --size-chat-max: 400px;
   --size-music-max: 360px;
   --size-character-max: 360px;
 
   --mask-arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V50C0 22 22 0 50 0s50 22 50 50v90Z' fill='%23fff'/%3E%3C/svg%3E");
   --mask-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0h100v72c0 26-22 40-50 48C22 112 0 98 0 72Z' fill='%23fff'/%3E%3C/svg%3E");
-  --mask-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C25 0 25 20 50 10S75 20 100 10V20H0Z' fill='%23fff'/%3E%3C/svg%3E");
 
-  --texture-stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.024' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4.5' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.92 0 0 0 0 0.78 1.4 0 0 0 -0.78'/%3E%3C/filter%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.024' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4.5' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 0 0 0 0.66'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23l)'/%3E%3Crect width='256' height='256' filter='url(%23d)'/%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 0 0 0 1.05'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23m)' opacity='0.5'/%3E%3C/svg%3E");
-  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='128'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.11' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 0 0 0 1.15'/%3E%3C/filter%3E%3Crect width='512' height='128' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E");
-  --texture-leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.22' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.4' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.92 0 0 0 0 0.78 0.6 0 0 0 -0.45'/%3E%3C/filter%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.22' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.4' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.8 0 0 0 0.42'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23l)'/%3E%3Crect width='256' height='256' filter='url(%23d)'/%3E%3C/svg%3E");
-  --texture-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 0 0 0 0.95'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
-  --texture-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M0 12h24M12 0v24' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1'/%3E%3C/svg%3E");
-  --texture-motes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23ffd28a' fill-opacity='0.09'%3E%3Ccircle cx='12' cy='18' r='1.2'/%3E%3Ccircle cx='64' cy='9' r='.8'/%3E%3Ccircle cx='96' cy='42' r='1.1'/%3E%3Ccircle cx='31' cy='73' r='.9'/%3E%3Ccircle cx='78' cy='96' r='1.3'/%3E%3Ccircle cx='108' cy='110' r='.7'/%3E%3C/g%3E%3C/svg%3E");
-  --texture-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='%23e8eeff'%3E%3Ccircle cx='14' cy='22' r='.7' fill-opacity='.5'/%3E%3Ccircle cx='71' cy='8' r='.5' fill-opacity='.35'/%3E%3Ccircle cx='132' cy='31' r='.9' fill-opacity='.55'/%3E%3Ccircle cx='166' cy='77' r='.5' fill-opacity='.3'/%3E%3Ccircle cx='43' cy='96' r='.6' fill-opacity='.4'/%3E%3Ccircle cx='101' cy='118' r='1' fill-opacity='.6'/%3E%3Ccircle cx='9' cy='151' r='.5' fill-opacity='.3'/%3E%3Ccircle cx='147' cy='164' r='.7' fill-opacity='.45'/%3E%3Ccircle cx='76' cy='171' r='.4' fill-opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
+  --ground-deep: #120e0b;
+  --ground: #18130f;
+  --ground-raised: #211a15;
+  --ground-lift: #2c231c;
+  --ground-veil: color-mix(in srgb, var(--ink) 5%, transparent);
 
-  --ground-deep: #04060d;
-  --ground: #090e1c;
-  --ground-raised: #10182d;
-  --ground-lift: #1a2644;
-  --ground-veil: rgba(255, 236, 200, 0.05);
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --keyline: #020309;
+  --stone: #3a2f26;
+  --stone-light: #6e5f51;
+  --stone-dark: #1d1712;
 
-  --stone: #2f3850;
-  --stone-light: #5d6784;
-  --stone-dark: #141a2a;
-  --wood: #1b2440;
-  --wood-dark: #0c1222;
+  --metal: #dba65e;
+  --metal-bright: #f2d5a4;
+  --metal-dim: #7d5e36;
+  --metal-wash: color-mix(in srgb, var(--metal) 13%, transparent);
 
-  --metal: #dcb672;
-  --metal-bright: #f8e3b4;
-  --metal-dim: #75592b;
-  --metal-edge: rgba(248, 227, 180, 0.3);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
+  --verdigris: #8db59f;
+  --verdigris-dim: #2f4a3d;
 
-  --verdigris: #4b82d8;
-  --verdigris-dim: #1f3663;
+  --ember: #e5824a;
+  --ember-core: #f7cfae;
+  --ember-glow: color-mix(in srgb, var(--ember) 28%, transparent);
 
-  --ember: #ff9f2e;
-  --ember-glow: rgba(255, 159, 46, 0.42);
-  --ember-core: #ffe2b0;
+  --ink: #f0e7da;
+  --ink-dim: #c2b5a3;
+  --ink-faint: #94877a;
+  --ink-on: #1a130d;
 
-  --ink: #f3e7cb;
-  --ink-dim: #d1c1a3;
-  --ink-faint: #b7a88d;
+  --state-good: #8fc27c;
+  --state-warn: #e5b452;
+  --state-bad: #e3705a;
 
-  --state-good: #3fd65a;
-  --state-warn: #ffcc00;
-  --state-bad: #e0351f;
-
-  --rarity-common: #cfc4ad;
-  --rarity-uncommon: #4fd46a;
-  --rarity-rare: #5a9cf2;
-  --rarity-very-rare: #b56cf2;
-  --rarity-legendary: #ffa53a;
-  --rarity-artifact: #e07a5a;
+  --rarity-common: #c9bcab;
+  --rarity-uncommon: #8fc27c;
+  --rarity-rare: #7fa8d8;
+  --rarity-very-rare: #b48ad6;
+  --rarity-legendary: #e5a352;
+  --rarity-artifact: #e07f62;
 
   --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(70, 120, 230, 0.26) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(70, 120, 230, 0.26) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #0b1328 0%, var(--ground) 40%, var(--ground-deep) 100%);
+    radial-gradient(ellipse 70% 40% at 50% -8%, color-mix(in srgb, var(--metal) 9%, transparent) 0%, transparent 70%),
+    var(--ground);
 
-  --shade-soft: rgba(0, 0, 0, 0.3);
-  --shade: rgba(0, 0, 0, 0.6);
-  --shade-hard: rgba(0, 0, 0, 0.9);
-  --shadow-ink: #000;
-  --sheen-soft: rgba(255, 240, 210, 0.07);
-  --sheen: rgba(255, 240, 210, 0.16);
-  --sheen-strong: rgba(255, 240, 210, 0.34);
+  --shade-soft: rgba(8, 5, 3, 0.28);
+  --shade: rgba(8, 5, 3, 0.5);
+  --shade-hard: rgba(8, 5, 3, 0.72);
 
-  --rim:
-    inset 0 0 0 1px var(--keyline),
-    inset 1px 1px 0 2px var(--metal-bright),
-    inset 0 0 0 3px var(--metal),
-    inset -1px -1px 0 4px var(--metal-dim),
-    inset 0 0 0 5px var(--metal),
-    inset 1px 1px 0 6px var(--metal-bright),
-    inset 0 0 0 7px var(--metal-dim),
-    inset 0 0 0 8px var(--keyline),
-    inset 0 0 0 9px color-mix(in srgb, var(--metal-edge) 60%, transparent);
-  --rim-thin:
-    inset 0 0 0 1px var(--keyline),
-    inset 1px 1px 0 2px var(--metal-bright),
-    inset -1px -1px 0 3px var(--metal-dim),
-    inset 0 0 0 4px var(--metal),
-    inset 0 0 0 5px var(--keyline);
-  --rivet: radial-gradient(circle, var(--metal-bright) 0 0.08rem, var(--metal) 0.1rem, var(--metal-dim) 0.17rem, var(--keyline) 0.2rem, transparent 0.23rem);
-  --rivets:
-    var(--rivet) 0.45rem 0.45rem / 0.5rem 0.5rem no-repeat,
-    var(--rivet) calc(100% - 0.45rem) 0.45rem / 0.5rem 0.5rem no-repeat,
-    var(--rivet) 0.45rem calc(100% - 0.45rem) / 0.5rem 0.5rem no-repeat,
-    var(--rivet) calc(100% - 0.45rem) calc(100% - 0.45rem) / 0.5rem 0.5rem no-repeat;
-  --texture-parchment: radial-gradient(ellipse at 50% 40%, #e9d9b4 0%, #d7c091 60%, #b99a62 100%);
-  --ink-parchment: #2a1b0c;
-  --bevel-up: inset 0 1px 0 var(--sheen-strong), inset 1px 0 0 var(--sheen), inset 0 -2px 0 var(--shade-hard), inset -1px 0 0 var(--shade);
-  --bevel-down: inset 0 2px 3px var(--shade-hard), inset 0 -1px 0 var(--sheen-soft);
-  --glow-text: 0 0 6px var(--ember-glow), 0 0 14px var(--ember-glow), 0 1px 1px var(--shadow-ink);
+  --shadow-sm: 0 1px 2px var(--shade-soft);
+  --shadow-md: 0 10px 28px -12px var(--shade);
+  --shadow-lg: 0 28px 64px -18px var(--shade-hard);
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.65);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.75);
-  --shadow-inset: var(--rim), inset 0 0 28px 6px rgba(0, 0, 0, 0.55);
-  --shadow-lip: inset 0 1px 0 var(--metal-edge);
-  --shadow-plate: var(--bevel-up), 0 3px 8px var(--shade);
-  --shadow-hearth: inset 0 0 40px -14px var(--ember-glow);
-  --shadow-hearth-soft: inset 0 0 32px -16px var(--ember-glow);
-
-  --drop-frame: drop-shadow(0 16px 36px var(--shade-hard));
-  --drop-panel: drop-shadow(0 10px 22px var(--shade-hard));
-  --drop-crest: drop-shadow(0 4px 10px var(--shade-hard));
-  --drop-relief: drop-shadow(0 6px 16px var(--shade));
-  --drop-haze: drop-shadow(0 0 12px var(--shade-hard));
-  --shadow-bar: 0 6px 20px var(--shade-hard), inset 0 -3px 0 var(--metal-dim), inset 0 -4px 0 var(--metal), inset 0 -5px 0 var(--keyline);
-
-  --glow-metal: 0 0 12px rgba(255, 204, 80, 0.4);
-  --glow-ember: 0 0 20px var(--ember-glow);
-  --glow-arcane: 0 0 22px rgba(75, 130, 216, 0.45);
-
-  --focus-ring: 0 0 0 2px var(--ground-deep), 0 0 0 4px var(--metal-bright), var(--glow-metal);
+  --focus-ring: 0 0 0 2px var(--ground), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
 
   color-scheme: dark;
   font-family: var(--font-body);
+  font-size: var(--text-md);
   line-height: 1.55;
   font-weight: 400;
   color: var(--ink);
-  background-color: var(--ground-deep);
+  background-color: var(--ground);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-:root[data-theme='medieval'] {
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Alegreya', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
-  --ground-deep: #04060d;
-  --ground: #090e1c;
-  --ground-raised: #10182d;
-  --ground-lift: #1a2644;
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --stone: #2f3850;
-  --stone-light: #5d6784;
-  --stone-dark: #141a2a;
-  --wood: #1b2440;
-  --wood-dark: #0c1222;
-  --metal: #dcb672;
-  --metal-bright: #f8e3b4;
-  --metal-dim: #75592b;
-  --metal-edge: rgba(248, 227, 180, 0.3);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
-  --verdigris: #4b82d8;
-  --verdigris-dim: #1f3663;
-  --ember: #ff9f2e;
-  --ember-glow: rgba(255, 159, 46, 0.42);
-  --ember-core: #ffe2b0;
-  --ink: #f3e7cb;
-  --ink-dim: #d1c1a3;
-  --ink-faint: #b7a88d;
-  --rarity-common: #cfc4ad;
-  --rarity-uncommon: #4fd46a;
-  --rarity-rare: #5a9cf2;
-  --rarity-very-rare: #b56cf2;
-  --rarity-legendary: #ffa53a;
-  --rarity-artifact: #e07a5a;
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(70, 120, 230, 0.26) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(70, 120, 230, 0.26) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #0b1328 0%, var(--ground) 40%, var(--ground-deep) 100%);
-}
-
-:root[data-theme='forest'] {
-  --font-display: 'Uncial Antiqua', 'Marcellus', Georgia, serif;
-  --font-body: 'Alegreya', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
-  --ground-deep: #07050d;
-  --ground: #0f0b19;
-  --ground-raised: #1a1428;
-  --ground-lift: #261d3a;
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --stone: #3a3050;
-  --stone-light: #6a5c8a;
-  --stone-dark: #15101f;
-  --wood: #2c1f3d;
-  --wood-dark: #150e20;
-  --metal: #b39be6;
-  --metal-bright: #ece2ff;
-  --metal-dim: #4d3b7c;
-  --metal-edge: rgba(236, 226, 255, 0.28);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
-  --verdigris: #4fc9a4;
-  --verdigris-dim: #17503f;
-  --ember: #7fe6d4;
-  --ember-glow: rgba(127, 230, 212, 0.4);
-  --ember-core: #dbfff8;
-  --ink: #ece6f7;
-  --ink-dim: #c3bad4;
-  --ink-faint: #a7a0b9;
-  --rarity-common: #d0c8de;
-  --rarity-uncommon: #5edc84;
-  --rarity-rare: #62a4ff;
-  --rarity-very-rare: #d070ff;
-  --rarity-legendary: #ffb04a;
-  --rarity-artifact: #f08466;
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(127, 230, 212, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(127, 230, 212, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #130e20 0%, var(--ground) 40%, var(--ground-deep) 100%);
-}
-
-:root[data-theme='fire'] {
-  --font-display: 'Grenze', 'Cinzel', Georgia, serif;
-  --font-body: 'Vollkorn', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
-  --ground-deep: #0c0503;
-  --ground: #180a06;
-  --ground-raised: #26120b;
-  --ground-lift: #381b10;
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --stone: #4a3024;
-  --stone-light: #7d5a44;
-  --stone-dark: #1e110b;
-  --wood: #452414;
-  --wood-dark: #210f07;
-  --metal: #c2874a;
-  --metal-bright: #f7cf94;
-  --metal-dim: #5e3818;
-  --metal-edge: rgba(247, 207, 148, 0.3);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
-  --verdigris: #b0301c;
-  --verdigris-dim: #521409;
-  --ember: #ff4a1c;
-  --ember-glow: rgba(255, 74, 28, 0.5);
-  --ember-core: #ffd9b0;
-  --ink: #f4e0cf;
-  --ink-dim: #cfb19c;
-  --ink-faint: #b29987;
-  --rarity-common: #d8c4b4;
-  --rarity-uncommon: #6ad870;
-  --rarity-rare: #6eacff;
-  --rarity-very-rare: #c47cff;
-  --rarity-legendary: #ffc048;
-  --rarity-artifact: #f2906e;
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(255, 74, 28, 0.22) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(255, 74, 28, 0.22) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #22100a 0%, var(--ground) 40%, var(--ground-deep) 100%);
-}
-
-:root[data-theme='arcane'] {
-  --font-display: 'Metamorphous', 'Marcellus', Georgia, serif;
-  --font-body: 'EB Garamond', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
-  --ground-deep: #060806;
-  --ground: #0d110c;
-  --ground-raised: #161c14;
-  --ground-lift: #212a1e;
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --stone: #383c32;
-  --stone-light: #6a6e5c;
-  --stone-dark: #141712;
-  --wood: #2a2620;
-  --wood-dark: #141210;
-  --metal: #cfc6a2;
-  --metal-bright: #f5f0dc;
-  --metal-dim: #5c5744;
-  --metal-edge: rgba(245, 240, 220, 0.26);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
-  --verdigris: #7b45b5;
-  --verdigris-dim: #35194f;
-  --ember: #8fe04a;
-  --ember-glow: rgba(143, 224, 74, 0.42);
-  --ember-core: #e2ffc4;
-  --ink: #e8ecdd;
-  --ink-dim: #bcc1ae;
-  --ink-faint: #a1a694;
-  --rarity-common: #cfd2c2;
-  --rarity-uncommon: #56e0a0;
-  --rarity-rare: #64a6ff;
-  --rarity-very-rare: #c07af4;
-  --rarity-legendary: #ffaa3c;
-  --rarity-artifact: #e88462;
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(143, 224, 74, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(143, 224, 74, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #10160e 0%, var(--ground) 40%, var(--ground-deep) 100%);
-}
-
-:root[data-theme='ocean'] {
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Cardo', 'Spectral', Georgia, serif;
-  --font-prose: var(--font-body);
-  --ground-deep: #03070b;
-  --ground: #081119;
-  --ground-raised: #0f1c28;
-  --ground-lift: #172a3a;
-  --ground-plate: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground-deep) 100%);
-  --ground-well: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground) 100%);
-  --stone: #2f3c48;
-  --stone-light: #5d7486;
-  --stone-dark: #111a22;
-  --wood: #1f2c38;
-  --wood-dark: #0e161e;
-  --metal: #9ccbe6;
-  --metal-bright: #e8f8ff;
-  --metal-dim: #355a70;
-  --metal-edge: rgba(232, 248, 255, 0.28);
-  --metal-wash: color-mix(in srgb, var(--metal) 16%, transparent);
-  --verdigris: #4fa8e0;
-  --verdigris-dim: #18405a;
-  --ember: #6fdcff;
-  --ember-glow: rgba(111, 220, 255, 0.42);
-  --ember-core: #dcf7ff;
-  --ink: #e4f0f6;
-  --ink-dim: #b3c5d0;
-  --ink-faint: #9aabb5;
-  --rarity-common: #c6d2da;
-  --rarity-uncommon: #58da7a;
-  --rarity-rare: #4f8cff;
-  --rarity-very-rare: #bf78ff;
-  --rarity-legendary: #ffaa40;
-  --rarity-artifact: #ec8a6a;
-  --backdrop:
-    radial-gradient(ellipse 60% 45% at 0% 0%, rgba(111, 220, 255, 0.16) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(111, 220, 255, 0.16) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 60% at 50% 120%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
-    var(--texture-noise),
-    linear-gradient(180deg, #0b1824 0%, var(--ground) 40%, var(--ground-deep) 100%);
-}
-
 :root[data-theme='vellum'] {
   color-scheme: light;
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-prose: 'Source Serif 4', Georgia, serif;
-  --ground-deep: #ebe0c3;
-  --ground: #f7f0dd;
-  --ground-raised: #f7f0dd;
-  --ground-lift: #cdbb94;
-  --ground-veil: color-mix(in srgb, var(--ink) 8%, transparent);
-  --ground-plate: linear-gradient(var(--ground), var(--ground));
-  --ground-well: linear-gradient(var(--ground-veil), var(--ground-veil));
-  --tracking-caps: 0.09em;
-  --focus-ring: 0 0 0 var(--border-width) var(--ground), 0 0 0 calc(var(--border-width) * 2) var(--metal);
-  --keyline: #f7f0dd;
-  --stone: #cdbb94;
-  --stone-light: color-mix(in srgb, var(--ink-dim) 45%, var(--stone));
-  --stone-dark: #ebe0c3;
-  --wood: #ebe0c3;
-  --wood-dark: #e8dec6;
-  --metal: #8a2b33;
-  --metal-bright: #2b2217;
-  --metal-dim: #cdbb94;
-  --metal-edge: transparent;
-  --metal-wash: #ecd3c2;
-  --verdigris: #365f91;
-  --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
-  --ember: #8a2b33;
-  --ember-glow: transparent;
-  --ember-core: #8a2b33;
-  --ink: #2b2217;
-  --ink-dim: #74624a;
-  --ink-faint: color-mix(in srgb, var(--ink-dim) 85%, var(--ground-raised));
-  --state-good: #3f7a4e;
-  --state-warn: #9a6212;
-  --state-bad: #9c2a2a;
-  --rarity-common: var(--ink-dim);
-  --rarity-uncommon: var(--state-good);
-  --rarity-rare: var(--verdigris);
-  --rarity-very-rare: color-mix(in srgb, var(--verdigris) 50%, var(--state-bad));
-  --rarity-legendary: var(--state-warn);
-  --rarity-artifact: color-mix(in srgb, var(--state-warn) 50%, var(--state-bad));
-  --backdrop: #e8dec6;
-  --shade-soft: transparent;
-  --shade: transparent;
-  --shade-hard: transparent;
-  --shadow-ink: #f7f0dd;
-  --sheen-soft: transparent;
-  --sheen: transparent;
-  --sheen-strong: transparent;
-  --texture-stone: none;
-  --texture-grain: none;
-  --texture-leather: none;
-  --texture-noise: none;
-  --texture-weave: none;
-  --texture-motes: none;
-  --texture-stars: none;
-  --texture-parchment: linear-gradient(var(--ground-lift), var(--ground-lift));
-  --ink-parchment: #2b2217;
-  --rivet: none;
-  --rim: inset 0 0 0 var(--border-hair) var(--metal);
-  --rim-thin: 0 0 0 transparent;
-  --glow-text: 0 0 0 transparent;
-  --glow-metal: 0 0 0 transparent;
-  --glow-ember: 0 0 0 transparent;
-  --glow-arcane: 0 0 0 transparent;
-  --shadow-sm: 0 0 0 transparent;
-  --shadow-md: 0 0 0 transparent;
-  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--ink) 24%, transparent);
-  --shadow-inset: 0 0 0 transparent;
-  --shadow-hearth: 0 0 0 transparent;
-  --shadow-hearth-soft: 0 0 0 transparent;
-  --shadow-bar: 0 0 0 transparent;
+  --ground-deep: #ece2d1;
+  --ground: #f6efe3;
+  --ground-raised: #fdf9f2;
+  --ground-lift: #e8dcc8;
+  --stone: #ddcfb9;
+  --stone-light: #a8957d;
+  --stone-dark: #efe6d6;
+  --metal: #9b5a24;
+  --metal-bright: #6a3a14;
+  --metal-dim: #d9c3a1;
+  --verdigris: #4c7a64;
+  --verdigris-dim: #d3e1d6;
+  --ember: #b8512b;
+  --ember-core: #7d3317;
+  --ink: #2a2018;
+  --ink-dim: #65564a;
+  --ink-faint: #8a7a6b;
+  --ink-on: #fdf9f2;
+  --state-good: #4d8a45;
+  --state-warn: #a0700f;
+  --state-bad: #b3422e;
+  --rarity-common: #7a6b5c;
+  --rarity-uncommon: #4d8a45;
+  --rarity-rare: #3d6aa3;
+  --rarity-very-rare: #7f4fa6;
+  --rarity-legendary: #b06d14;
+  --rarity-artifact: #b3422e;
+  --shade-soft: rgba(60, 40, 20, 0.08);
+  --shade: rgba(60, 40, 20, 0.16);
+  --shade-hard: rgba(40, 26, 12, 0.36);
 }
 
 :root[data-theme='grove'] {
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-prose: 'Source Serif 4', Georgia, serif;
-  --ground-deep: #1c2b22;
-  --ground: #14201a;
-  --ground-raised: #14201a;
-  --ground-lift: #2c4034;
-  --ground-veil: color-mix(in srgb, var(--ink) 8%, transparent);
-  --ground-plate: linear-gradient(var(--ground), var(--ground));
-  --ground-well: linear-gradient(var(--ground-veil), var(--ground-veil));
-  --tracking-caps: 0.09em;
-  --focus-ring: 0 0 0 var(--border-width) var(--ground), 0 0 0 calc(var(--border-width) * 2) var(--metal);
-  --keyline: #0d1510;
-  --stone: #2c4034;
-  --stone-light: color-mix(in srgb, var(--ink-dim) 45%, var(--stone));
-  --stone-dark: #1c2b22;
-  --wood: #1c2b22;
-  --wood-dark: #0d1510;
-  --metal: #d2ad5f;
-  --metal-bright: #ece6d2;
-  --metal-dim: #2c4034;
-  --metal-edge: transparent;
-  --metal-wash: #2c2614;
-  --verdigris: #7fa7d6;
-  --verdigris-dim: color-mix(in srgb, var(--verdigris) 35%, var(--ground-raised));
-  --ember: #d2ad5f;
-  --ember-glow: transparent;
-  --ember-core: #d2ad5f;
-  --ink: #ece6d2;
-  --ink-dim: #8fa396;
-  --ink-faint: color-mix(in srgb, var(--ink-dim) 85%, var(--ground-raised));
-  --state-good: #6fb08a;
-  --state-warn: #e0b25a;
-  --state-bad: #e0836a;
-  --rarity-common: var(--ink-dim);
-  --rarity-uncommon: var(--state-good);
-  --rarity-rare: var(--verdigris);
-  --rarity-very-rare: color-mix(in srgb, var(--verdigris) 50%, var(--state-bad));
-  --rarity-legendary: var(--state-warn);
-  --rarity-artifact: color-mix(in srgb, var(--state-warn) 50%, var(--state-bad));
-  --backdrop: #0d1510;
-  --shade-soft: transparent;
-  --shade: transparent;
-  --shade-hard: transparent;
-  --shadow-ink: #0d1510;
-  --sheen-soft: transparent;
-  --sheen: transparent;
-  --sheen-strong: transparent;
-  --texture-stone: none;
-  --texture-grain: none;
-  --texture-leather: none;
-  --texture-noise: none;
-  --texture-weave: none;
-  --texture-motes: none;
-  --texture-stars: none;
-  --texture-parchment: linear-gradient(var(--ground-lift), var(--ground-lift));
-  --ink-parchment: #ece6d2;
-  --rivet: none;
-  --rim: inset 0 0 0 var(--border-hair) var(--metal);
-  --rim-thin: 0 0 0 transparent;
-  --glow-text: 0 0 0 transparent;
-  --glow-metal: 0 0 0 transparent;
-  --glow-ember: 0 0 0 transparent;
-  --glow-arcane: 0 0 0 transparent;
-  --shadow-sm: 0 0 0 transparent;
-  --shadow-md: 0 0 0 transparent;
-  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--keyline) 80%, transparent);
-  --shadow-inset: 0 0 0 transparent;
-  --shadow-hearth: 0 0 0 transparent;
-  --shadow-hearth-soft: 0 0 0 transparent;
-  --shadow-bar: 0 0 0 transparent;
+  --ground-deep: #0e120f;
+  --ground: #131814;
+  --ground-raised: #1a201b;
+  --ground-lift: #232b24;
+  --stone: #2f3a31;
+  --stone-light: #5f6f61;
+  --stone-dark: #171d18;
+  --metal: #d6b067;
+  --metal-bright: #efdcb0;
+  --metal-dim: #6f5e36;
+  --verdigris: #93bfa6;
+  --verdigris-dim: #2b4436;
+  --ember: #e08f52;
+  --ember-core: #f5d2b2;
+  --ink: #ebe7da;
+  --ink-dim: #b7b8a6;
+  --ink-faint: #868a7b;
+  --ink-on: #141810;
+}
+
+:root[data-theme='ember'] {
+  --ground-deep: #150c0b;
+  --ground: #1b1110;
+  --ground-raised: #251816;
+  --ground-lift: #31201d;
+  --stone: #422c28;
+  --stone-light: #7a5e57;
+  --stone-dark: #1f1412;
+  --metal: #e6ab6b;
+  --metal-bright: #f6d9b6;
+  --metal-dim: #80553a;
+  --verdigris: #a7b98c;
+  --verdigris-dim: #3a4530;
+  --ember: #ec6c4f;
+  --ember-core: #f8c6b6;
+  --ink: #f2e4da;
+  --ink-dim: #c8b1a6;
+  --ink-faint: #9a8279;
+  --ink-on: #1e110c;
+}
+
+:root[data-theme='dusk'] {
+  --ground-deep: #130f17;
+  --ground: #19141e;
+  --ground-raised: #211b28;
+  --ground-lift: #2c2434;
+  --stone: #3a3043;
+  --stone-light: #6e6277;
+  --stone-dark: #1c1722;
+  --metal: #e3b373;
+  --metal-bright: #f4dcb6;
+  --metal-dim: #7c6040;
+  --verdigris: #94b8ad;
+  --verdigris-dim: #2f4541;
+  --ember: #ea8c6f;
+  --ember-core: #f8d0c2;
+  --ink: #eee6ea;
+  --ink-dim: #c0b3bd;
+  --ink-faint: #918591;
+  --ink-on: #1a1210;
 }
 
 * {
@@ -574,7 +238,7 @@
 }
 
 html {
-  font-size: 106.25%;
+  font-size: 100%;
 }
 
 html,
@@ -608,20 +272,22 @@ h4,
 h5,
 h6 {
   font-family: var(--font-display);
+  font-variation-settings: var(--font-display-axes);
   font-weight: 600;
-  letter-spacing: var(--tracking-wide);
-  color: var(--metal-bright);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
+  color: var(--ink);
   margin: 0;
 }
 
 a {
   color: var(--metal);
   text-decoration: none;
+  transition: color var(--speed) var(--ease);
 }
 
 a:hover {
   color: var(--metal-bright);
-  text-shadow: var(--glow-metal);
 }
 
 :focus-visible {
@@ -631,101 +297,49 @@ a:hover {
 
 .dnd-surface {
   position: relative;
-  background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground) 100%);
+  background: var(--ground);
   color: var(--ink);
 }
 
 .dnd-panel {
   position: relative;
-  background: var(--rivets), var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground) 100%);
+  background: var(--ground-raised);
   border: none;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md), var(--shadow-inset);
   color: var(--ink);
-}
-
-.dnd-panel-void {
-  background: var(--rivets), var(--texture-motes), radial-gradient(ellipse at 50% 0%, var(--ground-raised) 0%, var(--ground-deep) 100%);
-}
-
-.dnd-panel-stone {
-  background:
-  var(--rivets),
-  linear-gradient(180deg, color-mix(in srgb, var(--ground-raised) 80%, transparent) 0%, color-mix(in srgb, var(--ground-deep) 88%, transparent) 100%),
-  var(--texture-noise),
-  var(--ground);
-  background-blend-mode: normal;
-}
-
-.dnd-panel-parchment {
-  background:
-  var(--rivets),
-  linear-gradient(180deg, color-mix(in srgb, var(--wood) 55%, transparent) 0%, color-mix(in srgb, var(--wood-dark) 85%, transparent) 100%),
-  var(--texture-leather),
-  var(--wood);
-  background-blend-mode: normal;
-}
-
-.dnd-keyline {
-  box-shadow: var(--rim-thin), inset 0 0 26px -10px var(--ember-glow), var(--shadow-md);
-}
-
-.dnd-keyline-quiet {
-  box-shadow: var(--rim-thin);
-}
-
-.dnd-plate {
-  position: relative;
-  background:
-  linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 30%, transparent) 0%, color-mix(in srgb, var(--stone-dark) 70%, transparent) 100%),
-  var(--texture-noise),
-  var(--stone);
-  border: none;
-  border-radius: var(--radius-md);
-  color: var(--ink);
-  box-shadow: var(--rim-thin), var(--bevel-up), var(--shadow-sm);
-}
-
-.dnd-plate-chamfer {
-  border: none;
-  border-radius: var(--chamfer);
-  outline: var(--border-hair) solid var(--metal-dim);
-  outline-offset: -1px;
 }
 
 .dnd-inset {
-  background: var(--ground-well);
-  border: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, var(--metal-dim));
+  background: var(--ground-veil);
+  border: none;
   border-radius: var(--radius-md);
-  box-shadow: var(--bevel-down), inset 0 0 0 calc(var(--border-hair) * 2) var(--ground-deep), inset 0 0 0 calc(var(--border-hair) * 3) color-mix(in srgb, var(--metal-dim) 70%, transparent);
   color: var(--ink);
 }
 
 .dnd-heading {
   font-family: var(--font-display);
+  font-variation-settings: var(--font-display-axes);
   font-size: var(--text-xl);
   font-weight: 600;
-  letter-spacing: var(--tracking-wide);
-  color: var(--metal-bright);
-  text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.2;
+  color: var(--ink);
   margin: 0;
 }
 
 .dnd-heading-hero {
   font-size: var(--text-3xl);
-  letter-spacing: var(--tracking-caps);
-  color: var(--metal-bright);
-  text-shadow: 0 2px 0 var(--shadow-ink), 0 0 18px var(--ember-glow), 0 0 42px color-mix(in srgb, var(--ember-glow) 60%, transparent);
+  font-weight: 600;
+  line-height: 1.05;
 }
 
 .dnd-label {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--metal);
-  text-shadow: 0 1px 0 var(--shadow-ink);
+  color: var(--ink-faint);
 }
 
 .dnd-caps {
@@ -735,8 +349,10 @@ a:hover {
 
 .dnd-value {
   font-family: var(--font-figures);
+  font-variation-settings: var(--font-display-axes);
   font-size: var(--text-2xl);
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--ink);
   line-height: 1;
 }
@@ -746,38 +362,10 @@ a:hover {
 }
 
 .dnd-rule {
-  position: relative;
-  height: 2px;
+  height: var(--border-hair);
   border: none;
-  margin: var(--space-4) 0;
-  background: linear-gradient(90deg, transparent, var(--metal-dim) 15%, var(--metal) 40%, var(--metal-bright) 50%, var(--metal) 60%, var(--metal-dim) 85%, transparent);
-  box-shadow: 0 1px 0 var(--keyline);
-}
-
-.dnd-rule::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 2.9rem;
-  height: 0.45rem;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(180deg, var(--metal) 0%, var(--metal-dim) 100%);
-  clip-path: polygon(0 50%, 22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%);
-  opacity: 0.85;
-}
-
-.dnd-rule::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0.7rem;
-  height: 0.7rem;
-  transform: translate(-50%, -50%) rotate(45deg);
-  background: linear-gradient(135deg, var(--metal-bright) 0%, var(--metal) 45%, var(--metal-dim) 100%);
-  box-shadow: var(--glow-metal);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  margin: var(--space-5) 0;
+  background: linear-gradient(90deg, transparent, var(--stone) 20%, var(--stone) 80%, transparent);
 }
 
 .dnd-stack {
@@ -818,36 +406,34 @@ a:hover {
 .dnd-scroll {
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--metal-dim) transparent;
+  scrollbar-color: var(--stone) transparent;
 }
 
 .dnd-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 .dnd-scroll::-webkit-scrollbar-track {
-  background: var(--ground-deep);
-  box-shadow: var(--bevel-down);
+  background: transparent;
 }
 
 .dnd-scroll::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, var(--metal-dim), var(--metal), var(--metal-dim));
-  border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px var(--keyline);
+  background: var(--stone);
+  border-radius: var(--radius-pill);
 }
 
 .dnd-scroll::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, var(--metal), var(--metal-dim));
+  background: var(--stone-light);
 }
 
 .dnd-caption {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--metal);
+  color: var(--ink-faint);
   text-align: center;
 }
 
@@ -855,18 +441,18 @@ a:hover {
   width: 100%;
   min-width: 0;
   padding: var(--space-2);
-  background: var(--texture-noise), var(--ground-well);
-  border: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, var(--metal-dim));
-  border-radius: var(--radius-md);
-  box-shadow: var(--bevel-down), inset 0 0 0 calc(var(--border-hair) * 2) var(--ground-deep), inset 0 0 0 calc(var(--border-hair) * 3) color-mix(in srgb, var(--metal-dim) 70%, transparent);
+  background: var(--ground-veil);
+  border: none;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font-family: var(--font-figures);
   font-size: var(--text-md);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
   text-align: center;
   -moz-appearance: textfield;
   appearance: textfield;
+  transition: background var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
 .dnd-num::-webkit-outer-spin-button,
@@ -881,25 +467,23 @@ a:hover {
 }
 
 .dnd-num:hover {
-  border-color: var(--metal);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .dnd-num:focus {
   outline: none;
-  border-color: var(--metal-bright);
-  box-shadow: var(--bevel-down), var(--glow-metal);
+  box-shadow: var(--focus-ring);
 }
 
 .dnd-search {
   width: clamp(7rem, 12vw, 11rem);
-  padding: var(--space-2) var(--space-3);
-  background: var(--texture-noise), var(--ground-well);
-  border: var(--border-hair) solid color-mix(in srgb, var(--metal) 55%, var(--metal-dim));
-  border-radius: var(--radius-md);
-  box-shadow: var(--bevel-down);
+  padding: var(--space-2) var(--space-4);
+  background: var(--ground-veil);
+  border: none;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .dnd-search::placeholder {
@@ -908,10 +492,8 @@ a:hover {
 
 .dnd-search:focus {
   outline: none;
-  border-color: var(--metal);
-  box-shadow: var(--bevel-down), var(--glow-metal);
+  box-shadow: var(--focus-ring);
 }
-
 
 .dnd-empty {
   display: flex;
@@ -922,40 +504,29 @@ a:hover {
   gap: var(--space-3);
   padding: var(--space-6);
   text-align: center;
-  color: var(--ink-dim);
+  color: var(--ink-faint);
   font-size: var(--text-sm);
-  font-style: italic;
-  text-shadow: 0 1px 0 var(--shadow-ink);
 }
 
 .dnd-empty-mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.3rem;
+  width: 3rem;
   aspect-ratio: 1;
+  border-radius: var(--radius-pill);
   font-size: var(--text-xl);
   color: var(--metal);
-  opacity: 0.9;
-  filter: drop-shadow(0 0.25rem 0.5rem var(--shade-hard));
-  -webkit-mask-image: var(--mask-arch);
-  mask-image: var(--mask-arch);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  background: radial-gradient(ellipse 80% 70% at 50% 0%, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 75%), var(--texture-noise), linear-gradient(180deg, var(--ground-lift) 0%, var(--ground-deep) 100%);
+  background: var(--metal-wash);
 }
 
 .dnd-spinner {
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 2px solid var(--metal-dim);
-  border-top-color: var(--metal-bright);
-  border-right-color: var(--ember);
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid var(--stone);
+  border-top-color: var(--metal);
   border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 1px var(--keyline), inset 0 0 0 1px var(--keyline), var(--glow-metal), 0 0 1.2rem var(--ember-glow);
-  animation: dnd-spin 0.9s linear infinite;
+  animation: dnd-spin 0.8s linear infinite;
 }
 
 .dnd-loading {
@@ -976,68 +547,42 @@ a:hover {
   animation: dnd-lit 5.5s ease-in-out infinite alternate;
 }
 
-.dnd-flicker {
-  animation: dnd-flicker 2.4s steps(4, end) infinite;
-}
-
-.dnd-drift {
-  animation: dnd-drift 14s ease-in-out infinite alternate;
-}
-
 .dnd-pulse {
   animation: dnd-pulse 3.2s ease-in-out infinite;
 }
 
 @keyframes dnd-lit {
   from {
-    filter: brightness(0.94);
+    filter: brightness(0.96);
   }
   to {
-    filter: brightness(1.1) drop-shadow(0 0 12px var(--ember-glow));
-  }
-}
-
-@keyframes dnd-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  35% {
-    opacity: 0.86;
-  }
-  55% {
-    opacity: 1;
-  }
-  78% {
-    opacity: 0.9;
-  }
-}
-
-@keyframes dnd-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -14px, 0);
+    filter: brightness(1.06);
   }
 }
 
 @keyframes dnd-pulse {
   0%,
   100% {
-    opacity: 0.55;
-    transform: scale(1);
+    opacity: 0.6;
   }
   50% {
     opacity: 1;
-    transform: scale(1.04);
+  }
+}
+
+@keyframes dnd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dnd-lit,
-  .dnd-flicker,
-  .dnd-drift,
   .dnd-pulse {
     animation: none;
   }
@@ -1055,16 +600,14 @@ a:hover {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   width: 100%;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   font-size: var(--text-sm);
 }
 
 .dnd-facts dt {
-  font-family: var(--font-display);
-  letter-spacing: var(--tracking-wide);
-  color: var(--metal);
-  text-shadow: 0 1px 0 var(--shadow-ink);
+  font-weight: 500;
+  color: var(--ink-faint);
 }
 
 .dnd-facts dd {
@@ -1076,32 +619,31 @@ a:hover {
 .dnd-facts select {
   width: 100%;
   min-width: 0;
-  padding: 0;
+  padding: var(--space-0) 0;
   border: none;
-  border-bottom: var(--border-hair) solid var(--metal-dim);
+  border-bottom: var(--border-hair) solid transparent;
   border-radius: 0;
   background: none;
   font: inherit;
   color: var(--ink);
   caret-color: var(--metal);
-  transition: border-color 0.15s ease;
+  transition: border-color var(--speed) var(--ease);
 }
 
 .dnd-facts input:hover,
 .dnd-facts select:hover {
-  border-bottom-color: var(--metal);
+  border-bottom-color: var(--stone);
 }
 
 .dnd-facts input:focus-visible,
 .dnd-facts select:focus-visible {
   outline: none;
-  box-shadow: 0 1px 0 var(--metal-bright), 0 0.4rem 0.6rem -0.4rem var(--ember-glow);
-  border-bottom-color: var(--metal-bright);
+  box-shadow: none;
+  border-bottom-color: var(--metal);
 }
 
 .dnd-facts input::placeholder {
   color: var(--ink-faint);
-  font-style: italic;
 }
 
 .dnd-band {
@@ -1109,13 +651,8 @@ a:hover {
   padding: var(--space-6);
   margin-inline: calc(var(--space-6) * -1);
   margin-block-start: calc(var(--space-6) * -1);
-  border-bottom: none;
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  background:
-    radial-gradient(ellipse 60% 120% at 50% 0%, color-mix(in srgb, var(--ember) 7%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--shadow-ink) 58%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 72%, transparent) 55%, color-mix(in srgb, var(--shadow-ink) 82%, transparent) 100%),
-    var(--ground-plate);
-  box-shadow: inset 0 1px 0 var(--sheen-soft), 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
+  border: none;
+  background: linear-gradient(180deg, var(--ground-raised) 0%, var(--ground) 100%);
 }
 
 .dnd-band-line {
@@ -1136,175 +673,18 @@ a:hover {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--metal) 55%, transparent);
-  color: var(--ground-deep);
+  background: color-mix(in srgb, var(--metal) 40%, transparent);
+  color: var(--ink);
 }
 
 input,
 textarea,
 select {
-  caret-color: var(--metal-bright);
+  caret-color: var(--metal);
   accent-color: var(--metal);
 }
 
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-faint);
-}
-
-:root[data-design='plain'] .dnd-surface,
-:root[data-design='plain'] .dnd-panel,
-:root[data-design='plain'] .dnd-panel-void,
-:root[data-design='plain'] .dnd-panel-stone {
-  background: var(--ground);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-panel-parchment {
-  background: var(--ground-deep);
-}
-
-:root[data-design='plain'] .dnd-keyline,
-:root[data-design='plain'] .dnd-keyline-quiet {
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-plate {
-  background: var(--ground-deep);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-plate-chamfer {
-  border-radius: var(--radius-md);
-  outline: none;
-}
-
-:root[data-design='plain'] .dnd-inset {
-  background: var(--ground-veil);
-  border: none;
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-heading {
-  color: var(--ink);
-  text-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-heading-hero {
-  font-size: var(--text-2xl);
-  letter-spacing: var(--tracking-wide);
-}
-
-:root[data-design='plain'] .dnd-label,
-:root[data-design='plain'] .dnd-caption {
-  font-weight: 600;
-  color: var(--ink-dim);
-  text-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-panel.dnd-keyline > .dnd-caption {
-  justify-content: flex-start;
-  order: -1;
-  margin: 0;
-  padding: 0 0 var(--space-1);
-  border-radius: 0;
-  border-bottom: var(--border-width) solid var(--metal);
-  background: none;
-  box-shadow: none;
-  font-size: var(--text-md);
-  letter-spacing: var(--tracking-wide);
-  text-align: start;
-  text-transform: none;
-  color: var(--ink);
-}
-
-:root[data-design='plain'] .dnd-arch,
-:root[data-design='plain'] .dnd-shield {
-  border-radius: var(--radius-md);
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-:root[data-design='plain'] .dnd-rule {
-  height: var(--border-hair);
-  background: var(--stone);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-rule::before,
-:root[data-design='plain'] .dnd-rule::after {
-  display: none;
-}
-
-:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-track {
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-thumb,
-:root[data-design='plain'] .dnd-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--stone);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-num,
-:root[data-design='plain'] .dnd-search {
-  background: var(--ground-veil);
-  border: none;
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-search {
-  border-radius: var(--radius-pill);
-}
-
-:root[data-design='plain'] .dnd-num:focus,
-:root[data-design='plain'] .dnd-search:focus {
-  box-shadow: var(--focus-ring);
-}
-
-:root[data-design='plain'] .dnd-empty {
-  font-style: normal;
-  text-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-empty-mark {
-  background: none;
-  filter: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-:root[data-design='plain'] .dnd-spinner {
-  border-color: var(--stone);
-  border-top-color: var(--metal);
-  border-right-color: var(--metal);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-facts dt {
-  color: var(--ink-dim);
-  text-shadow: none;
-}
-
-:root[data-design='plain'] .dnd-facts input:focus-visible,
-:root[data-design='plain'] .dnd-facts select:focus-visible {
-  box-shadow: 0 var(--border-hair) 0 var(--metal);
-  border-bottom-color: var(--metal);
-}
-
-:root[data-design='plain'] .dnd-facts input::placeholder {
-  font-style: normal;
-}
-
-:root[data-design='plain'] .dnd-band {
-  border-radius: 0;
-  background: var(--ground);
-  box-shadow: none;
-}
-
-:root[data-design='plain'] *,
-:root[data-design='plain'] *::before,
-:root[data-design='plain'] *::after {
-  text-shadow: none !important;
 }

@@ -89,7 +89,7 @@ describe('the sheet holds until the routed character loads', () => {
     expect(gates).toHaveLength(1)
     expect(gates[0].alternate).toBeNull()
 
-    for (const name of ['sheet-crown', 'sheet-grid', 'sheet-head', 'sheet-page']) {
+    for (const name of ['sheet-head', 'sheet-page']) {
       const all = getNodes(page.fragment, (node) => isSheet(node, name))
       expect(all).toHaveLength(1)
       expect(getNodes(gates[0], (node) => isSheet(node, name))).toEqual(all)

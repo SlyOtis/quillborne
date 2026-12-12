@@ -92,20 +92,20 @@
     justify-items: center;
     padding: var(--space-1) 0;
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    box-shadow: var(--rim-thin);
+    background: var(--ground-veil);
   }
 
   .ds-ability dt {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
-    color: var(--metal);
+    font-weight: 600;
+    color: var(--ink-faint);
   }
 
   .ds-ability dd {
     margin: 0;
     font-family: var(--font-figures);
-    font-weight: 700;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }
 
@@ -117,7 +117,6 @@
 
   .ds-head {
     margin: 0;
-    color: var(--metal-bright);
   }
 
   .ds-line {
@@ -181,7 +180,6 @@
   .ds-quiet {
     margin: 0;
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
   }
 </style>
