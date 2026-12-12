@@ -604,92 +604,56 @@
   .overlay-text {
     position: absolute;
     color: var(--ink);
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-lg);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: 1.4em;
-    font-weight: 700;
-    text-shadow: 
-      0 1px 0 var(--shadow-ink),
-      0 -1px 0 var(--shadow-ink),
-      1px 0 0 var(--shadow-ink),
-      -1px 0 0 var(--shadow-ink),
-      0 2px 6px var(--shade-hard);
+    font-weight: 600;
     transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     transform-origin: center;
     white-space: nowrap;
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
+    letter-spacing: var(--tracking-tight);
     user-select: none;
   }
   
   .overlay-text.criticalHit {
     color: var(--metal-bright);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 10px var(--ember-glow),
-      0 0 20px var(--ember),
-      0 0 30px var(--ember-glow);
     animation: criticalPulse 0.6s ease-in-out;
   }
   
   .overlay-text.criticalFail {
     color: color-mix(in srgb, var(--state-bad) 70%, var(--ink));
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 10px var(--state-bad),
-      0 0 20px var(--state-bad);
     animation: shakeFail 0.6s ease-in-out;
   }
   
   .overlay-text.levelUp {
     color: var(--state-good);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 15px var(--state-good),
-      0 0 25px var(--state-good),
-      0 0 35px var(--state-good);
     animation: levelUpGlow 1.2s ease-in-out;
     font-size: 1.6em;
   }
   
   .overlay-text.healing {
     color: var(--state-good);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 12px var(--state-good),
-      0 0 22px var(--state-good);
     animation: healingPulse 0.8s ease-in-out;
   }
   
   .overlay-text.spellCast {
     color: var(--metal-bright);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 12px var(--metal-bright),
-      0 0 22px var(--ember-glow),
-      0 0 32px var(--ember-glow);
     animation: magicSparkle 1s ease-in-out;
   }
   
   .overlay-text.treasure {
     color: var(--state-warn);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 12px var(--state-warn),
-      0 0 22px var(--state-warn),
-      0 0 32px var(--state-warn);
     animation: treasureShine 1s ease-in-out;
   }
   
   .overlay-text.inspiration {
     color: var(--ember-core);
-    text-shadow: 
-      0 1px 0 var(--shadow-ink), 0 -1px 0 var(--shadow-ink), 1px 0 0 var(--shadow-ink), -1px 0 0 var(--shadow-ink),
-      0 0 15px var(--ember-core),
-      0 0 25px var(--ember-core),
-      0 0 35px var(--ember-core);
     animation: inspirationBlast 1.2s ease-in-out;
     font-size: 1.6em;
-    font-weight: 800;
   }
   
   @keyframes criticalPulse {

@@ -193,7 +193,7 @@
   }
 </script>
 
-<nav class="dnd-menu" class:dnd-sidebar-solid={tab === 'scribe'} aria-label="Campaign navigator">
+<nav class="dnd-menu" aria-label="Campaign navigator">
   <div class="dnd-menu-rail">
     <div class="dnd-menu-tabs" role="tablist" aria-label="Navigator">
       {#each TABS as one (one.value)}
@@ -335,115 +335,82 @@
     --menu-row: 2.6rem;
     --menu-rows: 5;
     --menu-pad: var(--space-4);
-    --menu-line: var(--metal-dim);
-    --menu-surface: var(--ground-raised);
-    --menu-surface-sunk: var(--ground-deep);
-    --menu-surface-solid: var(--ground);
-    --menu-text: var(--ink);
-    --menu-text-muted: var(--ink-dim);
-    --menu-text-faint: var(--ink-faint);
-    --menu-accent: var(--metal-bright);
-    --menu-accent-dim: var(--metal);
-    --menu-hair: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
+    --menu-hair: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
 
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     height: 100%;
     min-width: 0;
     overflow: hidden;
-    color: var(--menu-text);
+    color: var(--ink);
   }
 
   .dnd-menu-rail {
-    position: relative;
-    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
-    background: var(--menu-surface-sunk);
-    border-bottom: var(--menu-hair);
+    padding: var(--space-3) var(--space-3) var(--space-2) var(--menu-pad);
   }
 
   .dnd-menu-tabs {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-1);
     min-width: 0;
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
   }
 
   .dnd-menu-tab {
-    position: relative;
-    isolation: isolate;
     min-width: 0;
-    padding: var(--space-2) var(--menu-pad);
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-3);
     border: none;
+    border-radius: var(--radius-pill);
     background: transparent;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--menu-accent-dim);
+    color: var(--ink-dim);
     cursor: pointer;
-    transition: background-color 250ms ease-in-out, color 0.2s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-menu-tab:hover {
-    color: var(--menu-accent);
+    color: var(--ink);
   }
 
-  .dnd-menu-tab-on {
-    background: var(--menu-surface-solid);
-    color: var(--menu-accent);
-    text-shadow: var(--glow-text);
-  }
-
-  .dnd-menu-tab-on::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(ellipse 70% 130% at 50% 100%, color-mix(in srgb, var(--ember-glow) 70%, transparent) 0%, color-mix(in srgb, var(--ember-glow) 25%, transparent) 40%, transparent 75%);
-    animation: dnd-menu-tab-breathe 2.6s ease-in-out infinite alternate;
-    pointer-events: none;
-  }
-
-  @keyframes dnd-menu-tab-breathe {
-    from {
-      opacity: 0.6;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-menu-tab-on::before {
-      animation: none;
-    }
+  .dnd-menu-tab-on,
+  .dnd-menu-tab-on:hover {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
   }
 
   .dnd-menu-tab:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--menu-accent);
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-menu-rail-acts {
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding-inline: var(--space-2);
   }
 
   .dnd-menu-body {
     display: flex;
     flex-direction: column;
+    gap: var(--space-1);
     min-width: 0;
     min-height: 0;
+    padding-block: var(--space-2);
   }
 
   .dnd-menu-tree {
@@ -452,8 +419,7 @@
   }
 
   .dnd-menu-entry {
-    padding: var(--space-2) var(--menu-pad);
-    border-bottom: var(--menu-hair);
+    padding: 0 var(--space-2);
   }
 
   .dnd-menu-pages {
@@ -474,17 +440,14 @@
   .dnd-menu-pages-head {
     margin: 0;
     padding-top: var(--space-3);
-    border-top: var(--menu-hair);
-    color: var(--menu-text-muted);
   }
 
   .dnd-menu-note {
     margin: var(--space-2) var(--menu-pad);
     padding: var(--space-3);
-    background: var(--texture-noise), linear-gradient(180deg, var(--menu-surface-sunk) 0%, var(--menu-surface) 100%);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), inset 0 0 12px 2px var(--shade-hard);
-    color: var(--menu-text-muted);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink-dim);
     font-size: var(--text-sm);
     line-height: 1.45;
   }
@@ -494,9 +457,9 @@
     flex-wrap: nowrap;
     justify-content: flex-start;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2);
     border-top: var(--menu-hair);
   }
 
@@ -505,17 +468,21 @@
     display: flex;
     flex: none;
     align-items: center;
-    padding: var(--space-1);
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: none;
-    color: var(--menu-text-muted);
+    color: var(--ink-dim);
     cursor: pointer;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
-  .dnd-menu-search:hover,
-  .dnd-menu-search:focus-visible {
-    color: var(--menu-accent);
+  .dnd-menu-search:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
   }
 
   .dnd-menu-search:focus-visible {
@@ -525,19 +492,19 @@
 
   .dnd-menu-search-key {
     position: absolute;
-    inset-block-start: 100%;
+    inset-block-start: 88%;
     inset-inline-start: 50%;
     transform: translateX(-50%);
     padding: 0 var(--space-1);
-    border: var(--border-hair) solid var(--menu-line);
     border-radius: var(--radius-sm);
-    font-family: var(--font-figures);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
     font-size: calc(var(--text-xs) * 0.8);
+    font-weight: 500;
     line-height: 1.4;
     white-space: nowrap;
     pointer-events: none;
-    font-weight: 400;
-    color: var(--menu-text-muted);
+    color: var(--ink-faint);
   }
 
   .dnd-menu-user {
@@ -545,10 +512,9 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-2) var(--menu-pad);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--menu-pad);
     border-top: var(--menu-hair);
-    background: var(--menu-surface-sunk);
-    color: var(--menu-text);
+    color: var(--ink);
   }
 
   .dnd-menu-user-link {
@@ -557,14 +523,13 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     color: inherit;
     text-decoration: none;
   }
 
-  .dnd-menu-user-link:hover .dnd-menu-user-name,
-  .dnd-menu-user-link:focus-visible .dnd-menu-user-name {
-    color: var(--menu-accent);
+  .dnd-menu-user-link:hover .dnd-menu-user-name {
+    color: var(--metal-bright);
   }
 
   .dnd-menu-user-link:focus-visible {
@@ -577,20 +542,21 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
-    border: var(--border-hair) solid var(--menu-line);
-    border-radius: var(--radius-sm);
+    inline-size: var(--size-face);
+    block-size: var(--size-face);
+    border-radius: var(--radius-pill);
+    background: var(--ground-lift);
     font-family: var(--font-display);
-    font-weight: 700;
-    color: var(--menu-accent);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    color: var(--metal-bright);
   }
 
   .dnd-menu-user-bell {
     display: flex;
     flex: none;
     padding: var(--space-1);
-    color: var(--menu-text-muted);
+    color: var(--ink-faint);
   }
 
   .dnd-menu-user-lines {
@@ -598,6 +564,7 @@
     flex: 1;
     flex-direction: column;
     min-width: 0;
+    line-height: 1.25;
   }
 
   .dnd-menu-user-name,
@@ -608,14 +575,14 @@
   }
 
   .dnd-menu-user-name {
-    font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 600;
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-menu-user-mail {
     font-size: var(--text-xs);
-    color: var(--menu-text-muted);
+    color: var(--ink-faint);
   }
 
   .dnd-menu-foot > :global(.dnd-button) {
@@ -628,18 +595,5 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .dnd-menu-foot > :global(.dnd-button + .dnd-button)::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: calc((var(--space-3) + var(--border-hair)) / -2);
-    top: 50%;
-    width: var(--border-hair);
-    height: var(--size-split);
-    transform: translateY(-50%);
-    background: linear-gradient(180deg, transparent, var(--metal-dim) 30%, var(--metal-dim) 70%, transparent);
-    box-shadow: 1px 0 0 color-mix(in srgb, var(--shadow-ink) 70%, transparent);
-    pointer-events: none;
   }
 </style>

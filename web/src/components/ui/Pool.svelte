@@ -1,6 +1,5 @@
 <script lang="ts">
   import IconBtn from './IconBtn.svelte'
-  import Ornament from './Ornament.svelte'
   import Stat from './Stat.svelte'
 
   const {
@@ -19,7 +18,7 @@
     max: number
     /** How many points are left in it. */
     current: number
-    /** The design the pool is drawn in: a plate carrying the figure, or a row of pips spent one by one. */
+    /** The design the pool is drawn in: a tile carrying the figure, or a row of pips spent one by one. */
     view?: 'plate' | 'pips'
     /** Runs with the new count when a pip is pressed; without it the pips only show. */
     onput?: (current: number) => void
@@ -46,10 +45,10 @@
       {#each pips as index (index)}
         {#if onput}
           <IconBtn tone="ember" active={index < current} title={`Toggle ${title} point ${index + 1}`} onclick={() => press(index)}>
-            <Ornament name="quatrefoil" size="xs" tone={index >= current ? 'ink' : 'ember'} />
+            <span class="dnd-pool-pip" class:dnd-pool-pip-on={index < current}></span>
           </IconBtn>
         {:else}
-          <Ornament name="quatrefoil" size="xs" tone={index >= current ? 'ink' : 'ember'} />
+          <span class="dnd-pool-pip" class:dnd-pool-pip-on={index < current}></span>
         {/if}
       {/each}
     </div>
@@ -62,7 +61,6 @@
 
 <style>
   .dnd-pool {
-    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -70,8 +68,7 @@
 
   .dnd-pool-pips {
     justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-1) var(--space-2);
+    gap: var(--space-2);
   }
 
   .dnd-pool-head {
@@ -79,8 +76,6 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: var(--space-3);
-    padding-bottom: var(--space-2);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 70%, transparent);
   }
 
   .dnd-pool-title {
@@ -92,17 +87,16 @@
 
   .dnd-pool-note {
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-faint);
   }
 
   .dnd-pool-count {
     font-family: var(--font-figures);
     font-size: var(--text-lg);
-    font-weight: 700;
-    font-variant-numeric: lining-nums tabular-nums;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.6rem var(--ember-glow);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.2;
+    color: var(--ink);
   }
 
   .dnd-pool-slash {
@@ -114,42 +108,33 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
     gap: var(--space-2);
     min-width: 0;
   }
 
-  :global(:root[data-design='plain']) .dnd-pool-note {
-    font-style: normal;
-    color: var(--ink-dim);
+  .dnd-pool-row:has(:global(.dnd-iconbtn)) {
+    gap: 0;
+    margin-inline-start: calc(var(--space-2) * -1);
   }
 
-  :global(:root[data-design='plain']) .dnd-pool-count {
-    color: var(--ink);
-    text-shadow: none;
+  .dnd-pool-pip {
+    display: block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--stone);
+    transition: background-color var(--speed) var(--ease);
   }
 
-  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-iconbtn) {
-    inline-size: auto;
-    block-size: auto;
-    padding: 0;
+  .dnd-pool-pip-on {
+    background: var(--metal);
+  }
+
+  .dnd-pool-row :global(.dnd-iconbtn.dnd-iconbtn-on) {
     background: none;
   }
 
-  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament) {
-    box-sizing: border-box;
-    inline-size: 1.25em;
-    block-size: 1.25em;
-    border: var(--border-width) solid var(--metal);
-    border-radius: var(--radius-pill);
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament > *) {
-    display: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pool-row :global(.dnd-ornament-ember) {
-    background: var(--metal);
+  .dnd-pool-row :global(.dnd-iconbtn:hover:not(:disabled)) {
+    background: var(--ground-veil);
   }
 </style>

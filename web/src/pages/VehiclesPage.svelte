@@ -24,7 +24,6 @@
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
-  import Ornament from '$components/ui/Ornament.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stops from '$components/ui/Stops.svelte'
   import CampaignBar, { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
@@ -243,8 +242,7 @@
   <div class="dock">
     <header class="dock-crown">
       <p class="dnd-label dock-eyebrow">{campaign ? campaign.name : 'Every vessel you sail with'}</p>
-      <h1 class="dnd-heading dnd-heading-hero dock-name">{STOPS.find((entry) => entry.id === stop)?.label ?? 'Vessels'}</h1>
-      <span class="dock-rule"><Ornament name="divider" tone="metal" /></span>
+      <h1 class="dock-name">{STOPS.find((entry) => entry.id === stop)?.label ?? 'Vessels'}</h1>
       {#if campaignId}
         <div class="dock-tabs">
           <Stops stops={STOPS} {stop} onopen={(next) => (stop = next)} />
@@ -271,9 +269,8 @@
         {#each groups as group (group.id)}
           <section class="dock-part" aria-label={group.title}>
             <header class="dock-divide">
-              <h2 class="dnd-label dock-divide-name">{group.title}</h2>
+              <h2 class="dock-divide-name">{group.title}</h2>
               <span class="dock-divide-note">{group.vehicles.length} moored</span>
-              <span class="dock-divide-run"></span>
             </header>
             <div class="dock-grid">
               {#each group.vehicles as entry (entry.id)}
@@ -369,16 +366,17 @@
 
   .dock-eyebrow {
     margin: 0;
-    color: var(--metal);
   }
 
   .dock-name {
     margin: 0;
-  }
-
-  .dock-rule {
-    display: block;
-    width: min(21.25rem, 70%);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    color: var(--ink);
   }
 
   .dock-tabs {
@@ -389,10 +387,9 @@
 
   .dock-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -401,7 +398,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   .dock-acts-end {
@@ -420,31 +417,27 @@
   .dock-divide {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-3);
   }
 
   .dock-divide-name {
     margin: 0;
-    color: var(--metal-bright);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .dock-divide-note {
-    font-family: var(--font-figures);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
+    font-size: var(--text-sm);
     color: var(--ink-faint);
   }
 
-  .dock-divide-run {
-    flex: 1;
-    min-width: 0;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
-  }
-
   .dock-grid {
-    --dock-card: calc(var(--space-8) * 3);
+    --dock-card: calc(var(--space-8) * 3.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--dock-card), 100%), 1fr));
     gap: var(--space-4);
@@ -452,7 +445,6 @@
 
   .dock-perks {
     display: grid;
-    gap: var(--space-2);
     margin: 0;
     padding: var(--space-2) 0;
     list-style: none;
@@ -461,10 +453,12 @@
   .dock-perk {
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin);
+    padding: var(--space-3) var(--space-1);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  .dock-perk:last-child {
+    border-bottom: none;
   }
 
   .dock-perk-line {
@@ -476,8 +470,10 @@
 
   .dock-perk-name {
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .dock-perk-meta {
@@ -494,7 +490,6 @@
   .dock-note {
     margin: 0;
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
   }
 
@@ -502,13 +497,5 @@
     display: grid;
     gap: var(--space-4);
     padding: var(--space-5) var(--space-6) var(--space-6);
-  }
-
-  :global(:root[data-design='plain']) .dock-alarm {
-    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
-  }
-
-  :global(:root[data-design='plain']) .dock-divide-run {
-    background: var(--stone);
   }
 </style>

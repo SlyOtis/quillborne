@@ -38,15 +38,18 @@
 
     h4 {
         font-family: var(--font-display);
-        font-size: var(--text-sm);
-        font-weight: 700;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
     }
 
     p {
+        font-family: var(--font-prose);
         font-size: var(--text-sm);
-        color: var(--ink);
+        line-height: 1.6;
+        color: var(--ink-dim);
     }
 
     .content {

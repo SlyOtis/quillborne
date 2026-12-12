@@ -35,6 +35,8 @@
   } = $props()
 
   let listEl = $state<HTMLElement>()
+  let before = $state(false)
+  let after = $state(false)
 
   const active = $derived(value ?? tabs[0]?.id ?? null)
 
@@ -43,16 +45,22 @@
     const tab = list?.querySelectorAll<HTMLElement>('[role=tab]')[tabs.findIndex((one) => one.id === active)]
     if (!list || !tab) return
     const watch = new ResizeObserver(() => {
+      measure()
       const box = list.getBoundingClientRect()
       const at = tab.getBoundingClientRect()
-      const start = box.left + (list.firstElementChild?.getBoundingClientRect().width ?? 0)
-      const end = box.right - (list.lastElementChild?.getBoundingClientRect().width ?? 0)
-      if (box.width === 0 || (at.left >= start && at.right <= end)) return
+      if (box.width === 0 || (at.left >= box.left && at.right <= box.right)) return
       list.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2 })
     })
     watch.observe(list)
     return () => watch.disconnect()
   })
+
+  function measure() {
+    const list = listEl
+    if (!list) return
+    before = list.scrollLeft > 1
+    after = list.scrollLeft + list.clientWidth < list.scrollWidth - 1
+  }
 
   function scrollBy(direction: number) {
     const list = listEl
@@ -62,13 +70,13 @@
 </script>
 
 <div class="dnd-pagetab">
-  <div bind:this={listEl} class="dnd-pagetab-list">
-    <span class="dnd-pagetab-arrow dnd-pagetab-arrow-start">
-      <IconBtn title="Earlier pages" onclick={() => scrollBy(-1)}>
-        <Glyph name="prev" size="sm" />
-      </IconBtn>
-    </span>
+  {#if before || after}
+    <IconBtn title="Earlier pages" disabled={!before} onclick={() => scrollBy(-1)}>
+      <Glyph name="chevronleft" size="sm" />
+    </IconBtn>
+  {/if}
 
+  <div bind:this={listEl} class="dnd-pagetab-list" class:dnd-pagetab-list-before={before} class:dnd-pagetab-list-after={after} onscroll={measure}>
     <div class="dnd-pagetab-tabs" role="tablist">
       {#each tabs as tab (tab.id)}
         <button
@@ -84,13 +92,13 @@
         </button>
       {/each}
     </div>
-
-    <span class="dnd-pagetab-arrow dnd-pagetab-arrow-end">
-      <IconBtn title="Later pages" onclick={() => scrollBy(1)}>
-        <Glyph name="next" size="sm" />
-      </IconBtn>
-    </span>
   </div>
+
+  {#if before || after}
+    <IconBtn title="Later pages" disabled={!after} onclick={() => scrollBy(1)}>
+      <Glyph name="chevronright" size="sm" />
+    </IconBtn>
+  {/if}
 
   {#if addLabel}
     <IconBtn title={addLabel} onclick={onadd}>
@@ -109,13 +117,24 @@
   }
 
   .dnd-pagetab-list {
-    container-type: scroll-state;
+    --pagetab-fade-start: 0rem;
+    --pagetab-fade-end: 0rem;
     display: flex;
     align-items: stretch;
     flex: 1 1 auto;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--ground) var(--pagetab-fade-start), var(--ground) calc(100% - var(--pagetab-fade-end)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, var(--ground) var(--pagetab-fade-start), var(--ground) calc(100% - var(--pagetab-fade-end)), transparent 100%);
+  }
+
+  .dnd-pagetab-list-before {
+    --pagetab-fade-start: var(--space-6);
+  }
+
+  .dnd-pagetab-list-after {
+    --pagetab-fade-end: var(--space-6);
   }
 
   .dnd-pagetab-list::-webkit-scrollbar {
@@ -129,65 +148,39 @@
     flex: 1 0 auto;
   }
 
-  .dnd-pagetab-arrow {
-    position: sticky;
-    z-index: 1;
-    display: none;
-    flex: none;
-    align-items: center;
-    background: var(--ground);
-  }
-
-  .dnd-pagetab-arrow-start {
-    inset-inline-start: 0;
-  }
-
-  .dnd-pagetab-arrow-end {
-    inset-inline-end: 0;
-  }
-
-  @container scroll-state(scrollable: inline-start) {
-    .dnd-pagetab-arrow-start {
-      display: flex;
-    }
-  }
-
-  @container scroll-state(scrollable: inline-end) {
-    .dnd-pagetab-arrow-end {
-      display: flex;
-    }
-  }
-
   .dnd-pagetab-item {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     flex: 0 0 auto;
     min-width: 0;
-    padding: var(--space-2) var(--space-3);
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-4);
     border: none;
-    border-bottom: calc(var(--border-hair) * 2) solid transparent;
+    border-radius: var(--radius-pill);
     background: transparent;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
     white-space: nowrap;
     color: var(--ink-dim);
-    text-shadow: 0 1px 0 var(--shadow-ink);
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, text-shadow 0.15s ease;
+    transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-pagetab-item:hover {
-    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
   }
 
-  .dnd-pagetab-item-on {
+  .dnd-pagetab-item:active {
+    transform: scale(0.98);
+  }
+
+  .dnd-pagetab-item-on,
+  .dnd-pagetab-item-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    border-bottom-color: var(--metal);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-pagetab-item:focus {
@@ -195,55 +188,18 @@
   }
 
   .dnd-pagetab-item:focus-visible {
-    background: color-mix(in srgb, var(--metal) 12%, transparent);
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-pagetab-glyph {
     display: flex;
     flex: none;
-    color: var(--metal);
-    opacity: 0.75;
-  }
-
-  .dnd-pagetab-item-on .dnd-pagetab-glyph {
-    opacity: 1;
+    color: inherit;
   }
 
   .dnd-pagetab-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagetab-item {
-    border-bottom: none;
-    border-radius: var(--radius-pill);
-    text-shadow: none;
-    transition: color 0.15s ease, background-color 0.15s ease;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagetab-item:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagetab-item:focus-visible {
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagetab-item-on,
-  :global(:root[data-design='plain']) .dnd-pagetab-item-on:hover,
-  :global(:root[data-design='plain']) .dnd-pagetab-item-on:focus-visible {
-    background: var(--metal-wash);
-    color: var(--metal);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagetab-glyph {
-    color: inherit;
-    opacity: 1;
   }
 </style>

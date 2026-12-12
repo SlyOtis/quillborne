@@ -26,58 +26,87 @@
 </script>
 
 
+<div class="root">
 <Section title="Senses">
     <div class="senses">
         {#each resolved as sense}
             <div class="sense">
-                <Button
-                    variant="secondary"
-                    size="sm"
+                <button
+                    type="button"
+                    class="sense-roll"
                     title="Roll {sense.title}"
                     onclick={event => rollSense(event, sense.title, sense.score)}
                 >
-                    {sense.score}
-                </Button>
-                <span class="title">{sense.title}</span>
+                    <span class="title">{sense.title}</span>
+                    <span class="score">{sense.score}</span>
+                </button>
             </div>
         {/each}
     </div>
 </Section>
+</div>
 
 <style>
+    .root {
+        min-width: 0;
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
+    }
+
     .senses {
-        position: relative;
         display: flex;
-        align-items: center;
         flex-direction: column;
-        gap: var(--space-2);
-        width: 100%;
-        height: auto;
+        margin-inline: calc(var(--space-2) * -1);
     }
 
     .sense {
-        position: relative;
         display: flex;
-        align-items: center;
-        flex-direction: row;
-        gap: var(--space-3);
-        width: 100%;
-        height: auto;
+        min-width: 0;
     }
 
-    .sense:hover .title {
-        color: var(--metal-bright);
-        text-shadow: var(--glow-text);
+    .sense-roll {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        min-width: 0;
+        min-block-size: 2.25rem;
+        padding: var(--space-1) var(--space-2);
+        border: none;
+        border-radius: var(--radius-md);
+        background: none;
+        font: inherit;
+        color: var(--ink);
+        text-align: start;
+        cursor: pointer;
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .sense-roll:hover {
+        background: color-mix(in srgb, var(--ink) 6%, transparent);
+    }
+
+    .sense-roll:active {
+        transform: scale(0.98);
+    }
+
+    .sense-roll:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
     }
 
     .title {
-        position: relative;
         min-width: 0;
-        font-family: var(--font-display);
         font-size: var(--text-sm);
-        letter-spacing: var(--tracking-wide);
-        color: var(--ink);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-        transition: color 0.15s ease, text-shadow 0.15s ease;
+    }
+
+    .score {
+        font-family: var(--font-figures);
+        font-size: var(--text-md);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--ink-dim);
     }
 </style>

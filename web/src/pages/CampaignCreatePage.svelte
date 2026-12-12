@@ -4,8 +4,7 @@
   import { navigate } from "sly-svelte-location-router";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
-  import Ornament from "$components/ui/Ornament.svelte";
-  import Panel from "$components/ui/Panel.svelte";
+  import Glyph from "$components/ui/Glyph.svelte";
   import Shell from "$components/ui/Shell.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
@@ -86,57 +85,59 @@
 </script>
 
 <Shell title="New Campaign" width="narrow">
-  <header class="raise-crown">
-    <span class="raise-crest"><Ornament name="banner" size="lg" tone="metal" /></span>
-    <h1 class="dnd-heading dnd-heading-hero raise-name">Raise a Campaign</h1>
-  </header>
+  <div class="raise">
+    <header class="raise-crown">
+      <h1 class="raise-name">New campaign</h1>
+      <p class="raise-lede">Name the table, say what it is about, and give it a cover. Players join once it stands.</p>
+    </header>
 
-  <Panel title="The campaign">
-    <div class="raise-top">
-      <button
-        type="button"
-        class="raise-drop raise-face"
-        class:raise-drop-live={pictureDragActive}
-        aria-label="Campaign image"
-        disabled={isCreating}
-        ondragover={(event) => (pictureDragActive = drag(event, true))}
-        ondragleave={() => (pictureDragActive = false)}
-        ondrop={handlePictureDrop}
-        onclick={() => (pictureOpen = true)}
-      >
-        {#if picture}
-          <span class="raise-face-glass"><Portrait src={picture.url} alt="Campaign" size="fill" /></span>
-        {:else}
-          <span class="dnd-empty-mark"><Ornament name="portrait" size="sm" tone="metal" /></span>
-          <span class="raise-drop-note">Drop a picture, or pick one</span>
-        {/if}
-      </button>
+    <div class="raise-lines">
+      <Field label="Campaign title" id="campaign-title" required>
+        <input id="campaign-title" type="text" bind:value={name} disabled={isCreating} placeholder="The Ember Road" />
+      </Field>
 
-      <div class="raise-lines">
-        <Field label="Campaign title" id="campaign-title" required>
-          <input id="campaign-title" type="text" bind:value={name} disabled={isCreating} placeholder="Enter campaign title" />
-        </Field>
+      <Field label="Description" id="campaign-description" help="Setting, tone, and what the party is pulled into.">
+        <textarea
+          id="campaign-description"
+          rows="4"
+          bind:value={description}
+          disabled={isCreating}
+          placeholder="Lamplighters are vanishing along the road to Hollowmere…"
+        ></textarea>
+      </Field>
 
-        <Field label="Description" id="campaign-description" help="Setting, tone, and what the party is pulled into.">
-          <textarea
-            id="campaign-description"
-            rows="4"
-            bind:value={description}
-            disabled={isCreating}
-            placeholder="A dark fantasy campaign about disappearances in a haunted forest kingdom…"
-          ></textarea>
-        </Field>
+      <div class="raise-field">
+        <span class="raise-label">Cover</span>
+        <button
+          type="button"
+          class="raise-drop raise-face"
+          class:raise-drop-live={pictureDragActive}
+          class:raise-face-held={Boolean(picture)}
+          aria-label="Campaign image"
+          disabled={isCreating}
+          ondragover={(event) => (pictureDragActive = drag(event, true))}
+          ondragleave={() => (pictureDragActive = false)}
+          ondrop={handlePictureDrop}
+          onclick={() => (pictureOpen = true)}
+        >
+          {#if picture}
+            <span class="raise-face-glass"><Portrait src={picture.url} alt="Campaign" frame="square" size="fill" /></span>
+          {:else}
+            <span class="raise-drop-mark"><Glyph name="picture" size="md" /></span>
+            <span class="raise-drop-note">Drop a picture, or pick one</span>
+          {/if}
+        </button>
       </div>
     </div>
-  </Panel>
 
-  {#if error}
-    <p class="raise-alarm" role="alert">{error}</p>
-  {/if}
+    {#if error}
+      <p class="raise-alarm" role="alert">{error}</p>
+    {/if}
 
-  <div class="raise-acts">
-    <Button variant="secondary" disabled={isCreating} onclick={() => navigate('/main')}>Cancel</Button>
-    <Button variant="primary" loading={isCreating} disabled={!canCreate} onclick={createCampaign}>Create this campaign</Button>
+    <div class="raise-acts">
+      <Button variant="ghost" disabled={isCreating} onclick={() => navigate('/main')}>Cancel</Button>
+      <Button variant="primary" loading={isCreating} disabled={!canCreate} onclick={createCampaign}>Create campaign</Button>
+    </div>
   </div>
 </Shell>
 
@@ -154,79 +155,92 @@
 {/if}
 
 <style>
-  .raise-crown {
-    --raise-crest-lift: drop-shadow(0 var(--space-1) var(--space-3) var(--shade-hard));
+  .raise {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-6);
+    width: 100%;
+    max-width: var(--size-read-max);
+    margin-inline: auto;
     min-width: 0;
-    text-align: center;
   }
 
-  .raise-crest {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-3) var(--space-6) var(--space-5);
-    filter: var(--raise-crest-lift);
+  .raise-crown {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
   .raise-name {
-    font-size: var(--text-2xl);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.75rem var(--ember-glow), 0 0 1.75rem var(--ember-glow);
+    margin: 0;
+    font-size: var(--text-3xl);
+    line-height: 1.05;
     overflow-wrap: anywhere;
   }
 
-  .raise-top {
-    --raise-picture-col: calc(var(--space-8) * 3);
-    display: grid;
-    grid-template-columns: minmax(0, var(--raise-picture-col)) minmax(0, 1fr);
-    gap: var(--space-4);
-    align-items: stretch;
+  .raise-lede {
+    margin: 0;
+    color: var(--ink-dim);
   }
 
   .raise-lines {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    align-self: stretch;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .raise-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .raise-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-dim);
   }
 
   .raise-drop {
-    --raise-drop-sink: inset 0 var(--border-width) var(--space-3) var(--shade-hard);
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    padding: var(--space-4);
+    aspect-ratio: 5 / 2;
+    padding: var(--space-5);
     min-width: 0;
     overflow: hidden;
-    border: var(--border-width) dashed var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--raise-drop-sink);
+    border: var(--border-hair) dashed var(--stone-light);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--stone) 35%, transparent);
     text-align: center;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease);
   }
 
+  .raise-drop:hover,
   .raise-drop-live {
     border-color: var(--metal);
-    box-shadow: var(--raise-drop-sink), var(--glow-metal), inset 0 0 2rem -0.5rem var(--ember-glow);
+    background: var(--metal-wash);
   }
 
-  .raise-drop-live .raise-drop-note {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+  .raise-face-held {
+    border-style: solid;
+    border-color: transparent;
   }
 
-  .raise-drop:focus-within {
-    border-color: var(--metal);
-    box-shadow: var(--focus-ring);
+  .raise-drop-mark {
+    --raise-mark: var(--space-7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--raise-mark);
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    color: var(--metal);
   }
 
   .raise-face {
@@ -246,30 +260,27 @@
     display: block;
   }
 
-  .raise-face-glass :global(img) {
-    display: block;
+  .raise-face-glass :global(.dnd-portrait) {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    aspect-ratio: auto;
   }
 
   .raise-drop-note {
     margin: 0;
-    font-family: var(--font-display);
     font-size: var(--text-sm);
     color: var(--ink-dim);
-    letter-spacing: var(--tracking-wide);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep);
     overflow-wrap: anywhere;
+  }
+
+  .raise-drop-live .raise-drop-note {
+    color: var(--metal-bright);
   }
 
   .raise-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -279,20 +290,5 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
-  }
-
-  @media (max-width: 720px) {
-    .raise-top {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  :global(:root[data-design='plain']) .raise-crest {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .raise-alarm {
-    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
-    box-shadow: none;
   }
 </style>

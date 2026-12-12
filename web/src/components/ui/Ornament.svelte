@@ -122,7 +122,7 @@
     />
     <path
       d="M90 18c-10 0-18 6-18 16 0 14 10 24 18 34 8-10 18-20 18-34 0-10-8-16-18-16Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
     />
@@ -179,7 +179,7 @@
       fill="currentColor"
       opacity="0.8"
     />
-    <path d="M130 4 140 14 130 24 120 14 130 4Z" fill="url(#dnd-grad-metal)" stroke="currentColor" stroke-width="1.4" />
+    <path d="M130 4 140 14 130 24 120 14 130 4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.4" />
     <circle cx="130" cy="14" r="2.6" class="dnd-ornament-accent-fill" />
     <circle cx="8" cy="14" r="3" fill="currentColor" />
     <circle cx="252" cy="14" r="3" fill="currentColor" />
@@ -215,7 +215,7 @@
   {:else if name === 'skull'}
     <path
       d="M32 4C17 4 6 15 6 30c0 9 4 15 8 19 2 2 2 5 2 8 0 2 2 3 4 3h24c2 0 4-1 4-3 0-3 0-6 2-8 4-4 8-10 8-19C58 15 47 4 32 4Z"
-      fill="url(#dnd-grad-stone)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.8"
     />
@@ -293,8 +293,8 @@
     />
     <path
       d="M80 20c-18 0-32 16-32 38v140h64V58c0-22-14-38-32-38Z"
-      fill="url(#dnd-grad-verdigris)"
-      opacity="0.35"
+      fill="currentColor"
+      opacity="0.12"
     />
     <path d="M80 20v178M48 74h64M48 122h64M48 170h64" stroke="currentColor" stroke-width="1.2" opacity="0.65" />
     <path d="M80 6 70 20h20L80 6Z" fill="currentColor" />
@@ -381,7 +381,7 @@
     <path d="M112 62c6-5 8-11 6-18-6 4-8 11-6 18Z" class="dnd-ornament-accent" opacity="0.7" />
     <path
       d="M26 44h74c10 0 18-2 24-6-3 9-12 16-24 18H78v10h12l6 12H32l6-12h12V56H40c-8 0-14-5-14-12Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -391,7 +391,7 @@
     <path d="M40 19 66 44" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
     <path
       d="M46.3 11.1 39.9 4.8 25.8 18.9 32.1 25.2Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -410,7 +410,7 @@
     <path d="M40 2 47 13H33L40 2Z" fill="currentColor" />
     <path
       d="M44 16c20-4 38 2 60-2l-10 22 10 22c-22-4-40 2-60-2Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -432,7 +432,7 @@
     <path d="M98 60c8-1 13-6 14-14-8 1-13 6-14 14Z" class="dnd-ornament-accent" opacity="0.9" />
     <path
       d="M64 4 71 20v44H57V20Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -440,7 +440,7 @@
     <path d="M64 22v38" stroke="var(--ground-deep)" stroke-width="1.4" opacity="0.6" />
     <path
       d="M36 64h56l-4 8H40Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -454,7 +454,7 @@
   {:else if name === 'tree'}
     <path
       d="M64 6c-8 0-14 5-16 12-8-1-16 5-16 14 0 4 2 8 5 10-5 3-7 8-7 13 0 9 8 15 17 15h34c9 0 17-6 17-15 0-5-2-10-7-13 3-2 5-6 5-10 0-9-8-15-16-14-2-7-8-12-16-12Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -475,7 +475,7 @@
     <circle cx="64" cy="20" r="2" class="dnd-ornament-accent-fill" />
     <path
       d="M64 30c-12-8-28-10-48-6v56c20-4 36-2 48 6 12-8 28-10 48-6V24c-20-4-36-2-48 6Z"
-      fill="url(#dnd-grad-metal)"
+      fill="currentColor" fill-opacity="0.16"
       stroke="currentColor"
       stroke-width="1.6"
       stroke-linejoin="round"
@@ -508,11 +508,11 @@
     flex: none;
     overflow: visible;
     pointer-events: none;
+    opacity: 0.85;
   }
 
   .dnd-ornament-metal {
     color: var(--metal);
-    filter: drop-shadow(0 1px 0 var(--shadow-ink)) drop-shadow(0 0 0.2rem color-mix(in srgb, var(--ember-glow) 50%, transparent));
   }
 
   .dnd-ornament-verdigris {
@@ -524,70 +524,53 @@
   }
 
   .dnd-ornament-ink {
-    color: var(--ink-dim);
-    filter: drop-shadow(0 1px 0 var(--shadow-ink));
+    color: var(--ink-faint);
   }
 
   .dnd-ornament-accent {
-    fill: var(--metal-bright);
+    fill: currentColor;
   }
 
   .dnd-ornament-accent-fill {
-    fill: var(--ember);
+    fill: currentColor;
   }
 
   .dnd-ornament-accent-stroke {
-    stroke: var(--ember);
-  }
-
-  .dnd-ornament-ember .dnd-ornament-accent,
-  .dnd-ornament-ember .dnd-ornament-accent-fill {
-    fill: var(--metal);
+    stroke: currentColor;
   }
 
   .dnd-ornament-xs {
     width: auto;
-    height: 16px;
+    height: 0.75rem;
   }
 
   .dnd-ornament-sm {
     width: auto;
-    height: 28px;
+    height: 1.25rem;
   }
 
   .dnd-ornament-md {
     width: auto;
-    height: 48px;
+    height: 2rem;
   }
 
   .dnd-ornament-lg {
     width: auto;
-    height: 88px;
+    height: 3.5rem;
   }
 
   .dnd-ornament-xl {
     width: auto;
-    height: 150px;
+    height: 6rem;
   }
 
   .dnd-ornament-divider,
   .dnd-ornament-chain,
   .dnd-ornament-vine {
     width: 100%;
+    max-width: 16rem;
     height: auto;
-  }
-
-  :global(:root[data-design='plain']) .dnd-ornament-metal,
-  :global(:root[data-design='plain']) .dnd-ornament-ink {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-ornament-divider {
-    height: var(--border-width);
-    background: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-ornament-divider > :global(*) {
-    display: none;
+    margin-inline: auto;
+    opacity: 0.6;
   }
 </style>

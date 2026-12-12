@@ -272,8 +272,17 @@
     gap: 0.5em;
     min-width: 0;
     padding: 1em 0.6667em;
-    border-radius: var(--radius-md);
-    transition: background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    border-radius: var(--radius-lg);
+    transition: background var(--speed) var(--ease), opacity var(--speed) var(--ease);
+  }
+
+  .dnd-filetile:hover {
+    background: var(--ground-veil);
+  }
+
+  .dnd-filetile-selected,
+  .dnd-filetile-selected:hover {
+    background: var(--metal-wash);
   }
 
   .dnd-filetile-dragging {
@@ -281,8 +290,8 @@
   }
 
   .dnd-filetile-drop {
-    background: color-mix(in srgb, var(--filetile-light) 12%, transparent);
-    box-shadow: inset 0 0 0 var(--border-hair) var(--filetile-light), 0 0 12px color-mix(in srgb, var(--filetile-light) 35%, transparent);
+    background: var(--metal-wash);
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
   }
 
   .dnd-filetile-press {
@@ -315,37 +324,21 @@
     justify-content: center;
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border-radius: var(--radius-md);
-    background: radial-gradient(circle at 38% 26%, var(--ground-lift) 0%, var(--ground-deep) 84%);
-    box-shadow: inset 0 0 0 var(--border-hair) var(--keyline), inset 0 0 14px var(--shade-hard), var(--shadow-sm);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
     color: var(--filetile-light);
-    transition: box-shadow 0.15s ease;
+    transition: background var(--speed) var(--ease);
   }
 
-  .dnd-filetile:hover .dnd-filetile-area,
-  .dnd-filetile-selected .dnd-filetile-area {
-    box-shadow:
-      inset 0 0 0 var(--border-hair) var(--keyline),
-      inset 0 0 14px var(--shade-hard),
-      0 0 0 var(--border-hair) var(--keyline),
-      0 0 0 calc(var(--border-hair) * 2) var(--filetile-light),
-      0 0 16px color-mix(in srgb, var(--filetile-light) 40%, transparent);
-  }
-
-  .dnd-filetile-selected .dnd-filetile-area {
-    box-shadow:
-      inset 0 0 0 var(--border-hair) var(--keyline),
-      inset 0 0 14px var(--shade-hard),
-      0 0 0 var(--border-hair) var(--keyline),
-      0 0 0 calc(var(--border-hair) * 2) var(--metal-bright),
-      0 0 14px var(--ember-glow);
+  .dnd-filetile:hover .dnd-filetile-area {
+    background: var(--ground-lift);
   }
 
   .dnd-filetile-glyph {
     display: flex;
     width: 68.75%;
     height: 68.75%;
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--filetile-light) 45%, transparent));
+    opacity: 0.85;
   }
 
   .dnd-filetile-folder .dnd-filetile-glyph {
@@ -366,7 +359,7 @@
     overflow: hidden;
     border-radius: inherit;
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--speed) var(--ease);
     pointer-events: none;
   }
 
@@ -387,8 +380,8 @@
     bottom: 0.4em;
     width: 1em;
     height: 1em;
-    border: var(--border-hair) solid var(--metal-dim);
-    border-top-color: var(--metal-bright);
+    border: var(--border-width) solid var(--stone);
+    border-top-color: var(--metal);
     border-radius: var(--radius-pill);
     animation: dnd-spin 0.9s linear infinite;
   }
@@ -404,9 +397,9 @@
     width: 1.5em;
     height: 1.5em;
     border-radius: var(--radius-pill);
-    background: var(--ground-deep);
-    box-shadow: 0 0 0 var(--border-hair) var(--metal-dim);
-    color: var(--filetile-light);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-sm);
+    color: var(--metal-bright);
   }
 
   .dnd-filetile-tick {
@@ -420,13 +413,13 @@
     width: 1.5em;
     height: 1.5em;
     padding: 0;
-    border: var(--border-hair) solid var(--metal-dim);
+    border: var(--border-width) solid var(--stone-light);
     border-radius: var(--radius-pill);
-    background: var(--ground-deep);
+    background: var(--ground-raised);
     color: transparent;
     cursor: pointer;
     opacity: 0;
-    transition: opacity 0.1s ease, border-color 0.1s ease, background 0.1s ease, color 0.1s ease;
+    transition: opacity var(--speed) var(--ease), border-color var(--speed) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-filetile:hover .dnd-filetile-tick,
@@ -440,9 +433,9 @@
   }
 
   .dnd-filetile-tick-on {
-    border-color: var(--metal-bright);
+    border-color: var(--metal);
     background: var(--metal);
-    color: var(--ground-deep);
+    color: var(--ink-on);
     opacity: 1;
   }
 
@@ -483,7 +476,7 @@
     right: 0.3333em;
     z-index: 2;
     opacity: 0;
-    transition: opacity 0.1s ease;
+    transition: opacity var(--speed) var(--ease);
   }
 
   .dnd-filetile:hover .dnd-filetile-more,
@@ -495,13 +488,12 @@
     display: -webkit-box;
     max-width: 100%;
     overflow: hidden;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.3;
     text-align: center;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline);
+    color: var(--ink);
     text-overflow: ellipsis;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -512,11 +504,11 @@
     width: 100%;
     min-width: 0;
     padding: 0.1667em 0.3333em;
-    border: var(--border-hair) solid var(--metal);
+    border: none;
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
+    background: var(--ground-veil);
     color: var(--ink);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.3;
@@ -538,7 +530,7 @@
     max-width: 100%;
     overflow: hidden;
     opacity: 0;
-    transition: opacity 0.1s ease;
+    transition: opacity var(--speed) var(--ease);
   }
 
   .dnd-filetile:hover .dnd-filetile-tags,
@@ -553,28 +545,4 @@
     }
   }
 
-  :global(:root[data-design='plain']) .dnd-filetile-drop {
-    box-shadow: inset 0 0 0 var(--border-hair) var(--filetile-light);
-  }
-
-  :global(:root[data-design='plain']) .dnd-filetile-area {
-    background: var(--ground-veil);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-filetile:hover .dnd-filetile-area {
-    box-shadow: 0 0 0 var(--border-hair) var(--filetile-light);
-  }
-
-  :global(:root[data-design='plain']) .dnd-filetile-selected .dnd-filetile-area {
-    box-shadow: 0 0 0 var(--border-width) var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-filetile-press:focus-visible .dnd-filetile-area {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-filetile-glyph {
-    filter: none;
-  }
 </style>

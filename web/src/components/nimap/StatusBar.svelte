@@ -36,8 +36,8 @@
     padding: var(--space-1) var(--space-4);
     font-size: var(--text-xs);
     color: var(--ink-dim);
-    background: var(--ground-raised);
-    border-top: var(--border-hair) solid var(--metal-dim);
+    background: var(--ground);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-status-bar-warning {

@@ -35,23 +35,18 @@
 <article class="dnd-spell" aria-label={spell.name}>
   <header class="dnd-spell-head">
     <h2 class="dnd-spell-name">{spell.name}</h2>
-    <span class="dnd-spell-rule" aria-hidden="true"></span>
     <p class="dnd-spell-kin">{kin}{spell.is_ritual ? ' (ritual)' : ''}</p>
   </header>
 
-  <dl class="dnd-spell-facts">
+  <dl class="dnd-facts dnd-spell-facts">
     {#each facts as fact (fact.label)}
-      <div class="dnd-spell-fact">
-        <dt class="dnd-label">{fact.label}</dt>
-        <dd>{fact.value}</dd>
-      </div>
+      <dt>{fact.label}</dt>
+      <dd>{fact.value}</dd>
     {/each}
   </dl>
 
-  <span class="dnd-spell-rule" aria-hidden="true"></span>
-
   {#if spell.description.trim()}
-    <BlockReader value={spell.description} openAsset={getAssetTab} />
+    <div class="dnd-spell-prose"><BlockReader value={spell.description} openAsset={getAssetTab} /></div>
   {/if}
 
   {#if spell.higher_levels.trim()}
@@ -91,15 +86,11 @@
   .dnd-spell {
     container-type: inline-size;
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background:
-      radial-gradient(ellipse 70% 30% at 50% 0%, color-mix(in srgb, var(--ember) 6%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
+    background: var(--ground-raised);
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--text-sm);
@@ -114,60 +105,54 @@
   .dnd-spell-name {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 700;
-    font-variant-caps: small-caps;
-    letter-spacing: var(--tracking-wide);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
     line-height: 1.15;
     overflow-wrap: break-word;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
-  }
-
-  .dnd-spell-rule {
-    display: block;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 45%, transparent);
-    box-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink);
   }
 
   .dnd-spell-kin {
-    margin: var(--space-1) 0 0;
+    margin: 0;
     font-style: italic;
     color: var(--ink-dim);
-    text-transform: capitalize;
+  }
+
+  .dnd-spell-kin::first-letter {
+    text-transform: uppercase;
   }
 
   .dnd-spell-facts {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-3) var(--space-4);
-    margin: 0;
+    gap: var(--space-1) var(--space-5);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
-  .dnd-spell-fact {
-    display: grid;
-    align-content: start;
-    gap: var(--space-0);
-    min-width: 0;
-  }
-
-  .dnd-spell-fact dd {
-    margin: 0;
+  .dnd-spell-facts dd {
     overflow-wrap: anywhere;
-    color: var(--ink);
+  }
+
+  .dnd-spell-prose {
+    min-width: 0;
+    max-width: var(--size-read-max);
+    font-family: var(--font-prose);
+    line-height: 1.65;
   }
 
   .dnd-spell-line {
     margin: 0;
+    max-width: var(--size-read-max);
+    font-family: var(--font-prose);
+    line-height: 1.65;
   }
 
   .dnd-spell-line b {
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    font-weight: 600;
+    font-style: italic;
+    color: var(--ink);
   }
 
   .dnd-spell-chips {
@@ -175,12 +160,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
+    font-family: var(--font-body);
+  }
+
+  .dnd-spell-chips b {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink-faint);
   }
 
   .dnd-spell-note {
     margin: 0;
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-faint);
   }
 
@@ -198,19 +189,9 @@
     box-shadow: var(--focus-ring);
   }
 
-  @container (max-width: 34rem) {
+  @container (min-width: 40rem) {
     .dnd-spell-facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
     }
-  }
-
-  :global(:root[data-design='plain']) .dnd-spell {
-    background: var(--ground);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-spell-rule {
-    background: var(--metal);
-    box-shadow: none;
   }
 </style>

@@ -28,8 +28,6 @@
   const words = $derived(system.labels)
   const compact = $derived(layout === 'compact')
   const proficient = $derived(system.tiers.find((one) => one.value === 1)?.name ?? '')
-  const half = $derived(Math.ceil(block.abilities.length / 2))
-  const tables = $derived([block.abilities.slice(0, half), block.abilities.slice(half)])
   const kin = $derived(stats.subtypes.length ? `${block.type} (${stats.subtypes.join(', ')})` : block.type)
   const speeds = $derived(block.speeds.map((one) => `${one.name} ${one.value} ${system.distance}`).join(', '))
   const senses = $derived(block.senses.map((one) => `${one.name} ${one.value} ${system.distance}`).join(', '))
@@ -90,7 +88,6 @@
     <div class="dnd-monster-top">
       <header class="dnd-monster-head">
         <h2 class="dnd-monster-name">{monster.name}</h2>
-        <span class="dnd-monster-rule" aria-hidden="true"></span>
         <p class="dnd-monster-kin">{block.size} {kin}, {block.alignment}</p>
         {#if block.flags.length}
           <p class="dnd-monster-flags">
@@ -99,84 +96,57 @@
         {/if}
       </header>
 
-      <p class="dnd-monster-line dnd-monster-pair">
-        <span>
-          <b>{words.armorClass}</b>
-          {stats.ac}{#if stats.ac_note}{' '}<span class="dnd-monster-aside">({stats.ac_note})</span>{/if}
-        </span>
-        <span><b>{words.initiative}</b> {getSigned(block.initiative)} ({block.initiativeScore})</span>
-      </p>
-      {#if !compact}
-        <p class="dnd-monster-line"><b>{words.hitPoints}</b> {block.hitPoints} ({getHitDice(stats.hit_dice, block)})</p>
-      {/if}
-      <p class="dnd-monster-line"><b>{words.speed}</b> {speeds || `0 ${system.distance}`}</p>
+      <dl class="dnd-facts dnd-monster-facts">
+        <dt>{words.armorClass}</dt>
+        <dd>{stats.ac}{#if stats.ac_note}{' '}<span class="dnd-monster-aside">({stats.ac_note})</span>{/if}</dd>
+        <dt>{words.initiative}</dt>
+        <dd>{getSigned(block.initiative)} ({block.initiativeScore})</dd>
+        {#if !compact}
+          <dt>{words.hitPoints}</dt>
+          <dd>{block.hitPoints} ({getHitDice(stats.hit_dice, block)})</dd>
+        {/if}
+        <dt>{words.speed}</dt>
+        <dd>{speeds || `0 ${system.distance}`}</dd>
+      </dl>
 
-      {#if compact}
-        <p class="dnd-monster-line">
-          {#each block.abilities as ability (ability.id)}
-            <span class="dnd-monster-score">
-              <b><abbr title={ability.name}>{ability.short}</abbr></b>
-              {getSigned(ability.mod)}{#if ability.proficient}{' '}({words.save} {getSigned(ability.save)}){/if}
+      <div class="dnd-monster-abilities" role="list">
+        {#each block.abilities as ability (ability.id)}
+          <div class="dnd-monster-ability" class:dnd-monster-lit={ability.proficient} role="listitem">
+            <abbr class="dnd-monster-short" title={ability.name}>{ability.short}</abbr>
+            {#if !compact}<span class="dnd-monster-figure">{ability.score}</span>{/if}
+            <span class="dnd-monster-mod" title={words.modifier}>{getSigned(ability.mod)}</span>
+            <span class="dnd-monster-save" title="{words.save}{ability.proficient ? `, ${proficient}` : ''}">
+              {#if ability.proficient}<span class="dnd-monster-mark" role="img" aria-label={proficient}></span>{/if}
+              {words.save} {getSigned(ability.save)}
             </span>
-          {/each}
-        </p>
-      {:else}
-      <div class="dnd-monster-abilities">
-        {#each tables as table, place (place)}
-          <table class="dnd-monster-scores">
-            <thead>
-              <tr>
-                <td></td>
-                <td></td>
-                <th scope="col">{words.modifier}</th>
-                <th scope="col">{words.save}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each table as ability (ability.id)}
-                <tr>
-                  <th scope="row"><abbr title={ability.name}>{ability.short}</abbr></th>
-                  <td>{ability.score}</td>
-                  <td>{getSigned(ability.mod)}</td>
-                  <td class:dnd-monster-lit={ability.proficient}>
-                    {#if ability.proficient}<span class="dnd-monster-mark" role="img" aria-label={proficient} title={proficient}></span>{/if}
-                    {getSigned(ability.save)}
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+          </div>
         {/each}
       </div>
-      {/if}
 
-      {#if block.skills.length}
-        <p class="dnd-monster-line">
-          <b>{words.skills}</b>
-          {block.skills.map((one) => `${one.name} ${getSigned(one.value)}`).join(', ')}
-        </p>
-      {/if}
-      {#each defences as one (one.label)}
-        <p class="dnd-monster-line"><b>{one.label}</b> {one.names.join(', ')}</p>
-      {/each}
-      <p class="dnd-monster-line">
-        <b>{words.senses}</b>
-        {senses ? `${senses}; ` : ''}{words.passivePerception} {block.passivePerception}
-      </p>
-      {#if !compact}
-        <p class="dnd-monster-line"><b>{words.languages}</b> {block.languages.join(', ') || words.none}</p>
-      {/if}
-      <p class="dnd-monster-line">
-        <b>{words.challenge}</b>
-        {block.challenge?.name ?? ''} ({words.experience} {(block.challenge?.xp ?? 0).toLocaleString('en-US')}; {words.proficiency} {getSigned(block.prof)})
-      </p>
+      <dl class="dnd-facts dnd-monster-facts">
+        {#if block.skills.length}
+          <dt>{words.skills}</dt>
+          <dd>{block.skills.map((one) => `${one.name} ${getSigned(one.value)}`).join(', ')}</dd>
+        {/if}
+        {#each defences as one (one.label)}
+          <dt>{one.label}</dt>
+          <dd>{one.names.join(', ')}</dd>
+        {/each}
+        <dt>{words.senses}</dt>
+        <dd>{senses ? `${senses}; ` : ''}{words.passivePerception} {block.passivePerception}</dd>
+        {#if !compact}
+          <dt>{words.languages}</dt>
+          <dd>{block.languages.join(', ') || words.none}</dd>
+        {/if}
+        <dt>{words.challenge}</dt>
+        <dd>{block.challenge?.name ?? ''} ({words.experience} {(block.challenge?.xp ?? 0).toLocaleString('en-US')}; {words.proficiency} {getSigned(block.prof)})</dd>
+      </dl>
     </div>
 
     {#each sections as kind (kind.id)}
       <section class="dnd-monster-part" aria-label={kind.name}>
         <div class="dnd-monster-lead">
           <h3 class="dnd-monster-part-name">{kind.name}</h3>
-          <span class="dnd-monster-rule" aria-hidden="true"></span>
           {#if kind.legendary && stats.legendary_uses}
             <p class="dnd-monster-feat">
               <b>{words.legendaryUses}:</b>
@@ -197,13 +167,9 @@
   .dnd-monster {
     container-type: inline-size;
     min-width: 0;
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background:
-      radial-gradient(ellipse 70% 30% at 50% 0%, color-mix(in srgb, var(--ember) 6%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
+    background: var(--ground-raised);
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--text-sm);
@@ -215,38 +181,32 @@
   }
 
   .dnd-monster-top {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
     break-inside: avoid;
   }
 
   .dnd-monster-head {
     display: grid;
     gap: var(--space-1);
-    margin-bottom: var(--space-3);
-    break-inside: avoid;
+    min-width: 0;
   }
 
   .dnd-monster-name {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 700;
-    font-variant-caps: small-caps;
-    letter-spacing: var(--tracking-wide);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
     line-height: 1.15;
     overflow-wrap: break-word;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
-  }
-
-  .dnd-monster-rule {
-    display: block;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 45%, transparent);
-    box-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink);
   }
 
   .dnd-monster-kin {
-    margin: var(--space-1) 0 0;
+    margin: 0;
     font-style: italic;
     color: var(--ink-dim);
   }
@@ -258,27 +218,9 @@
     margin: var(--space-1) 0 0;
   }
 
-  .dnd-monster-line {
-    margin: 0 0 var(--space-1);
-    padding-inline-start: var(--space-4);
-    text-indent: calc(var(--space-4) * -1);
-    break-inside: avoid;
-  }
-
-  .dnd-monster-line b {
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  .dnd-monster-pair {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-5);
-    text-indent: 0;
-    padding-inline-start: 0;
+  .dnd-monster-facts {
+    grid-template-columns: minmax(min(7rem, 35%), max-content) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-5);
   }
 
   .dnd-monster-aside {
@@ -287,75 +229,70 @@
 
   .dnd-monster-abilities {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    margin: var(--space-3) 0;
-    break-inside: avoid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+    min-width: 0;
   }
 
-  .dnd-monster-scores {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0 var(--space-0);
-    font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums;
+  .dnd-monster-ability {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-0);
+    min-width: 0;
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     text-align: center;
   }
 
-  .dnd-monster-scores th,
-  .dnd-monster-scores td {
-    padding: var(--space-0) var(--space-2);
-  }
-
-  .dnd-monster-scores thead th {
-    padding-block: 0;
-    font-family: var(--font-display);
-    font-size: calc(var(--text-xs) * 0.85);
-    font-weight: 700;
+  .dnd-monster-short {
+    font-size: var(--text-xs);
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  .dnd-monster-scores tbody th,
-  .dnd-monster-scores tbody td {
-    background: color-mix(in srgb, var(--ground-lift) 55%, transparent);
-    box-shadow: inset 0 1px 0 var(--sheen-soft), inset 0 -1px 0 var(--shadow-ink);
-  }
-
-  .dnd-monster-scores tbody th {
-    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-    text-align: start;
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  .dnd-monster-scores tbody td:last-child {
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  }
-
-  .dnd-monster-scores abbr {
     text-decoration: none;
+    color: var(--ink-faint);
   }
 
-  .dnd-monster-lit {
+  .dnd-monster-figure {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .dnd-monster-mod {
+    font-family: var(--font-figures);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-dim);
+  }
+
+  .dnd-monster-save {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+    color: var(--ink-faint);
+  }
+
+  .dnd-monster-lit .dnd-monster-save {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-monster-mark {
     display: inline-block;
-    width: 0.38em;
-    height: 0.38em;
-    margin-inline-end: var(--space-1);
-    vertical-align: 0.12em;
-    transform: rotate(45deg);
-    background: linear-gradient(135deg, var(--metal-bright), var(--metal-dim));
-    box-shadow: 0 0 0 1px var(--keyline), 0 0 6px var(--ember-glow);
+    width: 0.4em;
+    height: 0.4em;
+    border-radius: var(--radius-pill);
+    background: var(--metal);
   }
 
   .dnd-monster-part {
@@ -367,30 +304,29 @@
   }
 
   .dnd-monster-part-name {
-    margin: var(--space-4) 0 var(--space-1);
+    margin: var(--space-5) 0 var(--space-2);
     font-family: var(--font-display);
-    font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
     line-height: 1.2;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
-  }
-
-  .dnd-monster-lead .dnd-monster-rule {
-    margin-bottom: var(--space-2);
+    color: var(--ink);
   }
 
   .dnd-monster-feat {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-prose);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--ink);
     break-inside: avoid;
   }
 
   .dnd-monster-feat b {
+    font-weight: 600;
     font-style: italic;
-    font-weight: 700;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink);
   }
 
   .dnd-monster-feat i {
@@ -401,60 +337,37 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin: 0 0 var(--space-2);
+    margin: calc(var(--space-1) * -1) 0 var(--space-3);
     break-inside: avoid;
   }
 
-  .dnd-monster-score {
-    display: inline-block;
-    margin-inline-end: var(--space-3);
-    text-indent: 0;
-  }
-
-  .dnd-monster-score abbr {
-    text-decoration: none;
-  }
-
   .dnd-monster-compact {
-    padding: var(--space-3) var(--space-4) var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .dnd-monster-compact .dnd-monster-name {
+    font-size: var(--text-xl);
+  }
+
+  .dnd-monster-compact .dnd-monster-mod {
+    font-size: var(--text-md);
+    color: var(--ink);
   }
 
   @container (max-width: 30rem) {
     .dnd-monster-abilities {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-1);
-    }
-
-    .dnd-monster-abilities .dnd-monster-scores + .dnd-monster-scores thead {
-      display: none;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   @container (min-width: 46rem) {
     .dnd-monster-flow-split {
       columns: 2;
-      column-gap: var(--space-6);
-      column-rule: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 45%, transparent);
+      column-gap: var(--space-7);
     }
-  }
 
-  :global(:root[data-design='plain']) .dnd-monster {
-    background: var(--ground);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-monster-rule {
-    background: var(--metal);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-monster-scores tbody th,
-  :global(:root[data-design='plain']) .dnd-monster-scores tbody td {
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-monster-mark {
-    background: var(--metal);
-    box-shadow: none;
+    .dnd-monster-flow-split .dnd-monster-top {
+      margin-block-end: var(--space-2);
+    }
   }
 </style>

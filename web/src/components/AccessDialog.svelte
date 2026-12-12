@@ -74,7 +74,6 @@
   import Button from '$components/ui/Button.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Ornament from '$components/ui/Ornament.svelte'
   import Picker, { type Pick } from '$components/ui/Picker.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
@@ -455,7 +454,7 @@
     {holder || !claim.holders?.length ? '' : claim.holders.length}
   {:else if key === 'picked'}
     <span class="access-cell access-picked">
-      {#if !holder && pickedClaims.includes(claim.id)}<Ornament name="quatrefoil" size="xs" tone="ember" />{/if}
+      {#if !holder && pickedClaims.includes(claim.id)}<span class="access-dot" aria-hidden="true"></span>{/if}
     </span>
   {:else if key === 'actions'}
     <span class="access-cell access-acts">
@@ -483,7 +482,7 @@
     {@render tile({ id: row.id, name: String(row.name ?? ''), image: row.image ? String(row.image) : null })}
   {:else if key === 'picked'}
     <span class="access-cell access-picked">
-      {#if peopleIds.has(row.id)}<Ornament name="quatrefoil" size="xs" tone="ember" />{/if}
+      {#if peopleIds.has(row.id)}<span class="access-dot" aria-hidden="true"></span>{/if}
     </span>
   {:else}
     <span class="access-text" title={String(row[key] ?? '')}>{String(row[key] ?? '')}</span>
@@ -595,8 +594,8 @@
 <style>
   .access {
     display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    gap: var(--space-5);
+    padding: var(--space-5);
   }
 
   .access-lede {
@@ -608,9 +607,6 @@
   .access-part {
     display: grid;
     gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: var(--border-hair) solid var(--metal-dim);
-    box-shadow: inset 0 1px 0 var(--keyline);
   }
 
   .access-head {
@@ -632,16 +628,12 @@
     min-width: var(--space-5);
     padding: 0 var(--space-2);
     border-radius: var(--radius-pill);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--ember) 18%, transparent), transparent),
-      var(--texture-noise),
-      var(--ground-deep);
-    box-shadow: inset 0 0 0 1px var(--metal-dim), 0 0 0 1px var(--keyline);
+    background: var(--metal-wash);
     font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
     color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .access-fold {
@@ -650,12 +642,11 @@
   }
 
   .access-list {
+    --table-ground: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground-raised);
     max-height: calc(var(--space-8) * 4);
     padding: var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard);
+    border-radius: var(--radius-lg);
+    background: var(--ground-veil);
     overflow-y: auto;
   }
 
@@ -663,7 +654,6 @@
     margin: 0;
     padding: var(--space-3);
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
     text-align: center;
   }
@@ -677,16 +667,11 @@
     height: var(--space-6);
     overflow: hidden;
     border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent), color-mix(in srgb, var(--shadow-ink) 45%, transparent)),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), 0 0 0 1px var(--keyline), inset 0 0 0 1px var(--metal-dim);
+    background: var(--ground-lift);
     font-family: var(--font-display);
     font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    font-weight: 600;
+    color: var(--ink-dim);
   }
 
   .access-tile-round {
@@ -703,14 +688,11 @@
   .access-new {
     flex: none;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--ember) 16%, transparent);
-    box-shadow: inset 0 0 0 1px var(--metal-dim);
-    font-family: var(--font-display);
+    border-radius: var(--radius-pill);
+    background: var(--ember-glow);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
-    color: var(--ember-core);
+    font-weight: 600;
+    color: var(--ink);
   }
 
   .access-cell {
@@ -736,6 +718,13 @@
     justify-content: center;
   }
 
+  .access-dot {
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+  }
+
   .access-acts {
     justify-content: flex-end;
     gap: var(--space-0);
@@ -757,18 +746,15 @@
   .access-foot {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: var(--border-hair) solid var(--metal-dim);
   }
 
   .access-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }

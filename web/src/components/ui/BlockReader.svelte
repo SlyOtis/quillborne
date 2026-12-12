@@ -474,6 +474,9 @@
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
+    max-inline-size: var(--size-read-max);
+    font-family: var(--font-prose);
+    font-size: var(--text-md);
     color: var(--ink);
     counter-reset: dnd-read-count-0 dnd-read-count-1 dnd-read-count-2 dnd-read-count-3;
   }
@@ -485,7 +488,7 @@
   .dnd-read-line,
   .dnd-read-item {
     margin: 0;
-    line-height: 1.6;
+    line-height: 1.7;
   }
 
   .dnd-read-narrow {
@@ -493,13 +496,12 @@
   }
 
   .dnd-read-head {
-    margin: var(--space-3) 0 0;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
+    margin: var(--space-4) 0 0;
+    color: var(--ink);
   }
 
   .dnd-read-head-1 {
-    margin-block-start: var(--space-4);
+    margin-block-start: var(--space-5);
     font-size: var(--text-2xl);
   }
 
@@ -520,6 +522,7 @@
   .dnd-read-number {
     margin-inline-end: var(--space-2);
     font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: 0.7em;
     color: var(--metal);
   }
@@ -600,17 +603,15 @@
     justify-content: center;
     width: var(--space-5);
     height: var(--space-5);
-    border: var(--border-hair) solid var(--metal);
+    border: none;
     border-radius: var(--radius-pill);
-    background: radial-gradient(circle at 38% 30%, var(--stone-light) 0%, var(--stone) 45%, var(--stone-dark) 100%);
-    box-shadow: 0 0 0 1px var(--keyline), inset 0 1px 0 var(--sheen), inset 0 -1px 2px var(--shade-hard);
-    text-shadow: 0 1px 0 var(--keyline);
-    font-family: var(--font-display);
+    background: var(--metal-wash);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-style: normal;
     font-weight: 600;
     line-height: 1;
-    color: var(--metal);
+    color: var(--metal-bright);
   }
 
   .dnd-read-sign-meeting::before {
@@ -631,16 +632,13 @@
 
   .dnd-read-sign-toggle {
     width: var(--space-4);
-    border: none;
     background: none;
-    box-shadow: none;
-    font-family: var(--font-body);
-    color: var(--ink-dim);
+    color: var(--ink-faint);
   }
 
   .dnd-read-sign-toggle::before {
     content: '▶';
-    transition: transform 0.15s ease;
+    transition: transform var(--speed) var(--ease);
   }
 
   .dnd-read-toggle[open] .dnd-read-sign-toggle::before {
@@ -652,31 +650,28 @@
     flex-direction: column;
     gap: var(--space-0);
     margin: 0;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--metal) 10%, transparent);
+    padding: var(--space-1) 0 var(--space-1) var(--space-4);
+    border-inline-start: var(--border-width) solid var(--stone);
+    font-style: italic;
     color: var(--ink-dim);
   }
 
   .dnd-read-quote-line {
     margin: 0;
-    line-height: 1.6;
+    line-height: 1.7;
   }
 
   .dnd-read-code-span {
     padding: 0 var(--space-1);
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    box-shadow: 0 0 0 1px var(--keyline);
+    background: var(--ground-veil);
     font-family: var(--font-mono);
-    font-size: 0.9em;
+    font-size: 0.85em;
   }
 
   .dnd-read-toc-bare {
     padding: 0;
-    border: none;
     background: none;
-    box-shadow: none;
   }
 
   .dnd-read-task {
@@ -684,7 +679,7 @@
     align-items: flex-start;
     gap: var(--space-2);
     margin: 0;
-    line-height: 1.6;
+    line-height: 1.7;
     padding-inline-start: calc(var(--space-5) * var(--dnd-depth));
   }
 
@@ -700,7 +695,7 @@
     flex: none;
     display: flex;
     align-items: center;
-    height: 1.6em;
+    height: 1.7em;
   }
 
   .dnd-read-tick::before {
@@ -710,16 +705,17 @@
     justify-content: center;
     width: var(--space-4);
     height: var(--space-4);
-    border: var(--border-hair) solid var(--metal-dim);
+    border: none;
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
+    background: var(--ground-veil);
+    box-shadow: inset 0 0 0 var(--border-width) var(--stone-light);
     font-size: var(--text-xs);
     line-height: 1;
-    color: var(--ground-deep);
+    color: transparent;
   }
 
   .dnd-read-task-done .dnd-read-tick::before {
-    border-color: var(--metal);
+    box-shadow: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5 10 17.5 19 6.5' fill='none' stroke='%230b0703' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat, var(--metal);
   }
 
@@ -729,7 +725,9 @@
     gap: var(--space-2);
     list-style: none;
     font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    color: var(--ink);
     cursor: pointer;
   }
 
@@ -745,8 +743,9 @@
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    border: var(--border-hair) solid var(--metal-dim);
-    font-size: var(--text-xs);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .dnd-read-table.dnd-read-narrow {
@@ -756,36 +755,37 @@
 
   .dnd-read-table th,
   .dnd-read-table td {
-    padding: var(--space-1) var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     text-align: start;
     vertical-align: top;
   }
 
   .dnd-read-table th {
-    border-bottom: var(--border-width) solid var(--metal);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--keyline) 45%, transparent) 60%, color-mix(in srgb, var(--keyline) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up);
-    font-family: var(--font-display);
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink-faint);
   }
 
-  .dnd-read-table tr:nth-child(odd) > td {
+  .dnd-read-table td {
+    color: var(--ink-dim);
+  }
+
+  .dnd-read-table tr:hover > td {
     background: var(--ground-veil);
   }
 
   .dnd-read-poll {
     display: grid;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    font-family: var(--font-body);
   }
 
   .dnd-read-poll-ask {
@@ -794,7 +794,9 @@
     gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-weight: 600;
+    color: var(--ink);
   }
 
   .dnd-read-poll-pick {
@@ -804,18 +806,19 @@
     align-items: center;
     gap: var(--space-3);
     overflow: hidden;
+    min-height: 2.25rem;
     padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: none;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     text-align: start;
     color: var(--ink);
     cursor: pointer;
   }
 
   .dnd-read-poll-pick-on {
-    border-color: var(--metal-bright);
-    box-shadow: inset 0 0 10px var(--ember-glow);
+    color: var(--metal-bright);
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
   }
 
   .dnd-read-poll-fill {
@@ -823,7 +826,7 @@
     inset-inline-start: 0;
     top: 0;
     bottom: 0;
-    background: color-mix(in srgb, var(--metal) 22%, transparent);
+    background: var(--metal-wash);
   }
 
   .dnd-read-poll-name,
@@ -833,6 +836,7 @@
 
   .dnd-read-poll-count {
     font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
   }
@@ -841,11 +845,10 @@
     margin: 0;
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
   }
 
   .dnd-read-sound video,
@@ -865,6 +868,7 @@
   }
 
   .dnd-read-sound figcaption {
+    font-family: var(--font-body);
     font-size: var(--text-sm);
     color: var(--ink);
     overflow: hidden;
@@ -874,10 +878,8 @@
 
   .dnd-read-frame {
     overflow: hidden;
-    border: var(--border-width) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-lg);
     background: var(--ground-deep);
-    box-shadow: 0 0 0 1px var(--keyline), var(--shadow-sm);
   }
 
   .dnd-read-frame iframe {
@@ -892,23 +894,27 @@
     align-items: flex-start;
     gap: var(--space-2);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 14px 2px var(--shade-hard);
-    transition: box-shadow 0.15s ease, filter 0.15s ease;
-    font: inherit;
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     text-align: start;
     text-decoration: none;
     color: var(--ink);
     cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: background var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-read-mark:hover {
-    box-shadow: var(--rim), inset 0 0 14px 2px var(--shade-hard), 0 0 12px var(--ember-glow);
-    filter: brightness(1.06);
+    background: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)), var(--ground-raised);
+    transform: translateY(calc(-1 * var(--border-hair)));
+  }
+
+  .dnd-read-mark:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-read-page,
@@ -936,7 +942,10 @@
 
   .dnd-read-mark-name {
     font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -957,11 +966,11 @@
   .dnd-read-callout {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--ember) 10%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
   }
 
   .dnd-read-callout-sign {
@@ -970,10 +979,10 @@
     align-items: center;
     justify-content: center;
     width: var(--space-4);
-    line-height: 1.6;
-    font-family: var(--font-display);
-    font-weight: 700;
-    color: var(--ember);
+    line-height: 1.7;
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--metal);
   }
 
   .dnd-read-callout-line {
@@ -986,7 +995,7 @@
     flex-direction: column;
     gap: var(--space-0);
     min-width: 0;
-    line-height: 1.6;
+    line-height: 1.7;
   }
 
   .dnd-read-meeting .dnd-read-callout-body {
@@ -1009,9 +1018,8 @@
     display: grid;
     overflow: hidden;
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-deep) 0%, var(--keyline) 100%);
-    box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 18px 2px var(--shade-hard);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .dnd-read-diagram {
@@ -1035,20 +1043,12 @@
   .dnd-read-html {
     min-width: 0;
     overflow-x: auto;
-    line-height: 1.6;
+    line-height: 1.7;
   }
 
   .dnd-read-band {
-    padding: var(--space-1) var(--space-3);
-    margin: 0.1875rem 0.1875rem 0;
-    border-bottom: none;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--keyline) 45%, transparent) 60%, color-mix(in srgb, var(--keyline) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), 0 1px 0 var(--metal-dim), 0 2px 0 var(--keyline);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--keyline);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-read-code pre {
@@ -1056,7 +1056,7 @@
     padding: var(--space-3);
     overflow-x: auto;
     font-family: var(--font-mono);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.6;
     color: var(--ink);
   }
@@ -1064,26 +1064,26 @@
   .dnd-read-toc {
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
   }
 
   .dnd-read-toc-name {
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--keyline);
+    margin-block-end: var(--space-1);
   }
 
   .dnd-read-toc-link {
-    color: var(--ink);
+    color: var(--ink-dim);
     text-decoration: none;
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-read-toc-link:hover {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-read-toc-link-2 {
@@ -1100,6 +1100,7 @@
 
   .dnd-read-legended {
     position: relative;
+    max-inline-size: none;
     container-type: inline-size;
   }
 
@@ -1149,7 +1150,7 @@
     height: var(--border-width);
     width: var(--space-5);
     border-radius: var(--radius-pill);
-    background: var(--metal-dim);
+    background: var(--stone-light);
   }
 
   .dnd-read-legend-mark-2 {
@@ -1224,11 +1225,10 @@
 
   .dnd-read-rule {
     width: 100%;
-    height: var(--border-width);
-    margin: var(--space-4) 0;
+    height: var(--border-hair);
+    margin: var(--space-5) 0;
     border: none;
-    background: linear-gradient(90deg, transparent, var(--metal-dim) 15%, var(--metal) 50%, var(--metal-dim) 85%, transparent);
-    box-shadow: 0 1px 0 var(--keyline);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-read-figure {
@@ -1250,14 +1250,12 @@
   .dnd-read-figure :global(img) {
     display: block;
     width: 100%;
-    border: var(--border-width) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 0 0 1px var(--keyline), var(--shadow-sm);
+    border-radius: var(--radius-lg);
   }
 
   .dnd-read-figure figcaption {
+    font-family: var(--font-body);
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-faint);
   }
 
@@ -1276,6 +1274,8 @@
     font: inherit;
     color: var(--metal-bright);
     text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--metal) 45%, transparent);
+    text-underline-offset: 0.2em;
     cursor: pointer;
   }
 
@@ -1302,7 +1302,7 @@
   }
 
   .dnd-read-ref:hover {
-    background: color-mix(in srgb, var(--metal) 20%, transparent);
+    background: var(--metal-wash);
   }
 
   .dnd-read-ref:focus-visible {
@@ -1318,12 +1318,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 12px 2px var(--shade-hard), var(--shadow-lg);
+    border-radius: var(--radius-md);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-lg);
     white-space: nowrap;
+    font-family: var(--font-body);
     font-size: var(--text-sm);
     color: var(--ink);
     pointer-events: none;
@@ -1345,13 +1346,12 @@
   }
 
   .dnd-read-card-name {
-    font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-weight: 600;
+    color: var(--ink);
   }
 
   .dnd-read-card-note {
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-faint);
   }
 </style>

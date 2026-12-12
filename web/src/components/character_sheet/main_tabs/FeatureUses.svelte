@@ -68,11 +68,10 @@
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-3);
+        padding: var(--space-4);
         list-style: none;
-        border-radius: var(--radius-md);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground) 100%);
-        box-shadow: var(--rim-thin), var(--shadow-sm);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
     }
 
     .dnd-uses-head {
@@ -109,12 +108,9 @@
     }
 
     .dnd-uses-text {
+        font-family: var(--font-prose);
         font-size: var(--text-sm);
-        color: var(--ink);
-    }
-
-    :global(:root[data-design='plain']) .dnd-uses {
-        background: var(--ground);
-        box-shadow: none;
+        line-height: 1.6;
+        color: var(--ink-dim);
     }
 </style>
