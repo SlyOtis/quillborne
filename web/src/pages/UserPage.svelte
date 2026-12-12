@@ -2,7 +2,8 @@
   import { deleteSession, postFile, putProfileDetails, putProfilePreferences } from '$lib/api'
   import * as api from '$lib/api'
   import { onMount } from 'svelte'
-  import { availableThemes, getDefaultTheme, getTheme, setTheme } from '$lib/dialogs/theme'
+  import { availableThemes, getDefaultTheme, getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from '$lib/dialogs/theme'
+  import type { SheetLayout } from '$lib/api/types'
   import { userDetails, userProfile } from '$lib/stores/auth.store'
   import { INTEGRATIONS, type Integration } from '$lib/integrations'
   import { getAction, putShortcuts, shortcuts } from '$lib/actions'
@@ -120,6 +121,16 @@
       error = reason instanceof Error ? reason.message : String(reason)
     } finally {
       busy = false
+    }
+  }
+
+  async function putLayout(layout: SheetLayout) {
+    error = null
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, sheet_layout: layout } } : profile))
+    try {
+      await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout })
+    } catch (reason) {
+      error = reason instanceof Error ? reason.message : String(reason)
     }
   }
 
@@ -253,6 +264,23 @@
   </Panel>
 
   <Panel title="Preferences">
+    <fieldset class="user-themes">
+      <legend class="user-label">Character sheet</legend>
+      <p class="user-note">How a sheet lays itself out; the sheet's own band switches it too</p>
+      <div class="user-theme-grid">
+        {#each SHEET_LAYOUTS as one (one.id)}
+          <label class="user-theme" class:user-theme-on={$sheetLayout === one.id}>
+            <input type="radio" name="user-sheet" value={one.id} checked={$sheetLayout === one.id} onchange={() => putLayout(one.id)} />
+            <span class="user-theme-glass user-layout-glass user-layout-{one.id}" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span class="user-theme-name">{one.title}</span>
+            <span class="user-theme-note">{one.note}</span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+
     <Field label="Sound" id="user-sound" help="Dice, crits, spells and the rest of the table noise">
       <select id="user-sound" bind:value={soundOn}>
         <option value="on">On</option>
@@ -510,6 +538,43 @@
     height: var(--space-4);
     border-radius: var(--radius-pill);
     background: var(--user-theme-dot);
+  }
+
+  .user-layout-glass {
+    flex-direction: column;
+    align-items: stretch;
+    background: var(--ground);
+  }
+
+  .user-layout-glass > span {
+    flex: 1;
+    min-width: 0;
+    border-radius: var(--radius-sm);
+    background: var(--ground-lift);
+  }
+
+  .user-layout-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+
+  .user-layout-tabs > span {
+    flex: 0 0 calc(30% - var(--space-1));
+    height: 18%;
+  }
+
+  .user-layout-tabs > span:first-child {
+    background: var(--metal-wash);
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
+  }
+
+  .user-layout-tabs::after {
+    content: '';
+    flex: 1 1 100%;
+    height: 62%;
+    border-radius: var(--radius-sm);
+    background: var(--ground-lift);
   }
 
   .user-theme-name {

@@ -1,3 +1,4 @@
+import { get } from 'svelte/store'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Profile } from '../api/types'
 
@@ -43,7 +44,7 @@ const wire = vi.hoisted(() => {
 vi.mock('../api', () => ({}))
 
 import { userProfile } from '../stores/auth.store'
-import { availableThemes, getTheme, setTheme } from './theme'
+import { availableThemes, getTheme, setTheme, sheetLayout } from './theme'
 
 const KEY = 'dnd_theme'
 
@@ -99,5 +100,25 @@ describe('the theme a reader wears', () => {
 
     setTheme('unlisted')
     expect(wire.meta.content).toBe('--ground of hearth')
+  })
+})
+
+describe('the sheet layout a reader wears', () => {
+  const wear = (sheet_layout?: string) => userProfile.set({ preferences: { sheet_layout } } as unknown as Profile)
+
+  it('wears the layout the profile holds', () => {
+    wear('scroll')
+    expect(get(sheetLayout)).toBe('scroll')
+    wear('tabs')
+    expect(get(sheetLayout)).toBe('tabs')
+  })
+
+  it('falls to tabs when the profile holds none or one not listed', () => {
+    wear()
+    expect(get(sheetLayout)).toBe('tabs')
+    wear('grid')
+    expect(get(sheetLayout)).toBe('tabs')
+    userProfile.set(null)
+    expect(get(sheetLayout)).toBe('tabs')
   })
 })

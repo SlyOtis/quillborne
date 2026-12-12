@@ -26,10 +26,13 @@ export interface UserPreferences {
   sound_enabled: boolean
   sound_volume: number
   animations_enabled: boolean
+  sheet_layout?: SheetLayout
   recent_characters: string[]
   active_characters?: Record<string, string>
   shortcuts?: Shortcut[]
 }
+
+export type SheetLayout = 'scroll' | 'tabs'
 
 export interface Shortcut {
   action: string

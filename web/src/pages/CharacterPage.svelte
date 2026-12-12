@@ -1,8 +1,8 @@
 <script lang="ts">
   import * as api from '$lib/api'
-  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterPlayed, putProfileRecentCharacters } from '$lib/api'
+  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character } from '$lib/api/types'
-  import { getTheme, setTheme } from "$lib/dialogs/theme";
+  import { getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from "$lib/dialogs/theme";
   import PlainBox from "$character-sheet/PlainBox.svelte";
   import Skills from "$character-sheet/Skills.svelte";
   import DefensesNConditions from "$character-sheet/DefensesNConditions.svelte";
@@ -20,7 +20,6 @@
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
   import Bestiary from "$character-sheet/Bestiary.svelte";
-  import MainTabs from "$character-sheet/main_tabs/MainTabs.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
@@ -29,7 +28,6 @@
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
-  import Fold from "$components/ui/Fold.svelte";
   import Overlay from "$components/Overlay.svelte";
   import { sidebarStore } from "$lib/navigation";
   import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
@@ -45,6 +43,7 @@
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -114,9 +113,42 @@
   const summary = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown'].join(' · '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
+  const scrolling = $derived($sheetLayout === 'scroll');
+  let seen = $state(PAGES[0].id);
+  let pageEl = $state<HTMLElement>();
+
   function openLeaf(next: string) {
+    if (scrolling) {
+      seen = next;
+      document.getElementById(`sheet-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     if (next !== leaf) navigate(`${sheetPath}?page=${next}`);
   }
+
+  async function putLayout(next: string) {
+    const layout = SHEET_LAYOUTS.find((one) => one.id === next)?.id;
+    if (!layout || layout === $sheetLayout) return;
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, sheet_layout: layout } } : profile));
+    await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout })
+      .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
+  }
+
+  $effect(() => {
+    const page = pageEl;
+    if (!scrolling || !page) return;
+    const root = page.closest<HTMLElement>('.dnd-shell-scroll');
+    const parts = [...page.querySelectorAll<HTMLElement>('.sheet-part')];
+    if (!root) return;
+    const mark = () => {
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.3;
+      const passed = parts.filter((part) => part.getBoundingClientRect().top <= line).at(-1);
+      seen = (passed ?? parts[0]).id.replace('sheet-', '');
+    };
+    mark();
+    root.addEventListener('scroll', mark, { passive: true });
+    return () => root.removeEventListener('scroll', mark);
+  });
 
   onMount(() => {
     setTheme(getTheme());
@@ -294,11 +326,6 @@
       .finally(() => (working = false))
   }
 
-  let room = $state(0)
-  let shut = $state<Record<string, boolean>>({})
-
-  const tight = $derived(room > 0 && room < 760)
-
   let picking = $state(false)
   let shortResting = $state(false)
 
@@ -340,37 +367,47 @@
 
 {#snippet saves()}<SavingThrows/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
-{#snippet defences()}
-  <DefensesNConditions />
-{/snippet}
 {#snippet skills()}<Skills/>{/snippet}
-{#snippet tabs()}
-  <MainTabs initialTab="actionsTab">
-    {#snippet actionsTab()}
-      <ActionsTab/>
-    {/snippet}
-    {#snippet spellsTab()}
-      <SpellsTab/>
-    {/snippet}
-    {#snippet inventoryTab()}
-      <InventoryTab/>
-    {/snippet}
-    {#snippet featsTab()}
-      <FeaturesTab/>
-    {/snippet}
-    {#snippet backgroundTab()}
-      <BackgroundTab />
-    {/snippet}
-  </MainTabs>
-{/snippet}
-
-{#snippet group(id: string, title: string, body: Snippet)}
-  {#if tight}
-    <Fold {title} open={shut[id] !== true} ontoggle={() => (shut = { ...shut, [id]: shut[id] !== true })}>
-      {@render body()}
-    </Fold>
-  {:else}
-    {@render body()}
+{#snippet part(id: string)}
+  {#if id === 'overview'}
+    <Held />
+    <div class="sheet-vitals">
+      <HitPoints onrest={() => (shortResting = true)} />
+      {@render armorStat()}
+      <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+      {@render paceStats()}
+      {#each slots as slot (slot.id)}
+        <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
+      {/each}
+    </div>
+    <div class="sheet-stats">
+      <Abilities/>
+    </div>
+    <div class="sheet-columns">
+      <div class="sheet-stack">
+        {@render saves()}
+        <DefensesNConditions part="defences" />
+      </div>
+      {@render skills()}
+      <div class="sheet-stack">
+        <Senses />
+        <Proficiencies />
+      </div>
+    </div>
+    <DefensesNConditions part="conditions" />
+    {@render ruleBlocks()}
+  {:else if id === 'actions'}
+    <ActionsTab/>
+  {:else if id === 'spells'}
+    <SpellsTab/>
+  {:else if id === 'features'}
+    <FeaturesTab/>
+  {:else if id === 'gear'}
+    <InventoryTab part="gear"/>
+  {:else if id === 'items'}
+    <InventoryTab part="items"/>
+  {:else if id === 'story'}
+    <BackgroundTab />
   {/if}
 {/snippet}
 
@@ -437,9 +474,16 @@
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
-      <PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />
+      <PageTab value={scrolling ? seen : leaf} tabs={PAGES} onchange={openLeaf} />
     </span>
     <span class="sheet-pills">
+      <span class="sheet-layout"><ToggleGroup label="Sheet layout">
+        {#each SHEET_LAYOUTS as one (one.id)}
+          <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+            <Glyph name={one.id === 'scroll' ? 'alignjustify' : 'blocks'} size="sm" />
+          </IconBtn>
+        {/each}
+      </ToggleGroup></span>
       <span class="sheet-pill">
         <Chip still glyph="heart">{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</Chip>
         <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" /></span>
@@ -491,6 +535,12 @@
         <span class="sheet-tool-word">Choose the portrait frame</span>
       </button>
     {/if}
+    {#each SHEET_LAYOUTS as one (one.id)}
+      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+        <span class="sheet-tool-glyph"><Glyph name={one.id === 'scroll' ? 'alignjustify' : 'blocks'} size="sm" /></span>
+        <span class="sheet-tool-word">{one.title} layout</span>
+      </button>
+    {/each}
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
       <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
       <span class="sheet-tool-word">Change theme</span>
@@ -573,46 +623,19 @@
     {@render alarm()}
 
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-      <div class="sheet-page">
-        {#if leaf === 'overview'}
-          <Held />
-          <div class="sheet-vitals">
-            <HitPoints onrest={() => (shortResting = true)} />
-            {@render armorStat()}
-            <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-            {@render paceStats()}
-            {#each slots as slot (slot.id)}
-              <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-            {/each}
-          </div>
-          <div class="sheet-stats">
-            <Abilities/>
-          </div>
-          <div class="sheet-columns">
-            <div class="sheet-stack">
-              {@render saves()}
-              <DefensesNConditions part="defences" />
-            </div>
-            {@render skills()}
-            <div class="sheet-stack">
-              <Senses />
-              <Proficiencies />
-            </div>
-          </div>
-          <DefensesNConditions part="conditions" />
-          {@render ruleBlocks()}
-        {:else if leaf === 'actions'}
-          <ActionsTab view="page"/>
-        {:else if leaf === 'spells'}
-          <SpellsTab view="page"/>
-        {:else if leaf === 'features'}
-          <FeaturesTab view="page"/>
-        {:else if leaf === 'gear'}
-          <InventoryTab part="gear"/>
-        {:else if leaf === 'items'}
-          <InventoryTab part="items"/>
-        {:else if leaf === 'story'}
-          <BackgroundTab view="page" />
+      <div class="sheet-page" class:sheet-page-scroll={scrolling} bind:this={pageEl}>
+        {#if scrolling}
+          {#each PAGES as one (one.id)}
+            <section class="sheet-part" id="sheet-{one.id}" aria-labelledby="sheet-{one.id}-title">
+              <h2 class="sheet-part-title" id="sheet-{one.id}-title">
+                <span class="sheet-part-glyph"><Glyph name={one.glyph ?? 'book'} size="sm" /></span>
+                {one.label}
+              </h2>
+              {@render part(one.id)}
+            </section>
+          {/each}
+        {:else}
+          {@render part(leaf)}
         {/if}
       </div>
     </div>
@@ -960,6 +983,49 @@
     contain: inline-size;
   }
 
+  .sheet-page-scroll {
+    gap: var(--space-8);
+  }
+
+  .sheet-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+    scroll-margin-top: calc(var(--space-8) + var(--space-5));
+  }
+
+  .sheet-part-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
+  }
+
+  .sheet-part-title::after {
+    content: '';
+    flex: 1;
+    height: var(--border-hair);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--metal) 45%, transparent), transparent);
+  }
+
+  .sheet-part-glyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
   .sheet-vitals {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
@@ -1015,6 +1081,32 @@
 
     .sheet-vitals > :global(.vitals) {
       grid-column: auto;
+    }
+  }
+
+  .sheet-tool.sheet-tool-layout {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    .sheet-nav {
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+      padding-inline: var(--space-3) calc(var(--space-3) + var(--sheet-marks) * (2.75rem + var(--space-1)));
+    }
+
+    .sheet-pills {
+      flex-wrap: nowrap;
+    }
+
+    .sheet-layout,
+    .sheet-pill-bar,
+    .sheet-pills > .sheet-still {
+      display: none;
+    }
+
+    .sheet-tool.sheet-tool-layout {
+      display: flex;
     }
   }
 </style>

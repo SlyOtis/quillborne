@@ -1,4 +1,5 @@
-import { get, writable } from 'svelte/store';
+import { derived, get, writable } from 'svelte/store';
+import type { SheetLayout } from '../api/types';
 import { userProfile } from '../stores/auth.store';
 
 const THEME_KEY = 'dnd_theme';
@@ -24,6 +25,15 @@ export const availableThemes: ThemeOption[] = [
   { id: 'grove', name: 'Grove', description: 'Deep moss, gold leaf and sage', colors: ['#d6b067', '#93bfa6', '#1a201b'] },
   { id: 'vellum', name: 'Vellum', description: 'Warm parchment, sepia ink and rust', colors: ['#9b5a24', '#b8512b', '#fdf9f2'] }
 ];
+
+export const SHEET_LAYOUTS: { id: SheetLayout; title: string; note: string }[] = [
+  { id: 'tabs', title: 'Tabs', note: 'One part at a time: overview, actions, spells and the rest' },
+  { id: 'scroll', title: 'Scroll', note: 'The whole sheet on one page, like the paper one' }
+];
+
+export const sheetLayout = derived(userProfile, ($profile): SheetLayout =>
+  SHEET_LAYOUTS.find((one) => one.id === $profile?.preferences?.sheet_layout)?.id ?? 'tabs'
+);
 
 export function getTheme(): string {
   const saved = localStorage.getItem(THEME_KEY);
