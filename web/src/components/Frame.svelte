@@ -883,4 +883,16 @@ import Toast from '$components/ui/Toast.svelte'
       height: 2.75rem;
     }
   }
+
+  @media (max-width: 400px) {
+    .dnd-shell-bar > :global(.dnd-presence) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .dnd-shell-nav {
+      overflow: hidden;
+    }
+  }
 </style>
