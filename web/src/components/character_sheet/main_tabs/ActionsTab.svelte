@@ -14,6 +14,11 @@
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
 
+  const {view = 'tab'}: {
+    /** `tab` stacks the attack tables over the limited features, `page` sets the attack cards beside them. */
+    view?: 'tab' | 'page'
+  } = $props()
+
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -65,7 +70,7 @@
 {#snippet uses()}
     <ul class="uses">
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} />
+            <FeatureUses {feat} {view} />
         {/each}
     </ul>
 {/snippet}
@@ -101,7 +106,7 @@
     {/each}
 {/snippet}
 
-<div class="root">
+<div class="root" class:root-page={view === 'page'}>
     <header class="head">
         <span class="casting">{casting}</span>
         <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
@@ -118,22 +123,22 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title}>
-                    <ActionAttack actions={group.attacks} {now} />
+                    <ActionAttack actions={group.attacks} {now} {view} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
             {/each}
-            {#if specials.length}
+            {#if view === 'page' && specials.length}
                 <Section title="Other actions">
                     {@render others()}
                 </Section>
             {/if}
         </div>
 
-        {#if shaping.length || limited.length}
+        {#if view === 'page' ? shaping.length || limited.length : shaping.length}
             <aside class="forms">
                 {@render forms()}
-                {#if limited.length}
+                {#if view === 'page' && limited.length}
                     <Section title="Limited use features">
                         {@render uses()}
                     </Section>
@@ -141,6 +146,16 @@
             </aside>
         {/if}
     </div>
+
+    {#if view === 'tab' && limited.length}
+        <div class="divider"><span>Limited use features</span></div>
+        {@render uses()}
+    {/if}
+
+    {#if view === 'tab' && specials.length}
+        <div class="divider"><span>Other actions</span></div>
+        {@render others()}
+    {/if}
 </div>
 
 <style>
@@ -168,7 +183,7 @@
 
     .main {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
+        grid-template-columns: minmax(0, 1fr) minmax(min(16rem, 100%), 30%);
         align-items: start;
         gap: var(--space-6);
     }
@@ -200,7 +215,7 @@
     }
 
     .uses {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
     }
 
     .forms {
@@ -233,12 +248,39 @@
         color: var(--ink-faint);
     }
 
-    @container page (max-width: 900px) {
+    .divider {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
+    }
+
+    @container page (max-width: 760px) {
         .main {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
 
-        .uses {
+    .root-page .main {
+        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
+    }
+
+    .root-page .main:not(:has(.forms)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .root-page .forms .uses {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    @container page (max-width: 900px) {
+        .root-page .main {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .root-page .forms .uses {
             grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
         }
     }

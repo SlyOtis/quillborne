@@ -14,12 +14,17 @@
   import { putNotes } from "$lib/engine";
   import { navigate } from "sly-svelte-location-router";
 
+  const {view = 'tab'}: {
+    /** `tab` stacks the story over the notes, `page` sets the prose beside the traits and the notes. */
+    view?: 'tab' | 'page'
+  } = $props()
+
   const {background, info} = getContext<CharacterContext>('character')
 
   let media = $state<{kind: MediaKind, current?: string, resolve: (asset: MediaAsset | null) => void} | null>(null)
 
   const story = $derived($background.description ?? '')
-  const pictures = $derived([...new Set([$info.imageUrl, ...getPictures(getDocument(story).blocks)])].filter(address => address && !isDeadFile(address)))
+  const pictures = $derived(view === 'page' ? [...new Set([$info.imageUrl, ...getPictures(getDocument(story).blocks)])].filter(address => address && !isDeadFile(address)) : [])
   let galleryOpen = $state(false)
   let galleryAt = $state(0)
 
@@ -88,6 +93,7 @@
     </Field>
 {/snippet}
 
+{#if view === 'page'}
 <div class="dnd-story">
     <div class="dnd-story-prose">
         <Section title={$background.title || 'Background'} note={$background.subTitle}>
@@ -136,8 +142,138 @@
 {#if galleryOpen}
     <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={pictures} main={$info.imageUrl} alt={$info.name || 'Character'} />
 {/if}
+{:else}
+<div class="root">
+    <div class="scroll">
+        <ul>
+            <li>
+                <div class="title-line">
+                    <h4>{$background.title}</h4>
+                    <IconBtn title="Edit as scribe" onclick={() => navigate('/main/scribe')}><Glyph name="edit" size="sm" /></IconBtn>
+                </div>
+                {#if $background?.subTitle}
+                    <span class="sub-title">{$background.subTitle}</span>
+                {/if}
+                <div class="story">
+                    {@render prose()}
+                </div>
+                {#if $background?.additional?.length}
+                    <ul class="additional">
+                        {#each $background?.additional as additional}
+                            <li>
+                                <h5>{additional.title}</h5>
+                                <span>{additional.type}</span>
+                                {#if additional.description}
+                                    <p>{additional.description}</p>
+                                {/if}
+                            </li>
+                        {/each}
+                    </ul>
+                {/if}
+            </li>
+            <li>
+                {@render notes()}
+            </li>
+        </ul>
+    </div>
+</div>
+{/if}
 
 <style>
+    .title-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+    }
+
+    .story {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+    }
+
+    .root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        display: flex;
+        justify-content: start;
+        align-items: start;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .scroll {
+        position: relative;
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        overflow-y: auto;
+    }
+
+    ul, li {
+        position: relative;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        height: auto;
+    }
+
+    ul {
+        padding: var(--space-2) var(--space-3);
+    }
+
+    li {
+        margin-bottom: var(--space-3);
+    }
+
+    h4, p, h5 {
+        padding: 0;
+        margin: 0;
+    }
+
+    h4 {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
+    }
+
+    h5 {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .sub-title {
+        display: block;
+        font-size: var(--text-sm);
+        color: var(--ink-faint);
+        margin-bottom: var(--space-2);
+    }
+
+    .additional {
+        margin-top: var(--space-4);
+        padding: var(--space-4);
+        background: var(--ground-veil);
+        border-radius: var(--radius-md);
+    }
+
+    .additional span {
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+
     .dnd-story {
         display: grid;
         grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);

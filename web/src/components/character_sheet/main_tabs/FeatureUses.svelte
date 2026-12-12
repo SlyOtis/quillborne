@@ -9,9 +9,11 @@
   import Button from "$components/ui/Button.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
-  let {feat}: {
+  let {feat, view = 'tab'}: {
     /** The feature whose uses the card spends. */
     feat: Feat
+    /** `page` writes when the feature was last used under the card. */
+    view?: 'tab' | 'page'
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -55,7 +57,9 @@
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
-    <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
+    {#if view === 'page'}
+        <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
+    {/if}
 </li>
 
 <style>

@@ -77,15 +77,8 @@
     gap: var(--space-0);
     min-width: 0;
     padding: var(--space-1);
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
-  }
-
-  .dnd-pilltabs:not(.dnd-pilltabs-even) > .dnd-pilltabs-tab {
-    min-width: max-content;
   }
 
   .dnd-pilltabs-tab {

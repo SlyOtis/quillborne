@@ -5,7 +5,18 @@ const tab = component(`${tabs}/ActionsTab.svelte`)
 const row = component(`${tabs}/ActionAttack.svelte`)
 const table = component('src/components/ui/Table.svelte')
 
+const columns = (source: string) => [...source.matchAll(/\{key: '(\w+)', label: '([^']*)'(?:, width: '([^']+)')?\}/g)].map(([, key, label, width]) => ({ key, label, width }))
+
 describe('the attacks lie in a table, one row each, as the sheet showed them before the cards', () => {
+  it('heads the table Attack, Range, Hit / DC, Damage and Notes, then the used check', () => {
+    expect(columns(row.source).map((one) => one.label)).toEqual(['Attack', 'Range', 'Hit / DC', 'Damage', 'Notes', ''])
+    expect(columns(row.source).at(-1)?.key).toBe('actions')
+  })
+
+  it('flexes the name and the notes and gives the range, the hit and the damage set tracks, so the header and every row line up', () => {
+    expect(columns(row.source).map((one) => one.width)).toEqual(['minmax(6em, 2fr)', '6.5em', '5.5em', '6.5em', 'minmax(6em, 2fr)', undefined])
+  })
+
   it('groups the rows under Actions, Bonus actions, Reactions and Other, in that order, each a section of its own', () => {
     expect([...tab.source.matchAll(/\{type: '(\w+)', title: '([^']+)'/g)].map(([, , title]) => title)).toEqual(['Actions', 'Bonus actions', 'Reactions', 'Other'])
     expect(tab.source).toContain('<Section title={group.title}>')
@@ -15,6 +26,10 @@ describe('the attacks lie in a table, one row each, as the sheet showed them bef
 describe('a column header reads in full', () => {
   it('never breaks a header mid word', () => {
     expect(table.style('.dnd-table-th-label')?.['white-space']).toBe('nowrap')
+  })
+
+  it('never clips a header: every track is at least as wide as its header', () => {
+    for (const one of columns(row.source).filter((entry) => entry.width)) expect(one.width).toMatch(/^(\d+(\.\d+)?em|minmax\(6em, .+\))$/)
   })
 })
 
@@ -31,6 +46,10 @@ describe('an attack name occupies one line', () => {
     expect(row.attribute(name[0], 'title')).toBe('{row.action.name}')
     expect(row.content(name[0])).toBe('{row.action.name}')
   })
+
+  it('never wraps the range', () => {
+    expect(row.style('.range')?.['white-space']).toBe('nowrap')
+  })
 })
 
 describe('the notes occupy one line and read the same on hover', () => {
@@ -45,6 +64,10 @@ describe('the notes occupy one line and read the same on hover', () => {
 })
 
 describe('the versatile damage stacks under the one-handed in the same cell', () => {
+  it('lays the hit and the damage out as a column', () => {
+    expect(row.style('.stack')).toMatchObject({ display: 'grid', gap: 'var(--space-1)' })
+  })
+
   it('puts the alternate damage after the action\'s own in the one list the cell draws', () => {
     expect(row.source).toContain('...(alternate?.damage ?? []).map(')
     expect(row.source).toContain('{#each row.hurts as hurt, at (at)}')
