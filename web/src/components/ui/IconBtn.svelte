@@ -142,4 +142,11 @@
     outline: none;
     box-shadow: var(--focus-ring);
   }
+
+  @media (max-width: 40rem) {
+    .dnd-iconbtn {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
 </style>

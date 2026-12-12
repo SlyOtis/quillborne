@@ -806,4 +806,12 @@
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }
+
+  @media (max-width: 40rem) {
+    .lair-title {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+    }
+  }
 </style>

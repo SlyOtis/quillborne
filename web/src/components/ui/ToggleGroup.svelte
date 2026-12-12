@@ -75,4 +75,12 @@
     background: var(--ground-lift);
     color: var(--metal-bright);
   }
+
+  @media (max-width: 40rem) {
+    .dnd-togglegroup-toggle > :global(.dnd-iconbtn),
+    .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
 </style>
