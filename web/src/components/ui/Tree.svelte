@@ -157,10 +157,10 @@
   <li class="dnd-tree-twig">
     <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined}>
       <div class="dnd-tree-node" role="cell">
-        {#each guides as _, level (level)}
-          <span class="dnd-tree-guide"></span>
+        {#each guides as through, level (level)}
+          <span class="dnd-tree-guide" class:dnd-tree-guide-through={through} class:dnd-tree-guide-elbow={level === depth - 1}></span>
         {/each}
-        <span class="dnd-tree-toggle">
+        <span class="dnd-tree-toggle" class:dnd-tree-toggle-open={expanded}>
           {#if expandable}
             <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
               <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
@@ -229,8 +229,9 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 2.25rem;
+    --tree-row: 1.75rem;
     --tree-step: 1.25em;
+    --tree-line: color-mix(in srgb, var(--metal-dim) 80%, transparent);
     display: grid;
     min-width: 0;
     font-size: var(--text-sm);
@@ -247,7 +248,7 @@
 
   .dnd-tree-head {
     padding: 0 var(--space-2);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    border-bottom: var(--border-hair) solid var(--metal-dim);
   }
 
   .dnd-tree-th {
@@ -255,32 +256,31 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     border: none;
     background: none;
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     text-align: start;
-    color: var(--ink-faint);
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-tree-th-sortable {
     cursor: pointer;
-    transition: color var(--speed) var(--ease);
   }
 
-  .dnd-tree-th-sortable:hover,
-  .dnd-tree-th-on {
-    color: var(--ink-dim);
+  .dnd-tree-th-sortable:hover {
+    color: var(--metal-bright);
   }
 
   .dnd-tree-th-sort {
     display: flex;
     opacity: 0;
-    transition: opacity var(--speed) var(--ease);
+    transition: opacity 0.15s ease;
   }
 
   .dnd-tree-th-sortable:hover .dnd-tree-th-sort,
@@ -290,7 +290,6 @@
 
   .dnd-tree-th:focus-visible {
     outline: none;
-    border-radius: var(--radius-sm);
     box-shadow: var(--focus-ring);
   }
 
@@ -315,23 +314,25 @@
 
   .dnd-tree-columned .dnd-tree-row {
     padding: 0 var(--space-2);
-    border-radius: 0;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 40%, transparent);
   }
 
   .dnd-tree-row {
     min-height: var(--tree-row);
-    border-radius: var(--radius-md);
-    transition: background var(--speed) var(--ease);
+    border-radius: var(--radius-sm);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
   }
 
   .dnd-tree-row:hover {
-    background: var(--ground-veil);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 85%);
   }
 
-  .dnd-tree-row-on,
-  .dnd-tree-row-on:hover {
-    background: var(--metal-wash);
+  .dnd-tree-row-on {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--ember) 22%, transparent) 0%, color-mix(in srgb, var(--ember) 6%, transparent) 70%, transparent 100%),
+      var(--texture-noise),
+      var(--ground-deep);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal-dim) 70%, transparent), inset 0 0 0.75rem var(--ember-glow);
   }
 
   .dnd-tree-node {
@@ -342,11 +343,38 @@
   }
 
   .dnd-tree-guide {
+    position: relative;
     flex: none;
     width: var(--tree-step);
   }
 
+  .dnd-tree-guide-through::before,
+  .dnd-tree-guide-elbow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 50%;
+    left: calc(var(--tree-step) / 2);
+    width: var(--border-hair);
+    background: var(--tree-line);
+  }
+
+  .dnd-tree-guide-through::before {
+    bottom: 0;
+  }
+
+  .dnd-tree-guide-elbow::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--tree-step) / 2);
+    right: 0;
+    height: var(--border-hair);
+    background: var(--tree-line);
+  }
+
   .dnd-tree-toggle {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -355,10 +383,20 @@
     margin-inline-end: var(--space-1);
   }
 
+  .dnd-tree-toggle-open::after {
+    content: '';
+    position: absolute;
+    top: calc(50% + 0.6em);
+    bottom: 0;
+    left: calc(var(--tree-step) / 2);
+    width: var(--border-hair);
+    background: var(--tree-line);
+  }
+
   .dnd-tree-chevron {
     display: flex;
     font-size: 0.8em;
-    transition: transform var(--speed) var(--ease);
+    transition: transform 0.2s ease;
   }
 
   .dnd-tree-chevron-closed {
@@ -378,20 +416,20 @@
     padding: 0;
     padding-inline-end: var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
     font-family: var(--font-body);
     font-size: inherit;
     text-align: start;
     color: var(--ink-dim);
     cursor: pointer;
-    transition: color var(--speed) var(--ease);
+    transition: color 0.15s ease, text-shadow 0.15s ease;
   }
 
   .dnd-tree-glyph {
     display: flex;
     flex: none;
-    color: var(--ink-faint);
+    color: var(--metal);
   }
 
   .dnd-tree-text {
@@ -403,17 +441,13 @@
   }
 
   .dnd-tree-row:hover .dnd-tree-stem {
-    color: var(--ink);
-  }
-
-  .dnd-tree-row-on .dnd-tree-stem,
-  .dnd-tree-row-on:hover .dnd-tree-stem,
-  .dnd-tree-row-on .dnd-tree-glyph {
     color: var(--metal-bright);
+    text-shadow: var(--glow-text);
   }
 
-  .dnd-tree-row-on .dnd-tree-text {
-    font-weight: 600;
+  .dnd-tree-row-on .dnd-tree-stem {
+    color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 6px var(--ember-glow);
   }
 
   .dnd-tree-stem:focus-visible {
@@ -427,10 +461,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-body);
-    font-variant-numeric: tabular-nums lining-nums;
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
     color: var(--ink-faint);
+    text-shadow: none;
   }
 
   .dnd-tree-stem-struck {
@@ -444,14 +478,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-dim);
   }
 
   .dnd-tree-fold {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.22s var(--ease);
+    transition: grid-template-rows 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-tree-fold-open {
@@ -468,5 +501,44 @@
     .dnd-tree-chevron {
       transition: none;
     }
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree {
+    --tree-line: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-head,
+  :global(:root[data-design='plain']) .dnd-tree-columned .dnd-tree-row {
+    border-bottom-color: var(--stone);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-th {
+    color: var(--ink-dim);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-th-sortable:hover {
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row-on,
+  :global(:root[data-design='plain']) .dnd-tree-row-on:hover {
+    background: var(--metal-wash);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row:hover .dnd-tree-stem {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-tree-row-on .dnd-tree-stem,
+  :global(:root[data-design='plain']) .dnd-tree-row-on:hover .dnd-tree-stem {
+    color: var(--metal);
+    text-shadow: none;
   }
 </style>

@@ -40,8 +40,7 @@
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: min(28rem, calc(100vw - var(--space-5) * 2));
   }
 
@@ -50,13 +49,15 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    max-width: 100%;
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
-    animation: dnd-toast-in var(--speed) var(--ease);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-hair) solid color-mix(in srgb, var(--toast-ink) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--toast-ink) 22%, transparent), color-mix(in srgb, var(--toast-ink) 6%, transparent)),
+      var(--texture-noise),
+      var(--ground-deep);
+    box-shadow: var(--bevel-down), var(--shadow-lg);
+    animation: dnd-toast-in 0.2s ease-out;
   }
 
   .dnd-toast-good {
@@ -79,11 +80,6 @@
   .dnd-toast-mark {
     display: flex;
     flex: none;
-    color: var(--toast-ink);
-  }
-
-  .dnd-toast-mark :global(.dnd-ornament) {
-    color: var(--toast-ink);
   }
 
   .dnd-toast-text {
@@ -93,5 +89,17 @@
     font-size: var(--text-sm);
     color: var(--ink);
     overflow-wrap: anywhere;
+  }
+
+  :global(:root[data-design='plain']) .dnd-toast {
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-toast-mark :global(.dnd-ornament) {
+    color: var(--toast-ink);
+    filter: none;
   }
 </style>

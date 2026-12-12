@@ -6,8 +6,7 @@
   const {proficients} = getContext<CharacterContext>('character')
 </script>
 
-<div class="root">
-<Section title="Proficiencies">
+<Section title="Proficients">
     <dl class="dnd-facts">
         {#each $proficients as proficiency}
             <dt>{proficiency.title}</dt>
@@ -15,13 +14,3 @@
         {/each}
     </dl>
 </Section>
-</div>
-
-<style>
-    .root {
-        min-width: 0;
-        padding: var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
-    }
-</style>

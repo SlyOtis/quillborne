@@ -244,9 +244,11 @@
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: var(--space-0);
-    padding: var(--space-1);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
+    padding: var(--space-0);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), var(--ground-well);
+    box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard), 0 0 0 1px var(--keyline);
   }
 
   .dnd-accessinput-segment {
@@ -257,15 +259,12 @@
     min-width: 0;
     padding: var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
+    box-shadow: inset 0 0 0 1px transparent;
     color: var(--ink-dim);
     cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
-  }
-
-  .dnd-accessinput-inline .dnd-accessinput-group {
-    border-radius: var(--radius-pill);
+    transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   }
 
   .dnd-accessinput-inline .dnd-accessinput-segment {
@@ -273,11 +272,11 @@
     justify-content: center;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
   }
 
   .dnd-accessinput-segment:hover:not(:disabled):not(.dnd-accessinput-on) {
-    color: var(--ink);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ember) 10%, transparent), transparent);
+    color: var(--metal-bright);
   }
 
   .dnd-accessinput-segment:disabled {
@@ -290,19 +289,31 @@
   }
 
   .dnd-accessinput-on {
-    background: var(--ground-lift);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--ember) 20%, transparent) 0%, color-mix(in srgb, var(--ember) 6%, transparent) 100%),
+      var(--texture-noise),
+      var(--ground-deep);
+    box-shadow: inset 0 0 0 1px var(--metal), inset 0 0 10px var(--ember-glow);
     color: var(--metal-bright);
+    text-shadow: var(--glow-text);
   }
 
   .dnd-accessinput-bane.dnd-accessinput-on {
-    background: color-mix(in srgb, var(--state-bad) 16%, transparent);
-    color: var(--state-bad);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 24%, transparent) 0%, color-mix(in srgb, var(--state-bad) 8%, transparent) 100%),
+      var(--texture-noise),
+      var(--ground-deep);
+    box-shadow: inset 0 0 0 1px var(--state-bad), inset 0 0 10px color-mix(in srgb, var(--state-bad) 45%, transparent);
+    color: var(--ink);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 6px color-mix(in srgb, var(--state-bad) 60%, transparent);
   }
 
   .dnd-accessinput-label {
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     line-height: 1.3;
   }
 
@@ -311,6 +322,7 @@
     line-height: 1.3;
     color: var(--ink-faint);
     text-align: center;
+    text-shadow: none;
   }
 
   .dnd-accessinput-on .dnd-accessinput-description {
@@ -321,9 +333,11 @@
     width: var(--space-2);
     height: var(--space-2);
     margin-bottom: var(--space-0);
-    border-radius: var(--radius-pill);
-    background: var(--stone);
-    transition: background-color var(--speed) var(--ease);
+    transform: rotate(45deg);
+    border: var(--border-hair) solid var(--metal-dim);
+    background: var(--ground-deep);
+    box-shadow: 0 0 0 1px var(--keyline);
+    transition: background 0.15s ease, border-color 0.15s ease;
   }
 
   .dnd-accessinput-inline .dnd-accessinput-check {
@@ -331,11 +345,13 @@
   }
 
   .dnd-accessinput-on .dnd-accessinput-check {
-    background: var(--metal);
+    border-color: var(--metal-bright);
+    background: linear-gradient(135deg, var(--metal-bright), var(--metal-dim));
   }
 
   .dnd-accessinput-bane.dnd-accessinput-on .dnd-accessinput-check {
-    background: var(--state-bad);
+    border-color: var(--state-bad);
+    background: linear-gradient(135deg, var(--ink), var(--state-bad));
   }
 
   .dnd-accessinput-tags {
@@ -350,39 +366,45 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    --tag-tone: var(--ink-dim);
-    padding: var(--space-0) var(--space-3) var(--space-0) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--tag-tone) 14%, transparent);
-    font-family: var(--font-body);
+    --tag-rim: var(--metal-dim);
+    padding: 0 var(--space-2) 0 var(--space-1);
+    border: var(--border-hair) solid var(--tag-rim);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 18%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 50%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 68%, transparent) 100%),
+      var(--texture-noise),
+      var(--stone);
+    box-shadow: var(--bevel-up), 0 0 0 1px var(--keyline);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--tag-tone);
+    letter-spacing: var(--tracking-wide);
+    color: var(--ink);
+    text-shadow: 0 1px 0 var(--shadow-ink);
     white-space: nowrap;
   }
 
   .dnd-accessinput-tag-read {
-    --tag-tone: var(--metal);
+    --tag-rim: var(--metal);
   }
 
   .dnd-accessinput-tag-execute {
-    --tag-tone: var(--state-good);
+    --tag-rim: var(--state-good);
   }
 
   .dnd-accessinput-tag-write {
-    --tag-tone: var(--verdigris);
+    --tag-rim: var(--verdigris);
   }
 
   .dnd-accessinput-tag-owner {
-    --tag-tone: var(--ember);
+    --tag-rim: var(--ember);
   }
 
   .dnd-accessinput-tag-member {
-    --tag-tone: var(--metal-bright);
+    --tag-rim: var(--metal-bright);
   }
 
   .dnd-accessinput-tag-deny {
-    --tag-tone: var(--state-bad);
+    --tag-rim: var(--state-bad);
   }
 
   .dnd-accessinput-written {

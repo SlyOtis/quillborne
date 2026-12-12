@@ -54,21 +54,20 @@
 
 <style>
   .dnd-iconbtn {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-    padding: var(--space-2);
+    inline-size: 1.75em;
+    block-size: 1.75em;
+    padding: 0.3em;
     border: none;
     border-radius: var(--radius-pill);
     background: none;
     color: var(--icon-tone);
     cursor: pointer;
     --icon-tone: var(--metal);
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
+    transition: color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
   }
 
   .dnd-iconbtn-metal {
@@ -99,15 +98,21 @@
   }
 
   .dnd-iconbtn:hover:not(:disabled) {
-    background: var(--ground-veil);
-  }
-
-  .dnd-iconbtn-ink:hover:not(:disabled) {
-    color: var(--ink);
+    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--metal) 16%, transparent);
   }
 
   .dnd-iconbtn:active:not(:disabled) {
-    transform: scale(0.98);
+    box-shadow:
+      inset 0 0 0 1px var(--keyline),
+      inset 0 0 0 2px var(--metal-dim),
+      inset 0 0 0 3px var(--keyline),
+      inset 0 3px 5px var(--shade-hard);
+    filter: brightness(0.85);
+  }
+
+  .dnd-iconbtn-counted {
+    position: relative;
   }
 
   .dnd-iconbtn-count {
@@ -116,26 +121,31 @@
     bottom: 0;
     min-width: 1.1em;
     padding: 0 var(--space-0);
-    border-radius: var(--radius-pill);
-    background: var(--metal);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, var(--ground) 0%, var(--ground-deep) 100%);
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal-dim);
     font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
-    font-size: var(--text-xs);
-    line-height: 1.3;
+    font-size: 0.55em;
+    line-height: 1.4;
     text-align: center;
-    color: var(--ink-on);
+    color: var(--metal-bright);
     pointer-events: none;
   }
 
-  .dnd-iconbtn-on,
-  .dnd-iconbtn-on:hover:not(:disabled) {
+  .dnd-iconbtn-on {
     color: var(--metal-bright);
-    background: var(--metal-wash);
+    box-shadow:
+      inset 0 0 0 1px var(--keyline),
+      inset 0 0 0 2px var(--metal-bright),
+      inset 0 0 0 3px var(--keyline),
+      inset 0 0 12px var(--ember-glow),
+      0 0 8px var(--ember-glow);
   }
 
   .dnd-iconbtn:disabled {
     cursor: not-allowed;
     opacity: 0.4;
+    filter: grayscale(0.85);
   }
 
   .dnd-iconbtn:focus-visible {
@@ -143,10 +153,40 @@
     box-shadow: var(--focus-ring);
   }
 
-  @media (max-width: 40rem) {
-    .dnd-iconbtn {
-      min-inline-size: 2.75rem;
-      min-block-size: 2.75rem;
-    }
+  :global(:root[data-design='plain']) .dnd-iconbtn:hover:not(:disabled) {
+    color: var(--icon-tone);
+    background: var(--metal-wash);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-ink:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn:active:not(:disabled) {
+    box-shadow: none;
+    filter: brightness(0.92);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-on,
+  :global(:root[data-design='plain']) .dnd-iconbtn-on:hover:not(:disabled) {
+    color: var(--keyline);
+    background: var(--metal);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-count {
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+    box-shadow: none;
+    color: var(--keyline);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn-on .dnd-iconbtn-count {
+    background: var(--ground);
+    color: var(--metal);
+  }
+
+  :global(:root[data-design='plain']) .dnd-iconbtn:focus-visible {
+    box-shadow: var(--focus-ring);
   }
 </style>

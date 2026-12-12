@@ -307,14 +307,6 @@
         <p class="roll-alarm" role="alert">{error}</p>
       {/if}
 
-      {#if allTags.length > 0}
-        <div class="roll-chips" role="group" aria-label="Filter by tag">
-          {#each allTags as tag (tag)}
-            <Chip on={picked.includes(tag)} onclick={() => (picked = picked.includes(tag) ? picked.filter((one) => one !== tag) : [...picked, tag])}>#{tag}</Chip>
-          {/each}
-        </div>
-      {/if}
-
       {#if naming}
         <form
           class="roll-group-name"
@@ -341,7 +333,7 @@
     {#if peeked}
       <aside class="roll-peek" aria-label={peeked.title}>
         <header class="roll-peek-divide">
-          <span class="dnd-label roll-peek-name">{shape.one}</span>
+          <h2 class="dnd-label roll-peek-name">{shape.one}</h2>
           <span class="roll-peek-note">{shape.mark(peeked)}</span>
           <span class="roll-peek-run"></span>
           {#if opening}
@@ -365,7 +357,7 @@
 
         {#if peeked.tags.length > 0}
           <div class="roll-peek-tags">
-            {#each peeked.tags as tag (tag)}<Chip still>#{tag}</Chip>{/each}
+            {#each peeked.tags as tag (tag)}<Chip still glyph="tag">#{tag}</Chip>{/each}
           </div>
         {/if}
 
@@ -401,7 +393,7 @@
                   }}
                 />
               {:else}
-                <h2 class="roll-group-title">{limb.group.title}</h2>
+                <h2 class="dnd-label roll-group-title">{limb.group.title}</h2>
               {/if}
               <span class="roll-group-count">{limb.kids.length}</span>
               <span class="roll-group-run"></span>
@@ -442,7 +434,7 @@
         >
           {#if limbs.length > 0 && loose.length > 0}
             <header class="roll-group-band">
-              <h2 class="roll-group-title">Ungrouped</h2>
+              <h2 class="dnd-label roll-group-title">Ungrouped</h2>
               <span class="roll-group-count">{loose.length}</span>
               <span class="roll-group-run"></span>
             </header>
@@ -458,8 +450,8 @@
 
 <style>
   .roll-hold {
-    --roll-side: calc(var(--space-8) * 4);
-    --roll-side-share: 34%;
+    --roll-side: calc(var(--space-8) * 3);
+    --roll-side-share: 30%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -474,39 +466,25 @@
   .roll-tree {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
-    min-width: 0;
-  }
-
-  .roll-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-4);
     min-width: 0;
   }
 
   .roll-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-8) * 4), 100%), 1fr));
-    align-items: stretch;
-    gap: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     min-width: 0;
   }
 
   .roll-loose {
     padding: var(--space-2);
     margin: calc(-1 * var(--space-2));
-    border-radius: var(--radius-lg);
-    transition: background-color var(--speed) var(--ease);
-  }
-
-  .roll-loose > .roll-group-band,
-  .roll-loose > .roll-note {
-    grid-column: 1 / -1;
+    border: var(--border-hair) solid transparent;
+    border-radius: var(--radius-sm);
   }
 
   .roll-leaf {
-    display: grid;
     min-width: 0;
   }
 
@@ -521,37 +499,32 @@
   .roll-group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-2);
     margin: calc(-1 * var(--space-2));
-    border-radius: var(--radius-lg);
+    border: var(--border-hair) solid transparent;
+    border-radius: var(--radius-md);
     min-width: 0;
-    transition: background-color var(--speed) var(--ease);
   }
 
   .roll-group-over {
-    background: var(--metal-wash);
-  }
-
-  .roll-group-band,
-  .roll-peek-divide {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
+    border-color: var(--metal);
+    background: color-mix(in srgb, var(--ember) 8%, transparent);
+    box-shadow: 0 0 14px var(--ember-glow);
   }
 
   .roll-group-band {
-    min-height: calc(var(--space-6) + var(--space-1));
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--space-7);
+    min-width: 0;
   }
 
-  .roll-group-title {
-    margin: 0;
-    font-size: var(--text-lg);
-  }
-
+  .roll-group-title,
   .roll-peek-name {
     margin: 0;
+    color: var(--metal-bright);
   }
 
   .roll-group-host {
@@ -561,7 +534,8 @@
 
   .roll-group-count,
   .roll-peek-note {
-    font-size: var(--text-sm);
+    font-family: var(--font-figures);
+    font-size: var(--text-xs);
     color: var(--ink-faint);
   }
 
@@ -569,12 +543,16 @@
   .roll-peek-run {
     flex: 1;
     min-width: 0;
+    height: var(--border-hair);
+    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
+    box-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .roll-group-body {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows var(--speed) var(--ease);
+    padding-inline-start: var(--space-4);
+    transition: grid-template-rows 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .roll-group-body-open {
@@ -606,8 +584,17 @@
     gap: var(--space-3);
     min-width: 0;
     padding: var(--space-5);
+    border: none;
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
+  }
+
+  .roll-peek-divide {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .roll-peek-face {
@@ -615,7 +602,9 @@
     width: 100%;
     aspect-ratio: 3 / 2;
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), var(--shadow-sm);
   }
 
   .roll-peek-face :global(img) {
@@ -631,7 +620,6 @@
 
   .roll-peek-lede {
     margin: 0;
-    font-family: var(--font-prose);
     color: var(--ink-dim);
   }
 
@@ -643,20 +631,22 @@
 
   .roll-peek-body {
     min-width: 0;
-    font-family: var(--font-prose);
   }
 
   .roll-note {
     margin: 0;
     font-size: var(--text-sm);
+    font-style: italic;
     color: var(--ink-faint);
   }
 
   .roll-alarm {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
+    padding: var(--space-3);
+    border: var(--border-hair) solid var(--state-bad);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
+    box-shadow: var(--bevel-down);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -668,7 +658,6 @@
 
     .roll-peek {
       position: static;
-      order: -1;
     }
   }
 </style>

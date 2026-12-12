@@ -1,9 +1,8 @@
 <script lang="ts">
+  import { navigate } from 'sly-svelte-location-router'
   import type { Place, Resource } from '$lib/resources'
   import ResourceRoll from '$components/campaign/ResourceRoll.svelte'
-  import Card from '$components/ui/Card.svelte'
-  import Chip from '$components/ui/Chip.svelte'
-  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Row from '$components/ui/Row.svelte'
 
   type Order = 'title' | 'tag' | 'area' | 'map'
 
@@ -50,25 +49,57 @@
 
 <ResourceRoll kind="places" {order} {keep}>
   {#snippet tools()}
-    <Dropdown label="Order the places" value={sort} options={ORDERS.map((one) => ({ value: one.id, label: one.label }))} onchange={(value) => (sort = value as Order)} />
-    <span class="roll-kinds" role="group" aria-label="Filter by kind">
-      {#each AREAS as one (one)}
-        <Chip on={area === one} onclick={() => (area = area === one ? '' : one)}>{one}</Chip>
+    <select class="roll-order" aria-label="Order the places" bind:value={sort}>
+      {#each ORDERS as one (one.id)}
+        <option value={one.id}>{one.label}</option>
       {/each}
-    </span>
+    </select>
+
+    <select class="roll-order" aria-label="Filter by kind" bind:value={area}>
+      <option value="">Every kind</option>
+      {#each AREAS as one (one)}
+        <option value={one}>{one}</option>
+      {/each}
+    </select>
   {/snippet}
 
   {#snippet row(one, under, peek)}
     {@const it = one as unknown as Place}
-    <Card title={one.title} sub={one.description} image={one.image} tags={one.tags} badge={it.category || undefined} tone="verdigris" onclick={() => peek(one)} />
+    <Row
+      title={one.title}
+      sub={one.description}
+      mark={it.category}
+      tone="verdigris"
+      image={one.image}
+      onclick={() => peek(one)}
+      onopen={() => navigate(`${under}/${one.id}`)}
+    >
+      {#if one.tags.length > 0}
+        <span class="roll-tags">
+          {#each one.tags as tag (tag)}<span class="roll-tag">#{tag}</span>{/each}
+        </span>
+      {/if}
+      <span>{it.map_id ? `Map ${it.map_id.slice(0, 6)}` : 'Uncharted'}</span>
+    </Row>
   {/snippet}
 </ResourceRoll>
 
 <style>
-  .roll-kinds {
+  .roll-order {
+    flex: none;
+    width: auto;
+  }
+
+  .roll-tags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    min-width: 0;
+  }
+
+  .roll-tag {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 </style>

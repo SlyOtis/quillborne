@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
+  import { getCampaign, getCampaignCharacters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
   import type { Campaign, CampaignMap, Character, Encounter, MapMarkerKind } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
-  import { getAll, getItemLine, isResourceKind, type Item, type Place, type Session } from '$lib/resources'
+  import { getAll, isResourceKind, type Place } from '$lib/resources'
   import { getAbilities, getEmptyCharacter } from '$lib/engine'
   import { getSystemStack } from '$lib/rules/system'
   import { user } from '$lib/stores/auth.store'
@@ -47,9 +47,6 @@
   let characters = $state<Character[]>([])
   let maps = $state<CampaignMap[]>([])
   let places = $state<Place[]>([])
-  let sessions = $state<Session[]>([])
-  let items = $state<Item[]>([])
-  let encounters = $state<Encounter[]>([])
   let owners = $state<Record<string, string>>({})
   let loading = $state(true)
   let error = $state<string | null>(null)
@@ -159,23 +156,16 @@
   })
 
   async function reload() {
-    const kept = { at: 'campaign' as const, id: campaignId }
-    const [held, board, world, played, carried, fought, seen] = await Promise.all([
+    const [held, board, world, seen] = await Promise.all([
       getCampaignCharacters(campaignId),
       getCampaignMaps(campaignId),
-      getAll(kept, 'places') as Promise<Place[]>,
-      getAll(kept, 'sessions') as Promise<Session[]>,
-      getAll(kept, 'items') as Promise<Item[]>,
-      getCampaignEncounters(campaignId).catch(() => [] as Encounter[]),
+      getAll({ at: 'campaign', id: campaignId }, 'places') as Promise<Place[]>,
       getProfiles(campaign ? [campaign.dm_id, ...campaign.player_ids] : [])
     ])
 
     characters = held
     maps = board
     places = world
-    sessions = played.sort((a, b) => b.number - a.number)
-    items = carried
-    encounters = fought
     owners = Object.fromEntries(seen.map((one) => [one.user_id, one.display_name || one.email]))
   }
 </script>
@@ -238,33 +228,18 @@
   {/if}
 {/snippet}
 
-{#snippet more(where: string, many: number, shown: number)}
-  {#if many > shown}
-    <Button variant="ghost" size="sm" onclick={() => openRoll(where)}>See all {many}</Button>
-  {/if}
-{/snippet}
-
 {#snippet head()}
-  <header class="camp-hero dnd-map" class:camp-hero-covered={Boolean(picture)}>
+  <div class="camp-banner">
     {#if picture}
-      <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" /></span>
+      <span class="camp-banner-ground"><Portrait src={picture} alt="" size="fill" /></span>
     {/if}
-    <div class="camp-hero-words dnd-enter">
-      <p class="dnd-label camp-hero-eyebrow">{isDm ? 'You run this table' : `Run by ${owners[campaign?.dm_id ?? ''] ?? 'the dungeon master'}`}</p>
-      <h1 class="camp-hero-name">{campaign?.name}</h1>
+    <div class="camp-banner-words">
+      <h1 class="dnd-heading dnd-heading-hero camp-banner-name">{campaign?.name}</h1>
       {#if campaign?.description}
-        <p class="camp-hero-lede">{campaign.description}</p>
+        <p class="camp-banner-lede">{campaign.description}</p>
       {/if}
-      <div class="camp-hero-acts">
-        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}>New character</Button>
-        {#if isDm}
-          <Button variant="secondary" onclick={() => (tab = 'encounter')}>Run an encounter</Button>
-        {/if}
-        <Button variant="ghost" onclick={() => (tab = 'maps')}>Open the maps</Button>
-        <Button variant="ghost" onclick={() => (tab = 'members')}>Players</Button>
-      </div>
     </div>
-  </header>
+  </div>
 {/snippet}
 
 <Shell
@@ -272,6 +247,7 @@
   title={campaign?.name ?? 'Campaign'}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
+  crown={campaign && tab === 'overview' ? head : undefined}
 >
   {#snippet band()}
     <CampaignBar stop={tab} onopen={openRoll}>
@@ -292,11 +268,10 @@
     </div>
   {:else if campaign}
     {#if tab === 'overview'}
-      {@render head()}
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length}>
           {#snippet actions()}
-            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="add" size="sm" /></IconBtn>
+            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" size="sm" /></IconBtn>
           {/snippet}
           {#if party.length === 0}
             <p class="camp-note">No character sits at the table yet.</p>
@@ -319,103 +294,6 @@
             <div class="camp-tiles">
               {#each npcs as npc (npc.id)}
                 {@render tile(npc)}
-              {/each}
-            </div>
-          {/if}
-        </Section>
-
-        <Section title="Places" note="{places.length} known" count={places.length}>
-          {#snippet actions()}
-            {@render more('places', places.length, 6)}
-            <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name="add" size="sm" /></IconBtn>
-          {/snippet}
-          {#if places.length === 0}
-            <p class="camp-note">No place has been written down yet.</p>
-          {:else}
-            <div class="camp-cards">
-              {#each places.slice(0, 6) as one (one.id)}
-                <Card title={one.title} sub={one.description} image={one.image} badge={one.category || undefined} tone="verdigris" onclick={() => navigate(`/main/campaign/${campaignId}/places/${one.id}`)} />
-              {/each}
-            </div>
-          {/if}
-        </Section>
-
-        <Section title="Sessions" note="{sessions.length} played" count={sessions.length}>
-          {#snippet actions()}
-            {@render more('sessions', sessions.length, 4)}
-            <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name="add" size="sm" /></IconBtn>
-          {/snippet}
-          {#if sessions.length === 0}
-            <p class="camp-note">No session has been written up yet.</p>
-          {:else}
-            <div class="camp-cards">
-              {#each sessions.slice(0, 4) as one (one.id)}
-                <Card title={one.title} sub={one.description} image={one.image} onclick={() => navigate(`/main/campaign/${campaignId}/sessions/${one.id}`)}>
-                  <span>Session {one.number}{one.played_at ? `, ${one.played_at}` : ''}</span>
-                </Card>
-              {/each}
-            </div>
-          {/if}
-        </Section>
-
-        <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length}>
-          {#snippet actions()}
-            <Button variant="ghost" size="sm" onclick={() => (tab = 'maps')}>Open the maps</Button>
-          {/snippet}
-          {#if visibleMaps.length === 0}
-            <p class="camp-note">No map has been charted.</p>
-          {:else}
-            <div class="camp-cards">
-              {#each visibleMaps.slice(0, 6) as one (one.id)}
-                <Card
-                  title={one.title}
-                  sub="{one.markers.length} pins{isDm && !one.is_visible ? ', hidden from the players' : ''}"
-                  image={one.image_url || undefined}
-                  tone="verdigris"
-                  onclick={() => {
-                    mapId = one.id
-                    tab = 'maps'
-                  }}
-                />
-              {/each}
-            </div>
-          {/if}
-        </Section>
-
-        {#if isDm}
-          <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length}>
-            {#snippet actions()}
-              <Button variant="ghost" size="sm" onclick={() => (tab = 'encounter')}>Run one</Button>
-            {/snippet}
-            {#if encounters.length === 0}
-              <p class="camp-note">No encounter has been prepared.</p>
-            {:else}
-              <div class="camp-cards">
-                {#each encounters.slice(0, 6) as one (one.id)}
-                  <Card
-                    title={one.title || 'Untitled encounter'}
-                    sub="{one.combatants.length} in the fight{one.is_active ? `, round ${one.round}` : ''}"
-                    badge={one.is_active ? 'Live' : undefined}
-                    tone="ember"
-                    on={one.is_active}
-                    onclick={() => (tab = 'encounter')}
-                  />
-                {/each}
-              </div>
-            {/if}
-          </Section>
-        {/if}
-
-        <Section title="Items" note="{items.length} kept" count={items.length}>
-          {#snippet actions()}
-            {@render more('items', items.length, 6)}
-          {/snippet}
-          {#if items.length === 0}
-            <p class="camp-note">No item is kept by the campaign.</p>
-          {:else}
-            <div class="camp-cards">
-              {#each items.slice(0, 6) as one (one.id)}
-                <Card title={one.title} sub={getItemLine(one)} image={one.image} tone="metal" onclick={() => navigate(`/main/campaign/${campaignId}/items/${one.id}`)} />
               {/each}
             </div>
           {/if}
@@ -501,75 +379,63 @@
 </Shell>
 
 <style>
-  .camp-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-6);
-    min-width: 0;
-    padding: clamp(var(--space-5), 4cqi, var(--space-7));
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 80% 90% at 85% 10%, var(--metal-wash), transparent 70%), var(--ground-raised);
-  }
-
-  .camp-hero-covered {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-
-  .camp-hero-cover {
-    display: block;
-    aspect-ratio: 4 / 3;
+  .camp-banner {
+    --camp-banner-h: calc(var(--space-8) * 4);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: var(--camp-banner-h);
     min-width: 0;
     overflow: hidden;
     border-radius: var(--radius-lg);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin), var(--shadow-md);
   }
 
-  .camp-hero-cover :global(.dnd-portrait) {
+  .camp-banner-ground {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+  }
+
+  .camp-banner-ground :global(img) {
+    display: block;
     width: 100%;
-    aspect-ratio: auto;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .camp-hero-words {
+  .camp-banner-words {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .camp-hero-eyebrow {
-    margin: 0;
-  }
-
-  .camp-hero-name {
-    margin: 0;
-    font-size: var(--text-3xl);
-    line-height: 1.05;
-    overflow-wrap: anywhere;
-  }
-
-  .camp-hero-lede {
-    max-width: var(--size-read-max);
-    margin: 0;
-    font-family: var(--font-prose);
-    font-size: var(--text-md);
-    line-height: 1.65;
-    color: var(--ink-dim);
-    overflow-wrap: anywhere;
-  }
-
-  .camp-hero-acts {
-    display: flex;
-    flex-wrap: wrap;
     gap: var(--space-2);
-    margin-top: var(--space-3);
+    padding: var(--space-6) var(--space-5) var(--space-4);
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ground-deep) 85%, transparent));
+  }
+
+  .camp-banner-name {
+    margin: 0;
+    font-size: var(--text-2xl);
+    color: var(--metal-bright);
+    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.875rem var(--ember-glow);
+    overflow-wrap: anywhere;
+  }
+
+  .camp-banner-lede {
+    max-width: 72ch;
+    margin: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
 
   .camp-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    row-gap: var(--space-7);
+    row-gap: var(--space-6);
     min-width: 0;
   }
 
@@ -580,29 +446,17 @@
   }
 
   .camp-tiles {
-    --camp-tile: calc(var(--space-8) * 2);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .camp-tiles :global(.dnd-card-tile) {
-    width: auto;
-  }
-
-  .camp-cards,
-  .camp-party {
-    --camp-card: calc(var(--space-8) * 4);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
-    gap: var(--space-3);
     min-width: 0;
   }
 
   .camp-owner {
     flex-basis: 100%;
-    color: var(--ink-faint);
+    font-family: var(--font-body);
+    font-style: italic;
+    color: var(--ink);
   }
 
   .camp-charts {
@@ -623,33 +477,36 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
-    width: 100%;
-    min-height: calc(var(--space-6) + var(--space-1));
     padding: var(--space-2) var(--space-3);
-    background: transparent;
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
-    border-radius: var(--radius-md);
-    color: var(--ink-dim);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard);
+    color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--text-sm);
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+    transition: box-shadow 0.15s ease, filter 0.15s ease, color 0.15s ease;
   }
 
   .camp-toc-row:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
+    color: var(--metal-bright);
+    filter: brightness(1.06);
+    box-shadow: var(--rim-thin), inset 0 0 1rem 0.125rem var(--shade-hard), 0 0 0.75rem color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
   .camp-toc-row:active {
-    transform: scale(0.98);
+    filter: brightness(0.85);
   }
 
-  .camp-toc-row-on,
-  .camp-toc-row-on:hover {
-    background: var(--metal-wash);
+  .camp-toc-row-on {
     color: var(--metal-bright);
+    background:
+      radial-gradient(ellipse 60% 120% at 0% 50%, var(--ember-glow) 0%, transparent 70%),
+      var(--texture-noise),
+      linear-gradient(180deg, var(--ground-lift), var(--ground-deep));
+    box-shadow: var(--rim), inset 0 0 1rem 0.125rem var(--shade-hard), 0 0 0.875rem var(--ember-glow);
   }
 
   .camp-toc-row:focus-visible {
@@ -661,9 +518,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding-inline-start: var(--space-3);
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--border-hair) solid var(--metal-dim);
     margin-inline-start: var(--space-3);
-    border-inline-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .camp-toc-row-name {
@@ -676,14 +533,21 @@
   .camp-toc-row-meta {
     font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-faint);
+  }
+
+  .camp-party {
+    --camp-face: calc(var(--space-8) * 4);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--camp-face), 100%), 1fr));
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .camp-note {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--ink-faint);
+    color: var(--ink-dim);
   }
 
   .camp-alarm {
@@ -691,8 +555,10 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
+    border: var(--border-hair) solid var(--state-bad);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
+    box-shadow: var(--bevel-down);
   }
 
   .camp-alarm-text {
@@ -703,14 +569,9 @@
     color: var(--ink);
   }
 
-  @container page (max-width: 44rem) {
-    .camp-hero-covered {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .camp-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
+  :global(:root[data-design='plain']) .camp-banner {
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    box-shadow: none;
   }
 </style>

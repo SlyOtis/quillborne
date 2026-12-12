@@ -108,16 +108,16 @@
     padding: var(--space-2) var(--space-3);
     transform: translateX(-50%);
     background: var(--ground-raised);
-    border: none;
-    border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-lg);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
   }
 
   .dnd-editor-toolbar-rule {
     align-self: stretch;
     width: var(--border-hair);
     margin: 0 var(--space-1);
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--metal-dim);
   }
 
   .dnd-editor-toolbar-value {
@@ -125,7 +125,6 @@
     text-align: center;
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }
 </style>

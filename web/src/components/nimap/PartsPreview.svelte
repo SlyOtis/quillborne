@@ -102,7 +102,8 @@
     aspect-ratio: 4 / 3;
     width: 100%;
     overflow: hidden;
-    background: var(--ground-veil);
+    background: radial-gradient(ellipse at 48% 42%, var(--ground-raised), var(--ground) 85%);
+    border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-md);
   }
 

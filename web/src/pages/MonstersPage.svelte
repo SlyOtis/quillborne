@@ -26,11 +26,12 @@
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
-  import Chip from '$components/ui/Chip.svelte'
+  import FrameBtn from '$components/ui/FrameBtn.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
+  import Sigil from '$components/ui/Sigil.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -380,26 +381,43 @@
 
 {#snippet actions()}
   {@render views()}
-  <Button variant="primary" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New monster
-  </Button>
+  <FrameBtn title="New monster" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name="add" size="sm" />
+  </FrameBtn>
 {/snippet}
 
 {#snippet kinds()}
   {#if system}
     <div class="lair-kinds">
       <IconBtn title="Earlier types" onclick={() => slide(-1)}>
-        <Glyph name="chevronleft" size="sm" />
+        <Glyph name="chevronleft" size="md" />
       </IconBtn>
       <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
-        <span class="lair-kind"><Chip glyph="blocks" on={!filter.type} onclick={() => put({ type: null })}>All monsters</Chip></span>
+        <div class="lair-kind" class:lair-kind-on={!filter.type}>
+          <Sigil title="All monsters" size="md" frame="ring" tone={!filter.type ? 'ember' : 'metal'} active={!filter.type} onclick={() => put({ type: null })}>
+            <Glyph name="blocks" size="md" />
+          </Sigil>
+          <span class="lair-kind-name" aria-hidden="true">All monsters</span>
+        </div>
         {#each system.types as type (type.id)}
           {@const on = filter.type === type.id}
-          <span class="lair-kind"><Chip glyph={(type.glyph ?? system.typeGlyph) as GlyphName} {on} onclick={() => put({ type: on ? null : type.id })}>{type.name}</Chip></span>
+          <div class="lair-kind" class:lair-kind-on={on}>
+            <Sigil
+              title={type.name}
+              size="md"
+              frame="ring"
+              tone={on ? 'ember' : 'metal'}
+              active={on}
+              onclick={() => put({ type: on ? null : type.id })}
+            >
+              <Glyph name={(type.glyph ?? system.typeGlyph) as GlyphName} size="md" />
+            </Sigil>
+            <span class="lair-kind-name" aria-hidden="true">{type.name}</span>
+          </div>
         {/each}
       </div>
       <IconBtn title="Later types" onclick={() => slide(1)}>
-        <Glyph name="chevronright" size="sm" />
+        <Glyph name="chevronright" size="md" />
       </IconBtn>
     </div>
   {/if}
@@ -607,15 +625,15 @@
   .lair-strip {
     display: flex;
     flex: 1;
-    gap: var(--space-2);
+    gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-5);
     overflow-x: auto;
-    scroll-padding-inline: var(--space-2);
+    scroll-padding-inline: var(--space-5);
     scroll-snap-type: x proximity;
     scroll-behavior: smooth;
     scrollbar-width: none;
-    mask-image: linear-gradient(90deg, transparent 0, var(--ground) var(--space-3), var(--ground) calc(100% - var(--space-3)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, black var(--space-4), black calc(100% - var(--space-5)), transparent 100%);
   }
 
   .lair-strip::-webkit-scrollbar {
@@ -625,7 +643,32 @@
   .lair-kind {
     display: flex;
     flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: calc(var(--space-7) + var(--space-4));
     scroll-snap-align: start;
+  }
+
+  .lair-kind-name {
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-wide);
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-faint);
+    text-shadow: 0 1px 0 var(--shadow-ink);
+    transition: color 0.15s ease;
+  }
+
+  .lair-kind:hover .lair-kind-name {
+    color: var(--ink-dim);
+  }
+
+  .lair-kind-on .lair-kind-name {
+    color: var(--metal-bright);
   }
 
   .lair-more {
@@ -635,7 +678,8 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
-    transition: padding 0.3s var(--ease);
+    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .lair-fold-open > .lair-more {
@@ -650,10 +694,9 @@
     margin-inline-start: var(--space-2);
     padding: 0 var(--space-1);
     border-radius: var(--radius-pill);
-    background: var(--metal);
+    background: var(--ember);
     font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink-on);
+    color: var(--ground-deep);
   }
 
   .lair-order {
@@ -683,8 +726,9 @@
   }
 
   .lair-roll {
-    --lair-face-size: calc(var(--space-6) + var(--space-2));
+    --lair-face-size: calc(var(--space-7) - var(--space-1));
     display: grid;
+    padding-block-start: var(--space-5);
     gap: var(--space-5);
     min-width: 0;
   }
@@ -712,9 +756,9 @@
     margin-block-start: calc(var(--space-3) * -1);
     opacity: 0;
     transition:
-      grid-template-rows 0.3s var(--ease),
-      margin 0.3s var(--ease),
-      opacity 0.3s var(--ease);
+      grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .lair-fold-open {
@@ -736,17 +780,13 @@
 
   .lair-title {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     text-decoration: none;
+    text-shadow: 0 1px 0 var(--shadow-ink);
     overflow-wrap: anywhere;
-  }
-
-  .lair-title:hover {
-    color: var(--metal-bright);
   }
 
   .lair-title:focus-visible {
@@ -759,21 +799,26 @@
   }
 
   .lair-under {
-    font-family: var(--font-body);
     font-size: var(--text-xs);
+    font-style: italic;
     color: var(--ink-faint);
   }
 
   .lair-under-lit {
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-style: normal;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     color: var(--ember);
   }
 
   .lair-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
+    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
+    box-shadow: var(--bevel-down);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -786,8 +831,12 @@
     width: var(--lair-face-size);
     aspect-ratio: 1;
     overflow: hidden;
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+    border-radius: 50% 50% var(--radius-sm) var(--radius-sm) / var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-sm);
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--ember) 10%, transparent) 0%, transparent 70%),
+      var(--texture-noise),
+      linear-gradient(180deg, var(--ground-lift) 0%, var(--ground-deep) 100%);
+    box-shadow: var(--rim-thin), inset 0 0 10px -2px var(--shade-hard);
     color: var(--metal);
   }
 
@@ -799,19 +848,30 @@
   }
 
   .lair-cr {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: calc(var(--space-6) + var(--space-1));
+    padding: var(--space-1) var(--space-2);
+    border-radius: 50% 50% var(--radius-sm) var(--radius-sm) / var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-sm);
+    background: var(--texture-noise), linear-gradient(180deg, var(--stone) 0%, var(--stone-dark) 100%);
+    box-shadow: var(--rim-thin), var(--bevel-up);
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
-  @media (max-width: 40rem) {
-    .lair-title {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 2.75rem;
-    }
+  :global(:root[data-design='plain']) .lair-alarm {
+    background: color-mix(in srgb, var(--state-bad) 18%, var(--ground));
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .lair-face,
+  :global(:root[data-design='plain']) .lair-cr {
+    background: var(--ground-veil);
+    box-shadow: none;
   }
 </style>

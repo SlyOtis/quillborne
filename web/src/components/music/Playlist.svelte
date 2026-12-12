@@ -225,12 +225,15 @@
     gap: var(--space-1);
     margin-inline: calc(-1 * var(--space-2));
     padding-inline: var(--space-2);
-    border-radius: var(--radius-md);
-    transition: background-color var(--speed) var(--ease);
+    border-radius: var(--radius-sm);
+    outline: var(--border-width) dashed transparent;
+    outline-offset: calc(-1 * var(--border-width));
+    transition: outline-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .dnd-playlist-drop-live {
-    background: var(--metal-wash);
+    outline-color: var(--metal-bright);
+    box-shadow: inset 0 0 30px -10px var(--ember-glow);
   }
 
   .dnd-playlist-add {
@@ -257,12 +260,13 @@
     margin: 0;
     color: var(--ink-faint);
     font-size: var(--text-sm);
+    font-style: italic;
   }
 
   .dnd-playlist-rows {
     display: flex;
     flex-direction: column;
-    gap: var(--space-0);
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -275,16 +279,22 @@
     min-height: var(--playlist-row);
     padding: 0 var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
-    transition: background-color var(--speed) var(--ease);
+    border-radius: var(--radius-sm);
+    transition: box-shadow 0.15s ease, background 0.15s ease;
   }
 
   .dnd-playlist-row:hover {
-    background: var(--ground-veil);
+    background: radial-gradient(ellipse 60% 140% at 0% 50%, color-mix(in srgb, var(--ember-glow) 35%, transparent) 0%, transparent 70%);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--metal-dim) 60%, transparent);
   }
 
   .dnd-playlist-row-on {
-    background: var(--metal-wash);
+    box-shadow: var(--rim-thin), var(--bevel-up);
+    background:
+      radial-gradient(ellipse 60% 140% at 0% 50%, var(--ember-glow) 0%, transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 14%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 70%, transparent) 100%),
+      var(--texture-noise),
+      var(--stone-dark);
   }
 
   .dnd-playlist-name {
@@ -299,12 +309,13 @@
 
   .dnd-playlist-row-on .dnd-playlist-name {
     color: var(--metal-bright);
+    text-shadow: var(--glow-text);
   }
 
   .dnd-playlist-time {
     flex: none;
     font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
   }
@@ -320,24 +331,31 @@
     flex: none;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-4) var(--playlist-pad) var(--playlist-pad);
-    background: var(--ground-raised);
+    padding: var(--space-3) var(--playlist-pad) var(--playlist-pad);
+    border-top: none;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 18%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
+      var(--texture-noise),
+      var(--stone);
+    box-shadow: var(--bevel-up), inset 0 1px 0 var(--keyline), inset 0 2px 0 var(--metal), inset 0 3px 0 var(--keyline), 0 -4px 10px var(--shade);
   }
 
   .dnd-playlist-player-name {
     flex: none;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px var(--ember-glow);
   }
 
   .dnd-playlist-player-idle {
     font-family: inherit;
     font-weight: normal;
+    font-style: italic;
     letter-spacing: normal;
-    color: var(--ink-faint);
+    color: var(--ink-dim);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-playlist-seek {
@@ -345,6 +363,7 @@
     height: var(--space-2);
     margin: 0;
     accent-color: var(--metal);
+    filter: drop-shadow(0 1px 0 var(--shadow-ink));
     cursor: pointer;
   }
 
@@ -357,14 +376,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-1);
-    min-width: 0;
+    gap: var(--space-2);
   }
 
   .dnd-playlist-player-acts {
     align-items: center;
     height: auto;
-    gap: 0;
-    min-width: 0;
+    gap: var(--space-2);
   }
 </style>

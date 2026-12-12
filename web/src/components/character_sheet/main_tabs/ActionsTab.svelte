@@ -163,9 +163,10 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: var(--space-5);
+        gap: var(--space-4);
         width: 100%;
         min-width: 0;
+        padding: 0 var(--space-3);
     }
 
     .head {
@@ -185,7 +186,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(min(16rem, 100%), 30%);
         align-items: start;
-        gap: var(--space-6);
+        gap: var(--space-4);
     }
 
     .main:not(:has(.forms)) {
@@ -201,7 +202,7 @@
     .groups {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-4);
         min-width: 0;
     }
 
@@ -221,7 +222,7 @@
     .forms {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-4);
         min-width: 0;
     }
 
@@ -243,24 +244,36 @@
     }
 
     .note {
-        margin: 0;
         font-size: var(--text-sm);
-        color: var(--ink-faint);
+        font-style: italic;
+        color: var(--ink-dim);
     }
 
     .divider {
+        padding: var(--space-1) var(--space-3);
+        background:
+            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
+            var(--texture-noise),
+            var(--stone);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal-dim), inset 0 -1px 0 1px var(--keyline), 0 2px 4px var(--shade);
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-lg);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        color: var(--ink);
+        font-size: var(--text-xs);
+        font-weight: 700;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--metal-bright);
+        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     @container page (max-width: 760px) {
         .main {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    .root.root-page {
+        padding: 0;
     }
 
     .root-page .main {

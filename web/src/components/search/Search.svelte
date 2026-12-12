@@ -440,7 +440,7 @@
   </div>
 
   <div class="rites dnd-scroll" bind:this={list} role="listbox" aria-label="What was found">
-    {#each groups as group (group.hits[0].index)}
+    {#each groups as group (group.label)}
       <p class="group">{group.label}</p>
       {#each group.hits as { hit, index } (hit.id)}
         <button
@@ -509,14 +509,14 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
   }
 
   .head-glyph {
     display: flex;
     flex: none;
-    color: var(--ink-faint);
+    color: var(--metal);
   }
 
   .head-spinner {
@@ -525,12 +525,12 @@
 
   .head-esc {
     cursor: pointer;
-    transition: color var(--speed) var(--ease), background var(--speed) var(--ease);
+    background: var(--ground-deep);
+    transition: color 0.15s ease;
   }
 
   .head-esc:hover {
     color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .chip {
@@ -541,9 +541,10 @@
     min-width: 0;
     max-width: 40%;
     padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
     border-radius: var(--radius-pill);
-    background: var(--metal-wash);
-    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--metal) 12%, transparent);
+    color: var(--ink);
     font-size: var(--text-xs);
     white-space: nowrap;
   }
@@ -558,7 +559,8 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-weight: 600;
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-wide);
   }
 
   .field {
@@ -571,7 +573,7 @@
     box-shadow: none;
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
   }
 
   .field:focus {
@@ -583,26 +585,19 @@
     color: var(--ink-faint);
   }
 
-  :global(.dialog-content):has(> .rites) {
-    display: flex;
-    flex-direction: column;
-  }
-
   .rites {
     display: flex;
-    flex: 0 1 auto;
     flex-direction: column;
-    min-height: 0;
     max-height: min(32rem, 60vh);
     overflow-y: auto;
-    padding: var(--space-2);
+    padding: var(--space-1) 0;
   }
 
   .group {
     margin: 0;
-    padding: var(--space-3) var(--space-3) var(--space-1);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-faint);
@@ -614,23 +609,24 @@
     align-items: flex-start;
     gap: var(--space-3);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
     background: transparent;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: 0;
     color: var(--ink);
     text-align: left;
     cursor: pointer;
-    transition: background var(--speed) var(--ease);
+    transition: background 0.15s ease;
   }
 
   .rite:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    background: color-mix(in srgb, var(--metal) 8%, transparent);
   }
 
   .rite-lit,
   .rite-lit:hover:not(:disabled) {
-    background: var(--metal-wash);
+    background: color-mix(in srgb, var(--metal) 16%, transparent);
+    box-shadow: inset var(--space-0) 0 0 var(--metal);
   }
 
   .rite-lit .rite-name {
@@ -651,10 +647,6 @@
     display: flex;
     flex: none;
     margin-block-start: var(--space-0);
-    color: var(--ink-faint);
-  }
-
-  .rite-lit .rite-glyph {
     color: var(--metal);
   }
 
@@ -670,10 +662,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-family: var(--font-display);
     font-size: var(--text-sm);
     font-weight: 600;
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
-    transition: color var(--speed) var(--ease);
+    transition: color 0.15s ease;
   }
 
   .rite-sub {
@@ -690,7 +684,7 @@
   .rite-mark {
     padding: 0 var(--space-0);
     border-radius: var(--radius-sm);
-    background: var(--metal-wash);
+    background: color-mix(in srgb, var(--metal) 24%, transparent);
     color: var(--metal-bright);
     font-weight: 600;
   }
@@ -702,9 +696,9 @@
   }
 
   .rite-tag {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+    padding: 0 var(--space-1);
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
+    border-radius: var(--radius-sm);
     font-size: var(--text-xs);
     color: var(--ink-dim);
   }
@@ -713,9 +707,8 @@
     display: flex;
     flex: none;
     align-self: center;
-    margin-block: calc(var(--space-2) * -1);
     opacity: 0;
-    transition: opacity var(--speed) var(--ease);
+    transition: opacity 0.15s ease;
   }
 
   .rite-pin-held,
@@ -747,13 +740,13 @@
     min-inline-size: 2em;
     block-size: 2em;
     padding: 0 var(--space-2);
-    border: none;
+    border: var(--border-hair) solid var(--metal-dim);
+    border-block-end-width: calc(var(--border-hair) * 2);
     border-radius: var(--radius-sm);
-    background: var(--ground-veil);
+    background: color-mix(in srgb, var(--ground-deep) 60%, transparent);
     color: var(--ink-dim);
-    font-family: var(--font-body);
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-weight: 600;
   }
 
   .foot {
@@ -762,8 +755,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-5);
-    padding: var(--space-3) var(--space-5);
-    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    padding: var(--space-2) var(--space-4);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 50%, transparent);
+    background: color-mix(in srgb, var(--ground-deep) 50%, transparent);
     font-size: var(--text-xs);
     color: var(--ink-faint);
   }
@@ -793,5 +787,6 @@
     padding: var(--space-5) var(--space-4);
     text-align: center;
     color: var(--ink-faint);
+    font-style: italic;
   }
 </style>

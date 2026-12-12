@@ -340,18 +340,19 @@
   }
 
   .vc-condition {
-    padding: var(--space-1) var(--space-3);
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
-    color: var(--ink);
-    font: inherit;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    background: var(--ground-deep);
+    font-family: var(--font-display);
     font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
     cursor: pointer;
   }
 
   .vc-condition-read {
-    font-weight: 600;
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-wide);
   }
 
   .vc-entry {
@@ -371,6 +372,7 @@
   .vc-message {
     margin: 0;
     font-size: var(--text-sm);
+    font-style: italic;
     color: var(--ink-dim);
   }
 
@@ -387,7 +389,8 @@
     gap: var(--space-1);
     padding: var(--space-2) var(--space-1);
     border-radius: var(--radius-sm);
-    background: var(--ground-veil);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin);
   }
 
   .vc-core-value {
@@ -414,7 +417,8 @@
     gap: var(--space-1);
     padding: var(--space-3);
     border-radius: var(--radius-md);
-    background: var(--ground-veil);
+    background: var(--texture-noise), var(--ground-plate);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
   }
 
   .vc-mode-off {
@@ -430,10 +434,8 @@
 
   .vc-mode-name {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal-bright);
   }
 
   .vc-mode-hit {
@@ -441,14 +443,15 @@
     font-size: var(--text-lg);
     font-weight: 700;
     color: var(--ink);
+    text-shadow: var(--glow-text);
   }
 
   .vc-mode-hit small {
     margin-inline-start: var(--space-1);
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-faint);
+    letter-spacing: var(--tracking-caps);
+    color: var(--metal);
   }
 
   .vc-mode-small {

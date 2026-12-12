@@ -5,7 +5,7 @@
     name: string
     /** The word written on the chip before the name. Falls back to the mark. */
     word?: string
-    /** Which tone the chip mark takes. */
+    /** Which rim the chip carries. */
     tone?: 'group' | 'person' | 'thing'
   }
 </script>
@@ -201,6 +201,8 @@
 
   .dnd-picker-name {
     margin: 0;
+    color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-picker-note {
@@ -214,57 +216,61 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    min-height: 2.5rem;
+    min-height: var(--space-7);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
+    border: var(--border-hair) solid var(--metal-dim);
+    border-radius: var(--radius-sm);
+    background: var(--texture-noise), var(--ground-well);
+    box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard);
     cursor: text;
-    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .dnd-picker-well:hover {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    border-color: var(--metal);
   }
 
   .dnd-picker-well:focus-within {
-    box-shadow: var(--focus-ring);
+    border-color: var(--metal-bright);
+    box-shadow: var(--bevel-down), inset 0 3px 8px var(--shade-hard), var(--glow-metal);
   }
 
   .dnd-picker-tag {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    --tag-tone: var(--ink-dim);
-    padding: 0 0 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--ground-lift);
+    --tag-rim: var(--metal-dim);
+    padding: 0 var(--space-1) 0 var(--space-2);
+    border: var(--border-hair) solid var(--tag-rim);
+    border-radius: var(--radius-sm);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 18%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 50%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 68%, transparent) 100%),
+      var(--texture-noise),
+      var(--stone);
+    box-shadow: var(--bevel-up), 0 0 0 1px var(--keyline);
     font-size: var(--text-xs);
     color: var(--ink);
+    text-shadow: 0 1px 0 var(--shadow-ink);
     white-space: nowrap;
   }
 
-  .dnd-picker-tag > :global(.dnd-iconbtn) {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: var(--space-1);
-  }
-
   .dnd-picker-tag-group {
-    --tag-tone: var(--metal);
+    --tag-rim: var(--metal);
   }
 
   .dnd-picker-tag-person {
-    --tag-tone: var(--verdigris);
+    --tag-rim: var(--verdigris);
   }
 
   .dnd-picker-tag-thing {
-    --tag-tone: var(--ember);
+    --tag-rim: var(--ember);
   }
 
   .dnd-picker-mark {
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--tag-tone, var(--metal));
+    letter-spacing: var(--tracking-wide);
+    color: var(--metal);
   }
 
   .dnd-picker-host {
@@ -285,6 +291,7 @@
 
   .dnd-picker-host::placeholder {
     color: var(--ink-faint);
+    font-style: italic;
   }
 
   .dnd-picker-menu {
@@ -298,13 +305,13 @@
     gap: var(--space-0);
     max-height: calc(var(--space-8) * 4);
     margin: var(--space-1) 0 0;
-    padding: var(--space-1);
+    padding: var(--space-2);
     list-style: none;
     overflow-y: auto;
-    background: var(--ground-raised);
+    background: var(--texture-noise), var(--ground-plate);
     border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
   }
 
   .dnd-picker-pick {
@@ -312,11 +319,12 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: background 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
     font-family: var(--font-body);
     font-size: var(--text-sm);
     text-align: start;
@@ -325,17 +333,54 @@
   }
 
   .dnd-picker-pick:hover {
-    background: var(--ground-veil);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 90%);
+    color: var(--metal-bright);
   }
 
-  .dnd-picker-pick-on,
-  .dnd-picker-pick-on:hover {
-    background: var(--metal-wash);
+  .dnd-picker-pick-on {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--ember) 20%, transparent) 0%, color-mix(in srgb, var(--ember) 6%, transparent) 100%),
+      var(--ground-deep);
+    box-shadow: inset 0 0 0 1px var(--metal), inset 0 0 10px var(--ember-glow);
     color: var(--metal-bright);
+    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 6px var(--ember-glow);
   }
 
   .dnd-picker-pick-more {
     margin-top: var(--space-1);
-    color: var(--metal);
+    border-top: var(--border-hair) solid var(--metal-dim);
+    border-radius: 0;
+    color: var(--ember-core);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-well,
+  :global(:root[data-design='plain']) .dnd-picker-well:hover {
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-well:focus-within {
+    border-color: transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-tag {
+    background: var(--ground-lift);
+    box-shadow: none;
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-menu {
+    box-shadow: var(--shadow-lg);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-pick:hover {
+    background: var(--ground-veil);
+  }
+
+  :global(:root[data-design='plain']) .dnd-picker-pick-on {
+    background: var(--metal-wash);
+    box-shadow: none;
   }
 </style>

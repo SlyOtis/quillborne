@@ -4,7 +4,6 @@
   import ItemRow from '$components/campaign/ItemRow.svelte'
   import ResourceRoll from '$components/campaign/ResourceRoll.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Card from '$components/ui/Card.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -16,7 +15,7 @@
   import type { RuleSystem } from '$lib/rules/spec.types'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { userCampaigns } from '$lib/stores/campaign.store'
-  import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type Resource } from '$lib/resources'
+  import { getEmptyItemFilter, getGivenItem, getItemRoom, getItemSystem, isItemShown, type Item, type Resource } from '$lib/resources'
 
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
   const room = $derived(steps[0] !== 'campaign')
@@ -108,18 +107,13 @@
 
   {#snippet row(one, under, peek)}
     {@const it = one as unknown as Item}
-    <Card
-      title={one.title}
-      sub={getItemLine(it)}
-      image={one.image}
-      tags={one.tags}
-      badge={it.locked ? 'Locked' : room ? (it.source === 'general' ? 'General' : 'Homebrew') : undefined}
-      tone={it.source === 'general' ? 'verdigris' : 'metal'}
+    {@const opens = room ? address(one) : `${under}/${one.id}`}
+    <ItemRow
+      item={it}
+      {room}
       onclick={it.locked ? undefined : () => peek(one)}
-    >
-      {#if it.grants.charges.max > 0}<span>{it.grants.charges.max} {it.grants.charges.max === 1 ? 'charge' : 'charges'}</span>{/if}
-      {#if it.value}<span>{it.value} gp</span>{/if}
-    </Card>
+      onopen={opens ? () => navigate(opens) : undefined}
+    />
   {/snippet}
 </ResourceRoll>
 
@@ -208,6 +202,7 @@
 
   .loot-note {
     font-size: var(--text-xs);
+    font-style: italic;
     color: var(--ink-dim);
   }
 </style>
