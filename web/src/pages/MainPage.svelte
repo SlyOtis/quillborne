@@ -267,13 +267,6 @@
   }
 
   .hall-feature-lede {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    flex: none;
-    max-height: calc(2 * 1.55em);
     max-width: var(--size-read-max);
     font-size: var(--text-sm);
     line-height: 1.55;
