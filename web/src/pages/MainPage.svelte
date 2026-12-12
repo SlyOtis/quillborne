@@ -252,7 +252,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.15;
@@ -272,6 +272,8 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    flex: none;
+    max-height: calc(2 * 1.55em);
     max-width: var(--size-read-max);
     font-size: var(--text-sm);
     line-height: 1.55;

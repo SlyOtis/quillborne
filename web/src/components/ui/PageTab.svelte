@@ -183,10 +183,6 @@
     color: var(--metal-bright);
   }
 
-  .dnd-pagetab-item:focus {
-    outline: none;
-  }
-
   .dnd-pagetab-item:focus-visible {
     box-shadow: var(--focus-ring);
   }

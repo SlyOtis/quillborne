@@ -23,6 +23,7 @@
   class:dnd-sidebar-open={open}
   style:--sidebar-run={run}
   aria-hidden={!open}
+  inert={!open}
 >
   <div class="dnd-sidebar-inner">{@render children?.()}</div>
 </aside>

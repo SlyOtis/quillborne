@@ -129,4 +129,15 @@
     block-size: 100%;
     object-fit: cover;
   }
+
+  @media (max-width: 40rem) {
+    .dnd-presence-item {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .dnd-presence-item ~ .dnd-presence-item {
+      margin-inline-start: var(--space-2);
+    }
+  }
 </style>

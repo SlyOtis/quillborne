@@ -126,9 +126,6 @@
 
   button.dnd-stat-face:focus-visible {
     outline: none;
-  }
-
-  .dnd-stat:has(button.dnd-stat-face:focus-visible) {
     box-shadow: var(--focus-ring);
   }
 
