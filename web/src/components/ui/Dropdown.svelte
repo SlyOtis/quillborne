@@ -163,9 +163,6 @@
 
   .dnd-dropdown-pick:focus-visible {
     outline: none;
-  }
-
-  .dnd-dropdown:has(.dnd-dropdown-pick:focus-visible) {
     box-shadow: var(--focus-ring);
   }
 

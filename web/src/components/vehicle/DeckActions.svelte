@@ -204,10 +204,14 @@
   }
 
   .da-name:hover,
+  .da-link:hover {
+    outline: none;
+  }
+
   .da-name:focus-visible,
-  .da-link:hover,
   .da-link:focus-visible {
     outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .da-name small,
