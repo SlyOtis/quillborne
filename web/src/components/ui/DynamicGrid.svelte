@@ -119,7 +119,7 @@
     const size = active ? resizeSize : null
     return {
       left: offset ? `${offset.left}px` : placed.left,
-      transform: `translateY(${offset ? offset.top : placed.top}px)`,
+      top: `${offset ? offset.top : placed.top}px`,
       width: size ? `${size.width}px` : placed.width,
       height: size ? `${size.height}px` : placed.height
     }
@@ -272,7 +272,7 @@
     <div
       class="dnd-grid-placeholder"
       style:left={placed.left}
-      style:transform="translateY({placed.top}px)"
+      style:top="{placed.top}px"
       style:width={placed.width}
       style:height={placed.height}
     ></div>
@@ -287,7 +287,7 @@
       class:dnd-grid-item-active={activeId === entry.id}
       data-id={entry.id}
       style:left={placed.left}
-      style:transform={placed.transform}
+      style:top={placed.top}
       style:width={placed.width}
       style:height={placed.height}
       onpointerdown={(event) => onItemDown(event, entry)}
@@ -324,7 +324,7 @@
     border-radius: var(--radius-lg);
     pointer-events: none;
     user-select: none;
-    transition: transform var(--speed) var(--ease), left var(--speed) var(--ease);
+    transition: top var(--speed) var(--ease), left var(--speed) var(--ease);
   }
 
   .dnd-grid-item {
@@ -334,7 +334,7 @@
     box-sizing: border-box;
     min-width: 0;
     touch-action: none;
-    transition: transform var(--speed) var(--ease), left var(--speed) var(--ease), width var(--speed) var(--ease), height var(--speed) var(--ease);
+    transition: top var(--speed) var(--ease), left var(--speed) var(--ease), width var(--speed) var(--ease), height var(--speed) var(--ease);
   }
 
   .dnd-grid-pending .dnd-grid-item {
