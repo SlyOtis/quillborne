@@ -49,7 +49,7 @@
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
   import Fold from "$components/ui/Fold.svelte";
-  import MainTabs from "$character-sheet/main_tabs/MainTabs.svelte";
+  import PillTabs from "$components/ui/PillTabs.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
@@ -113,12 +113,15 @@
     { id: 'items', label: 'Items', glyph: 'potion' },
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
-  const paged = $derived(loaded && view === 'sheet' && !missing);
+  const carved = $derived($sheetLayout === 'sheet');
+  const paged = $derived(loaded && view === 'sheet' && !missing && !carved);
   let leaf = $state(PAGES[0].id);
   const summary = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown'].join(' · '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
-  const carved = $derived($sheetLayout === 'sheet');
+
+  const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
+  let desk = $state(DESK[0].value);
 
   function openLeaf(next: string) {
     leaf = next;
@@ -380,16 +383,17 @@
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = place.id === 'actions' || (place.id === 'defences' && !wrapped && !tight) ? undefined : natural[place.id]
+    const grown = place.id === 'actions' ? undefined : natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
   }))
   const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => place.id.startsWith('slot/')).map((place) => place.h)))
+  const inRow = (id: string) => id.startsWith('slot/') || (id === 'defences' && !wrapped)
+  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
   const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
   const places = $derived(grownPlaces.map((place) => {
     if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
-    if (place.id === 'defences' && !wrapped && !tight && !(layout.defences?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
+    if (inRow(place.id) && !(layout[place.id]?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
     return place
   }))
 
@@ -418,23 +422,14 @@
   <DefensesNConditions />
 {/snippet}
 {#snippet tabs()}
-  <MainTabs initialTab="actionsTab">
-    {#snippet actionsTab()}
-      <ActionsTab/>
-    {/snippet}
-    {#snippet spellsTab()}
-      <SpellsTab/>
-    {/snippet}
-    {#snippet inventoryTab()}
-      <InventoryTab/>
-    {/snippet}
-    {#snippet featsTab()}
-      <FeaturesTab/>
-    {/snippet}
-    {#snippet backgroundTab()}
-      <BackgroundTab />
-    {/snippet}
-  </MainTabs>
+  <section class="sheet-desk" aria-label="Actions and inventory">
+    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={(next) => (desk = next)} />
+    {#key desk}
+      <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
+        {@render part(desk)}
+      </div>
+    {/key}
+  </section>
 {/snippet}
 
 {#snippet group(id: string, title: string, body: Snippet)}
@@ -477,17 +472,17 @@
     <DefensesNConditions part="conditions" />
     {@render ruleBlocks()}
   {:else if id === 'actions'}
-    <ActionsTab view="page"/>
+    <ActionsTab/>
   {:else if id === 'spells'}
-    <SpellsTab view="page"/>
+    <SpellsTab/>
   {:else if id === 'features'}
-    <FeaturesTab view="page"/>
+    <FeaturesTab/>
   {:else if id === 'gear'}
     <InventoryTab part="gear"/>
   {:else if id === 'items'}
     <InventoryTab part="items"/>
   {:else if id === 'story'}
-    <BackgroundTab view="page" />
+    <BackgroundTab />
   {/if}
 {/snippet}
 
@@ -566,19 +561,41 @@
   {/if}
 {/snippet}
 
+{#snippet marks(pinned: boolean)}
+  <nav class="sheet-marks" class:sheet-marks-pinned={pinned} aria-label="Character views">
+    {#each views as one (one.id)}
+      <button
+        type="button"
+        class="sheet-mark"
+        class:sheet-mark-on={view === one.id}
+        aria-current={view === one.id ? 'page' : undefined}
+        title={one.label}
+        onclick={() => openView(one.id)}
+      >
+        <Glyph name={one.glyph} size="sm" />
+        <span class="sheet-mark-word">{one.label}</span>
+      </button>
+    {/each}
+  </nav>
+{/snippet}
+
+{#snippet layoutToggle()}
+  <span class="sheet-layout"><ToggleGroup label="Sheet layout">
+    {#each SHEET_LAYOUTS as one (one.id)}
+      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
+        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
+      </IconBtn>
+    {/each}
+  </ToggleGroup></span>
+{/snippet}
+
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
-      {#if !carved}<PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />{/if}
+      <PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />
     </span>
     <span class="sheet-pills">
-      <span class="sheet-layout"><ToggleGroup label="Sheet layout">
-        {#each SHEET_LAYOUTS as one (one.id)}
-          <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
-            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
-          </IconBtn>
-        {/each}
-      </ToggleGroup></span>
+      {@render layoutToggle()}
       <span class="sheet-pill">
         <Chip still glyph="heart">{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</Chip>
         <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" /></span>
@@ -672,22 +689,8 @@
     <Background />
   {/snippet}
 
-  {#if loaded && views.length > 1}
-    <nav class="sheet-marks" aria-label="Character views">
-      {#each views as one (one.id)}
-        <button
-          type="button"
-          class="sheet-mark"
-          class:sheet-mark-on={view === one.id}
-          aria-current={view === one.id ? 'page' : undefined}
-          title={one.label}
-          onclick={() => openView(one.id)}
-        >
-          <Glyph name={one.glyph} size="sm" />
-          <span class="sheet-mark-word">{one.label}</span>
-        </button>
-      {/each}
-    </nav>
+  {#if loaded && views.length > 1 && !(carved && view === 'sheet' && !missing)}
+    {@render marks(false)}
   {/if}
 
   {#if missing}
@@ -706,28 +709,27 @@
     </div>
   {:else if loaded}
     {#if carved}
-    <div class="sheet-band">
-      <header class="sheet-crown" class:dnd-map={true}>
-        {@render face('md')}
+    <div class="sheet-bar" style:--sheet-bar-marks={views.length > 1 ? views.length : 0}>
+      <span class="sheet-crown">
+        {@render face('sm')}
         <span class="sheet-lines">
-          <span class="sheet-title">
-            {@render named()}
-          </span>
+          <span class="sheet-title">{@render named()}</span>
           <span class="sheet-meta">
             <span class="sheet-kin">{summary}</span>
-            {#if campaign}
-              <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
-            {/if}
+            {#if campaign}<a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>{/if}
           </span>
         </span>
-        <span class="sheet-head-tools sheet-rests">
-          {@render rests()}
-        </span>
-      </header>
-      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <HitPoints onrest={() => (shortResting = true)} />
-      </div>
+      </span>
+      <span class="sheet-still sheet-crown-hp" class:sheet-still-on={reading} use:still={reading}>
+        <HitPoints shape="line" onrest={() => (shortResting = true)} />
+      </span>
+      <span class="sheet-head-tools">
+        {@render rests()}
+        {@render layoutToggle()}
+      </span>
+      {#if views.length > 1}{@render marks(true)}{/if}
     </div>
+    <span class="sheet-rests-under">{@render rests()}{@render layoutToggle()}</span>
 
     <ShortRestDialog bind:isOpen={shortResting} />
 
@@ -755,7 +757,7 @@
             onresize={(placements) => putLayout(placements, true)}
           >
             {#snippet item(placed)}
-              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions' || (placed.id === 'defences' && !wrapped && !tight)} bind:offsetHeight={heights[placed.id]}>
+              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
               {#if placed.id === 'saves'}
                 {@render group('saves', 'Saving throws', saves)}
               {:else if placed.id === 'rules'}
@@ -873,12 +875,11 @@
     position: absolute;
     inset-block-start: var(--space-2);
     inset-inline-end: var(--shell-hold-pad);
-    z-index: 3;
-    display: flex;
-    gap: var(--space-1);
-    padding: var(--space-0);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+    z-index: 4;
+  }
+
+  .sheet-marks-pinned {
+    position: static;
   }
 
   .sheet-mark {
@@ -1079,30 +1080,77 @@
     color: var(--ink-dim);
   }
 
-  .sheet-band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
-    align-items: stretch;
-    gap: var(--space-4);
+  .sheet-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    margin-block-start: calc(-1 * clamp(var(--space-4), 3cqi, var(--space-6)));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
     min-width: 0;
+    padding-block: var(--space-3);
+    background: var(--ground);
+  }
+
+  .sheet-rests-under {
+    display: none;
+  }
+
+  @container page (max-width: 36rem) {
+    .sheet-bar {
+      gap: var(--space-2);
+    }
+
+    .sheet-bar > .sheet-head-tools {
+      display: none;
+    }
+
+    .sheet-rests-under {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .sheet-bar > .sheet-marks-pinned {
+      position: absolute;
+      inset-block-start: var(--space-3);
+      inset-inline-end: 0;
+    }
+
+    .sheet-crown {
+      padding-inline-end: calc(var(--sheet-bar-marks, 0) * (2.75rem + var(--space-1)));
+    }
   }
 
   .sheet-crown {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 14rem;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--space-3);
     min-width: 0;
-    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks, 0) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
   }
 
   .sheet-lines {
     display: grid;
-    flex: 1 1 12rem;
-    gap: var(--space-2);
+    gap: var(--space-0);
     min-width: 0;
+  }
+
+  .sheet-crown .sheet-name {
+    font-size: var(--text-xl);
+  }
+
+  .sheet-crown-hp {
+    display: flex;
+    flex: 1 1 28rem;
+    min-width: 0;
+  }
+
+  .sheet-crown-hp > :global(.vitals) {
+    flex: 1;
   }
 
   .sheet-meta {
@@ -1130,11 +1178,6 @@
     box-shadow: var(--focus-ring);
   }
 
-  .sheet-rests {
-    align-self: center;
-    flex-wrap: wrap;
-  }
-
   .sheet-grid {
     min-width: 0;
   }
@@ -1151,6 +1194,10 @@
 
   .sheet-cell-fill {
     block-size: 100%;
+  }
+
+  .sheet-cell-row {
+    min-block-size: 100%;
   }
 
   .sheet-cell > :global(*) {
@@ -1173,6 +1220,27 @@
     contain: inline-size;
   }
 
+  .sheet-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: start;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+    background: var(--ground-deep);
+    container-type: inline-size;
+  }
+
+  .sheet-desk-pane {
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
   .sheet-leaf {
     display: flex;
     flex-direction: column;
@@ -1180,11 +1248,6 @@
     min-width: 0;
   }
 
-  @media (max-width: 60rem) {
-    .sheet-band {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 
   .sheet-head {
     display: flex;
@@ -1324,6 +1387,7 @@
   .sheet-tool.sheet-tool-layout {
     display: none;
   }
+
 
   @media (max-width: 40rem) {
     .sheet-nav {

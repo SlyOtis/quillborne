@@ -16,9 +16,11 @@
   import Ornament from "$components/ui/Ornament.svelte";
   import Meter from "$components/ui/Meter.svelte";
 
-  const {onrest}: {
+  const {onrest, shape = 'card'}: {
     /** Runs when the player asks to roll hit dice, and opens the short rest. */
     onrest?: () => void
+    /** A card of its own, or one line that sits in a row beside the sheet's name. */
+    shape?: 'card' | 'line'
   } = $props()
 
   const {info} = getContext<CharacterContext>('character')
@@ -72,7 +74,7 @@
   }
 </script>
 
-<div class="vitals" class:vitals-down={hp.current === 0}>
+<div class="vitals" class:vitals-line={shape === 'line'} class:vitals-down={hp.current === 0}>
   <div class="vitals-head">
     <span class="dnd-label vitals-title">Hit points</span>
     <IconBtn title="Roll hit dice" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
@@ -263,6 +265,80 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+  }
+
+  .vitals-line {
+    display: grid;
+    grid-template-columns: max-content minmax(2rem, 1fr) auto;
+    grid-template-areas: 'body bar head' 'death death death';
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--ground-raised);
+  }
+
+  .vitals-line .vitals-head {
+    grid-area: head;
+    min-block-size: 0;
+  }
+
+  .vitals-line .vitals-title {
+    display: none;
+  }
+
+  .vitals-line .vitals-body {
+    grid-area: body;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .vitals-line .vitals-fields {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+  }
+
+  .vitals-line .vitals-pair,
+  .vitals-line .vitals-field,
+  .vitals-line .vitals-acts {
+    flex: none;
+  }
+
+  .vitals-line .vitals-field-large .vitals-inline {
+    font-size: var(--text-2xl);
+  }
+
+  .vitals-line .vitals-inline {
+    font-size: var(--text-lg);
+  }
+
+  .vitals-line .vitals-bar {
+    grid-area: bar;
+  }
+
+  .vitals-line .vitals-death {
+    grid-area: death;
+  }
+
+  @container page (max-width: 36rem) {
+    .vitals-line {
+      grid-template-columns: max-content minmax(2rem, 1fr) auto;
+      grid-template-areas: 'body body head' 'bar bar bar' 'death death death';
+      border-radius: var(--radius-lg);
+      padding: var(--space-2) var(--space-3) var(--space-3);
+    }
+
+    .vitals-line .vitals-body {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .vitals-line .vitals-fields {
+      gap: var(--space-3);
+    }
   }
 
   @media (max-width: 40rem) {
