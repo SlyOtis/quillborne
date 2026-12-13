@@ -187,7 +187,7 @@
       <div class="dnd-loading" role="status" aria-label="Summoning the monster"><span class="dnd-spinner"></span></div>
     {/if}
   {:else}
-    <header class="dnd-band beast-band">
+    <header class="beast-band">
       <div class="dnd-band-line">
         <span class="beast-lead">
           <IconBtn title="Back to the monsters" onclick={() => navigate('/main/monsters')}>
@@ -299,7 +299,7 @@
 
 <style>
   .beast-band {
-    padding-block: var(--space-4);
+    padding-block: var(--space-2) var(--space-4);
   }
 
   .beast-lead {
@@ -312,16 +312,13 @@
   .beast-eyebrow {
     margin: 0;
     min-width: 0;
-    color: var(--metal);
   }
 
   .beast-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -332,6 +329,7 @@
     align-items: start;
     gap: var(--space-5);
     min-width: 0;
+    margin-block-end: var(--space-5);
   }
 
   .beast-sheet-beside {
@@ -361,11 +359,9 @@
   }
 
   .beast-haunt b {
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    display: block;
+    font-weight: 500;
+    color: var(--ink-faint);
   }
 
   .beast-chips {
@@ -378,7 +374,6 @@
   .beast-note {
     margin: 0;
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
   }
 

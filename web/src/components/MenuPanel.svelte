@@ -36,6 +36,14 @@
     <div class="dnd-scroll dnd-menupanel-body">
       <SoundBoardComponent soundBoard={$soundBoardStore ?? null} onSoundBoardChange={handleSoundBoardChange} />
     </div>
+  {:else if $menuView === 'soundboard'}
+    {@render head()}
+    <div class="dnd-menupanel-body">
+      <div class="dnd-empty">
+        <span class="dnd-empty-mark"><Glyph name="sound" size="lg" /></span>
+        <p class="dnd-menupanel-note">Open a character to use their sound board.</p>
+      </div>
+    </div>
   {:else if $menuView === 'music'}
     <header class="dnd-menupanel-rail">
       {@render back()}
@@ -65,14 +73,6 @@
   .dnd-menupanel {
     --menu-pad: var(--space-4);
     --menu-row: 2.6rem;
-    --menu-line: var(--metal-dim);
-    --menu-line-strong: var(--metal);
-    --menu-surface: var(--ground-raised);
-    --menu-surface-lift: var(--ground-lift);
-    --menu-accent: var(--metal-bright);
-    --menu-radius: var(--radius-sm);
-    --menu-surface-sunk: var(--ground-deep);
-    --menu-hair: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
 
     display: flex;
     flex-direction: column;
@@ -82,33 +82,26 @@
   }
 
   .dnd-menupanel-head {
-    position: relative;
-    z-index: 1;
-    padding: var(--menu-pad);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 -1px 0 var(--keyline), 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   .dnd-menupanel-rail {
-    position: relative;
-    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-1);
     min-height: var(--menu-row);
-    padding-inline: var(--space-2);
-    background: var(--menu-surface-sunk);
-    border-bottom: var(--menu-hair);
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   .dnd-menupanel-body {
     flex: 1;
     min-height: 0;
     padding: var(--menu-pad);
+  }
+
+  .dnd-menupanel-note {
+    margin: 0;
   }
 
   .dnd-menupanel-body-flush {

@@ -57,35 +57,27 @@
 
 <style>
   .roll-grid {
-    --roll-seat: 11.4rem;
-    --roll-row: calc(var(--roll-seat) * 1.9);
+    --roll-seat: 10.5rem;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--roll-seat), 100%), 1fr));
-    gap: var(--space-6);
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--roll-seat), 100%), 1fr));
+    gap: var(--space-4);
     min-width: 0;
   }
 
   .roll-grid :global(.dnd-card-tile) {
     width: 100%;
-    min-block-size: var(--roll-row);
   }
 
   .roll-kin {
     flex: 1 0 100%;
-    font-family: var(--font-body);
     font-size: var(--text-sm);
-    color: var(--ink);
+    color: var(--ink-dim);
   }
 
   .roll-draft {
-    display: flex;
     flex: 1 0 100%;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--space-7);
-    font-family: var(--font-display);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
+    font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--state-warn);
   }
 </style>

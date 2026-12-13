@@ -117,7 +117,9 @@
           class="remove-btn"
           onclick={() => removeClip(clip.id)}
           title="Remove sound"
+          aria-label="Remove {clip.name}"
         >
+          <Glyph name="close" size="sm" />
         </button>
       </div>
     {/each}
@@ -128,6 +130,8 @@
       class="clip-button add-button medieval-button"
       onclick={openFileDialog}
       disabled={isUploading}
+      aria-label="Add sounds"
+      title="Add sounds"
     >
       <div class="clip-content">
         <div class="clip-icon">
@@ -150,20 +154,16 @@
 <style>
   .clips-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
     gap: var(--space-2);
     margin-bottom: var(--space-4);
     padding: var(--space-2);
-    border: var(--border-hair) dashed transparent;
-    border-radius: var(--radius-sm);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    border-radius: var(--radius-lg);
+    transition: background-color var(--speed) var(--ease);
   }
 
   .clips-grid.dragged-over {
-    border-color: var(--metal-bright);
-    border-style: solid;
-    background: var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down), inset 0 0 30px -10px var(--ember-glow);
+    background: var(--metal-wash);
   }
 
   .clip-tile {
@@ -181,27 +181,31 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    border-radius: var(--radius-sm);
   }
 
   .clip-content {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     text-align: center;
   }
 
   .clip-icon {
-    font-size: 1.2em;
-    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    color: var(--metal);
   }
 
   .clip-name {
     font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    line-height: 1.1;
+    font-weight: 600;
+    line-height: 1.2;
     word-break: break-word;
     max-width: 100%;
     overflow: hidden;
@@ -212,110 +216,108 @@
   }
 
   .medieval-button.add-button {
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--rim-thin), var(--bevel-down);
+    background: transparent;
+    border: var(--border-hair) dashed var(--stone-light);
     color: var(--ink-faint);
-    font-size: var(--text-xl);
+  }
+
+  .medieval-button.add-button .clip-icon {
+    background: transparent;
+    color: inherit;
   }
 
   .medieval-button.add-button:hover:not(:disabled) {
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 18px -4px var(--ember-glow);
+    border-color: var(--metal);
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .clip-button.playing,
   .medieval-button.playing:disabled {
-    background:
-      radial-gradient(ellipse 80% 80% at 50% 60%, var(--ember-glow) 0%, transparent 75%),
-      linear-gradient(180deg, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 30%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim), var(--bevel-down), inset 0 0 14px var(--ember-glow);
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
     opacity: 1;
+    cursor: default;
+  }
+
+  .clip-button.playing .clip-icon {
+    background: var(--metal);
+    color: var(--ink-on);
   }
 
   .remove-btn {
     position: absolute;
-    top: calc(var(--space-1) * -1);
-    right: calc(var(--space-1) * -1);
-    width: 1.5rem;
-    height: 1.5rem;
+    top: var(--space-1);
+    right: var(--space-1);
+    width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
     border: none;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--state-bad) 70%, var(--ink)) 0%, var(--state-bad) 45%, color-mix(in srgb, var(--state-bad) 45%, var(--shadow-ink)) 100%);
-    box-shadow: var(--rim-thin), 0 2px 4px var(--shade-hard);
-    color: var(--ink);
-    font-size: var(--text-sm);
-    font-weight: bold;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-faint);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    line-height: 1;
-    z-index: 10;
-    transition: filter 0.15s ease;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease), background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+  }
+
+  .clip-tile:hover .remove-btn,
+  .remove-btn:focus-visible {
+    opacity: 1;
   }
 
   .remove-btn:hover {
-    filter: brightness(1.2) drop-shadow(0 0 0.3rem var(--state-bad));
+    background: color-mix(in srgb, var(--state-bad) 16%, transparent);
+    color: var(--state-bad);
   }
 
   .remove-btn:active {
-    filter: brightness(0.85);
+    transform: scale(0.94);
+  }
+
+  .remove-btn:focus-visible,
+  .medieval-button:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .medieval-button {
     position: relative;
     cursor: pointer;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
+    background: var(--ground-lift);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-lg);
     padding: var(--space-2) var(--space-3);
     min-height: 2.5rem;
-    transition: box-shadow 0.15s ease, filter 0.15s ease, color 0.15s ease, text-shadow 0.15s ease;
-    box-shadow: var(--rim-thin), var(--bevel-up), 0 2px 4px var(--shade-hard);
-    font-family: var(--font-display);
-    font-weight: 700;
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 2px var(--shadow-ink);
-    color: var(--metal);
+    font-family: var(--font-body);
+    color: var(--ink);
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .medieval-button:hover:not(:disabled) {
-    box-shadow:
-      inset 0 0 0 1px var(--keyline),
-      inset 0 0 0 2px var(--metal-bright),
-      inset 0 0 0 3px var(--keyline),
-      var(--bevel-up),
-      inset 0 -10px 18px -8px var(--ember-glow),
-      0 2px 4px var(--shade-hard);
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+    background: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)), var(--ground-lift);
   }
 
   .medieval-button:active:not(:disabled) {
-    box-shadow: var(--rim-thin), inset 0 3px 5px var(--shade-hard), inset 0 -1px 0 var(--sheen-soft);
-    filter: brightness(0.85);
-  }
-
-  .medieval-button:active:not(:disabled) .clip-content {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
 
   .medieval-button:disabled {
     cursor: not-allowed;
     opacity: 0.6;
+  }
+
+  @media (hover: none) {
+    .remove-btn {
+      opacity: 1;
+    }
   }
 </style>

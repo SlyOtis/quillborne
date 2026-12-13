@@ -1,18 +1,16 @@
-import { get, readonly, writable } from 'svelte/store';
+import { derived, get, writable } from 'svelte/store';
+import type { SheetLayout } from '../api/types';
 import { userProfile } from '../stores/auth.store';
 
 const THEME_KEY = 'dnd_theme';
-const DEFAULT_THEME = 'medieval';
-const GROUND_TOKEN = '--ground-deep';
-
-export type Design = 'carved' | 'plain';
+const DEFAULT_THEME = 'hearth';
+const GROUND_TOKEN = '--ground';
 
 export interface ThemeOption {
   id: string;
   name: string;
   description: string;
   colors: string[];
-  design: Design;
 }
 
 export interface ThemeState {
@@ -21,18 +19,21 @@ export interface ThemeState {
 }
 
 export const availableThemes: ThemeOption[] = [
-  { id: 'medieval', name: 'Alliance', description: 'Midnight blue, gilded trim and starlight', colors: ['#dcb672', '#ff9f2e', '#10182d'], design: 'carved' },
-  { id: 'forest', name: 'Night Elf', description: 'Moonlit violet wood and silver leaf', colors: ['#b39be6', '#7fe6d4', '#2c1f3d'], design: 'carved' },
-  { id: 'fire', name: 'Horde', description: 'Scorched timber, riveted iron and war paint', colors: ['#c2874a', '#ff4a1c', '#452414'], design: 'carved' },
-  { id: 'arcane', name: 'Scourge', description: 'Bone, black iron and plague light', colors: ['#cfc6a2', '#8fe04a', '#383c32'], design: 'carved' },
-  { id: 'ocean', name: 'Frozen Throne', description: 'Rimed steel under a cold glow', colors: ['#9ccbe6', '#6fdcff', '#2f3c48'], design: 'carved' },
-  { id: 'vellum', name: 'Vellum', description: 'Warm parchment, ember red ink and plain surfaces', colors: ['#8a2b33', '#365f91', '#f7f0dd'], design: 'plain' },
-  { id: 'grove', name: 'Golden Wood', description: 'Deep green shade, gold leaf and plain surfaces', colors: ['#d2ad5f', '#7fa7d6', '#14201a'], design: 'plain' }
+  { id: 'hearth', name: 'Hearth', description: 'Walnut dark, candle gold and a warm ember', colors: ['#dba65e', '#e5824a', '#211a15'] },
+  { id: 'ember', name: 'Ember', description: 'Banked coals, rosewood and copper', colors: ['#e6ab6b', '#ec6c4f', '#251816'] },
+  { id: 'dusk', name: 'Dusk', description: 'Plum twilight over lamplit gold', colors: ['#e3b373', '#ea8c6f', '#211b28'] },
+  { id: 'grove', name: 'Grove', description: 'Deep moss, gold leaf and sage', colors: ['#d6b067', '#93bfa6', '#1a201b'] },
+  { id: 'vellum', name: 'Vellum', description: 'Warm parchment, sepia ink and rust', colors: ['#9b5a24', '#b8512b', '#fdf9f2'] }
 ];
 
-const worn = writable<Design>('carved', (set) => set(getDesign()));
+export const SHEET_LAYOUTS: { id: SheetLayout; title: string; note: string }[] = [
+  { id: 'tabs', title: 'Tabs', note: 'One part at a time: overview, actions, spells and the rest' },
+  { id: 'sheet', title: 'Character sheet', note: 'The whole sheet on one page, with actions, spells and gear in a tabbed panel beside it' }
+];
 
-export const design = readonly(worn);
+export const sheetLayout = derived(userProfile, ($profile): SheetLayout =>
+  SHEET_LAYOUTS.find((one) => one.id === $profile?.preferences?.sheet_layout)?.id ?? 'tabs'
+);
 
 export function getTheme(): string {
   const saved = localStorage.getItem(THEME_KEY);
@@ -46,19 +47,12 @@ export function getDefaultTheme(): string {
   return DEFAULT_THEME;
 }
 
-export function getDesign(): Design {
-  const theme = getTheme();
-  return availableThemes.some((candidate) => candidate.id === theme && candidate.design === 'plain') ? 'plain' : 'carved';
-}
-
 export function setTheme(id: string): void {
   const theme = availableThemes.some((candidate) => candidate.id === id) ? id : DEFAULT_THEME;
   const root = document.documentElement;
   localStorage.setItem(THEME_KEY, theme);
   root.setAttribute('data-theme', theme);
-  root.setAttribute('data-design', getDesign());
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue(GROUND_TOKEN).trim());
-  worn.set(getDesign());
 }
 
 export function createThemeStore() {

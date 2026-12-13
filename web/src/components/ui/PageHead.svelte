@@ -45,35 +45,19 @@
     view?: Snippet
     /** The strip along the bottom edge: the page tabs. */
     bottom?: Snippet
-    /** The picture painted across the band behind the title, under a scrim that shades its edges. */
+    /** The picture set behind the title, under a scrim that keeps the words readable. */
     banner?: Snippet
-    /** A small tab hanging from the band's lower edge, centred. */
+    /** A small control set centred under the head. */
     tab?: Snippet
   } = $props()
 
   const named = $derived(crumbs.filter((one) => one.title.trim()))
 </script>
 
-<header class="dnd-band dnd-pagehead" class:dnd-pagehead-tabbed={Boolean(bottom)} class:dnd-pagehead-banner={Boolean(banner)}>
+<header class="dnd-pagehead" class:dnd-pagehead-tabbed={Boolean(bottom)} class:dnd-pagehead-banner={Boolean(banner)}>
   {#if banner}
     <div class="dnd-pagehead-banner-clip" aria-hidden="true">{@render banner()}</div>
   {/if}
-
-  <div class="dnd-band-line dnd-pagehead-line">
-    <div class="dnd-pagehead-title">
-      {#if heading}
-        {@render heading()}
-      {:else}
-        <h1 class="dnd-heading dnd-heading-hero dnd-pagehead-name">{title}</h1>
-      {/if}
-      {#if count !== undefined}
-        <span class="dnd-pagehead-count">{count}</span>
-      {/if}
-    </div>
-    {#if actions}
-      <span class="dnd-band-acts">{@render actions()}</span>
-    {/if}
-  </div>
 
   {#if named.length > 0}
     <nav class="dnd-label dnd-pagehead-part dnd-pagehead-crumbs" aria-label="Where this sits">
@@ -87,6 +71,22 @@
       {/each}
     </nav>
   {/if}
+
+  <div class="dnd-pagehead-line">
+    <div class="dnd-pagehead-title">
+      {#if heading}
+        {@render heading()}
+      {:else}
+        <h1 class="dnd-heading dnd-heading-hero dnd-pagehead-name">{title}</h1>
+      {/if}
+      {#if count !== undefined}
+        <span class="dnd-pagehead-count">{count}</span>
+      {/if}
+    </div>
+    {#if actions}
+      <span class="dnd-pagehead-acts">{@render actions()}</span>
+    {/if}
+  </div>
 
   {#if center}
     <div class="dnd-pagehead-part dnd-pagehead-center">{@render center()}</div>
@@ -118,18 +118,19 @@
 
 <style>
   .dnd-pagehead {
-    --pagehead-pad: var(--space-6);
-    --pagehead-hold: calc(var(--shell-hold-pad) + max(0px, (100% - var(--shell-hold-max)) / 2));
+    --pagehead-hold: calc(var(--shell-hold-pad) + max(0rem, (100% - var(--shell-hold-max)) / 2));
     display: grid;
     align-content: center;
     gap: var(--space-3);
+    min-width: 0;
     margin: 0;
-    padding: var(--pagehead-pad) 0;
+    padding: var(--space-6) 0 var(--space-4);
   }
 
   .dnd-pagehead-banner {
     position: relative;
     isolation: isolate;
+    padding-block: var(--space-8) var(--space-5);
   }
 
   .dnd-pagehead-banner-clip {
@@ -137,7 +138,6 @@
     inset: 0;
     z-index: -1;
     overflow: hidden;
-    border-radius: inherit;
     pointer-events: none;
     user-select: none;
   }
@@ -146,13 +146,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--shadow-ink) 72%, transparent) 0%,
-      color-mix(in srgb, var(--shadow-ink) 22%, transparent) 40%,
-      color-mix(in srgb, var(--shadow-ink) 28%, transparent) 60%,
-      color-mix(in srgb, var(--shadow-ink) 82%, transparent) 100%
-    );
+    background: color-mix(in srgb, var(--ground) 62%, transparent);
   }
 
   .dnd-pagehead-banner-clip > :global(*) {
@@ -169,30 +163,9 @@
     object-fit: cover;
   }
 
-  .dnd-pagehead-banner .dnd-pagehead-crumb,
-  .dnd-pagehead-banner .dnd-pagehead-crumb-mark,
   .dnd-pagehead-banner .dnd-pagehead-count,
   .dnd-pagehead-banner .dnd-pagehead-lede {
     color: var(--ink);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 var(--space-3) var(--shadow-ink);
-  }
-
-  .dnd-pagehead-banner .dnd-pagehead-crumb-step:hover {
-    color: var(--metal-bright);
-  }
-
-  .dnd-pagehead-banner .dnd-pagehead-crumbs {
-    justify-self: start;
-    max-inline-size: 100%;
-    padding-inline: var(--space-2);
-    border-radius: var(--radius-sm);
-  }
-
-  .dnd-pagehead-banner .dnd-pagehead-crumbs,
-  .dnd-pagehead-banner .dnd-band-acts > :global(.dnd-iconbtn) {
-    background: color-mix(in srgb, var(--shadow-ink) 45%, transparent);
-    -webkit-backdrop-filter: blur(var(--space-2)) saturate(1.2);
-    backdrop-filter: blur(var(--space-2)) saturate(1.2);
   }
 
   .dnd-pagehead-line,
@@ -206,15 +179,27 @@
   }
 
   .dnd-pagehead-line {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    min-width: 0;
+  }
+
+  .dnd-pagehead-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
 
   .dnd-pagehead-title {
     display: flex;
     flex: 1 1 auto;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-1) var(--space-3);
     min-width: 0;
   }
@@ -222,14 +207,14 @@
   .dnd-pagehead-name {
     margin: 0;
     min-width: 0;
+    font-size: var(--text-2xl);
     overflow-wrap: anywhere;
   }
 
   .dnd-pagehead-count {
     flex: none;
-    font-family: var(--font-figures);
+    font-family: var(--font-body);
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
     color: var(--ink-faint);
   }
 
@@ -250,11 +235,12 @@
     max-inline-size: 100%;
     padding: 0;
     border: none;
+    border-radius: var(--radius-sm);
     background: none;
     font: inherit;
     letter-spacing: inherit;
     text-transform: inherit;
-    color: var(--metal);
+    color: var(--ink-faint);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -262,6 +248,8 @@
 
   .dnd-pagehead-crumb-step {
     cursor: pointer;
+    color: var(--metal);
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-pagehead-crumb-step:hover {
@@ -289,7 +277,8 @@
 
   .dnd-pagehead-lede {
     margin: 0;
-    font-size: var(--text-sm);
+    max-inline-size: var(--size-read-max);
+    font-size: var(--text-md);
     color: var(--ink-dim);
   }
 
@@ -319,32 +308,10 @@
 
   .dnd-pagehead-bottom {
     min-width: 0;
-  }
-
-  .dnd-pagehead:has(.dnd-pagehead-tab) {
-    position: relative;
+    padding-block-start: var(--space-2);
   }
 
   .dnd-pagehead-tab {
-    position: absolute;
-    inset-block-start: calc(100% - var(--space-1));
-    inset-inline-start: 50%;
-    z-index: 1;
-    padding: var(--space-1) var(--space-5) var(--space-2);
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-    background: linear-gradient(180deg, var(--ground-deep) 0%, color-mix(in srgb, var(--shadow-ink) 82%, var(--ground-deep)) 100%);
-    box-shadow: 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
-    clip-path: inset(var(--space-1) calc(var(--space-3) * -1) calc(var(--space-3) * -1));
-    transform: translateX(-50%);
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagehead-tab {
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-    background: var(--ground);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-pagehead-count {
-    color: var(--ink-dim);
+    justify-self: center;
   }
 </style>

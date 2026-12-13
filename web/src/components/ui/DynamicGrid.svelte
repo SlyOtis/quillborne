@@ -311,7 +311,7 @@
     position: relative;
     width: 100%;
     min-width: 0;
-    transition: height 0.2s ease;
+    transition: height var(--speed) var(--ease);
   }
 
   .dnd-grid-placeholder {
@@ -319,12 +319,12 @@
     top: 0;
     left: 0;
     z-index: 2;
-    background: color-mix(in srgb, var(--ember) 15%, transparent);
-    border: var(--border-hair) dashed color-mix(in srgb, var(--ember) 60%, transparent);
-    border-radius: var(--radius-md);
+    background: var(--metal-wash);
+    border: none;
+    border-radius: var(--radius-lg);
     pointer-events: none;
     user-select: none;
-    transition: transform 0.1s ease, left 0.1s ease;
+    transition: transform var(--speed) var(--ease), left var(--speed) var(--ease);
   }
 
   .dnd-grid-item {
@@ -334,7 +334,7 @@
     box-sizing: border-box;
     min-width: 0;
     touch-action: none;
-    transition: transform 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+    transition: transform var(--speed) var(--ease), left var(--speed) var(--ease), width var(--speed) var(--ease), height var(--speed) var(--ease);
   }
 
   .dnd-grid-pending .dnd-grid-item {
@@ -385,8 +385,8 @@
   .dnd-grid-resizer-top-left::after {
     top: 0.25rem;
     left: 0.25rem;
-    border-top: var(--border-width) solid var(--metal-bright);
-    border-left: var(--border-width) solid var(--metal-bright);
+    border-top: var(--border-width) solid var(--ink-faint);
+    border-left: var(--border-width) solid var(--ink-faint);
   }
 
   .dnd-grid-resizer-bottom-right {
@@ -398,7 +398,7 @@
   .dnd-grid-resizer-bottom-right::after {
     right: 0.25rem;
     bottom: 0.25rem;
-    border-right: var(--border-width) solid var(--metal-bright);
-    border-bottom: var(--border-width) solid var(--metal-bright);
+    border-right: var(--border-width) solid var(--ink-faint);
+    border-bottom: var(--border-width) solid var(--ink-faint);
   }
 </style>

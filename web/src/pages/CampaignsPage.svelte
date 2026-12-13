@@ -6,10 +6,7 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
   import Button from '$components/ui/Button.svelte'
-  import Ornament from '$components/ui/Ornament.svelte'
   import Shell from '$components/ui/Shell.svelte'
-  import Sigil from '$components/ui/Sigil.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
   import CampaignsPanel from './main/CampaignsPanel.svelte'
 
   setContext('dialogState', {
@@ -42,25 +39,21 @@
 <Shell drawers title="Campaigns" width="wide">
   <div class="camps">
     <header class="camps-crown">
-      <p class="dnd-label camps-eyebrow">Chronicles</p>
-      <h1 class="dnd-heading dnd-heading-hero camps-name">Campaigns</h1>
-      <p class="camps-lede">{$userCampaigns.length} under way</p>
-      <span class="camps-rule"><Ornament name="divider" tone="metal" /></span>
+      <div class="camps-words">
+        <h1 class="camps-name">Campaigns</h1>
+        <p class="camps-lede">{$userCampaigns.length} under way</p>
+      </div>
+      <Button variant="primary" onclick={createCampaign}>New campaign</Button>
     </header>
 
     <section class="camps-part" aria-label="Campaigns">
-      <header class="camps-divide">
-        <h2 class="dnd-label camps-divide-name">All campaigns</h2>
-        <span class="camps-divide-run"></span>
-        <input
-          type="text"
-          class="dnd-search camps-divide-search"
-          placeholder="Search the chronicles..."
-          aria-label="Search campaigns"
-          bind:value={search}
-        />
-        <Sigil title="Raise a new campaign" tone="verdigris" size="sm" onclick={createCampaign} frame="plate"><Glyph name="campaign" size="sm" /></Sigil>
-      </header>
+      <input
+        type="search"
+        class="dnd-search camps-search"
+        placeholder="Search campaigns"
+        aria-label="Search campaigns"
+        bind:value={search}
+      />
       <CampaignsPanel {loading} {search} />
     </section>
   </div>
@@ -74,66 +67,41 @@
   }
 
   .camps-crown {
-    display: grid;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .camps-eyebrow {
-    margin: 0;
-    color: var(--metal);
-  }
-
-  .camps-name {
-    margin: 0;
-  }
-
-  .camps-lede {
-    margin: 0;
-    font-family: var(--font-figures);
-    letter-spacing: var(--tracking-wide);
-    font-size: var(--text-xs);
-    color: var(--ink-dim);
-  }
-
-  .camps-rule {
-    display: block;
-    width: min(21.25rem, 70%);
-  }
-
-  .camps-part {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: var(--space-4);
     min-width: 0;
   }
 
-  .camps-divide {
-    --camps-search: calc(var(--space-8) * 3);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+  .camps-words {
+    display: grid;
+    gap: var(--space-1);
     min-width: 0;
   }
 
-  .camps-divide-name {
+  .camps-name {
     margin: 0;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px var(--ember-glow);
+    font-size: var(--text-3xl);
+    line-height: 1.05;
   }
 
-  .camps-divide-run {
-    flex: 1;
-    min-width: 0;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
-    box-shadow: 0 1px 0 var(--shadow-ink);
+  .camps-lede {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
   }
 
-  .camps-divide-search {
-    flex: 0 1 var(--camps-search);
-    width: auto;
+  .camps-part {
+    display: grid;
+    gap: var(--space-5);
     min-width: 0;
   }
 
+  .camps-search {
+    --camps-search: calc(var(--space-8) * 4.5);
+    width: min(100%, var(--camps-search));
+    min-height: var(--space-6);
+  }
 </style>

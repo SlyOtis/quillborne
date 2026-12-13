@@ -1,6 +1,5 @@
 <script lang="ts">
   import {rollSave} from "$lib/engine";
-  import Button from "$components/ui/Button.svelte";
 
   const {title, short, modifier, proficient}: {
     /** The name of the save, written in the roll log. */
@@ -21,78 +20,80 @@
   }
 </script>
 
-<Button variant="ghost" size="md" fill title="Roll {title} save" onclick={roll}>
-  <span class="save" class:save-proficient={proficient}>
-    <span class="save-pip"></span>
-    <span class="save-short">{short}</span>
-    <span class="save-bonus dnd-inset">{sign}{modifier}</span>
-  </span>
-</Button>
+<button type="button" class="save" class:save-proficient={proficient} title="Roll {title} save" onclick={roll}>
+  <span class="save-pip"></span>
+  <span class="save-short">{short}</span>
+  <span class="save-bonus">{sign}{modifier}</span>
+</button>
 
 <style>
   .save {
     display: flex;
-    flex: 1;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
+    min-block-size: 2.25rem;
+    padding: var(--space-1) var(--space-2);
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .save:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  .save:active {
+    transform: scale(0.98);
+  }
+
+  .save:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .save-pip {
     flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--texture-noise), var(--ground-deep);
-    border: var(--border-hair) solid var(--metal-dim);
-    box-shadow: var(--bevel-down);
-    transform: rotate(45deg);
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-radius: var(--radius-pill);
+    background: var(--stone);
   }
 
   .save-proficient .save-pip {
-    background: linear-gradient(135deg, var(--ember-core) 0%, var(--metal-bright) 30%, var(--metal) 60%, var(--metal-dim) 100%);
-    border-color: var(--keyline);
-    box-shadow: inset 0 1px 0 var(--sheen-strong), 0 0 0.4rem var(--ember-glow);
+    background: var(--metal);
   }
 
   .save-short {
     flex: 1;
-    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-align: start;
     color: var(--ink-dim);
   }
 
-  .save-proficient .save-short {
-    color: var(--metal-bright);
-  }
-
   .save-bonus {
     flex: none;
+    min-inline-size: 2.75rem;
     padding: 0 var(--space-2);
-    font-family: var(--font-figures);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    font-variant-numeric: lining-nums tabular-nums;
-    letter-spacing: 0;
-    color: var(--metal-bright);
-  }
-
-  :global(:root[data-design='plain']) .save-pip,
-  :global(:root[data-design='plain']) .save-proficient .save-pip {
     border-radius: var(--radius-pill);
-    border-color: var(--ink-faint);
-    background: none;
-    box-shadow: none;
-    transform: none;
+    font-family: var(--font-figures);
+    font-size: var(--text-md);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.6;
+    text-align: end;
+    color: var(--ink-dim);
   }
 
-  :global(:root[data-design='plain']) .save-proficient .save-pip {
-    border-color: var(--metal);
-    background: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .save-proficient .save-short,
-  :global(:root[data-design='plain']) .save-bonus {
-    color: var(--ink);
+  .save-proficient .save-bonus {
+    background: var(--metal-wash);
+    text-align: center;
+    color: var(--metal-bright);
   }
 </style>

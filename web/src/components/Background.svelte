@@ -41,10 +41,9 @@
         bottom: 0;
         left: 0;
         z-index: 0;
-        background: var(--backdrop, var(--ground-deep));
+        background: var(--ground);
 
         user-select: none;
-        pointer-events: none;
         pointer-events: none;
     }
 
@@ -64,7 +63,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: radial-gradient(ellipse 70% 50% at 50% 0%, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 82%, transparent) 100%);
+        background: color-mix(in srgb, var(--ground) 82%, transparent);
         opacity: 1;
     }
 
@@ -86,9 +85,5 @@
         min-width: 177.77vh;
         transform: translateX(-50%);
         border: none;
-    }
-
-    :global(:root[data-design='plain']) .inner:after {
-        background: color-mix(in srgb, var(--shadow-ink) 70%, transparent);
     }
 </style>

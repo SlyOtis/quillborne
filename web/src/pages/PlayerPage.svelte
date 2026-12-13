@@ -43,7 +43,7 @@
     <section class="player-hero" aria-label="Player">
       <div class="player-hero-word">
         <p class="dnd-label player-hero-eyebrow">Player</p>
-        <h1 class="dnd-heading player-hero-name">{name}</h1>
+        <h1 class="player-hero-name">{name}</h1>
         <p class="player-hero-note">{characters.length} characters, {shared.length} campaigns.</p>
       </div>
       <div class="player-hero-face">
@@ -89,12 +89,15 @@
   }
 
   .player-hero {
-    --player-face: calc(var(--space-8) * 4);
+    --player-face: calc(var(--space-8) * 2.5);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: center;
     gap: var(--space-5);
     min-width: 0;
+    padding: clamp(var(--space-5), 4cqi, var(--space-7));
+    border-radius: var(--radius-xl);
+    background: var(--ground-raised);
   }
 
   .player-hero-word {
@@ -106,16 +109,11 @@
 
   .player-hero-eyebrow {
     margin: 0;
-    color: var(--metal);
-    text-shadow: 0 0.0625rem 0 var(--ground-deep), 0 0 0.5rem var(--ember-glow);
   }
 
   .player-hero-name {
-    font-size: calc(var(--text-3xl) * 1.25);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    color: var(--metal-bright);
-    text-shadow: 0 0.125rem 0 var(--ground-deep), 0 0 0.125rem var(--ground-deep), 0 0 1rem var(--ember-glow), 0 0 2.5rem color-mix(in srgb, var(--ember-glow) 60%, transparent);
+    font-size: var(--text-3xl);
+    line-height: 1.05;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -126,7 +124,6 @@
     margin: 0;
     font-family: var(--font-body);
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-dim);
   }
 
@@ -136,19 +133,28 @@
     justify-content: end;
     min-width: 0;
     block-size: var(--player-face);
-    margin-block-end: var(--space-5);
   }
 
   .player-tiles {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .player-tiles :global(.dnd-card-tile) {
+    width: auto;
   }
 
   .player-note {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--ink-dim);
+    color: var(--ink-faint);
+  }
+
+  @container page (max-width: 36rem) {
+    .player-hero {
+      --player-face: calc(var(--space-8) * 1.5);
+    }
   }
 </style>

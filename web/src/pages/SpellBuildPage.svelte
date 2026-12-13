@@ -173,7 +173,7 @@
       <div class="dnd-loading" role="status" aria-label="Laying out the spell"><span class="dnd-spinner"></span></div>
     {/if}
   {:else}
-    <header class="dnd-band quire-band">
+    <header class="quire-band">
       <div class="dnd-band-line">
         <p class="dnd-label quire-lead">{spell ? 'The spell writer' : 'A new spell'}</p>
         <span class="dnd-band-acts">{@render acts()}</span>
@@ -346,22 +346,19 @@
 
 <style>
   .quire-band {
-    padding-block: var(--space-4);
+    padding-block: var(--space-2) var(--space-4);
   }
 
   .quire-lead {
     margin: 0;
     min-width: 0;
-    color: var(--metal);
   }
 
   .quire-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }

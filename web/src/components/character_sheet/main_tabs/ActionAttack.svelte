@@ -27,32 +27,21 @@
   import Chip from "$components/ui/Chip.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
 
-  let {actions, now, view = 'tab'}: {
+  let {actions, now}: {
     /** The attacks of one action type, one row each. */
     actions: CharacterAction[]
     /** The time held spells and forms are read against. */
     now: number
-    /** `tab` lists the attacks as rows of a table, `page` as cards with their figures large. */
-    view?: 'tab' | 'page'
   } = $props()
 
   const {inventory, info, spells, feats} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  const columns: TableColumn[] = [
-    {key: 'title', label: 'Attack', width: 'minmax(6em, 2fr)'},
-    {key: 'range', label: 'Range', width: '6.5em'},
-    {key: 'hit', label: 'Hit / DC', width: '5.5em'},
-    {key: 'damage', label: 'Damage', width: '6.5em'},
-    {key: 'notes', label: 'Notes', width: 'minmax(6em, 2fr)'},
-    {key: 'actions', label: ''}
-  ]
-
   type Hurt = {damage: Damage, name: string, label: string, title: string}
 
-  type Attack = TableRow & {
+  type Attack = {
+    id: string
     action: CharacterAction
     kind: string
     range: string
@@ -120,8 +109,6 @@
     }
   }))
 
-  const attack = (row: TableRow) => row as Attack
-
   async function rollToHit(row: Attack) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(row.action.name, true)
@@ -150,8 +137,7 @@
   }
 </script>
 
-{#snippet cell(key: string, given: TableRow)}
-    {@const row = attack(given)}
+{#snippet cell(key: string, row: Attack)}
     {#if key === 'title'}
         <span class="title" class:dry={row.dry}>
             <span class="name" title={row.action.name}>{row.action.name}</span>
@@ -162,28 +148,6 @@
             {/if}
             {#if row.action.atWill}<Chip still>At will</Chip>{/if}
         </span>
-    {:else if key === 'range'}
-        {#if row.range}<span class="range" class:dry={row.dry}>{row.range}</span>{/if}
-    {:else if key === 'hit'}
-        {#if row.save}
-            <span class="save" class:dry={row.dry}><b>DC {row.save.dc}</b> {row.save.word}</span>
-        {:else}
-            <span class="stack">
-                <Button variant="secondary" size="sm" fill disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>
-                    {sign(row.toHit)}
-                </Button>
-            </span>
-        {/if}
-    {:else if key === 'damage'}
-        {#if row.hurts.length}
-            <span class="stack">
-                {#each row.hurts as hurt, at (at)}
-                    <Button variant="secondary" size="sm" fill disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>
-                        {hurt.label}
-                    </Button>
-                {/each}
-            </span>
-        {/if}
     {:else if key === 'notes'}
         {#if row.notes || row.leveled}
             <span class="notes" class:dry={row.dry}>
@@ -203,48 +167,43 @@
     {/if}
 {/snippet}
 
-{#snippet used(given: TableRow)}
-    {@const row = attack(given)}
+{#snippet used(row: Attack)}
     <IconBtn title={row.used ? `Take back ${row.action.name}` : `Mark ${row.action.name} used`} tone="ink" active={row.used} onclick={() => putActionUsed(row.action.name, !row.used)}>
         <Glyph name="check" size="sm" />
     </IconBtn>
 {/snippet}
 
-{#if view === 'page'}
-    <ul class="dnd-attacks">
-        {#each rows as row (row.id)}
-            <li class="dnd-attack" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
-                <span class="dnd-attack-head">
-                    {@render cell('title', row)}
-                    {@render used(row)}
-                </span>
-                <span class="dnd-attack-figures">
-                    {#if row.save}
-                        <span class="dnd-attack-figure"><b>DC {row.save.dc}</b><small>{row.save.word} save</small></span>
-                    {:else}
-                        <span class="dnd-attack-figure"><b>{sign(row.toHit)}</b><small>to hit</small></span>
-                    {/if}
-                    {#each row.hurts as hurt, at (at)}
-                        <span class="dnd-attack-figure"><b>{hurt.label}</b><small>{hurt.damage.type || 'damage'}</small></span>
-                    {/each}
-                </span>
-                <span class="dnd-attack-acts">
-                    {#if !row.save}
-                        <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>Hit</Button>
-                    {/if}
-                    {#each row.hurts as hurt, at (at)}
-                        <Button variant="ghost" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
-                    {/each}
-                </span>
-                {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
-                {@render cell('notes', row)}
-                {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
-            </li>
-        {/each}
-    </ul>
-{:else}
-    <Table {columns} {rows} {cell} actions={used} />
-{/if}
+<ul class="dnd-attacks">
+    {#each rows as row (row.id)}
+        <li class="dnd-attack" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
+            <span class="dnd-attack-head">
+                {@render cell('title', row)}
+                {@render used(row)}
+            </span>
+            <span class="dnd-attack-figures">
+                {#if row.save}
+                    <span class="dnd-attack-figure"><b>DC {row.save.dc}</b><small>{row.save.word} save</small></span>
+                {:else}
+                    <span class="dnd-attack-figure"><b>{sign(row.toHit)}</b><small>to hit</small></span>
+                {/if}
+                {#each row.hurts as hurt, at (at)}
+                    <span class="dnd-attack-figure"><b>{hurt.label}</b><small>{hurt.damage.type || 'damage'}</small></span>
+                {/each}
+            </span>
+            <span class="dnd-attack-acts">
+                {#if !row.save}
+                    <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>Hit</Button>
+                {/if}
+                {#each row.hurts as hurt, at (at)}
+                    <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
+                {/each}
+            </span>
+            {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
+            {@render cell('notes', row)}
+            {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
+        </li>
+    {/each}
+</ul>
 
 <style>
     .title {
@@ -259,8 +218,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
     }
 
     .sub {
@@ -271,35 +233,11 @@
         font-family: var(--font-body);
         font-size: var(--text-xs);
         font-weight: 400;
-        font-style: italic;
-        color: var(--ink-dim);
+        color: var(--ink-faint);
     }
 
     .need {
         color: var(--ember);
-    }
-
-    .range {
-        white-space: nowrap;
-        font-family: var(--font-figures);
-        color: var(--ink);
-    }
-
-    .stack {
-        display: grid;
-        gap: var(--space-1);
-    }
-
-    .save {
-        white-space: nowrap;
-        color: var(--ink-dim);
-    }
-
-    .save b {
-        font-family: var(--font-figures);
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
     }
 
     .notes {
@@ -318,7 +256,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: var(--text-xs);
-        font-style: italic;
         color: var(--ink-faint);
     }
 
@@ -339,13 +276,13 @@
     .dnd-attack {
         display: flex;
         flex-direction: column;
-        gap: var(--space-2);
+        gap: var(--space-3);
         min-width: 0;
-        padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-md);
-        background: var(--ground);
-        font-family: var(--font-display);
+        padding: var(--space-4) var(--space-5);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
         font-size: var(--text-sm);
+        transition: background-color var(--speed) var(--ease);
     }
 
     .dnd-attack-used {
@@ -370,6 +307,7 @@
         align-items: flex-end;
         gap: var(--space-2) var(--space-5);
         margin-block-start: auto;
+        padding-block-start: var(--space-1);
     }
 
     .dnd-attack-figure {
@@ -379,8 +317,10 @@
 
     .dnd-attack-figure b {
         font-family: var(--font-figures);
-        font-size: var(--text-2xl);
+        font-size: var(--text-xl);
+        font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
+        letter-spacing: var(--tracking-tight);
         line-height: 1;
         color: var(--ink);
     }
@@ -388,13 +328,13 @@
     .dnd-attack-figure small {
         font-family: var(--font-body);
         font-size: var(--text-xs);
-        color: var(--ink-dim);
+        color: var(--ink-faint);
     }
 
     .dnd-attack-acts {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-2);
+        gap: var(--space-1);
     }
 
     .dnd-attack-range {

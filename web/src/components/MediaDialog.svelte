@@ -279,47 +279,43 @@
   .dnd-media {
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    padding: var(--space-5);
   }
 
   .dnd-media-tabs {
     display: flex;
     gap: var(--space-1);
+    justify-self: start;
+    max-width: 100%;
     padding: var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down), inset 0 0 0 1px var(--keyline);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
   }
 
   .dnd-media-tab {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
-    padding: var(--space-2) var(--space-3);
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: none;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-dim);
     cursor: pointer;
-    transition: color 0.15s ease, box-shadow 0.15s ease;
+    transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
 
   .dnd-media-tab:hover:not(:disabled) {
-    color: var(--metal-bright);
+    color: var(--ink);
   }
 
-  .dnd-media-tab-on {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 22%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim-thin), var(--bevel-up);
+  .dnd-media-tab-on,
+  .dnd-media-tab-on:hover:not(:disabled) {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-media-tab:focus-visible {
@@ -340,7 +336,7 @@
 
   .dnd-media-shelves {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     max-height: min(28rem, 50vh);
     min-height: calc(var(--space-8) * 2);
     padding-inline-end: var(--space-1);
@@ -353,7 +349,6 @@
 
   .dnd-media-shelf-name {
     margin: 0;
-    color: var(--metal);
   }
 
   .dnd-media-grid {
@@ -367,30 +362,29 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-6) var(--space-5);
-    border: var(--border-hair) dashed var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    padding: var(--space-7) var(--space-5);
+    border: var(--border-hair) dashed color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--ground-veil);
+    transition: border-color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
 
   .dnd-media-drop-live,
   .dnd-media-drop:focus-within {
-    border-color: var(--metal-bright);
+    border-color: var(--metal);
     border-style: solid;
-    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard), var(--glow-metal);
+    background: var(--metal-wash);
   }
 
   .dnd-media-drop-title {
     margin: 0;
     text-align: center;
     font-family: var(--font-display);
-    font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .dnd-media-pick {
@@ -418,8 +412,8 @@
   }
 
   .dnd-media-held-name {
-    font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-weight: 600;
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -432,20 +426,17 @@
 
   .dnd-media-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .dnd-media-foot {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: var(--border-hair) solid var(--metal-dim);
   }
 </style>

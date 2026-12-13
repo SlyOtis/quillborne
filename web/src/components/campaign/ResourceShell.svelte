@@ -27,16 +27,16 @@
   import GalleryDialog from '$components/GalleryDialog.svelte'
   import MediaDialog from '$components/MediaDialog.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
-  import { SHAPES, type PortraitFrame } from '$components/ui/Portrait.svelte'
+  import { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte'
   import { unfold } from '$lib/unfold'
   import BlockEditor from '$components/ui/BlockEditor.svelte'
   import BlockSidebar from '$components/ui/BlockSidebar.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import BlockReader from '$components/ui/BlockReader.svelte'
   import Button from '$components/ui/Button.svelte'
+  import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Ornament from '$components/ui/Ornament.svelte'
   import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
@@ -105,10 +105,9 @@
   let galleryAt = $state(0)
   let media = $state<{ kind: MediaKind; current?: string; resolve: (asset: MediaAsset | null) => void } | null>(null)
   let frame = $state('')
-  let bandHeight = $state(0)
   let tagLine = $state('')
 
-  const traced = $derived(one.frame in SHAPES ? (one.frame as PortraitFrame) : null)
+  const traced = $derived(PORTRAIT_FRAMES.find((choice) => choice.id === one.frame)?.id ?? null)
 
   const canWrite = $derived(
     fixed ? false : fresh || !one.user_id ? Boolean($user) : Boolean($user && one.user_id === $user.user_id)
@@ -642,7 +641,7 @@
   {:else}
     <input bind:this={picker} class="page-pick" type="file" accept="image/*" aria-label="Add a picture" onchange={addImage} />
 
-    <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0} style:--page-face="{bandHeight}px">
+    <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0}>
       {#if one.image || one.images.length > 0}
         <div class="page-side">
           {#if one.image}
@@ -675,7 +674,7 @@
         </div>
       {/if}
 
-      <div class="page-band-main" bind:clientHeight={bandHeight}>
+      <div class="page-band-main">
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
@@ -719,7 +718,7 @@
 
               {#if one.tags.length > 0}
                 <div class="page-tags">
-                  {#each one.tags as tag (tag)}<button type="button" class="page-tag" title="Search for #{tag}" onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</button>{/each}
+                  {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
                 </div>
               {/if}
             {/if}
@@ -871,7 +870,7 @@
   .page-side {
     display: grid;
     gap: var(--space-3);
-    width: var(--page-face);
+    width: calc(var(--space-8) * 3.5);
     max-width: 100%;
     min-width: 0;
   }
@@ -884,29 +883,28 @@
 
   .page-face {
     display: block;
-    width: var(--page-face);
-    height: var(--page-face);
-    max-width: 100%;
+    width: 100%;
+    aspect-ratio: 1;
     padding: 0;
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
+    background: var(--ground-raised);
     cursor: zoom-in;
-    transition: box-shadow 0.18s ease, filter 0.18s ease;
+    transition: transform var(--speed) var(--ease), opacity var(--speed) var(--ease);
   }
 
   .page-face:hover {
-    filter: brightness(1.06);
-    box-shadow: var(--rim), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md), 0 0 14px var(--ember-glow);
+    opacity: 0.92;
+  }
+
+  .page-face:active {
+    transform: scale(0.98);
   }
 
   .page-face-traced {
-    width: auto;
     aspect-ratio: 100 / 140;
     overflow: visible;
-    border: none;
     border-radius: 0;
     background: none;
   }
@@ -925,12 +923,7 @@
   .page-gallery {
     --page-shot: var(--space-7);
     display: flex;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down);
+    gap: var(--space-2);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: thin;
@@ -943,36 +936,30 @@
     padding: 0;
     overflow: hidden;
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    box-shadow: var(--rim-thin), var(--shadow-sm);
+    border-radius: var(--radius-md);
+    background: var(--ground-raised);
     scroll-snap-align: start;
     cursor: zoom-in;
-    opacity: 0.8;
-    transition: opacity 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    opacity: 0.7;
+    transition: opacity var(--speed) var(--ease);
   }
 
-  .page-shot:hover {
+  .page-shot:hover,
+  .page-shot-on {
     opacity: 1;
-    filter: brightness(1.08);
-    box-shadow: var(--rim-thin), 0 0 12px var(--ember-glow);
   }
-  @container (max-width: 40rem) {
-    .page-band-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
 
-    .page-side {
-      order: 1;
-      width: 100%;
-    }
-
-    .page-face {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 3 / 2;
-    }
+  .page-shot-on {
+    box-shadow: 0 0 0 var(--border-width) var(--metal);
   }
+
+  .page-shot :global(img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
   .page-name {
     margin: 0;
     min-width: 0;
@@ -985,9 +972,7 @@
     border: none;
     border-radius: 0;
     background: none;
-    color: var(--metal-bright);
-    -webkit-text-fill-color: var(--metal-bright);
-    filter: none;
+    color: var(--ink);
     caret-color: var(--metal);
   }
 
@@ -999,7 +984,7 @@
 
   .page-lede-host {
     width: 100%;
-    max-width: 70ch;
+    max-width: var(--size-read-max);
     padding: 0;
     border: none;
     border-radius: 0;
@@ -1010,11 +995,7 @@
   }
 
   .page-head {
-    --page-part: calc(var(--space-8) * 3);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--page-part), 100%), 1fr));
-    align-items: start;
-    gap: var(--space-5);
     min-width: 0;
   }
 
@@ -1022,20 +1003,14 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    max-width: var(--size-read-max);
     min-width: 0;
   }
 
-  .page-shot-on {
-    opacity: 1;
-    box-shadow: var(--rim), 0 0 14px var(--ember-glow);
-  }
-
-  .page-shot :global(img) {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
+  .page-part > dl:empty,
+  .page-part:not(:has(dl > *, .page-tags, input)) {
+    display: none;
   }
 
   .page-pick {
@@ -1051,7 +1026,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: var(--space-5);
   }
 
   .page-fact-line input {
@@ -1064,38 +1038,13 @@
     gap: var(--space-2);
   }
 
-  .page-tag {
-    padding: var(--space-0) var(--space-2);
-    border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, var(--ground-lift) 0%, var(--ground-deep) 100%);
-    box-shadow: var(--rim-thin);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    cursor: pointer;
-    transition: color 0.15s ease, text-shadow 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .page-tag:hover {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-    box-shadow: var(--rim-thin), 0 0 10px var(--ember-glow);
-  }
-
-  .page-tag:active {
-    filter: brightness(0.85);
-  }
-
   .page-write {
-    --page-blocks: 0px;
+    --page-blocks: 0rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--page-blocks);
     align-items: stretch;
     min-width: 0;
-    transition: grid-template-columns 250ms ease-in-out;
+    transition: grid-template-columns 250ms var(--ease);
   }
 
   .page-write-blocks {
@@ -1107,24 +1056,26 @@
     flex-direction: column;
     flex: 1;
     gap: var(--space-3);
+    width: 100%;
+    max-width: var(--size-read-max);
     min-width: 0;
     min-height: 0;
+  }
+
+  .page-body:has(.page-write-blocks) {
+    max-width: none;
   }
 
   .page-divide {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    height: var(--space-6);
     min-width: 0;
   }
 
   .page-divide-run {
     flex: 1;
     min-width: 0;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
-    box-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .page-kids {
@@ -1134,33 +1085,31 @@
   }
 
   .page-kid {
-    padding: var(--space-1) var(--space-3);
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent), color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent)),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal-dim);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    transition: color 0.15s ease, text-shadow 0.15s ease, box-shadow 0.15s ease;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
     cursor: pointer;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .page-kid:hover {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-    box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal);
   }
 
   .page-kid:active {
-    filter: brightness(0.85);
-    box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal-dim);
+    transform: scale(0.98);
+  }
+
+  .page-kid:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .page-acts-row {
@@ -1172,8 +1121,7 @@
   .page-word {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--ember-core);
-    text-shadow: 0 0 8px var(--ember-glow), 0 1px 0 var(--shadow-ink);
+    color: var(--ember);
   }
 
   .page-drop {
@@ -1196,12 +1144,24 @@
 
   .page-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     font-size: var(--text-sm);
     color: var(--ink);
+  }
+
+  @container (max-width: 40rem) {
+    .page-band-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-side {
+      width: 100%;
+    }
+
+    .page-face {
+      aspect-ratio: 3 / 2;
+    }
   }
 </style>

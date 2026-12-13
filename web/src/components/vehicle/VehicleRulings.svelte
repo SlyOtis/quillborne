@@ -84,8 +84,7 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
+    background: var(--ground-veil);
   }
 
   .vr-line {
@@ -127,10 +126,10 @@
 
   .vr-pick select {
     min-width: 0;
-    padding: var(--space-1) var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--ground-deep);
+    padding: var(--space-1) var(--space-3);
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
     color: var(--ink);
     font: inherit;
     font-size: var(--text-sm);

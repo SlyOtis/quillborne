@@ -94,56 +94,43 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     width: 100%;
-    min-height: var(--space-7);
+    max-width: min(100%, var(--shell-hold-max, 100%));
     min-width: 0;
+    margin-inline: auto;
     padding-block: var(--space-2);
-    padding-inline: var(--space-3);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent), color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent)),
-      var(--texture-noise),
-      var(--stone);
-    border: none;
-    box-shadow: var(--bevel-up), inset 0 -1px 0 var(--keyline), 0 1px 0 var(--metal-dim), 0 2px 0 var(--metal), 0 3px 0 var(--keyline), 0 5px 8px var(--shade);
+    padding-inline: var(--shell-hold-pad, var(--space-4));
   }
 
   .camp-jump {
     flex: none;
-    padding: var(--space-1) var(--space-3);
+    min-height: calc(var(--space-6) + var(--space-1));
+    padding: var(--space-1) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal-dim);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    font-weight: 700;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-dim);
     cursor: pointer;
-    transition: color 0.15s ease, text-shadow 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .camp-jump:hover {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-    box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
   .camp-jump:active {
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
-  .camp-jump-on {
-    background:
-      radial-gradient(ellipse 80% 120% at 50% 110%, var(--ember-glow) 0%, transparent 70%),
-      var(--texture-noise),
-      linear-gradient(180deg, var(--ground-lift) 0%, var(--ground-raised) 100%);
+  .camp-jump-on,
+  .camp-jump-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-    box-shadow: var(--rim-thin), 0 0 12px var(--ember-glow);
   }
 
   .camp-jump:focus-visible {
@@ -154,32 +141,5 @@
   .camp-bar-run {
     flex: 1;
     min-width: 0;
-    height: var(--border-hair);
-    background: linear-gradient(90deg, var(--metal), var(--metal-dim) 40%, transparent);
-    box-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  :global(:root[data-design='plain']) .camp-bar {
-    background: var(--ground);
-    box-shadow: 0 var(--border-hair) 0 var(--stone);
-  }
-
-  :global(:root[data-design='plain']) .camp-jump,
-  :global(:root[data-design='plain']) .camp-jump:hover {
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .camp-jump-on {
-    background: var(--metal-wash);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .camp-jump:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .camp-bar-run {
-    background: var(--metal);
-    box-shadow: none;
   }
 </style>

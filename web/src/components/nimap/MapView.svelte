@@ -202,7 +202,7 @@
   }
 
   .dnd-map-view-spot {
-    background: radial-gradient(ellipse at 48% 42%, var(--ground-raised), var(--ground) 85%);
+    background: var(--ground-raised);
   }
 
   .dnd-map-view canvas {

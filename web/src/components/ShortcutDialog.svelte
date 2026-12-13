@@ -72,7 +72,7 @@
 
 <svelte:window onkeydowncapture={listen} />
 
-<BaseDialog bind:isOpen title="Pin an action" width="520px">
+<BaseDialog bind:isOpen title="Pin an action" width="34rem">
   <div class="dnd-shortcut">
     <p class="dnd-shortcut-note">
       Pick an action to pin to the navigator, then press the keyboard key that should fire it. The shortcut is saved on your profile and only applies to you.
@@ -88,7 +88,6 @@
           aria-selected={picked === action.id}
           onclick={() => pick(action.id)}
         >
-          <span class="dnd-shortcut-keyline" aria-hidden="true"></span>
           <span class="dnd-shortcut-mark"><Glyph name={action.glyph} size="sm" /></span>
           <span class="dnd-shortcut-name">{action.title}</span>
           {#if pinned.has(action.id)}
@@ -134,12 +133,12 @@
 
 <style>
   .dnd-shortcut {
-    --shortcut-rows: 8;
-    --shortcut-row: var(--space-7);
+    --shortcut-rows: 7;
+    --shortcut-row: 2.75rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    padding: var(--space-5);
   }
 
   .dnd-shortcut-note {
@@ -152,55 +151,40 @@
   .dnd-shortcut-roll {
     display: flex;
     flex-direction: column;
+    gap: var(--space-0);
     max-height: calc(var(--shortcut-row) * var(--shortcut-rows));
     overflow-y: auto;
-    margin-inline: calc(var(--space-6) * -1);
-    border-block: none;
-    background:
-      var(--texture-noise),
-      var(--ground-well);
-    box-shadow: var(--rim-thin), var(--bevel-down), inset 0 0 16px 2px var(--shade-hard);
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--ground-veil);
   }
 
   .dnd-shortcut-row {
-    position: relative;
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     min-height: var(--shortcut-row);
-    padding: var(--space-2) var(--space-6) var(--space-2) var(--space-5);
+    padding: var(--space-1) var(--space-3);
     border: none;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 45%, transparent);
+    border-radius: var(--radius-md);
     background: none;
     color: var(--ink);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
     text-align: start;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .dnd-shortcut-row:last-child {
-    border-bottom: none;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-shortcut-row:hover {
-    background: radial-gradient(ellipse 60% 140% at 0% 50%, color-mix(in srgb, var(--ember-glow) 40%, transparent) 0%, transparent 70%);
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  .dnd-shortcut-row-on {
-    background:
-      radial-gradient(ellipse 60% 140% at 0% 50%, var(--ember-glow) 0%, transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 14%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 70%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone-dark);
-    box-shadow: var(--rim-thin), var(--bevel-up);
+  .dnd-shortcut-row-on,
+  .dnd-shortcut-row-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-shortcut-row:focus-visible {
@@ -208,50 +192,17 @@
     box-shadow: var(--focus-ring);
   }
 
-  .dnd-shortcut-keyline {
-    width: var(--border-heavy);
-    height: var(--space-5);
-    border-radius: var(--radius-sm);
-    background: var(--metal-dim);
-    opacity: 0.5;
-    transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .dnd-shortcut-row:hover .dnd-shortcut-keyline {
-    background: var(--metal);
-    opacity: 0.9;
-  }
-
-  .dnd-shortcut-row-on .dnd-shortcut-keyline {
-    background: var(--ember);
-    opacity: 1;
-    box-shadow: var(--glow-ember);
-  }
-
   .dnd-shortcut-mark {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--space-6);
-    height: var(--space-6);
-    border: none;
-    border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim-thin), var(--bevel-up);
-    color: var(--metal);
-    transition: color 0.15s ease, box-shadow 0.15s ease;
+    color: var(--ink-faint);
+    transition: color var(--speed) var(--ease);
   }
 
-  .dnd-shortcut-row:hover .dnd-shortcut-mark {
-    color: var(--metal-bright);
-  }
-
+  .dnd-shortcut-row:hover .dnd-shortcut-mark,
   .dnd-shortcut-row-on .dnd-shortcut-mark {
-    color: var(--metal-bright);
-    box-shadow: var(--rim-thin), var(--bevel-up), var(--glow-ember);
+    color: var(--metal);
   }
 
   .dnd-shortcut-name {
@@ -268,36 +219,27 @@
     min-width: var(--space-6);
     padding: 0 var(--space-2);
     line-height: var(--space-5);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-bottom-color: var(--keyline);
-    border-bottom-width: var(--border-heavy);
     border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone-dark);
-    box-shadow: var(--bevel-up);
+    background: var(--ground-lift);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: normal;
-    color: var(--metal-bright);
+    color: var(--ink-dim);
   }
 
   .dnd-shortcut-row-on .dnd-shortcut-key {
-    border-color: var(--metal);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-shortcut-bind {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
   }
 
   .dnd-shortcut-label {
+    flex-basis: 100%;
     margin: 0;
-    color: var(--metal);
   }
 
   .dnd-shortcut-catch {
@@ -305,47 +247,41 @@
     min-width: 0;
     min-height: var(--shortcut-row);
     padding: 0 var(--space-4);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down);
-    font-family: var(--font-display);
-    font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-dim);
     text-align: center;
     cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, text-shadow 0.15s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-shortcut-catch:hover:not(:disabled) {
-    border-color: var(--metal);
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
-  .dnd-shortcut-catch-live {
-    border-color: var(--metal-bright);
-    box-shadow: var(--bevel-down), var(--glow-ember);
+  .dnd-shortcut-catch-live,
+  .dnd-shortcut-catch-live:hover:not(:disabled) {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
     animation: dnd-shortcut-pulse 1.2s ease-in-out infinite alternate;
   }
 
   @keyframes dnd-shortcut-pulse {
     from {
-      box-shadow: var(--bevel-down), 0 0 8px color-mix(in srgb, var(--ember) 35%, transparent);
+      opacity: 1;
     }
     to {
-      box-shadow: var(--bevel-down), 0 0 22px color-mix(in srgb, var(--ember) 65%, transparent);
+      opacity: 0.7;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dnd-shortcut-catch-live {
+    .dnd-shortcut-catch-live,
+    .dnd-shortcut-catch-live:hover:not(:disabled) {
       animation: none;
     }
   }
@@ -368,6 +304,7 @@
 
   .dnd-shortcut-acts {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
   }

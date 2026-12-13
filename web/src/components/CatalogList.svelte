@@ -70,17 +70,17 @@
         aria-pressed={selected === entry.name}
         onclick={() => onpick(entry)}
       >
-        <span class="dnd-catalog-face dnd-arch">
-          {#if entry.image}
-            <StoredImage src={String(entry.image)} alt="" />
-          {:else}
-            <span class="dnd-catalog-initial">{entry.name.charAt(0).toUpperCase()}</span>
-          {/if}
-        </span>
-
         <span class="dnd-catalog-body">
         <span class="dnd-catalog-head">
-          <span class="dnd-heading dnd-catalog-name">{entry.name}</span>
+          <span class="dnd-catalog-face dnd-arch">
+            {#if entry.image}
+              <StoredImage src={String(entry.image)} alt="" />
+            {:else}
+              <span class="dnd-catalog-initial">{entry.name.charAt(0).toUpperCase()}</span>
+            {/if}
+          </span>
+          <span class="dnd-catalog-name">{entry.name}</span>
+        </span>
           <span class="dnd-catalog-facts">
             {#each getCatalogFacts(kind, entry) as fact (fact.key)}
               <span class="dnd-catalog-fact">
@@ -89,7 +89,6 @@
               </span>
             {/each}
           </span>
-        </span>
 
         <span class="dnd-catalog-note">{entry.description}</span>
         </span>
@@ -116,7 +115,7 @@
     <div class="dnd-catalog-row dnd-catalog-still">
       <span class="dnd-catalog-body">
       <span class="dnd-catalog-head">
-        <span class="dnd-heading dnd-catalog-name">Define your own</span>
+        <span class="dnd-catalog-name">Define your own</span>
       </span>
 
       <span class="dnd-catalog-note">
@@ -162,135 +161,69 @@
 
 <style>
   .dnd-catalog {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+    --catalog-seat: 17rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--catalog-seat), 100%), 1fr));
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .dnd-catalog-seat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    transition: background var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  }
+
+  .dnd-catalog-seat:hover {
+    background: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)), var(--ground-raised);
+  }
+
+  .dnd-catalog-seat:has(.dnd-catalog-row:focus-visible) {
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-catalog-seat-taken,
+  .dnd-catalog-seat-taken:hover {
+    background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-raised);
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
   }
 
   .dnd-catalog-row {
     display: flex;
     flex: 1;
     min-width: 0;
-    align-items: center;
-    gap: var(--space-4);
     padding: 0;
     border: none;
     background: none;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
     text-align: start;
   }
 
   .dnd-catalog-row:focus-visible {
     outline: none;
+    box-shadow: none;
+  }
+
+  .dnd-catalog-row:active {
+    transform: scale(0.98);
   }
 
   .dnd-catalog-still {
     cursor: default;
   }
 
-  .dnd-catalog-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-3) var(--space-5);
-    width: 100%;
-  }
-
-  .dnd-catalog-name {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--text-lg);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
-
-  .dnd-catalog-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-  }
-
-  .dnd-catalog-fact {
-    display: flex;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--ink);
-    font-family: var(--font-figures);
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-
-  .dnd-catalog-fact-key {
-    font-family: var(--font-display);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  .dnd-catalog-note {
-    max-width: 78ch;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
-  .dnd-catalog-seat {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border: none;
-    border-radius: var(--radius-sm);
-    background:
-      radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--metal) 7%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 18px 2px var(--shade-hard), var(--shadow-sm);
-    transition: box-shadow 0.18s ease, filter 0.18s ease;
-  }
-
-  .dnd-catalog-seat:hover {
-    box-shadow: var(--rim), inset 0 0 18px 2px var(--shade-hard), var(--shadow-md), 0 0 16px color-mix(in srgb, var(--metal) 40%, transparent);
-    filter: brightness(1.06);
-  }
-
-  .dnd-catalog-seat:hover .dnd-catalog-name {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-  }
-
-  .dnd-catalog-seat-taken {
-    box-shadow: var(--rim), inset 0 0 18px 2px var(--shade-hard), var(--shadow-md), 0 0 16px var(--ember-glow);
-  }
-
-  .dnd-catalog-face {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 4rem;
-    height: 5.375rem;
-    overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: radial-gradient(circle at 38% 26%, var(--ground-lift) 0%, var(--ground-deep) 84%);
-    box-shadow: var(--rim-thin), inset 0 0 10px var(--shade-hard);
-  }
-
-  .dnd-catalog-face :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .dnd-catalog-initial {
-    font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 10px var(--ember-glow);
+  .dnd-catalog-still:active {
+    transform: none;
   }
 
   .dnd-catalog-body {
@@ -302,36 +235,105 @@
     gap: var(--space-3);
   }
 
-  .dnd-catalog-more {
+  .dnd-catalog-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dnd-catalog-name {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .dnd-catalog-seat-taken .dnd-catalog-name {
+    color: var(--metal-bright);
+  }
+
+  .dnd-catalog-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .dnd-catalog-fact {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-0) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-size: var(--text-xs);
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--ink);
+  }
+
+  .dnd-catalog-fact-key {
+    color: var(--ink-faint);
+  }
+
+  .dnd-catalog-note {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--ink-dim);
+  }
+
+  .dnd-catalog-face {
+    display: flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 3.5rem;
+    overflow: hidden;
+    background: var(--ground-lift);
+  }
+
+  .dnd-catalog-face :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .dnd-catalog-initial {
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--metal);
+  }
+
+  .dnd-catalog-more {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border: none;
-    border-radius: var(--radius-sm);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 12%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 40%, color-mix(in srgb, var(--shadow-ink) 72%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim-thin), var(--bevel-up), var(--shadow-sm);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    cursor: pointer;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal-bright);
+    min-height: 2.25rem;
+    margin-inline-start: calc(var(--space-3) * -1);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-dim);
     white-space: nowrap;
+    transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-catalog-more:hover {
+    background: var(--ground-veil);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
-    filter: brightness(1.1);
-  }
-
-  .dnd-catalog-more:active {
-    filter: brightness(0.85);
   }
 
   .dnd-catalog-more:focus-visible {
@@ -356,16 +358,13 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-well);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .dnd-catalog-waits-name {
     flex: 1;
     min-width: 0;
-    font-family: var(--font-body);
     font-size: var(--text-xs);
     color: var(--ink-dim);
     overflow: hidden;
@@ -376,48 +375,39 @@
   .dnd-catalog-waits-drop {
     border: none;
     background: none;
-    font-family: var(--font-display);
+    font: inherit;
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
+    font-weight: 600;
     color: var(--ink-faint);
     cursor: pointer;
   }
 
   .dnd-catalog-waits-drop:hover {
     color: var(--state-bad);
-    text-shadow: 0 0 8px var(--state-bad), 0 1px 1px var(--shadow-ink);
   }
 
   .dnd-catalog-import {
     position: relative;
     z-index: 1;
-    padding: var(--space-2) var(--space-5);
+    min-height: 2.25rem;
+    padding: 0 var(--space-4);
     border: none;
-    border-radius: var(--radius-lg);
-    background:
-      linear-gradient(color-mix(in srgb, var(--ember) 16%, transparent), color-mix(in srgb, var(--ember) 16%, transparent)),
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--rim), var(--bevel-up), var(--shadow-sm);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-on);
     cursor: pointer;
+    transition: background var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-catalog-import:hover:not(:disabled) {
-    filter: brightness(1.1);
-    text-shadow: var(--glow-text);
+    background: var(--metal-bright);
   }
 
   .dnd-catalog-import:active:not(:disabled) {
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
   .dnd-catalog-import:disabled {
@@ -426,14 +416,18 @@
   }
 
   .dnd-catalog-own {
-    outline: var(--border-hair) dashed var(--metal-dim);
-    outline-offset: -0.5rem;
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .dnd-catalog-own:hover {
+    background: var(--ground-veil);
   }
 
   .dnd-catalog-own-live,
   .dnd-catalog-own:focus-within {
-    outline-color: var(--metal-bright);
-    box-shadow: var(--rim), inset 0 0 18px 2px var(--shade-hard), var(--shadow-md), 0 0 16px var(--ember-glow);
+    background: var(--metal-wash);
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
   }
 
   .dnd-catalog-input {
@@ -457,61 +451,5 @@
     width: 1rem;
     height: 1rem;
     flex: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-seat,
-  :global(:root[data-design='plain']) .dnd-catalog-seat:hover {
-    background: var(--ground);
-    box-shadow: none;
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-seat:hover {
-    background: var(--metal-wash);
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-seat-taken,
-  :global(:root[data-design='plain']) .dnd-catalog-own-live,
-  :global(:root[data-design='plain']) .dnd-catalog-own:focus-within {
-    box-shadow: var(--rim);
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-face {
-    background: var(--ground-veil);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-more,
-  :global(:root[data-design='plain']) .dnd-catalog-import {
-    background: var(--ground-veil);
-    box-shadow: none;
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-more:hover,
-  :global(:root[data-design='plain']) .dnd-catalog-import:hover:not(:disabled) {
-    background: var(--metal-wash);
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-more:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-waits {
-    border: none;
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-seat {
-    flex-wrap: wrap;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-row {
-    flex: 1 1 16rem;
-  }
-
-  :global(:root[data-design='plain']) .dnd-catalog-more {
-    margin-inline-start: auto;
   }
 </style>

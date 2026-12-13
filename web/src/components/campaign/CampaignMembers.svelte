@@ -347,7 +347,6 @@
 
   .table-list {
     display: grid;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -358,22 +357,21 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    min-height: var(--space-7);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard);
-    transition: box-shadow 0.18s ease, filter 0.18s ease;
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background: transparent;
+    transition: background-color var(--speed) var(--ease);
   }
 
   .table-row:hover {
-    filter: brightness(1.06);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), 0 0 12px color-mix(in srgb, var(--metal) 35%, transparent);
+    background: var(--ground-veil);
   }
 
   .table-row-name {
     min-width: 0;
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -394,11 +392,9 @@
 
   .table-alarm {
     margin: 0;
-    padding: var(--space-3);
-    border: var(--border-hair) solid var(--state-bad);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, var(--ground-raised)), var(--ground-deep));
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     font-size: var(--text-sm);
     color: var(--ink);
   }

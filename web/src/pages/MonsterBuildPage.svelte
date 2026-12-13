@@ -327,7 +327,7 @@
       <div class="dnd-loading" role="status" aria-label="Laying out the builder"><span class="dnd-spinner"></span></div>
     {/if}
   {:else}
-    <header class="dnd-band forge-band">
+    <header class="forge-band">
       <div class="dnd-band-line">
         <p class="dnd-label forge-eyebrow">
           {monster ? 'The monster builder' : 'A new monster, your own homebrew until you share it'}
@@ -709,7 +709,7 @@
 
 <style>
   .forge-band {
-    padding-block: var(--space-4);
+    padding-block: var(--space-2) var(--space-4);
   }
 
   .forge-template {
@@ -720,16 +720,13 @@
   .forge-eyebrow {
     margin: 0;
     min-width: 0;
-    color: var(--metal);
   }
 
   .forge-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
@@ -839,7 +836,6 @@
   .forge-note {
     margin: 0;
     font-size: var(--text-sm);
-    font-style: italic;
     color: var(--ink-faint);
   }
 

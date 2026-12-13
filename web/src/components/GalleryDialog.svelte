@@ -201,10 +201,8 @@
     inset: 0;
     z-index: 10000;
     display: grid;
-    background:
-      radial-gradient(ellipse 70% 60% at 50% 45%, color-mix(in srgb, var(--ember-glow) 14%, transparent) 0%, transparent 70%),
-      color-mix(in srgb, var(--ground-deep) 94%, transparent);
-    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--ground-deep) 94%, transparent);
+    backdrop-filter: blur(var(--space-3));
   }
 
   .gallery-stage {
@@ -228,7 +226,7 @@
     display: block;
     max-width: 100%;
     max-height: 100%;
-    transition: transform 0.12s ease-out;
+    transition: transform var(--speed) var(--ease);
     will-change: transform;
   }
 
@@ -273,23 +271,22 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-4);
+    max-width: calc(100vw - var(--space-6));
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), var(--bevel-up), var(--shadow-md);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-lg);
+    background: var(--ground-raised);
   }
 
   .gallery-count,
   .gallery-scale {
     font-family: var(--font-figures);
-    font-weight: 700;
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    font-size: var(--text-xs);
-    color: var(--metal);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    color: var(--ink-dim);
   }
 
   .gallery-strip {
@@ -306,9 +303,9 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: thin;
     border: none;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), inset 0 0 12px 2px var(--shade-hard), var(--shadow-md);
-    background: var(--texture-noise), var(--ground-plate);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    background: var(--ground-raised);
   }
 
   .gallery-shot {
@@ -317,24 +314,35 @@
     height: var(--gallery-shot);
     padding: 0;
     overflow: hidden;
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
+    border: none;
+    border-radius: var(--radius-md);
     background: var(--ground-deep);
     scroll-snap-align: start;
     cursor: pointer;
-    opacity: 0.7;
-    transition: opacity 0.15s ease, border-color 0.15s ease;
+    opacity: 0.6;
+    transition: opacity var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
 
   .gallery-shot:hover,
   .gallery-shot-on {
     opacity: 1;
-    border-color: var(--metal-bright);
-    box-shadow: var(--glow-metal);
+  }
+
+  .gallery-shot-on {
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
   }
 
   .gallery-shot-main {
-    box-shadow: var(--shadow-hearth-soft), inset 0 0 0 1px var(--ember);
+    box-shadow: inset 0 0 0 var(--border-width) var(--ember);
+  }
+
+  .gallery-shot-on.gallery-shot-main {
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
+  }
+
+  .gallery-shot:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .gallery-shot :global(img) {

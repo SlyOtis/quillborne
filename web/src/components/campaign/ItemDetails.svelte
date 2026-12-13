@@ -448,13 +448,13 @@
 
   .dnd-item-details-heads,
   .dnd-item-details-caption {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--ink-faint);
-    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .dnd-item-details-cell {
@@ -529,7 +529,6 @@
   }
 
   .dnd-item-details-origin {
-    font-style: italic;
     color: var(--ink-faint);
   }
 </style>

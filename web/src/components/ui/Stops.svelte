@@ -93,6 +93,7 @@
 <style>
   .dnd-stops {
     position: relative;
+    container-type: inline-size;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -114,41 +115,33 @@
 
   .dnd-stops-stop {
     flex: none;
-    padding: var(--space-1) var(--space-3);
-    border: var(--border-hair) solid transparent;
-    border-radius: var(--radius-sm);
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-4);
+    border: none;
+    border-radius: var(--radius-pill);
     background: none;
-    color: var(--metal);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    color: var(--ink-dim);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: color 0.15s ease, text-shadow 0.15s ease, box-shadow 0.15s ease;
+    transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .dnd-stops-stop:hover {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
   }
 
   .dnd-stops-stop:active {
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
-  .dnd-stops-stop-on {
-    border-color: transparent;
-    background:
-      radial-gradient(ellipse 80% 90% at 50% 100%, var(--ember-glow) 0%, transparent 75%),
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 0 0 1px var(--keyline), inset 0 0 0 2px var(--metal), inset 0 0 0 3px var(--keyline);
+  .dnd-stops-stop-on,
+  .dnd-stops-stop-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .dnd-stops-stop:focus-visible {
@@ -161,12 +154,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 6px var(--ember-glow);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  @container (max-width: 5rem) {
+    .dnd-stops-here {
+      display: none;
+    }
   }
 
   .dnd-stops-drop {
@@ -179,28 +176,12 @@
     gap: var(--space-1);
     min-width: calc(var(--space-8) * 2);
     padding: var(--space-2);
-    background:
-      var(--texture-noise),
-      var(--ground-plate);
-    border: none;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-lg);
   }
 
   .dnd-stops-pick {
     text-align: start;
-  }
-
-  :global(:root[data-design='plain']) .dnd-stops-stop-on {
-    background: var(--metal-wash);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-stops-stop:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-stops-drop {
-    box-shadow: var(--shadow-lg);
   }
 </style>

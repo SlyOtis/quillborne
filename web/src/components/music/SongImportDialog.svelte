@@ -161,33 +161,28 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-5);
-    background:
-      var(--texture-noise),
-      var(--ground-well);
-    border: var(--border-hair) dashed var(--metal-dim);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    padding: var(--space-6) var(--space-5);
+    background: color-mix(in srgb, var(--stone) 35%, transparent);
+    border: var(--border-hair) dashed var(--stone-light);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
 
   .dnd-songimport-drop-live,
   .dnd-songimport-drop:focus-within {
-    border-color: var(--metal-bright);
-    border-style: solid;
-    box-shadow: var(--bevel-down), inset 0 0 22px 4px var(--shade-hard), inset 0 0 30px -10px var(--ember-glow), var(--glow-metal);
+    border-color: var(--metal);
+    background: var(--metal-wash);
   }
 
   .dnd-songimport-drop-title {
     margin: 0;
     text-align: center;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .dnd-songimport-pick {
@@ -198,19 +193,14 @@
     margin: 0;
     color: var(--ink-faint);
     font-size: var(--text-sm);
-    font-style: italic;
   }
 
   .dnd-songimport-rows {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
     max-height: 40vh;
     margin: 0;
-    padding: var(--space-1);
-    background: var(--texture-noise), var(--ground-well);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), var(--bevel-down);
+    padding: 0;
     overflow-y: auto;
     list-style: none;
   }
@@ -221,14 +211,15 @@
     gap: var(--space-2);
     min-height: var(--space-7);
     padding: 0 var(--space-2);
-    border: var(--border-hair) solid transparent;
-    border-bottom-color: color-mix(in srgb, var(--metal-dim) 40%, transparent);
-    border-radius: var(--radius-sm);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-songimport-row-bad {
-    border-color: color-mix(in srgb, var(--state-bad) 55%, transparent);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--state-bad) 14%, transparent), transparent);
+    background: color-mix(in srgb, var(--state-bad) 12%, transparent);
+  }
+
+  .dnd-songimport-row-bad .dnd-songimport-mark {
+    color: var(--state-bad);
   }
 
   .dnd-songimport-mark {
@@ -263,7 +254,7 @@
   .dnd-songimport-size {
     flex: none;
     font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
   }
@@ -278,8 +269,6 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: var(--border-hair) solid var(--metal-dim);
-    box-shadow: inset 0 1px 0 var(--keyline);
+    padding-top: var(--space-2);
   }
 </style>

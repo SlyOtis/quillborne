@@ -22,7 +22,7 @@
     flush?: boolean
     /** Offers the navigator drawer at the start edge and the chat drawer at the end edge. */
     drawers?: boolean
-    /** Painted across the content ground, under the veil and the page. */
+    /** Painted across the content ground, under the page. */
     backdrop?: Snippet
     /** Controls placed on the bar after the name. */
     nav?: Snippet

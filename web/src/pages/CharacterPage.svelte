@@ -1,8 +1,8 @@
 <script lang="ts">
   import * as api from '$lib/api'
-  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfileRecentCharacters } from '$lib/api'
+  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character } from '$lib/api/types'
-  import { design, getTheme, setTheme } from "$lib/dialogs/theme";
+  import { getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from "$lib/dialogs/theme";
   import PlainBox from "$character-sheet/PlainBox.svelte";
   import Skills from "$character-sheet/Skills.svelte";
   import DefensesNConditions from "$character-sheet/DefensesNConditions.svelte";
@@ -20,7 +20,6 @@
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
   import Bestiary from "$character-sheet/Bestiary.svelte";
-  import MainTabs from "$character-sheet/main_tabs/MainTabs.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
@@ -29,9 +28,7 @@
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
-  import Fold from "$components/ui/Fold.svelte";
-  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
-  import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
+  import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
   import { sidebarStore } from "$lib/navigation";
   import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
@@ -39,7 +36,7 @@
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
   import VehiclePage from "./VehiclePage.svelte";
-  import Portrait, { type PortraitFrame } from "$components/ui/Portrait.svelte";
+  import Portrait, { PORTRAIT_FRAMES } from "$components/ui/Portrait.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
@@ -47,8 +44,13 @@
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
+  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
+  import Fold from "$components/ui/Fold.svelte";
+  import PillTabs from "$components/ui/PillTabs.svelte";
+  import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import type { MediaAsset } from "$lib/blocks";
@@ -111,14 +113,26 @@
     { id: 'items', label: 'Items', glyph: 'potion' },
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
-  const plain = $derived($design === 'plain');
-  const paged = $derived(loaded && plain && view === 'sheet' && !missing);
-  const leaf = $derived(PAGES.find((one) => one.id === new URLSearchParams($resolvedRoute.search).get('page'))?.id ?? PAGES[0].id);
-  const summary = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown'].join(' · '));
+  const carved = $derived($sheetLayout === 'sheet');
+  const paged = $derived(loaded && view === 'sheet' && !missing);
+  let leaf = $state(PAGES[0].id);
+  const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
+
+  const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
+  let desk = $state(DESK[0].value);
+
   function openLeaf(next: string) {
-    if (next !== leaf) navigate(`${sheetPath}?page=${next}`);
+    leaf = next;
+  }
+
+  async function putSheetLayout(next: string) {
+    const layout = SHEET_LAYOUTS.find((one) => one.id === next)?.id;
+    if (!layout || layout === $sheetLayout) return;
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, sheet_layout: layout } } : profile));
+    await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout })
+      .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
   }
 
   onMount(() => {
@@ -133,8 +147,8 @@
 
         setCharacterReadOnly(document.user_id !== $user?.user_id);
         putLoadedCharacter(document.character, document.revision);
-        layout = document.metadata.layout ?? {};
         ownerId = document.user_id;
+        layout = document.metadata.layout ?? {};
         currentCharacterId.set(characterId);
         putProfileRecentCharacters(getRecentCharacters($userProfile?.preferences?.recent_characters ?? [], characterId))
           .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
@@ -369,18 +383,20 @@
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = place.id === 'actions' || (place.id === 'defences' && !wrapped) ? undefined : natural[place.id]
+    const grown = place.id === 'actions' ? undefined : natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
   }))
   const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => place.id.startsWith('slot/')).map((place) => place.h)))
+  const inRow = (id: string) => id.startsWith('slot/') || (id === 'defences' && !wrapped)
+  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
   const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
   const places = $derived(grownPlaces.map((place) => {
     if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
-    if (place.id === 'defences' && !wrapped && !(layout.defences?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
+    if (inRow(place.id) && !(layout[place.id]?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
     return place
   }))
+
 
   let imageUrl = $derived.by(() => {
     if ($info.state?.image?.overlay === false) {
@@ -401,28 +417,19 @@
 
 {#snippet saves()}<SavingThrows/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
+{#snippet skills()}<Skills/>{/snippet}
 {#snippet defences()}
   <DefensesNConditions />
 {/snippet}
-{#snippet skills()}<Skills/>{/snippet}
 {#snippet tabs()}
-  <MainTabs initialTab="actionsTab">
-    {#snippet actionsTab()}
-      <ActionsTab/>
-    {/snippet}
-    {#snippet spellsTab()}
-      <SpellsTab/>
-    {/snippet}
-    {#snippet inventoryTab()}
-      <InventoryTab/>
-    {/snippet}
-    {#snippet featsTab()}
-      <FeaturesTab/>
-    {/snippet}
-    {#snippet backgroundTab()}
-      <BackgroundTab />
-    {/snippet}
-  </MainTabs>
+  <section class="sheet-desk" aria-label="Actions and inventory">
+    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={(next) => (desk = next)} />
+    {#key desk}
+      <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
+        {@render part(desk)}
+      </div>
+    {/key}
+  </section>
 {/snippet}
 
 {#snippet group(id: string, title: string, body: Snippet)}
@@ -432,6 +439,49 @@
     </Fold>
   {:else}
     {@render body()}
+  {/if}
+{/snippet}
+
+{#snippet vitals()}
+  {@render armorStat()}
+  <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+  {@render paceStats()}
+  {#each slots as slot (slot.id)}
+    <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
+  {/each}
+{/snippet}
+{#snippet part(id: string)}
+  {#if id === 'overview'}
+    <Held />
+    <div class="sheet-vitals">{@render vitals()}</div>
+    <div class="sheet-stats">
+      <Abilities/>
+    </div>
+    <div class="sheet-columns">
+      <div class="sheet-stack">
+        {@render saves()}
+        <DefensesNConditions part="defences" />
+      </div>
+      {@render skills()}
+      <div class="sheet-stack">
+        <Senses />
+        <Proficiencies />
+      </div>
+    </div>
+    <DefensesNConditions part="conditions" />
+    {@render ruleBlocks()}
+  {:else if id === 'actions'}
+    <ActionsTab/>
+  {:else if id === 'spells'}
+    <SpellsTab/>
+  {:else if id === 'features'}
+    <FeaturesTab/>
+  {:else if id === 'gear'}
+    <InventoryTab part="gear"/>
+  {:else if id === 'items'}
+    <InventoryTab part="items"/>
+  {:else if id === 'story'}
+    <BackgroundTab />
   {/if}
 {/snippet}
 
@@ -447,7 +497,7 @@
     <Portrait
       src={$info.imageUrl}
       alt={$info.name || 'Character'}
-      frame={($info.imageFrame as PortraitFrame) ?? 'shield'}
+      frame={PORTRAIT_FRAMES.find((choice) => choice.id === $info.imageFrame)?.id ?? 'arch'}
       {size}
     />
   </button>
@@ -474,20 +524,34 @@
 {/snippet}
 
 {#snippet armorStat()}
-  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} sub="class" tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
+  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
 {/snippet}
 
 {#snippet paceStats()}
   <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus}
             title="Proficiency"
-            subTitle="bonus"
             prefix="+"
   />
   {#if speed}
-    <Stat shape="cut" over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
+    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
   {:else}
-    <Stat shape="cut" over="Walking" value={$info.speed} label="Speed" />
+    <Stat over="Walking" value={$info.speed} label="Speed" />
   {/if}
+{/snippet}
+
+{#snippet rests()}
+  <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+    <IconBtn title="Short rest" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
+      <Glyph name="bonfire" size="sm" />
+    </IconBtn>
+    <IconBtn title="Long rest" disabled={!$rules.resolved} onclick={longRest}>
+      <Glyph name="tent" size="sm" />
+    </IconBtn>
+  </span>
+  <IconBtn title="Roll history" active={$chatOpen} onclick={uiStore.toggleChat}>
+    <Glyph name="dice" size="sm" />
+  </IconBtn>
+  <Inspiration />
 {/snippet}
 
 {#snippet alarm()}
@@ -496,12 +560,41 @@
   {/if}
 {/snippet}
 
+{#snippet marks()}
+  <nav class="sheet-marks" aria-label="Character views">
+    {#each views as one (one.id)}
+      <button
+        type="button"
+        class="sheet-mark"
+        class:sheet-mark-on={view === one.id}
+        aria-current={view === one.id ? 'page' : undefined}
+        title={one.label}
+        onclick={() => openView(one.id)}
+      >
+        <Glyph name={one.glyph} size="sm" />
+        <span class="sheet-mark-word">{one.label}</span>
+      </button>
+    {/each}
+  </nav>
+{/snippet}
+
+{#snippet layoutToggle()}
+  <span class="sheet-layout"><ToggleGroup label="Sheet layout">
+    {#each SHEET_LAYOUTS as one (one.id)}
+      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
+        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
+      </IconBtn>
+    {/each}
+  </ToggleGroup></span>
+{/snippet}
+
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
-      <PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />
+      {#if !carved}<PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />{/if}
     </span>
     <span class="sheet-pills">
+      {@render layoutToggle()}
       <span class="sheet-pill">
         <Chip still glyph="heart">{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</Chip>
         <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" /></span>
@@ -548,7 +641,7 @@
         <span class="sheet-tool-glyph"><Glyph name="sources" size="sm" /></span>
         <span class="sheet-tool-word">Import sources</span>
       </button>
-      {#if !plain}
+      {#if carved}
       <button type="button" class="sheet-tool" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>
         <span class="sheet-tool-glyph"><Glyph name="blocks" size="sm" /></span>
         <span class="sheet-tool-word">Lay out the sheet</span>
@@ -569,6 +662,12 @@
         <span class="sheet-tool-word">Choose the portrait frame</span>
       </button>
     {/if}
+    {#each SHEET_LAYOUTS as one (one.id)}
+      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
+        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
+        <span class="sheet-tool-word">{one.title} layout</span>
+      </button>
+    {/each}
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
       <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
       <span class="sheet-tool-word">Change theme</span>
@@ -590,21 +689,7 @@
   {/snippet}
 
   {#if loaded && views.length > 1}
-    <nav class="sheet-marks" aria-label="Character views">
-      {#each views as one (one.id)}
-        <button
-          type="button"
-          class="sheet-mark"
-          class:sheet-mark-on={view === one.id}
-          aria-current={view === one.id ? 'page' : undefined}
-          title={one.label}
-          onclick={() => openView(one.id)}
-        >
-          <Glyph name={one.glyph} size="sm" />
-          <span class="sheet-mark-word">{one.label}</span>
-        </button>
-      {/each}
-    </nav>
+    {@render marks()}
   {/if}
 
   {#if missing}
@@ -622,84 +707,9 @@
       <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
-    {#if plain}
-    <header class="sheet-head" style:--sheet-marks={views.length > 1 ? views.length : 0}>
-      {@render face('sm')}
-      <span class="sheet-head-lines">
-        <span class="sheet-title">
-          {@render named()}
-        </span>
-        <span class="sheet-kin">{summary}</span>
-      </span>
-      <span class="sheet-head-tools">
-        <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-          <IconBtn title="Short rest" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
-            <Glyph name="bonfire" size="sm" />
-          </IconBtn>
-          <IconBtn title="Long rest" disabled={!$rules.resolved} onclick={longRest}>
-            <Glyph name="tent" size="sm" />
-          </IconBtn>
-        </span>
-        <IconBtn title="Roll history" active={$chatOpen} onclick={uiStore.toggleChat}>
-          <Glyph name="dice" size="sm" />
-        </IconBtn>
-        <Inspiration />
-      </span>
-    </header>
-
-    <ShortRestDialog bind:isOpen={shortResting} />
-
-    {@render alarm()}
-
-    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-      <div class="sheet-page">
-        {#if leaf === 'overview'}
-          <Held />
-          <div class="sheet-vitals">
-            <HitPoints onrest={() => (shortResting = true)} />
-            {@render armorStat()}
-            <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-            {@render paceStats()}
-            {#each slots as slot (slot.id)}
-              <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-            {/each}
-          </div>
-          <div class="sheet-stats">
-            <Abilities/>
-          </div>
-          <div class="sheet-columns">
-            <div class="sheet-stack">
-              {@render saves()}
-              <DefensesNConditions part="defences" />
-            </div>
-            {@render skills()}
-            <div class="sheet-stack">
-              <Senses />
-              <Proficiencies />
-            </div>
-          </div>
-          <DefensesNConditions part="conditions" />
-          {@render ruleBlocks()}
-        {:else if leaf === 'actions'}
-          <ActionsTab view="page"/>
-        {:else if leaf === 'spells'}
-          <SpellsTab view="page"/>
-        {:else if leaf === 'features'}
-          <FeaturesTab view="page"/>
-        {:else if leaf === 'gear'}
-          <InventoryTab part="gear"/>
-        {:else if leaf === 'items'}
-          <InventoryTab part="items"/>
-        {:else if leaf === 'story'}
-          <BackgroundTab view="page" />
-        {/if}
-      </div>
-    </div>
-    {:else}
-    <div class="sheet-band">
-      <header class="sheet-crown">
+    <div class="sheet-band" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+      <header class="sheet-crown" class:dnd-frame={true} class:dnd-map={true}>
         {@render face('md')}
-
         <span class="sheet-lines">
           <span class="sheet-title">
             {@render named()}
@@ -709,7 +719,7 @@
             </span>
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">{[[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', ')}</span>
+            <span class="sheet-kin">{kin}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -717,83 +727,80 @@
             {/if}
           </span>
         </span>
-
-        <span class="sheet-rests">
-          <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-            <button type="button" class="sheet-rest" title="Short rest" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
-              <span class="sheet-rest-shield"><Glyph name="bonfire" size="lg" /></span>
-              <span class="sheet-rest-word">Short rest</span>
-            </button>
-            <button type="button" class="sheet-rest" title="Long rest" disabled={!$rules.resolved} onclick={longRest}>
-              <span class="sheet-rest-shield"><Glyph name="tent" size="lg" /></span>
-              <span class="sheet-rest-word">Long rest</span>
-            </button>
-          </span>
-          <Inspiration />
+        <span class="sheet-head-tools">
+          {@render rests()}
         </span>
-
       </header>
-
-      <ShortRestDialog bind:isOpen={shortResting} />
-
       <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
         <HitPoints onrest={() => (shortResting = true)} />
       </div>
     </div>
 
+    <ShortRestDialog bind:isOpen={shortResting} />
+
     {@render alarm()}
 
+    {#if carved}
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-
-    <Held />
-
-    <div class="sheet-stats">
-      <Abilities/>
-      {@render paceStats()}
+      <div class="sheet-page">
+        <Held />
+        <div class="sheet-stats">
+          <Abilities/>
+          {@render paceStats()}
+        </div>
+        <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
+          <DynamicGrid
+            items={places}
+            columns={12}
+            mode={gridMode}
+            minColWidth={60}
+            rowHeight={ROW}
+            margin={[GAP, GAP]}
+            padding={[0, 0]}
+            draggable={arranging}
+            resizable={arranging}
+            onmove={(placements) => putLayout(placements)}
+            onresize={(placements) => putLayout(placements, true)}
+          >
+            {#snippet item(placed)}
+              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
+              {#if placed.id === 'saves'}
+                {@render group('saves', 'Saving throws', saves)}
+              {:else if placed.id === 'rules'}
+                {@render group('rules', 'Rules', ruleBlocks)}
+              {:else if placed.id === 'skills'}
+                {@render group('skills', 'Skills', skills)}
+              {:else if placed.id === 'defences'}
+                {@render group('defences', 'Defences and conditions', defences)}
+              {:else if placed.id === 'slot/initiative'}
+                <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
+              {:else if placed.id === 'slot/armor'}
+                {@render armorStat()}
+              {:else if placed.id.startsWith('slot/')}
+                {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
+                {#if slot}
+                  <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
+                {/if}
+              {:else if placed.id === 'actions'}
+                <div class="sheet-tabs">
+                  {@render group('actions', 'Actions and inventory', tabs)}
+                </div>
+              {/if}
+              </div>
+            {/snippet}
+          </DynamicGrid>
+        </div>
+      </div>
     </div>
-
-    <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
-      <DynamicGrid
-        items={places}
-        columns={12}
-        mode={gridMode}
-        minColWidth={60}
-        rowHeight={ROW}
-        margin={[GAP, GAP]}
-        padding={[0, 0]}
-        draggable={arranging}
-        resizable={arranging}
-        onmove={(placements) => putLayout(placements)}
-        onresize={(placements) => putLayout(placements, true)}
-      >
-        {#snippet item(placed)}
-          <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions' || (placed.id === 'defences' && !wrapped)} bind:offsetHeight={heights[placed.id]}>
-          {#if placed.id === 'saves'}
-            {@render group('saves', 'Saving throws', saves)}
-          {:else if placed.id === 'rules'}
-            {@render group('rules', 'Rules', ruleBlocks)}
-          {:else if placed.id === 'skills'}
-            {@render group('skills', 'Skills', skills)}
-          {:else if placed.id === 'defences'}
-            {@render group('defences', 'Defences and conditions', defences)}
-          {:else if placed.id === 'slot/initiative'}
-            <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-          {:else if placed.id === 'slot/armor'}
-            {@render armorStat()}
-          {:else if placed.id.startsWith('slot/')}
-            {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
-            {#if slot}
-              <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-            {/if}
-          {:else if placed.id === 'actions'}
-            <div class="sheet-tabs">
-              {@render group('actions', 'Actions and inventory', tabs)}
-            </div>
-          {/if}
+    {:else}
+    <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+      <div class="sheet-page">
+        {#key leaf}
+          <div class="sheet-leaf" in:fly={{ y: 8, duration: 180 }}>
+            {@render part(leaf)}
           </div>
-        {/snippet}
-      </DynamicGrid>
-    </div>
+        {/key}
+      </div>
     </div>
     {/if}
   {/if}
@@ -847,90 +854,65 @@
   .sheet-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 18%, transparent), color-mix(in srgb, var(--state-bad) 18%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
   .sheet-marks {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: var(--space-6);
-    z-index: 3;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    pointer-events: none;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--shell-hold-pad);
+    z-index: 4;
   }
 
   .sheet-mark {
-    --mark-notch: 0.55rem;
-
-    display: flex;
-    flex-direction: column;
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-1);
-    inline-size: 2.2rem;
-    block-size: 2.8rem;
-    padding: 0 0 calc(var(--mark-notch) + var(--space-1));
+    justify-content: center;
+    gap: var(--space-2);
+    min-inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0 var(--space-2);
     border: none;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--mark-notch)), 0 100%);
-    background:
-      linear-gradient(90deg, color-mix(in srgb, var(--shadow-ink) 35%, transparent), transparent 30%, transparent 70%, color-mix(in srgb, var(--shadow-ink) 35%, transparent)),
-      var(--texture-grain),
-      var(--wood);
-    box-shadow: inset 0 0 0 1px var(--keyline), inset 0 0 0 2px var(--metal-dim);
-    color: var(--metal);
-    font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
     cursor: pointer;
-    pointer-events: auto;
-    transition: block-size 0.22s ease, inline-size 0.22s ease, color 0.18s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .sheet-mark-word {
-    max-height: 0;
+    position: absolute;
+    inline-size: var(--border-hair);
+    block-size: var(--border-hair);
     overflow: hidden;
-    opacity: 0;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    transition: max-height 0.22s ease, opacity 0.18s ease;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .sheet-mark:hover,
-  .sheet-mark:focus-visible {
-    inline-size: 2.6rem;
-    block-size: 8rem;
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+  .sheet-mark:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
   }
 
-  .sheet-mark:hover .sheet-mark-word,
-  .sheet-mark:focus-visible .sheet-mark-word {
-    max-height: 6rem;
-    opacity: 1;
+  .sheet-mark:active {
+    transform: scale(0.98);
   }
 
-  .sheet-mark-on {
-    background:
-      radial-gradient(ellipse 90% 60% at 50% 100%, var(--ember-glow) 0%, transparent 70%),
-      linear-gradient(90deg, color-mix(in srgb, var(--shadow-ink) 30%, transparent), transparent 30%, transparent 70%, color-mix(in srgb, var(--shadow-ink) 30%, transparent)),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: inset 0 0 0 1px var(--keyline), inset 0 0 0 2px var(--metal-bright);
+  .sheet-mark-on,
+  .sheet-mark-on:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
   }
 
   .sheet-mark:focus-visible {
     outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .sheet-dock,
@@ -954,47 +936,7 @@
   .sheet-armor-note {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--ink);
-  }
-
-  .sheet-band {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .sheet-band > .sheet-crown {
-    flex: 1 1 auto;
-  }
-
-  .sheet-band > :global(.vitals) {
-    flex: none;
-  }
-
-  .sheet-crown {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto;
-    grid-template-areas:
-      'face name rest'
-      'face meta rest'
-      'rule rule rest';
-    align-items: center;
-    align-content: center;
-    column-gap: var(--space-4);
-    row-gap: 0;
-    min-width: 0;
-    padding-block: 0;
-  }
-
-  .sheet-crown::after {
-    content: '';
-    grid-area: rule;
-    display: block;
-    block-size: var(--border-hair);
-    margin-block-start: var(--space-2);
-    background: linear-gradient(90deg, var(--metal) 0%, color-mix(in srgb, var(--metal) 45%, transparent) 70%, transparent 100%);
+    color: var(--ink-dim);
   }
 
   .sheet-tool {
@@ -1002,18 +944,19 @@
     align-items: center;
     gap: var(--space-3);
     inline-size: 100%;
+    min-block-size: 2.25rem;
     padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
+    font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
-  .sheet-tool:hover:not(:disabled),
-  .sheet-tool:focus-visible {
-    background: color-mix(in srgb, var(--metal) 14%, transparent);
+  .sheet-tool:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
   .sheet-tool:hover:not(:disabled) .sheet-tool-word,
@@ -1031,50 +974,44 @@
     opacity: 0.5;
   }
 
-  .sheet-tool-under {
-    padding-inline-start: var(--space-6);
-  }
-
   .sheet-tool-glyph {
     display: flex;
     flex: none;
-    color: var(--metal);
+    color: var(--ink-faint);
   }
 
   .sheet-tool[aria-pressed='true'] .sheet-tool-glyph {
-    color: var(--metal-bright);
-    filter: drop-shadow(0 0 0.3rem var(--ember-glow));
+    color: var(--metal);
   }
 
   .sheet-tool-word {
-    font-family: var(--font-display);
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
+    font-weight: 500;
     color: var(--ink);
     white-space: nowrap;
   }
 
   .sheet-face {
-    grid-area: face;
     display: flex;
     flex: none;
-    align-self: end;
-    margin-block-end: calc(var(--space-4) * -1);
     padding: 0;
     border: none;
     border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
-    filter: drop-shadow(0 0.25rem 0.6rem var(--shade-hard));
-    transition: filter 0.18s ease;
+    transition: transform var(--speed) var(--ease), opacity var(--speed) var(--ease);
   }
 
-  .sheet-face:hover {
-    filter: drop-shadow(0 0.25rem 0.6rem var(--shade-hard)) drop-shadow(0 0 0.6rem var(--ember-glow)) brightness(1.08);
+  .sheet-face:hover:not(:disabled) {
+    opacity: 0.9;
   }
 
-  .sheet-face:active {
-    filter: drop-shadow(0 0.25rem 0.6rem var(--shade-hard)) brightness(0.85);
+  .sheet-face:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .sheet-face:disabled {
+    cursor: default;
   }
 
   .sheet-face:focus-visible {
@@ -1082,30 +1019,16 @@
     box-shadow: var(--focus-ring);
   }
 
-  .sheet-lines {
-    display: contents;
-  }
-
-  .sheet-lines > .sheet-title {
-    grid-area: name;
-  }
-
-  .sheet-lines > .sheet-meta {
-    grid-area: meta;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-    margin-block-start: calc(var(--space-1) * -1);
-    line-height: 1;
-  }
-
   .sheet-title {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-4);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
+  }
+
+  .sheet-title > :global(.dnd-iconbtn) {
+    color: var(--ink-faint);
   }
 
   .sheet-doom {
@@ -1127,174 +1050,106 @@
     gap: var(--space-3);
   }
 
-  .sheet-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 700;
-    letter-spacing: var(--tracking-wide);
-    line-height: 1;
+  .sheet-name::first-letter {
     color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink), 0 0 0.6rem var(--ember-glow), 0 0 1.4rem var(--ember-glow);
+    font-variation-settings: var(--font-flourish-axes);
+  }
+
+  .sheet-name {
     min-width: 0;
+    margin: 0;
+    font-size: var(--text-2xl);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+
+  .sheet-kin {
     overflow: hidden;
+    font-size: var(--text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding-block: var(--space-3);
-    margin-block: calc(var(--space-3) * -1);
+    color: var(--ink-dim);
+  }
+
+  .sheet-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 36%, 26rem);
+    align-items: stretch;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .sheet-crown {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    min-width: 0;
+    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks, 0) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
+  }
+
+  .sheet-lines {
+    display: grid;
+    flex: 1 1 12rem;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
   .sheet-level {
-    display: flex;
+    display: inline-flex;
     flex: none;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: var(--space-1);
     color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-  }
-
-  .sheet-rests {
-    grid-area: rest;
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    padding-inline-end: var(--space-3);
-  }
-
-  .sheet-rest {
-    --rest-size: var(--space-7);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-0);
-    padding: var(--space-1) var(--space-3) 0;
-    border: none;
-    background: none;
-    color: var(--metal);
-    cursor: pointer;
-  }
-
-  .sheet-rest-shield {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--rest-size);
-    aspect-ratio: 100 / 120;
-    background:
-      var(--texture-noise),
-      radial-gradient(circle at 50% 30%, var(--ground-lift) 0%, var(--ground-deep) 85%);
-    -webkit-mask: var(--mask-shield) center / 100% 100% no-repeat;
-    mask: var(--mask-shield) center / 100% 100% no-repeat;
-    transition: filter 300ms ease;
-  }
-
-  .sheet-rest-shield::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, var(--metal-bright) 0%, var(--metal) 50%, var(--metal-dim) 100%);
-    -webkit-mask:
-      var(--mask-shield) center / 100% 100% no-repeat,
-      var(--mask-shield) center / calc(100% - 2 * var(--space-0)) calc(100% - 2 * var(--space-0)) no-repeat;
-    mask:
-      var(--mask-shield) center / 100% 100% no-repeat,
-      var(--mask-shield) center / calc(100% - 2 * var(--space-0)) calc(100% - 2 * var(--space-0)) no-repeat;
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-  }
-
-  .sheet-rest-shield > :global(.dnd-glyph) {
-    position: relative;
-  }
-
-  .sheet-rest:hover:not(:disabled) .sheet-rest-shield {
-    filter: drop-shadow(0 0 0.4rem var(--ember-glow)) brightness(1.1);
-  }
-
-  .sheet-rest:active:not(:disabled) .sheet-rest-shield {
-    filter: brightness(0.85);
-  }
-
-  .sheet-rest:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-    filter: grayscale(0.85);
-  }
-
-  .sheet-rest:focus-visible {
-    outline: none;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--focus-ring);
-  }
-
-  .sheet-rest-word {
-    font-family: var(--font-display);
-    font-size: calc(var(--text-xs) * 0.85);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    white-space: nowrap;
-    text-shadow: 0 1px 0 var(--shadow-ink);
   }
 
   .sheet-level-word {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
+    color: var(--ink-faint);
   }
 
   .sheet-level-figure {
     font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
-    font-weight: 700;
-    line-height: 1;
-    color: var(--metal-bright);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  .sheet-kin {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-style: italic;
-    letter-spacing: var(--tracking-wide);
-    color: var(--ink-dim);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+  @container page (max-width: 48rem) {
+    .sheet-band {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .sheet-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-width: 0;
   }
 
   .sheet-campaign {
-    min-width: 0;
-    font-family: var(--font-display);
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
-    color: var(--metal);
+    font-weight: 600;
+    color: var(--verdigris);
     text-decoration: none;
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    overflow-wrap: anywhere;
   }
 
-  .sheet-campaign::before {
-    content: '\00B7';
-    margin-inline-end: var(--space-2);
-    color: var(--ink-faint);
-  }
-
-  a.sheet-campaign:hover {
-    color: var(--metal-bright);
+  .sheet-campaign:hover {
+    color: var(--ink);
   }
 
   .sheet-campaign:focus-visible {
     outline: none;
+    border-radius: var(--radius-sm);
     box-shadow: var(--focus-ring);
-  }
-
-  .sheet-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
-    align-items: stretch;
-    gap: var(--space-2);
-    min-width: 0;
   }
 
   .sheet-grid {
@@ -1315,6 +1170,10 @@
     block-size: 100%;
   }
 
+  .sheet-cell-row {
+    min-block-size: 100%;
+  }
+
   .sheet-cell > :global(*) {
     flex: 1 1 auto;
     min-block-size: 0;
@@ -1322,63 +1181,71 @@
 
   .sheet-grid-arranging :global(.dnd-grid-item) {
     overflow: hidden;
-  }
-
-  .sheet-grid-arranging :global(.dnd-grid-item) {
-    outline: var(--border-hair) dashed color-mix(in srgb, var(--metal-dim) 60%, transparent);
+    border-radius: var(--radius-lg);
+    outline: var(--border-hair) dashed color-mix(in srgb, var(--metal) 50%, transparent);
     outline-offset: calc(-1 * var(--border-hair));
-    border-radius: var(--radius-sm);
   }
 
   .sheet-tabs {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
     min-width: 0;
     min-height: 0;
     contain: inline-size;
   }
 
-  .sheet-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    min-width: 0;
-    padding-inline-end: calc(var(--sheet-marks) * (2.2rem + var(--space-2)));
-  }
-
-  .sheet-face-crest {
-    align-self: center;
-    margin-block-end: 0;
-  }
-
-  .sheet-head-lines {
+  .sheet-desk {
     display: grid;
-    flex: 1 1 12rem;
-    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: start;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+    background: var(--ground-deep);
+    container-type: inline-size;
+  }
+
+  .sheet-desk-pane {
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
     min-width: 0;
   }
+
+  .sheet-leaf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
 
   .sheet-head-tools {
     display: flex;
+    flex-wrap: wrap;
     flex: none;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     margin-inline-start: auto;
-    font-size: var(--text-lg);
+  }
+
+  .sheet-head-tools > :global(.dnd-iconbtn),
+  .sheet-head-tools > .sheet-still > :global(.dnd-iconbtn) {
+    color: var(--ink-dim);
   }
 
   .sheet-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-2) var(--space-4);
     min-width: 0;
-    padding-block: var(--space-1);
-    padding-inline: var(--shell-hold-pad) calc(var(--shell-hold-pad) + var(--sheet-marks) * (2.2rem + var(--space-2)));
+    padding-block: var(--space-2);
+    padding-inline: var(--shell-hold-pad) calc(var(--shell-hold-pad) + var(--sheet-marks) * (2.25rem + var(--space-1)) + var(--space-3));
     background: var(--ground);
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 80%, transparent);
   }
 
   .sheet-nav-tabs {
@@ -1410,113 +1277,79 @@
   .sheet-page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-5);
     min-width: 0;
     contain: inline-size;
   }
 
   .sheet-vitals {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
     align-items: stretch;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
   }
 
-  .sheet-vitals > :global(.vitals) {
-    grid-column: 1 / -1;
-    inline-size: auto;
+  .sheet-vitals > :global(.dnd-stat) {
+    background: var(--ground-raised);
+  }
+
+  .sheet-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .sheet-stats :global(.dnd-stat) {
+    background: var(--ground-raised);
   }
 
   .sheet-columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
     align-items: start;
-    gap: var(--space-3);
+    gap: var(--space-4);
     min-width: 0;
   }
 
   .sheet-stack {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
     min-width: 0;
-  }
-
-
-  :global(:root[data-design='plain']) .sheet-marks {
-    inset-inline-end: var(--shell-hold-pad);
-  }
-
-  :global(:root[data-design='plain']) .sheet-mark {
-    padding-block-end: var(--space-2);
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-    clip-path: none;
-    background: var(--ground-deep);
-    box-shadow: none;
-    color: var(--ink-dim);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .sheet-mark:hover,
-  :global(:root[data-design='plain']) .sheet-mark:focus-visible {
-    color: var(--metal);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .sheet-mark-on {
-    background: linear-gradient(var(--metal-wash), var(--metal-wash)), var(--ground-deep);
-    color: var(--metal);
-  }
-
-  :global(:root[data-design='plain']) .sheet-mark:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .sheet-face,
-  :global(:root[data-design='plain']) .sheet-face:hover,
-  :global(:root[data-design='plain']) .sheet-face:active {
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .sheet-name,
-  :global(:root[data-design='plain']) .sheet-kin {
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .sheet-alarm {
-    background: color-mix(in srgb, var(--state-bad) 14%, var(--ground));
-    box-shadow: none;
   }
 
   @container page (min-width: 1100px) {
     .sheet-columns {
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 1fr);
     }
-
-    .sheet-vitals {
-      grid-template-columns: minmax(0, 2.3fr);
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-    }
-
-    .sheet-vitals > :global(.vitals) {
-      grid-column: auto;
-    }
   }
 
-  @container page (max-width: 760px) {
-    .sheet-band {
-      flex-direction: column;
+  .sheet-tool.sheet-tool-layout {
+    display: none;
+  }
+
+
+  @media (max-width: 40rem) {
+    .sheet-nav {
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+      padding-inline: var(--space-3) calc(var(--space-3) + var(--sheet-marks) * (2.75rem + var(--space-1)));
     }
 
-    .sheet-crown {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas:
-        'face name name'
-        'face meta meta'
-        'rule rule rule'
-        'rest rest rest';
+    .sheet-pills {
+      flex-wrap: nowrap;
+    }
+
+    .sheet-layout,
+    .sheet-pill-bar,
+    .sheet-pills > .sheet-still {
+      display: none;
+    }
+
+    .sheet-tool.sheet-tool-layout {
+      display: flex;
     }
   }
 </style>

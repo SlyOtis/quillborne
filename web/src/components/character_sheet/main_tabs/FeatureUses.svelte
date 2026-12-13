@@ -9,11 +9,9 @@
   import Button from "$components/ui/Button.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
-  let {feat, view = 'tab'}: {
+  let {feat}: {
     /** The feature whose uses the card spends. */
     feat: Feat
-    /** `page` writes when the feature was last used under the card. */
-    view?: 'tab' | 'page'
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -57,9 +55,7 @@
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
-    {#if view === 'page'}
-        <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
-    {/if}
+    <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
 </li>
 
 <style>
@@ -68,11 +64,10 @@
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-3);
+        padding: var(--space-4);
         list-style: none;
-        border-radius: var(--radius-md);
-        background: var(--texture-noise), linear-gradient(180deg, var(--ground-raised) 0%, var(--ground) 100%);
-        box-shadow: var(--rim-thin), var(--shadow-sm);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
     }
 
     .dnd-uses-head {
@@ -109,12 +104,9 @@
     }
 
     .dnd-uses-text {
+        font-family: var(--font-prose);
         font-size: var(--text-sm);
-        color: var(--ink);
-    }
-
-    :global(:root[data-design='plain']) .dnd-uses {
-        background: var(--ground);
-        box-shadow: none;
+        line-height: 1.6;
+        color: var(--ink-dim);
     }
 </style>

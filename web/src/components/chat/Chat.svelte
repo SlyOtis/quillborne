@@ -5,6 +5,7 @@
   import {type ChatLog, detectAction, getChatLog} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userDetails, userProfile } from "$lib/stores/auth.store";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import FriendsPanel from "$pages/main/FriendsPanel.svelte";
@@ -325,31 +326,28 @@
             {/if}
         </div>
         <div class="input" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
-            <textarea bind:value={chatInput} onkeydown={onKeyDown}></textarea>
+            <textarea bind:value={chatInput} onkeydown={onKeyDown} placeholder="Ask, roll or say something" aria-label="Message"></textarea>
             <div class="actions">
-                <Sigil
+                <IconBtn
                     title={showHidden ? 'Hide hidden entries' : 'Show hidden entries'}
-                    size="sm"
-                    frame="ring"
+                    tone="ink"
                     active={showHidden}
                     onclick={() => showHidden = !showHidden}
                 >
                     <Glyph name={showHidden ? 'conceal' : 'reveal'} size="sm" />
-                </Sigil>
+                </IconBtn>
 
-                <Sigil
+                <IconBtn
                     title={isRecording ? 'Stop recording' : 'Start voice recording'}
-                    frame="ring"
-                    tone={isRecording ? 'bane' : 'ember'}
-                    size="sm"
+                    tone={isRecording ? 'bane' : 'ink'}
                     active={isRecording}
                     disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}
                     onclick={toggleRecording}
                 >
                     <Glyph name={isRecording ? 'stop' : 'record'} size="sm" />
-                </Sigil>
+                </IconBtn>
 
-                <Sigil title="Send" tone="metal" size="sm" frame="star" onclick={onSend}>
+                <Sigil title="Send" tone="metal" size="sm" disabled={!chatInput.length} onclick={onSend}>
                     <Glyph name="send" size="sm" />
                 </Sigil>
             </div>
@@ -364,7 +362,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: var(--texture-noise), var(--ground-plate);
+        background: var(--ground);
         z-index: 100;
     }
 
@@ -392,73 +390,68 @@
         justify-content: end;
         align-items: start;
         overflow: hidden;
-        overflow-y: scroll;
-        box-shadow: inset 0 0 18px 4px var(--shade-hard);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--stone) transparent;
+    }
+
+    ul {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: var(--space-3) var(--space-4);
+        list-style: none;
+        color: var(--ink);
     }
 
     .input {
         position: relative;
-        width: 100%;
-        height: auto;
         display: flex;
-        justify-content: stretch;
-        align-items: stretch;
-        flex-direction: row;
-        overflow: hidden;
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 18%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        box-shadow:
-            var(--bevel-up),
-            inset 0 1px 0 var(--keyline),
-            inset 0 2px 0 var(--metal),
-            inset 0 3px 0 var(--keyline),
-            0 -4px 10px var(--shade);
+        align-items: flex-end;
+        gap: var(--space-1);
+        margin: 0 var(--space-3) var(--space-3);
+        padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+        border-radius: var(--radius-xl);
+        background: var(--ground-veil);
+        transition: box-shadow var(--speed) var(--ease);
+    }
+
+    .input:focus-within {
+        box-shadow: var(--focus-ring);
     }
 
     .input > textarea {
-        position: relative;
         flex: 1;
         min-width: 0;
-        height: auto;
-        min-height: 0;
+        min-height: 2.25rem;
         max-height: 40vh;
         field-sizing: content;
         overflow-y: auto;
         resize: none;
-        margin: var(--space-3) var(--space-2) var(--space-2) var(--space-3);
-        padding: var(--space-2) var(--space-3);
-        background: var(--texture-noise), var(--ground-well);
+        margin: 0;
+        padding: var(--space-2) 0;
+        border: none;
+        background: transparent;
         color: var(--ink);
         outline: none;
         font-family: var(--font-body);
         font-size: var(--text-sm);
         line-height: 1.45;
-        border: var(--border-hair) solid var(--metal-dim);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-down), inset 0 2px 6px var(--shade-hard);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .input > textarea:focus {
-        border-color: var(--metal-bright);
-        box-shadow: var(--bevel-down), inset 0 2px 6px var(--shade-hard), var(--glow-metal);
+        box-shadow: none;
     }
 
-    .input > textarea::placeholder {
-        color: var(--ink-faint);
-        font-style: italic;
-    }
-
-    ul {
-        position: relative;
-        width: 100%;
-        height: auto;
-        margin: 0;
-        padding: var(--space-1) var(--space-2);
-        list-style: none;
-        color: var(--ink);
+    .actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-0);
     }
 
     .disabled {
@@ -468,15 +461,7 @@
         opacity: 0.5;
     }
 
-    .disabled > * {
-        user-select: none;
-        pointer-events: none;
-        cursor: default;
-        opacity: 0.65;
-    }
-
     .root.disabled {
-        filter: grayscale(0.5);
         pointer-events: none;
         user-select: none;
     }
@@ -485,56 +470,38 @@
     .tabs {
         display: flex;
         align-self: stretch;
-        gap: 0;
-        margin: var(--space-2) var(--space-3);
+        gap: var(--space-1);
+        margin: 0 var(--space-3) var(--space-2);
         padding: var(--space-1);
-        border-radius: var(--radius-sm);
-        background: var(--texture-noise), var(--ground-deep);
-        box-shadow: var(--rim-thin), var(--bevel-down);
+        border-radius: var(--radius-pill);
+        background: var(--ground-veil);
     }
 
     .mode,
     .tab {
         position: relative;
         flex: 1;
+        min-height: 2rem;
         padding: var(--space-1) var(--space-2);
         border: none;
-        border-radius: 0;
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 16%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 50%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 70%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone-dark);
-        box-shadow: var(--bevel-up), inset 0 0 0 1px var(--keyline);
+        border-radius: var(--radius-pill);
+        background: transparent;
         color: var(--ink-dim);
-        font-family: var(--font-display);
+        font-family: var(--font-body);
         font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        text-shadow: 0 1px 0 var(--shadow-ink);
+        font-weight: 600;
         cursor: pointer;
-        transition: color 0.18s ease, text-shadow 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .mode:first-child,
-    .tab:first-child {
-        border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-    }
-
-    .mode:last-child,
-    .tab:last-child {
-        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
     }
 
     .mode:hover,
     .tab:hover {
-        color: var(--metal-bright);
-        text-shadow: var(--glow-text);
+        color: var(--ink);
     }
 
     .mode:active,
     .tab:active {
-        filter: brightness(0.85);
+        transform: scale(0.98);
     }
 
     .mode:focus-visible,
@@ -546,15 +513,8 @@
 
     .mode-on,
     .tab-on {
+        background: var(--metal-wash);
         color: var(--metal-bright);
-        text-shadow: var(--glow-text);
-        background:
-            radial-gradient(ellipse 90% 130% at 50% 110%, color-mix(in srgb, var(--ember) 55%, transparent) 0%, transparent 70%),
-            linear-gradient(180deg, color-mix(in srgb, var(--shadow-ink) 55%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 30%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        box-shadow: var(--bevel-down), inset 0 0 0 1px var(--metal-bright), inset 0 0 12px var(--ember-glow), 0 0 10px var(--ember-glow);
-        z-index: 1;
     }
 
     .mode-hidden {
@@ -563,14 +523,17 @@
 
     .tabs {
         flex: none;
-        margin: var(--space-3) var(--space-3) var(--space-2);
+        margin: var(--space-3) var(--space-3) var(--space-1);
+    }
+
+    .tabs > .tab {
+        font-size: var(--text-sm);
     }
 
     .tab-count {
         margin-inline-start: var(--space-1);
-        font-family: var(--font-figures);
         font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink-dim);
+        color: var(--ink-faint);
     }
 
     .party {
@@ -580,73 +543,21 @@
         overflow-y: auto;
     }
 
-    .actions {
-        display: flex;
-        flex: none;
-        flex-direction: column;
-        align-items: stretch;
-        justify-content: space-between;
-        gap: var(--space-1);
-        align-self: stretch;
-        padding: var(--space-3) var(--space-3) var(--space-2) 0;
-    }
-
     .status {
-        position: relative;
-        width: 100%;
-        height: auto;
         display: flex;
         justify-content: center;
         align-items: center;
-        flex-direction: row;
+        margin: 0 var(--space-3) var(--space-2);
         padding: var(--space-1) var(--space-3);
-        border-top: var(--border-hair) solid var(--metal-dim);
-        background: var(--texture-noise), var(--ground-deep);
-        font-family: var(--font-display);
+        border-radius: var(--radius-pill);
+        background: var(--metal-wash);
         font-size: var(--text-xs);
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal);
-        text-shadow: var(--glow-text);
+        font-weight: 600;
+        color: var(--metal-bright);
     }
 
     .status.error {
-        border-color: var(--state-bad);
+        background: color-mix(in srgb, var(--state-bad) 14%, transparent);
         color: var(--state-bad);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    :global(:root[data-design='plain']) .input {
-        background: var(--ground-plate);
-        box-shadow: none;
-        border-top: var(--border-hair) solid var(--stone);
-    }
-
-    :global(:root[data-design='plain']) .input > textarea,
-    :global(:root[data-design='plain']) .input > textarea:focus {
-        box-shadow: none;
-    }
-
-    :global(:root[data-design='plain']) .modes,
-    :global(:root[data-design='plain']) .tabs {
-        background: var(--ground-veil);
-        box-shadow: none;
-    }
-
-    :global(:root[data-design='plain']) .mode,
-    :global(:root[data-design='plain']) .tab {
-        background: transparent;
-        box-shadow: none;
-        text-shadow: none;
-    }
-
-    :global(:root[data-design='plain']) .mode-on,
-    :global(:root[data-design='plain']) .tab-on {
-        background: var(--metal);
-        color: var(--keyline);
-    }
-
-    :global(:root[data-design='plain']) .status {
-        text-shadow: none;
     }
 </style>

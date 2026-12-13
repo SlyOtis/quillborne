@@ -2921,8 +2921,9 @@
     padding-inline-start: var(--space-6);
     outline: none;
     color: var(--ink);
-    font-size: var(--text-sm);
-    line-height: 1.6;
+    font-family: var(--font-prose);
+    font-size: var(--text-md);
+    line-height: 1.7;
     overflow-wrap: anywhere;
   }
 
@@ -2939,15 +2940,15 @@
     position: relative;
     min-width: 0;
     border-radius: var(--radius-sm);
-    transition: background 0.12s ease;
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-write-block-picked {
-    background: color-mix(in srgb, var(--metal) 18%, transparent);
+    background: var(--metal-wash);
   }
 
   .dnd-write-block-active {
-    background: color-mix(in srgb, var(--metal) 10%, transparent);
+    background: var(--ground-veil);
   }
 
   .dnd-write-block-before::before,
@@ -2956,8 +2957,8 @@
     position: absolute;
     inset-inline: 0;
     height: var(--border-width);
+    border-radius: var(--radius-pill);
     background: var(--metal);
-    box-shadow: 0 0 6px var(--ember-glow);
     pointer-events: none;
     z-index: 1;
   }
@@ -2979,11 +2980,10 @@
     padding: var(--space-0) var(--space-2);
     outline: none;
     color: var(--ink);
-    font-family: var(--font-body);
+    font-family: inherit;
     font-size: inherit;
     font-weight: 400;
     line-height: inherit;
-    text-shadow: none;
     white-space: pre-wrap;
   }
 
@@ -3013,7 +3013,6 @@
     float: left;
     height: 0;
     color: var(--ink-faint);
-    font-style: italic;
     pointer-events: none;
   }
 
@@ -3021,20 +3020,23 @@
     content: attr(data-number) ' ';
     color: var(--metal);
     font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: 0.7em;
   }
 
   .dnd-write-host-heading {
     margin-block-start: var(--space-3);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline), 0 0 10px color-mix(in srgb, var(--ember-glow) 50%, transparent);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.25;
+    color: var(--ink);
   }
 
   .dnd-write-host-h1 {
-    margin-block-start: var(--space-4);
+    margin-block-start: var(--space-5);
     font-size: var(--text-2xl);
   }
 
@@ -3059,8 +3061,8 @@
   }
 
   .dnd-write-host-image {
+    font-family: var(--font-body);
     font-size: var(--text-xs);
-    font-style: italic;
     text-align: center;
     color: var(--ink-faint);
   }
@@ -3068,7 +3070,7 @@
   .dnd-write-host-bookmark,
   .dnd-write-host-summary {
     font-weight: 600;
-    color: var(--metal-bright);
+    color: var(--ink);
   }
 
   .dnd-write-host-summary {
@@ -3079,29 +3081,29 @@
 
   .dnd-write-host :global(strong) {
     font-weight: 700;
-    color: var(--metal-bright);
+    color: var(--ink);
   }
 
   .dnd-write-host :global(code) {
     padding: 0 var(--space-1);
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    box-shadow: 0 0 0 1px var(--keyline);
+    background: var(--ground-veil);
     font-family: var(--font-mono);
-    font-size: 0.9em;
+    font-size: 0.85em;
   }
 
   .dnd-write-host :global(a) {
-    color: var(--metal);
+    color: var(--metal-bright);
     text-decoration: underline;
-    text-decoration-color: var(--metal-dim);
+    text-decoration-color: color-mix(in srgb, var(--metal) 45%, transparent);
+    text-underline-offset: 0.2em;
   }
 
   .dnd-write-host :global(.dnd-write-pill) {
     display: inline;
     padding: 0 var(--space-1);
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--metal) 14%, transparent);
+    background: var(--metal-wash);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -3183,7 +3185,7 @@
     top: 0;
     display: flex;
     align-items: center;
-    height: 1.6em;
+    height: 1.7em;
     padding: 0;
     border: none;
     background: none;
@@ -3195,18 +3197,18 @@
     display: block;
     width: var(--space-4);
     height: var(--space-4);
-    border: var(--border-hair) solid var(--metal-dim);
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
-    transition: background 0.15s ease, border-color 0.15s ease;
+    background: var(--ground-veil);
+    box-shadow: inset 0 0 0 var(--border-width) var(--stone-light);
+    transition: background var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
 
   .dnd-write-tick:hover::before {
-    border-color: var(--metal);
+    box-shadow: inset 0 0 0 var(--border-width) var(--metal);
   }
 
   .dnd-write-tick-done::before {
-    border-color: var(--metal);
+    box-shadow: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5 10 17.5 19 6.5' fill='none' stroke='%230b0703' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat, var(--metal);
   }
 
@@ -3215,9 +3217,9 @@
     flex-direction: column;
     gap: var(--space-0);
     margin: var(--space-1) 0;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--metal) 10%, transparent);
+    padding: var(--space-1) 0 var(--space-1) var(--space-4);
+    border-inline-start: var(--border-width) solid var(--stone);
+    font-style: italic;
     color: var(--ink-dim);
   }
 
@@ -3228,11 +3230,11 @@
   .dnd-write-callout {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-2);
+    gap: var(--space-3);
     margin: var(--space-1) 0;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--ember) 10%, transparent);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
   }
 
   .dnd-write-callout-sign {
@@ -3241,10 +3243,10 @@
     align-items: center;
     justify-content: center;
     width: var(--space-4);
-    line-height: 1.6;
-    font-family: var(--font-display);
-    font-weight: 700;
-    color: var(--ember);
+    line-height: 1.7;
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--metal);
   }
 
   .dnd-write-callout-body {
@@ -3261,8 +3263,8 @@
     gap: var(--space-0);
     margin: var(--space-0) 0;
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--ground-lift) 45%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .dnd-write-toggle-head {
@@ -3283,13 +3285,14 @@
     border-radius: var(--radius-sm);
     background: none;
     font-size: var(--text-xs);
-    color: var(--ink-dim);
+    color: var(--ink-faint);
     cursor: pointer;
-    transition: transform 0.2s ease, background 0.15s ease;
+    transition: transform var(--speed) var(--ease), background var(--speed) var(--ease);
   }
 
   .dnd-write-fold:hover {
-    background: color-mix(in srgb, var(--metal) 14%, transparent);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
   .dnd-write-fold::before {
@@ -3320,12 +3323,13 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: calc(var(--space-6) + var(--space-2));
-    outline: var(--border-hair) dashed var(--metal-dim);
-    outline-offset: 3px;
+    border-radius: var(--radius-md);
+    outline: var(--border-hair) dashed color-mix(in srgb, var(--ink) 8%, transparent);
+    outline-offset: var(--space-1);
   }
 
   .dnd-write-column:hover {
-    outline-color: var(--metal);
+    outline-color: var(--stone-light);
   }
 
   .dnd-write-rule {
@@ -3334,7 +3338,7 @@
     margin-block: var(--space-4);
     margin-inline: 0;
     border: none;
-    border-top: var(--border-hair) solid var(--metal-dim);
+    border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-write-card {
@@ -3343,9 +3347,9 @@
     align-items: flex-start;
     gap: var(--space-2);
     margin: var(--space-1) 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-lg);
     background: var(--ground-raised);
   }
 
@@ -3359,9 +3363,9 @@
     align-items: center;
     justify-content: center;
     width: var(--space-4);
-    line-height: 1.6;
-    font-family: var(--font-display);
-    font-weight: 700;
+    line-height: 1.7;
+    font-family: var(--font-body);
+    font-weight: 600;
     color: var(--metal);
   }
 
@@ -3369,9 +3373,9 @@
     gap: 0;
     padding: 0;
     overflow: hidden;
-    border: var(--border-width) solid var(--metal-dim);
+    border: none;
     border-radius: var(--radius-md);
-    background: var(--ground-deep);
+    background: var(--ground-veil);
   }
 
   .dnd-write-block-raw > .dnd-write-host {
@@ -3395,8 +3399,10 @@
     z-index: 1;
     padding: var(--space-0) var(--space-2);
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--metal) 14%, transparent);
-    color: var(--metal);
+    background: var(--ground-lift);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    color: var(--ink-dim);
     text-transform: capitalize;
     user-select: none;
   }
@@ -3404,14 +3410,14 @@
   .dnd-write-figure {
     flex: 1 0 100%;
     overflow: hidden;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-lg);
   }
 
   .dnd-write-figure :global(img),
   .dnd-write-figure video {
     display: block;
     width: 100%;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-lg);
   }
 
   .dnd-write-figure-hero {
@@ -3448,19 +3454,19 @@
     gap: var(--space-2);
     width: 100%;
     min-width: 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-lg);
     background: var(--ground-raised);
-    color: var(--metal);
-    font: inherit;
+    color: var(--ink-dim);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     text-align: start;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-write-file:hover {
-    border-color: var(--metal);
     background: var(--ground-lift);
   }
 
@@ -3488,20 +3494,19 @@
     gap: var(--space-2);
     width: 100%;
     padding: var(--space-1) var(--space-2);
-    border: var(--border-hair) solid transparent;
-    border-radius: var(--radius-sm);
-    transition: background 0.15s ease, border-color 0.15s ease;
+    border: none;
+    border-radius: var(--radius-md);
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-write-page-row:hover {
-    border-color: var(--metal-dim);
-    background: var(--ground-raised);
+    background: var(--ground-veil);
   }
 
   .dnd-write-page-sign {
     flex: none;
     display: flex;
-    color: var(--metal);
+    color: var(--ink-faint);
   }
 
   .dnd-write-page-link {
@@ -3532,7 +3537,7 @@
     font-weight: 500;
     color: var(--ink);
     text-decoration: underline;
-    text-decoration-color: var(--metal-dim);
+    text-decoration-color: color-mix(in srgb, var(--metal) 45%, transparent);
     text-underline-offset: 0.2em;
   }
 
@@ -3550,7 +3555,6 @@
 
   .dnd-write-page-input::placeholder {
     color: var(--ink-faint);
-    font-style: italic;
   }
 
   .dnd-write-pop-page {
@@ -3563,11 +3567,13 @@
     display: grid;
     gap: var(--space-0);
     margin: var(--space-1) 0;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-lg);
     background: var(--ground-raised);
-    color: var(--metal);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--ink-dim);
   }
 
   .dnd-write-toc-bare {
@@ -3577,7 +3583,7 @@
   }
 
   .dnd-write-toc-name {
-    text-shadow: 0 1px 0 var(--keyline);
+    margin-block-end: var(--space-1);
   }
 
   .dnd-write-toc-line {
@@ -3591,26 +3597,26 @@
     background: none;
     font: inherit;
     text-align: start;
-    color: var(--ink);
+    color: var(--ink-dim);
     cursor: pointer;
   }
 
   .dnd-write-toc-line:hover {
-    background: color-mix(in srgb, var(--metal) 14%, transparent);
+    background: var(--ground-veil);
     color: var(--metal-bright);
   }
 
   .dnd-write-toc-empty {
     color: var(--ink-faint);
-    font-style: italic;
     cursor: default;
   }
 
   .dnd-write-toc-number {
     flex: none;
     font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
-    color: var(--metal);
+    color: var(--ink-faint);
   }
 
   .dnd-write-toc-text {
@@ -3638,8 +3644,11 @@
     gap: var(--space-2);
     margin: var(--space-1) 0;
     padding: var(--space-0) var(--space-3);
-    border: var(--border-hair) dashed var(--metal-dim);
+    border: none;
     border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
     color: var(--ink-faint);
   }
 
@@ -3693,7 +3702,7 @@
     height: var(--border-width);
     width: var(--space-5);
     border-radius: var(--radius-pill);
-    background: var(--metal-dim);
+    background: var(--stone-light);
   }
 
   .dnd-write-legend-mark-2 {
@@ -3767,9 +3776,11 @@
     z-index: 30;
     width: calc(var(--space-8) * 4);
     overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
+    border-radius: var(--radius-md);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font-body);
+    line-height: 1.5;
     outline: none;
   }
 
@@ -3777,7 +3788,7 @@
     display: flex;
     align-items: flex-start;
     width: 200%;
-    transition: transform 0.25s ease;
+    transition: transform 0.25s var(--ease);
   }
 
   .dnd-write-menu-sub {
@@ -3802,15 +3813,13 @@
   .dnd-write-menu-head {
     margin-bottom: var(--space-1);
     padding: var(--space-1) var(--space-2) var(--space-2);
-    border-bottom: var(--border-hair) solid var(--metal-dim);
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-write-menu-split {
     height: var(--border-hair);
     margin: var(--space-1) 0;
-    background: linear-gradient(90deg, transparent, var(--metal-dim) 20%, var(--metal-dim) 80%, transparent);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-write-menu-row {
@@ -3818,6 +3827,7 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
+    min-height: 2.25rem;
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
@@ -3831,8 +3841,8 @@
 
   .dnd-write-menu-row-lit,
   .dnd-write-menu-row:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 14%, transparent) 0%, transparent 90%);
-    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
   }
 
   .dnd-write-menu-row-on {
@@ -3854,7 +3864,7 @@
     align-items: center;
     justify-content: center;
     width: var(--space-5);
-    color: var(--metal);
+    color: var(--ink-dim);
   }
 
   .dnd-write-menu-text {
@@ -3884,9 +3894,9 @@
   }
 
   .dnd-write-menu-back {
-    border-bottom: var(--border-hair) solid var(--metal-dim);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     border-radius: 0;
-    color: var(--metal-bright);
+    color: var(--ink-dim);
   }
 
   .dnd-write-menu-form {
@@ -3913,21 +3923,22 @@
     max-height: calc(var(--space-8) * 5);
     overflow-y: auto;
     padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
+    border-radius: var(--radius-md);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font-body);
+    line-height: 1.5;
   }
 
   .dnd-write-pop-name {
-    margin: var(--space-1) 0 0;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--keyline);
+    margin: var(--space-1) var(--space-2) 0;
   }
 
   .dnd-write-pick {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 2.25rem;
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
@@ -3940,17 +3951,13 @@
   }
 
   .dnd-write-pick:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 12%, transparent) 0%, transparent 90%);
-    color: var(--metal-bright);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  .dnd-write-pick-lit {
-    background:
-      linear-gradient(90deg, color-mix(in srgb, var(--ember) 20%, transparent) 0%, color-mix(in srgb, var(--ember) 6%, transparent) 100%),
-      var(--ground-deep);
-    box-shadow: inset 0 0 0 1px var(--metal), inset 0 0 10px var(--ember-glow);
+  .dnd-write-pick-lit,
+  .dnd-write-pick-lit:hover {
+    background: var(--metal-wash);
     color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--keyline), 0 0 6px var(--ember-glow);
   }
 
   .dnd-write-pick:focus-visible {
@@ -3966,7 +3973,7 @@
     width: var(--space-5);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    color: var(--metal);
+    color: var(--ink-dim);
   }
 
   .dnd-write-pick-icon {
@@ -4000,14 +4007,14 @@
 
   .dnd-write-skeleton-mark,
   .dnd-write-skeleton-line {
-    background: var(--ground-lift);
-    animation: dnd-pulse 1.4s ease-in-out infinite;
+    background: var(--ground-veil);
+    animation: dnd-pulse 1.4s var(--ease) infinite;
   }
 
   .dnd-write-skeleton-line {
     flex: 0 1 60%;
     height: var(--space-3);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
   }
 
   .dnd-write-skeleton:nth-child(odd) .dnd-write-skeleton-line {
@@ -4021,13 +4028,14 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-5) var(--space-4);
-    border: var(--border-hair) dashed var(--metal-dim);
-    border-radius: var(--radius-md);
+    border: none;
+    border-radius: var(--radius-lg);
     background: var(--ground-raised);
     color: var(--ink);
-    font: inherit;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     text-align: center;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-write-empty-row {
@@ -4041,7 +4049,6 @@
   }
 
   button.dnd-write-empty:not(:disabled):hover {
-    border-color: var(--metal);
     background: var(--ground-lift);
   }
 
@@ -4078,17 +4085,17 @@
     max-width: calc(var(--space-8) * 6);
     max-height: calc(var(--space-8) * 3);
     overflow: hidden;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--ground-raised);
-    box-shadow: var(--rim-thin), var(--shadow-lg);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--ground-lift);
+    box-shadow: var(--shadow-lg);
     color: var(--ink);
     font-size: var(--text-sm);
     opacity: 0.6;
     pointer-events: none;
     transform: rotate(1.5deg) scale(1.03);
     transform-origin: top left;
-    animation: dnd-write-lift 0.3s ease both;
+    animation: dnd-write-lift 0.3s var(--ease) both;
   }
 
   .dnd-write-ghost :global(*) {
@@ -4101,8 +4108,9 @@
   }
 
   .dnd-write-ghost :global(.dnd-write-ghost-chip) {
-    font-family: var(--font-display);
-    color: var(--metal-bright);
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--ink);
     white-space: nowrap;
   }
 

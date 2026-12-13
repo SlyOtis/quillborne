@@ -333,7 +333,7 @@
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    font-style: italic;
+
     color: var(--ink-dim);
   }
 </style>

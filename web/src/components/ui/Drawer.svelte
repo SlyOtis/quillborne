@@ -60,7 +60,7 @@
     <Sidebar side="end" open={shown} run="var(--size-chat-max)">
       <div class="dnd-drawer-hold">
         <header class="dnd-drawer-head">
-          {#if title}<h2 class="dnd-label dnd-drawer-title">{title}</h2>{/if}
+          {#if title}<h2 class="dnd-drawer-title">{title}</h2>{/if}
           <IconBtn title="Close {title || 'the drawer'}" tone="bane" onclick={close}>
             <Glyph name="close" size="sm" />
           </IconBtn>
@@ -106,11 +106,17 @@
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
+    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-drawer-title {
     margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

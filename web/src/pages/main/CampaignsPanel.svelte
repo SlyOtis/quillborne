@@ -63,11 +63,10 @@
         image={pictures[entry.id]}
         sub="Campaign started {new Date(entry.created_at).toLocaleDateString()}"
         tone="verdigris"
-        layout="face"
         members={getMembers(entry)}
         onclick={() => openCampaign(entry.id)}
       >
-        <span class="dnd-label camps-role">Role: {entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</span>
+        <span class="camps-role" class:camps-role-dm={entry.dm_id === $user?.user_id}>{entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</span>
       </Card>
     {/each}
   </div>
@@ -78,11 +77,23 @@
     --camps-seat: calc(var(--space-8) * 4);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--camps-seat), 100%), 1fr));
-    gap: var(--space-3);
+    gap: var(--space-4);
     min-width: 0;
   }
 
   .camps-role {
-    color: var(--ink);
+    align-self: flex-start;
+    margin-block-start: var(--space-2);
+    padding: var(--space-0) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-dim);
+  }
+
+  .camps-role-dm {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
   }
 </style>

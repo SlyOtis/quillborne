@@ -108,40 +108,40 @@
     bottom: auto;
     margin: 0;
     display: grid;
+    gap: var(--space-0);
     width: max-content;
     min-width: 13rem;
     max-width: min(22rem, calc(100vw - var(--space-5) * 2));
     overflow: visible;
-    padding: var(--space-2);
+    padding: var(--space-1);
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-lg);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-lg);
     color: var(--ink);
     font-family: var(--font-body);
-    animation: dnd-menu-in 0.16s ease-out;
+    animation: dnd-menu-in var(--speed) var(--ease);
     transform-origin: top right;
   }
 
   @keyframes dnd-menu-in {
     from {
       opacity: 0;
-      transform: translateY(calc(var(--space-1) * -1)) scale(0.97);
+      transform: translateY(calc(var(--space-1) * -1)) scale(0.98);
     }
   }
 
   .dnd-menu-head {
     padding: var(--space-2) var(--space-3) var(--space-1);
-    font-family: var(--font-display);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-faint);
   }
 
   .dnd-menu-head:not(:first-child) {
-    margin-top: var(--space-1);
-    border-top: var(--border-hair) solid var(--metal-dim);
+    margin-top: var(--space-2);
   }
 
   .dnd-menu-row {
@@ -149,21 +149,23 @@
     width: 100%;
     padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     font-family: var(--font-body);
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     color: var(--ink);
     text-align: start;
     cursor: pointer;
   }
 
-  .dnd-menu-row:hover,
+  .dnd-menu-row:hover {
+    background: var(--ground-veil);
+  }
+
   .dnd-menu-row:focus-visible {
     outline: none;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 16%, transparent) 0%, transparent 90%);
-    box-shadow: inset 0 0 0 var(--border-hair) var(--metal-dim);
-    color: var(--metal-bright);
+    background: var(--ground-veil);
+    box-shadow: var(--focus-ring);
   }
 
   @media (prefers-reduced-motion: reduce) {

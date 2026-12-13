@@ -61,6 +61,7 @@
   .dnd-selection-section-eyebrow {
     margin: 0;
     font-size: var(--text-xs);
+    font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-faint);
@@ -69,8 +70,11 @@
   .dnd-selection-section-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-md);
-    color: var(--metal-bright);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
   }
 
   .dnd-selection-section-actions {

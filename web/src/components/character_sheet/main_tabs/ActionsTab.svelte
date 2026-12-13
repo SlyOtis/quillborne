@@ -14,11 +14,6 @@
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
 
-  const {view = 'tab'}: {
-    /** `tab` stacks the attack tables over the limited features, `page` sets the attack cards beside them. */
-    view?: 'tab' | 'page'
-  } = $props()
-
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -70,7 +65,7 @@
 {#snippet uses()}
     <ul class="uses">
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} {view} />
+            <FeatureUses {feat} />
         {/each}
     </ul>
 {/snippet}
@@ -106,7 +101,7 @@
     {/each}
 {/snippet}
 
-<div class="root" class:root-page={view === 'page'}>
+<div class="root">
     <header class="head">
         <span class="casting">{casting}</span>
         <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
@@ -123,22 +118,22 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title}>
-                    <ActionAttack actions={group.attacks} {now} {view} />
+                    <ActionAttack actions={group.attacks} {now} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
             {/each}
-            {#if view === 'page' && specials.length}
+            {#if specials.length}
                 <Section title="Other actions">
                     {@render others()}
                 </Section>
             {/if}
         </div>
 
-        {#if view === 'page' ? shaping.length || limited.length : shaping.length}
+        {#if shaping.length || limited.length}
             <aside class="forms">
                 {@render forms()}
-                {#if view === 'page' && limited.length}
+                {#if limited.length}
                     <Section title="Limited use features">
                         {@render uses()}
                     </Section>
@@ -146,16 +141,6 @@
             </aside>
         {/if}
     </div>
-
-    {#if view === 'tab' && limited.length}
-        <div class="divider"><span>Limited use features</span></div>
-        {@render uses()}
-    {/if}
-
-    {#if view === 'tab' && specials.length}
-        <div class="divider"><span>Other actions</span></div>
-        {@render others()}
-    {/if}
 </div>
 
 <style>
@@ -163,10 +148,9 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-5);
         width: 100%;
         min-width: 0;
-        padding: 0 var(--space-3);
     }
 
     .head {
@@ -184,9 +168,9 @@
 
     .main {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(min(16rem, 100%), 30%);
+        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
         align-items: start;
-        gap: var(--space-4);
+        gap: var(--space-6);
     }
 
     .main:not(:has(.forms)) {
@@ -202,7 +186,7 @@
     .groups {
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-6);
         min-width: 0;
     }
 
@@ -216,13 +200,13 @@
     }
 
     .uses {
-        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .forms {
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-6);
         min-width: 0;
     }
 
@@ -244,56 +228,17 @@
     }
 
     .note {
+        margin: 0;
         font-size: var(--text-sm);
-        font-style: italic;
-        color: var(--ink-dim);
-    }
-
-    .divider {
-        padding: var(--space-1) var(--space-3);
-        background:
-            linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-            var(--texture-noise),
-            var(--stone);
-        border-radius: var(--radius-sm);
-        box-shadow: var(--bevel-up), inset 0 0 0 1px var(--metal-dim), inset 0 -1px 0 1px var(--keyline), 0 2px 4px var(--shade);
-        font-family: var(--font-display);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--metal-bright);
-        text-shadow: 0 1px 0 var(--shadow-ink);
-    }
-
-    @container page (max-width: 760px) {
-        .main {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    .root.root-page {
-        padding: 0;
-    }
-
-    .root-page .main {
-        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
-    }
-
-    .root-page .main:not(:has(.forms)) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .root-page .forms .uses {
-        grid-template-columns: minmax(0, 1fr);
+        color: var(--ink-faint);
     }
 
     @container page (max-width: 900px) {
-        .root-page .main {
+        .main {
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .root-page .forms .uses {
+        .uses {
             grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
         }
     }

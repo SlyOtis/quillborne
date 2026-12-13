@@ -26,7 +26,7 @@
     mark?: string
     /** A picture drawn square at the start of the row. */
     image?: string
-    /** Colours the keyline against the active theme. */
+    /** Colours the hover accent against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
     /** Writes the name in the tone of its rarity. */
     rarity?: Rarity
@@ -50,8 +50,6 @@
   style:--row-ink={rarity ? getRarityInk(rarity) : undefined}
 >
   <button type="button" class="dnd-row-press" {onclick}>
-    <span class="dnd-row-keyline" aria-hidden="true"></span>
-
     {#if image}
       <span class="dnd-row-face"><StoredImage src={image} alt="" /></span>
     {/if}
@@ -86,20 +84,15 @@
     --row-light: var(--metal);
     display: flex;
     align-items: stretch;
+    gap: 0;
     width: 100%;
     min-width: 0;
+    min-block-size: var(--space-7);
     border: none;
-    border-radius: var(--radius-sm);
-    background:
-      radial-gradient(ellipse 70% 120% at 0% 50%, color-mix(in srgb, var(--row-light) 6%, transparent) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow:
-      inset 0 0 0 1px var(--keyline),
-      inset 0 0 0 2px var(--metal-dim),
-      inset 0 0 0 3px var(--keyline),
-      inset 0 0 14px 2px var(--shade-hard);
-    transition: box-shadow 0.15s ease, filter 0.15s ease;
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    border-radius: 0;
+    background: transparent;
+    transition: background var(--speed) var(--ease);
   }
 
   .dnd-row-ember {
@@ -111,76 +104,47 @@
   }
 
   .dnd-row:hover {
-    box-shadow:
-      inset 0 0 0 1px var(--keyline),
-      inset 0 0 0 2px var(--metal),
-      inset 0 0 0 3px var(--keyline),
-      inset 0 0 14px 2px var(--shade-hard),
-      inset 0 0 22px color-mix(in srgb, var(--row-light) 22%, transparent);
-    filter: brightness(1.06);
-  }
-
-  .dnd-row:hover .dnd-row-title {
-    text-shadow: var(--glow-text);
-  }
-
-  .dnd-row:active {
-    filter: brightness(0.88);
+    background: var(--ground-veil);
   }
 
   .dnd-row-on,
   .dnd-row-on:hover {
-    box-shadow:
-      var(--rim),
-      inset 0 0 14px 2px var(--shade-hard),
-      inset 0 0 24px var(--ember-glow),
-      0 0 10px var(--ember-glow);
-  }
-
-  .dnd-row-on .dnd-row-title {
-    text-shadow: var(--glow-text);
+    background: var(--metal-wash);
   }
 
   .dnd-row-press {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     flex: 1;
     min-width: 0;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3);
     border: none;
+    border-radius: var(--radius-md);
     background: none;
     text-align: start;
     color: inherit;
     cursor: pointer;
+    transition: transform var(--speed) var(--ease);
+  }
+
+  .dnd-row-press:active {
+    transform: scale(0.99);
   }
 
   .dnd-row-press:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
-    border-radius: var(--radius-sm);
-  }
-
-  .dnd-row-keyline {
-    flex: none;
-    width: var(--border-heavy);
-    height: var(--space-5);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(180deg, var(--metal-bright), var(--row-light) 50%, var(--metal-dim));
-    box-shadow: 0 0 0 1px var(--keyline), 0 0 6px color-mix(in srgb, var(--row-light) 45%, transparent);
-    opacity: 0.85;
   }
 
   .dnd-row-face {
     display: block;
     flex: none;
-    width: var(--space-7);
-    height: var(--space-7);
+    width: var(--space-6);
+    height: var(--space-6);
     overflow: hidden;
-    border: var(--border-hair) solid var(--metal);
-    box-shadow: 0 0 0 1px var(--keyline), inset 0 0 6px var(--shade-hard);
     border-radius: var(--radius-sm);
-    background: var(--ground-deep);
+    background: var(--ground-lift);
   }
 
   .dnd-row-face :global(img) {
@@ -195,25 +159,35 @@
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-1);
+    gap: var(--space-0);
     min-width: 0;
   }
 
   .dnd-row-title {
     max-width: 100%;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
-    color: var(--row-ink, var(--metal-bright));
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    transition: text-shadow 0.15s ease;
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--row-ink, var(--ink));
+    transition: color var(--speed) var(--ease);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .dnd-row:hover .dnd-row-title {
+    color: var(--row-ink, var(--metal-bright));
+  }
+
+  .dnd-row-on .dnd-row-title {
+    color: var(--row-ink, var(--metal-bright));
+  }
+
   .dnd-row-sub {
     max-width: 100%;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--ink-dim);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -226,22 +200,27 @@
     align-items: center;
     gap: var(--space-1) var(--space-4);
     max-width: 100%;
-    font-family: var(--font-figures);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
     color: var(--ink-faint);
   }
 
   .dnd-row-mark {
     flex: none;
-    padding: 1px var(--space-2);
-    border: var(--border-hair) solid var(--metal-dim);
-    border-radius: var(--radius-sm);
-    background: var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
-    font-family: var(--font-figures);
-    letter-spacing: var(--tracking-wide);
+    padding: var(--space-0) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
-    color: var(--metal);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-dim);
+  }
+
+  .dnd-row-on .dnd-row-mark {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
   }
 
   .dnd-row-acts {
@@ -249,73 +228,7 @@
     flex: none;
     align-self: center;
     align-items: center;
-    gap: var(--space-2);
-    height: var(--space-7);
-    padding-inline-end: var(--space-3);
-    border-inline-start: var(--border-hair) solid var(--metal-dim);
-    padding-inline-start: var(--space-2);
-  }
-
-  :global(:root[data-design='plain']) .dnd-row,
-  :global(:root[data-design='plain']) .dnd-row:hover {
-    border-radius: var(--radius-md);
-    background: var(--ground);
-    box-shadow: none;
-    filter: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row:hover {
-    background: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground);
-  }
-
-  :global(:root[data-design='plain']) .dnd-row:active {
-    filter: brightness(0.94);
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-on,
-  :global(:root[data-design='plain']) .dnd-row-on:hover {
-    background: var(--metal-wash);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-press:focus-visible {
-    border-radius: var(--radius-md);
-    box-shadow: var(--focus-ring);
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-keyline {
-    display: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-face {
-    border: none;
-    border-radius: var(--radius-sm);
-    background: var(--ground-veil);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-title,
-  :global(:root[data-design='plain']) .dnd-row-on .dnd-row-title {
-    font-family: var(--font-body);
-    font-weight: 600;
-    color: var(--row-ink, var(--ink));
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row:hover .dnd-row-title {
-    color: var(--row-ink, var(--metal));
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-mark {
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    box-shadow: none;
-    color: var(--ink-dim);
-  }
-
-  :global(:root[data-design='plain']) .dnd-row-acts {
-    border-inline-start-color: var(--stone);
+    gap: var(--space-1);
+    padding-inline: var(--space-1) var(--space-2);
   }
 </style>

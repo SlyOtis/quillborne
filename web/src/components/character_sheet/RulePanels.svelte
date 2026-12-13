@@ -42,7 +42,8 @@
   <div class="dnd-rule-panels-error">{$rules.error}</div>
 {:else if $rules.resolved}
   {#each panels as panel (panel.id)}
-    <section class="dnd-rule-panel dnd-panel dnd-keyline">
+    <section class="dnd-rule-panel">
+      <h3 class="dnd-rule-panel-title">{panel.title}</h3>
       <div class="dnd-rule-panel-body dnd-rule-panel-{panel.layout}">
         {#each panel.fields as field (field.source + field.id)}
           {#if field.source === 'pool'}
@@ -53,7 +54,7 @@
           {:else}
             {@const entry = getEntry($rules.resolved, field)}
             {#if entry}
-              <div class="dnd-rule-panel-entry dnd-panel dnd-keyline">
+              <div class="dnd-rule-panel-entry">
                 <span class="dnd-rule-panel-value">{entry.value}</span>
                 {#if entry.note}<span class="dnd-rule-panel-note">{entry.note}</span>{/if}
                 <span class="dnd-rule-panel-label">{entry.title}</span>
@@ -62,7 +63,6 @@
           {/if}
         {/each}
       </div>
-      <h3 class="dnd-rule-panel-title">{panel.title}</h3>
     </section>
   {/each}
 {/if}
@@ -71,29 +71,21 @@
   .dnd-rule-panel {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    background: var(--texture-noise), var(--ground-plate);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-md);
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
   }
 
   .dnd-rule-panel-title {
-    margin: auto calc(var(--space-1) - var(--space-3)) calc(var(--space-1) - var(--space-3));
-    padding: var(--space-1) var(--space-3);
-    border-radius: 0 0 calc(var(--radius-lg) - var(--space-1)) calc(var(--radius-lg) - var(--space-1));
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--stone-light) 20%, transparent) 0%, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 60%, color-mix(in srgb, var(--shadow-ink) 65%, transparent) 100%),
-      var(--texture-noise),
-      var(--stone);
-    box-shadow: var(--bevel-up), inset 0 1px 0 var(--metal-dim), inset 0 2px 0 var(--keyline);
+    margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.25;
+    color: var(--ink);
   }
 
   .dnd-rule-panel-body {
@@ -102,12 +94,13 @@
   }
 
   .dnd-rule-panel-grid {
-    grid-template-columns: repeat(auto-fit, minmax(var(--space-8), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--space-8), 100%), 1fr));
   }
 
   .dnd-rule-panel-row {
     grid-auto-flow: column;
     grid-auto-columns: minmax(var(--space-8), 1fr);
+    overflow-x: auto;
   }
 
   .dnd-rule-panel-list {
@@ -124,76 +117,40 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    padding: var(--space-2);
-    background: var(--texture-noise), var(--ground-well);
-    border: var(--border-hair) solid color-mix(in srgb, var(--metal-dim) 60%, transparent);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--bevel-down);
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
   }
 
   .dnd-rule-panel-value {
     font-family: var(--font-figures);
-    font-size: var(--text-lg);
-    font-weight: 700;
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xl);
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
-    color: var(--metal-bright);
-    text-shadow: 0 1px 0 var(--shadow-ink);
+    line-height: 1.1;
+    color: var(--ink);
   }
 
   .dnd-rule-panel-label {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
-    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     text-align: center;
+    color: var(--ink-faint);
   }
 
   .dnd-rule-panel-note {
     font-size: var(--text-xs);
-    font-style: italic;
     color: var(--ink-dim);
   }
 
   .dnd-rule-panels-error {
-    padding: var(--space-3);
-    border: var(--border-hair) solid color-mix(in srgb, var(--state-bad) 55%, transparent);
-    border-radius: var(--radius-sm);
-    background: linear-gradient(color-mix(in srgb, var(--state-bad) 20%, transparent), color-mix(in srgb, var(--state-bad) 20%, transparent)), var(--texture-noise), var(--ground-deep);
-    box-shadow: var(--bevel-down);
-    color: var(--ink);
-    font-size: var(--text-sm);
-  }
-
-  :global(:root[data-design='plain']) .dnd-rule-panel {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
-  }
-
-  :global(:root[data-design='plain']) .dnd-rule-panel-title {
-    order: -1;
-    margin: 0;
-    padding: 0 0 var(--space-1);
-    border-radius: 0;
-    border-bottom: var(--border-width) solid var(--metal);
-    background: none;
-    box-shadow: none;
-    font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: var(--tracking-wide);
-    text-align: start;
-    text-transform: none;
+    background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     color: var(--ink);
-    text-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-rule-panel-entry {
-    border: none;
-    background: var(--ground-veil);
-    box-shadow: none;
-  }
-
-  :global(:root[data-design='plain']) .dnd-rule-panel-value {
-    color: var(--ink);
-    text-shadow: none;
+    font-size: var(--text-sm);
   }
 </style>

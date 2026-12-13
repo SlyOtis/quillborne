@@ -99,8 +99,6 @@ const region = (source: string, open: string, close: string) => {
 const sigil = read('src/components/ui/Sigil.svelte')
 const style = sigil.slice(sigil.indexOf('<style>'), sigil.indexOf('</style>'))
 const markup = sigil.slice(sigil.lastIndexOf('</script>'), sigil.indexOf('<style>'))
-const traces = sigil.slice(sigil.indexOf('const TRACES'), sigil.indexOf('\n  }', sigil.indexOf('const TRACES')))
-const frames = [...sigil.slice(sigil.indexOf('export type SigilFrame')).split('\n')[0].matchAll(/'([^']+)'/g)].map((m) => m[1])
 const values = (prop: string) => {
   const line = new RegExp(`${prop}\\?:\\s*([^\\n]+)`).exec(sigil)?.[1] ?? ''
   return [...line.matchAll(/'([^']+)'/g)].map((m) => m[1])
@@ -124,8 +122,8 @@ describe('no bar call site decides the sigil design', () => {
       expect(found.length).toBe(count)
     })
 
-    it(`${where} pass neither frame nor tone`, () => {
-      expect(found.filter((attrs) => 'frame' in attrs || 'tone' in attrs)).toEqual([])
+    it(`${where} pass no tone`, () => {
+      expect(found.filter((attrs) => 'tone' in attrs)).toEqual([])
     })
 
     it(`${where} carry nothing but the title, the size, the pressed state and the handler`, () => {
@@ -143,16 +141,15 @@ describe('no bar call site decides the sigil design', () => {
     })
   }
 
-  it('leaves every bar sigil the one outline, rim and tone', () => {
+  it('leaves every bar sigil the one tone and size', () => {
     const drawn = bar.flatMap(([, source]) => tagged(source, 'Sigil')).map((attrs) => ({
-      frame: attrs.frame ?? fallback('frame'),
       tone: attrs.tone ?? fallback('tone'),
       size: attrs.size
     }))
 
     expect(drawn.length).toBe(4)
     expect([...new Set(drawn.map((one) => JSON.stringify(one)))]).toEqual([
-      JSON.stringify({ frame: 'quatrefoil', tone: 'metal', size: 'sm' })
+      JSON.stringify({ tone: 'metal', size: 'sm' })
     ])
   })
 
@@ -162,62 +159,11 @@ describe('no bar call site decides the sigil design', () => {
   })
 })
 
-describe('the sigil is the forged HUD button', () => {
-  it('defaults to the quatrefoil in metal, so the design is decided in the component', () => {
-    expect(fallback('frame')).toBe('quatrefoil')
+describe('the sigil is the round glyph button', () => {
+  it('defaults to metal, so the design is decided in the component', () => {
     expect(fallback('tone')).toBe('metal')
-    expect(sigil).toContain('frame?: SigilFrame')
     expect(tones).toContain('metal')
     expect(sizes).toEqual(['sm', 'md', 'lg'])
-  })
-
-  it('traces the ring as a 44 radius circle capped by a diamond point top and bottom', () => {
-    const ring = /ring:\s*'(M[^']+)'/.exec(traces)?.[1] ?? ''
-    expect(ring.startsWith('M50 0')).toBe(true)
-    expect(ring).toContain('L50 100')
-    expect(ring.match(/A44 44/g)).toHaveLength(2)
-    expect(ring.endsWith('Z')).toBe(true)
-  })
-
-  it('traces the quatrefoil as four 22 radius lobes, each tipped by a point on the cardinal axis', () => {
-    const quatrefoil = /quatrefoil:\s*'(M[^']+)'/.exec(traces)?.[1] ?? ''
-    expect(quatrefoil.match(/22 22 0 0 1/g)).toHaveLength(8)
-    for (const tip of ['L50 1', 'L99 50', 'L50 99', 'L1 50']) expect(quatrefoil).toContain(tip)
-    expect(quatrefoil.endsWith('Z')).toBe(true)
-  })
-
-  it('keeps a trace for every frame the type names', () => {
-    expect(frames).toEqual(['quatrefoil', 'ring', 'cusped', 'lobed', 'star', 'plate'])
-    for (const frame of frames) {
-      expect(new RegExp(`${frame}:\\s*'M[^']+'`).test(traces), `${frame} has no trace`).toBe(true)
-    }
-  })
-
-  it('draws fill, rim and key off the one path, so the outline never splits', () => {
-    expect(markup.match(/d=\{TRACES\[frame\]\}/g)).toHaveLength(3)
-    for (const part of ['dnd-sigil-fill', 'dnd-sigil-rim', 'dnd-sigil-key']) {
-      expect(markup).toContain(`class="${part}"`)
-    }
-  })
-
-  it('bevels the trace with a one pixel edge light over a drop shade', () => {
-    const rule = /\.dnd-sigil-trace\s*\{([^}]*)\}/.exec(style)?.[1] ?? ''
-    const light = rule.indexOf('drop-shadow(0 -1px 0 var(--metal-edge))')
-    const shade = rule.indexOf('var(--shade)')
-    expect(light).toBeGreaterThan(-1)
-    expect(shade).toBeGreaterThan(light)
-  })
-
-  it('colours the fill, the rim and the key once', () => {
-    expect(/\.dnd-sigil-fill\s*\{[^}]*fill:\s*var\(--ground-deep\)/.test(style)).toBe(true)
-    expect(/\.dnd-sigil-rim\s*\{[^}]*stroke:\s*var\(--metal\)/.test(style)).toBe(true)
-    expect(/\.dnd-sigil-key\s*\{[^}]*stroke:\s*var\(--metal-dim\)/.test(style)).toBe(true)
-  })
-
-  it('carries no rule and no token the frames left behind', () => {
-    for (const dead of ['.dnd-sigil-ring', '.dnd-sigil-face', '--sigil-edge', '--sigil-cusp', '--sigil-point']) {
-      expect(style, `${dead} is dead`).not.toContain(dead)
-    }
   })
 
   it('styles no class the markup cannot carry', () => {
@@ -245,7 +191,7 @@ describe('the sigil is the forged HUD button', () => {
       .filter((selector) => /:hover|:active|:focus|:disabled/.test(selector))
     expect(scoped.length).toBeGreaterThanOrEqual(4)
     for (const selector of scoped) {
-      for (const name of [...tones, ...sizes, ...frames]) {
+      for (const name of [...tones, ...sizes]) {
         expect(selector, `${selector} reads differently per ${name}`).not.toContain(`dnd-sigil-${name}`)
       }
     }
@@ -261,9 +207,9 @@ describe('the glyph buttons outside the bar', () => {
     expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'bane', frame: undefined })
   })
 
-  it('the chat send keeps its own frame', () => {
+  it('the chat send is a metal sigil', () => {
     const found = tagged(read('src/components/chat/Chat.svelte'), 'Sigil').find((attrs) => attrs.title === 'Send')
     expect(found, 'Send is gone').toBeDefined()
-    expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'metal', frame: 'star' })
+    expect(found?.tone).toBe('metal')
   })
 })

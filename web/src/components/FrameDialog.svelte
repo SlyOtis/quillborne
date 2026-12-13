@@ -1,6 +1,5 @@
 <script lang="ts">
   import BaseDialog from './BaseDialog.svelte';
-  import Ornament from '$components/ui/Ornament.svelte';
   import Portrait, { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte';
 
   let {
@@ -19,16 +18,12 @@
     alt: string;
   } = $props();
 
-  const taken = $derived((frame as PortraitFrame) ?? 'shield');
+  const taken = $derived<PortraitFrame>(PORTRAIT_FRAMES.find((choice) => choice.id === frame)?.id ?? 'arch');
 </script>
 
-<BaseDialog bind:isOpen title="Choose Your Frame" width="600px">
+<BaseDialog bind:isOpen title="Portrait frame" width="40rem">
   <div class="content">
-    <div class="crest">
-      <Ornament name="crest" size="md" tone="metal" />
-    </div>
-
-    <p class="description">Select the surround your portrait is traced in</p>
+    <p class="description">Choose the shape your portrait is shown in.</p>
 
     <div class="traces">
       {#each PORTRAIT_FRAMES as choice (choice.id)}
@@ -40,13 +35,10 @@
           onclick={() => (frame = choice.id)}
         >
           <Portrait {src} {alt} frame={choice.id} size="sm" />
-          <span class="trace-name">{choice.title}</span>
-
-          {#if taken === choice.id}
-            <span class="trace-mark">
-              <Ornament name="quatrefoil" size="xs" tone="ember" />
-            </span>
-          {/if}
+          <span class="trace-name">
+            {choice.title}
+            {#if taken === choice.id}<span class="trace-mark" aria-hidden="true"></span>{/if}
+          </span>
         </button>
       {/each}
     </div>
@@ -55,106 +47,74 @@
 
 <style>
   .content {
-    padding: var(--space-5) var(--space-6) var(--space-6);
-  }
-
-  .crest {
     display: flex;
-    justify-content: center;
-    opacity: 0.9;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-5);
   }
 
   .description {
-    margin: var(--space-2) 0 var(--space-5);
-    text-align: center;
+    margin: 0;
     color: var(--ink-dim);
-    font-style: italic;
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
   }
 
   .traces {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+    gap: var(--space-3);
   }
 
   .trace {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-3) var(--space-3);
-    background:
-      var(--texture-noise),
-      var(--ground-plate);
+    background: var(--ground-veil);
     border: none;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--rim-thin), inset 0 0 16px 2px var(--shade-hard), var(--shadow-sm);
+    border-radius: var(--radius-lg);
     color: var(--ink);
+    font: inherit;
     cursor: pointer;
-    transition: box-shadow 0.18s ease, filter 0.18s ease;
+    transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
   .trace:hover {
-    box-shadow:
-      inset 0 0 0 1px var(--keyline),
-      inset 0 0 0 2px var(--metal-bright),
-      inset 0 0 0 3px var(--keyline),
-      inset 0 0 16px 2px var(--shade-hard),
-      var(--shadow-md);
-  }
-
-  .trace:hover .trace-name {
-    color: var(--metal-bright);
-    text-shadow: var(--glow-text);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .trace:active {
-    filter: brightness(0.85);
+    transform: scale(0.98);
   }
 
   .trace:focus-visible {
     outline: none;
-    box-shadow: var(--rim-thin), var(--focus-ring);
+    box-shadow: var(--focus-ring);
   }
 
-  .trace-lit {
-    background:
-      radial-gradient(ellipse 80% 60% at 50% 100%, var(--ember-glow) 0%, transparent 70%),
-      var(--texture-noise),
-      var(--ground-plate);
-    box-shadow: var(--rim), inset 0 0 24px -6px var(--ember-glow), var(--glow-metal);
+  .trace-lit,
+  .trace-lit:hover {
+    background: var(--metal-wash);
   }
 
   .trace-name {
-    font-family: var(--font-display);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     font-size: var(--text-sm);
-    font-weight: 700;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--metal);
-    text-shadow: 0 1px 0 var(--shadow-ink);
-    transition: color 0.18s ease, text-shadow 0.18s ease;
+    font-weight: 600;
+    color: var(--ink-dim);
   }
 
   .trace-lit .trace-name {
     color: var(--metal-bright);
-    text-shadow: var(--glow-text);
   }
 
   .trace-mark {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    display: flex;
-    pointer-events: none;
-  }
-
-  @media (max-width: 640px) {
-    .content {
-      padding: var(--space-4);
-    }
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--metal);
   }
 </style>
