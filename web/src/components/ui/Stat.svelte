@@ -112,6 +112,11 @@
     border-radius: inherit;
   }
 
+  .dnd-stat:has(button.dnd-stat-face) {
+    outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 16%, transparent);
+    outline-offset: calc(var(--space-1) * -1);
+  }
+
   .dnd-stat:has(button.dnd-stat-face:hover) {
     background: color-mix(in srgb, var(--ink) 10%, transparent);
   }

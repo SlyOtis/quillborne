@@ -92,12 +92,20 @@
     background: var(--stone);
   }
 
+  .dnd-meter-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - var(--border-hair)), color-mix(in srgb, var(--ground-deep) 45%, transparent) calc(10% - var(--border-hair)) 10%);
+    pointer-events: none;
+  }
+
   .dnd-meter-fill {
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
     border-radius: inherit;
-    background: var(--meter-fill);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 18%, var(--meter-fill)), var(--meter-fill) 55%);
     transition: inline-size 320ms var(--ease);
   }
 

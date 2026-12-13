@@ -6,7 +6,7 @@
   const {proficients} = getContext<CharacterContext>('character')
 </script>
 
-<div class="root">
+<div class="root dnd-frame">
 <Section title="Proficiencies">
     <dl class="dnd-facts">
         {#each $proficients as proficiency}

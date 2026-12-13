@@ -89,6 +89,7 @@
   }
 
   .dnd-pilltabs-tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -119,6 +120,22 @@
   .dnd-pilltabs-tab-on {
     background: var(--ground-lift);
     color: var(--metal-bright);
+  }
+
+  .dnd-pilltabs-tab::after {
+    content: '';
+    position: absolute;
+    inset-inline: 30%;
+    inset-block-end: var(--space-0);
+    height: var(--border-hair);
+    background: linear-gradient(90deg, transparent, var(--metal), transparent);
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease);
+    pointer-events: none;
+  }
+
+  .dnd-pilltabs-tab-on::after {
+    opacity: 1;
   }
 
   .dnd-pilltabs-tab:focus-visible {

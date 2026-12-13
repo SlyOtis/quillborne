@@ -26,7 +26,7 @@
   })
 </script>
 
-<div class="root">
+<div class="root dnd-frame">
   <Section title="Saving throws">
     <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}

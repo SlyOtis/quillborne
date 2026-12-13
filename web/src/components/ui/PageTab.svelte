@@ -154,6 +154,7 @@
     gap: var(--space-2);
     flex: 0 0 auto;
     min-width: 0;
+    position: relative;
     min-height: 2.25rem;
     padding: var(--space-1) var(--space-4);
     border: none;
@@ -181,6 +182,30 @@
   .dnd-pagetab-item-on:hover {
     background: var(--metal-wash);
     color: var(--metal-bright);
+  }
+
+  .dnd-pagetab-item::after {
+    content: '';
+    position: absolute;
+    inset-inline: 22%;
+    inset-block-end: calc(var(--space-0) * -1);
+    height: 0.4rem;
+    background: var(--metal);
+    -webkit-mask:
+      var(--mark-diamond) center / 0.4rem no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) 30% 70%, transparent) center / 100% var(--border-hair) no-repeat;
+    mask:
+      var(--mark-diamond) center / 0.4rem no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) 30% 70%, transparent) center / 100% var(--border-hair) no-repeat;
+    opacity: 0;
+    transform: scaleX(0.4);
+    transition: opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
+    pointer-events: none;
+  }
+
+  .dnd-pagetab-item-on::after {
+    opacity: 1;
+    transform: none;
   }
 
   .dnd-pagetab-item:focus-visible {

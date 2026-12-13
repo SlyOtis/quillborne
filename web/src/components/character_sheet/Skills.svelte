@@ -35,7 +35,7 @@
 
 </script>
 
-<div class="root">
+<div class="root dnd-frame">
     <Section title="Skills">
         <div class="skills">
             {#each resolved as skill (skill.id)}

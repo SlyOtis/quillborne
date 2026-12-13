@@ -708,7 +708,7 @@
     </div>
   {:else if loaded}
     <div class="sheet-band" style:--sheet-marks={views.length > 1 ? views.length : 0}>
-      <header class="sheet-crown" class:dnd-map={true}>
+      <header class="sheet-crown" class:dnd-frame={true} class:dnd-map={true}>
         {@render face('md')}
         <span class="sheet-lines">
           <span class="sheet-title">
@@ -1048,6 +1048,11 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-3);
+  }
+
+  .sheet-name::first-letter {
+    color: var(--metal-bright);
+    font-variation-settings: var(--font-flourish-axes);
   }
 
   .sheet-name {

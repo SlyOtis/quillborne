@@ -245,7 +245,7 @@
 {/snippet}
 
 {#snippet head()}
-  <header class="camp-hero dnd-map" class:camp-hero-covered={Boolean(picture)}>
+  <header class="camp-hero dnd-map dnd-frame dnd-rose" class:camp-hero-covered={Boolean(picture)}>
     {#if picture}
       <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" /></span>
     {/if}

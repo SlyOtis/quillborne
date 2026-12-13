@@ -26,7 +26,7 @@
 </script>
 
 
-<div class="root">
+<div class="root dnd-frame">
 <Section title="Senses">
     <div class="senses">
         {#each resolved as sense}

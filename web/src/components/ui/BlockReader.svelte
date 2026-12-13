@@ -1225,10 +1225,27 @@
 
   .dnd-read-rule {
     width: 100%;
-    height: var(--border-hair);
+    height: 0.5rem;
     margin: var(--space-5) 0;
     border: none;
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--metal-dim);
+    -webkit-mask:
+      var(--mark-diamond) center / 0.5rem no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) 25%, transparent calc(50% - 0.75rem), transparent calc(50% + 0.75rem), var(--ink) 75%, transparent) center / 100% var(--border-hair) no-repeat;
+    mask:
+      var(--mark-diamond) center / 0.5rem no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) 25%, transparent calc(50% - 0.75rem), transparent calc(50% + 0.75rem), var(--ink) 75%, transparent) center / 100% var(--border-hair) no-repeat;
+  }
+
+  .dnd-read > .dnd-read-line:first-of-type::first-letter {
+    float: left;
+    margin: var(--space-1) var(--space-2) 0 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-flourish-axes);
+    font-size: 3.4em;
+    font-weight: 600;
+    line-height: 0.8;
+    color: var(--ember);
   }
 
   .dnd-read-figure {

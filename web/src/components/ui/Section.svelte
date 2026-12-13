@@ -94,6 +94,15 @@
   .dnd-section-run {
     flex: 1;
     min-width: 0;
+    align-self: center;
+    height: 0.45rem;
+    background: color-mix(in srgb, var(--metal) 55%, transparent);
+    -webkit-mask:
+      var(--mark-diamond) right center / 0.45rem no-repeat,
+      linear-gradient(90deg, var(--ink), transparent) left center / calc(100% - 0.8rem) var(--border-hair) no-repeat;
+    mask:
+      var(--mark-diamond) right center / 0.45rem no-repeat,
+      linear-gradient(90deg, var(--ink), transparent) left center / calc(100% - 0.8rem) var(--border-hair) no-repeat;
   }
 
   .dnd-section-divide > :global(.dnd-iconbtn) {

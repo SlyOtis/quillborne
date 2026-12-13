@@ -235,6 +235,18 @@ The app frame is a grid: the bar on top, the menu drawer on the start edge, the 
 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Gear, Items and Story in one tabbed panel. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab never touches the address, so nothing reloads and the scroll holds; a sheet always opens on its overview. The band's toggle and the Preferences on `/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
+### The Fantasy Touches
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name.
+
+- **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): an inked corner on hero heads, the hit points and the sheet's blocks, a double line ending in a small diamond. A card inks its corners in on hover and when chosen.
+- **The diamond rule** (`--mark-diamond`): a section's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
+- **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
+- **The graticule**: the backdrop carries a faint map grid in gold.
+- **The marked tab**: the chosen page tab hangs a diamond on a hairline under it; a pill tab draws a short gold line.
+- **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
+- **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
+- **The neatline**: a stat that can be pressed carries a faint gold line inside its edge.
+
 ### Named Rules
 **The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider where rows need one, in a table or a list: `color-mix(in srgb, var(--ink) 8%, transparent)` at `--border-hair`.
 

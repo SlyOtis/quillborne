@@ -48,7 +48,7 @@
 
 <button
   type="button"
-  class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
+  class="dnd-card dnd-frame dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
   class:dnd-card-on={on}
   aria-current={on ? 'page' : undefined}
   {onclick}
@@ -109,6 +109,16 @@
 
   .dnd-card-verdigris {
     --card-light: var(--verdigris);
+  }
+
+  .dnd-card::after {
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease);
+  }
+
+  .dnd-card:hover::after,
+  .dnd-card-on::after {
+    opacity: 1;
   }
 
   .dnd-card:hover {

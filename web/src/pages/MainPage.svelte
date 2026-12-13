@@ -98,7 +98,7 @@
 
 <Shell drawers title="Hearth" width="wide">
   <div class="hall-grid">
-    <header class="hall-hero dnd-map">
+    <header class="hall-hero dnd-map dnd-frame dnd-rose">
       <div class="hall-hero-word dnd-enter">
         <p class="dnd-label">The hearth is lit</p>
         <h1 class="hall-hero-name">Welcome back, <span class="dnd-flourish">{name}</span></h1>

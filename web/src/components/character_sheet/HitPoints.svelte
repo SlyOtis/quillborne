@@ -72,7 +72,7 @@
   }
 </script>
 
-<div class="vitals" class:vitals-down={hp.current === 0}>
+<div class="vitals dnd-frame" class:vitals-down={hp.current === 0}>
   <div class="vitals-head">
     <span class="dnd-label vitals-title">Hit points</span>
     <IconBtn title="Roll hit dice" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
