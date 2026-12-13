@@ -114,9 +114,9 @@
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
-  const paged = $derived(loaded && view === 'sheet' && !missing && !carved);
+  const paged = $derived(loaded && view === 'sheet' && !missing);
   let leaf = $state(PAGES[0].id);
-  const summary = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown'].join(' · '));
+  const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
 
@@ -443,7 +443,6 @@
 {/snippet}
 
 {#snippet vitals()}
-  <HitPoints onrest={() => (shortResting = true)} />
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
@@ -561,8 +560,8 @@
   {/if}
 {/snippet}
 
-{#snippet marks(pinned: boolean)}
-  <nav class="sheet-marks" class:sheet-marks-pinned={pinned} aria-label="Character views">
+{#snippet marks()}
+  <nav class="sheet-marks" aria-label="Character views">
     {#each views as one (one.id)}
       <button
         type="button"
@@ -592,7 +591,7 @@
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     <span class="sheet-nav-tabs">
-      <PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />
+      {#if !carved}<PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />{/if}
     </span>
     <span class="sheet-pills">
       {@render layoutToggle()}
@@ -689,8 +688,8 @@
     <Background />
   {/snippet}
 
-  {#if loaded && views.length > 1 && !(carved && view === 'sheet' && !missing)}
-    {@render marks(false)}
+  {#if loaded && views.length > 1}
+    {@render marks()}
   {/if}
 
   {#if missing}
@@ -708,33 +707,40 @@
       <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
-    {#if carved}
-    <div class="sheet-bar" style:--sheet-bar-marks={views.length > 1 ? views.length : 0}>
-      <span class="sheet-crown">
-        {@render face('sm')}
+    <div class="sheet-band" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+      <header class="sheet-crown" class:dnd-map={true}>
+        {@render face('md')}
         <span class="sheet-lines">
-          <span class="sheet-title">{@render named()}</span>
+          <span class="sheet-title">
+            {@render named()}
+            <span class="sheet-level">
+              <span class="sheet-level-word">Level</span>
+              <span class="sheet-level-figure">{$info.level || 1}</span>
+            </span>
+          </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">{summary}</span>
-            {#if campaign}<a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>{/if}
+            <span class="sheet-kin">{kin}</span>
+            {#if campaign}
+              <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
+            {:else}
+              <span class="sheet-campaign">No campaign</span>
+            {/if}
           </span>
         </span>
-      </span>
-      <span class="sheet-still sheet-crown-hp" class:sheet-still-on={reading} use:still={reading}>
-        <HitPoints shape="line" onrest={() => (shortResting = true)} />
-      </span>
-      <span class="sheet-head-tools">
-        {@render rests()}
-        {@render layoutToggle()}
-      </span>
-      {#if views.length > 1}{@render marks(true)}{/if}
+        <span class="sheet-head-tools">
+          {@render rests()}
+        </span>
+      </header>
+      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+        <HitPoints onrest={() => (shortResting = true)} />
+      </div>
     </div>
-    <span class="sheet-rests-under">{@render rests()}{@render layoutToggle()}</span>
 
     <ShortRestDialog bind:isOpen={shortResting} />
 
     {@render alarm()}
 
+    {#if carved}
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         <Held />
@@ -787,23 +793,6 @@
       </div>
     </div>
     {:else}
-    <header class="sheet-head" class:dnd-map={true} style:--sheet-marks={views.length > 1 ? views.length : 0}>
-      {@render face('sm')}
-      <span class="sheet-head-lines">
-        <span class="sheet-title">
-          {@render named()}
-        </span>
-        <span class="sheet-kin">{summary}</span>
-      </span>
-      <span class="sheet-head-tools">
-        {@render rests()}
-      </span>
-    </header>
-
-    <ShortRestDialog bind:isOpen={shortResting} />
-
-    {@render alarm()}
-
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         {#key leaf}
@@ -876,10 +865,6 @@
     inset-block-start: var(--space-2);
     inset-inline-end: var(--shell-hold-pad);
     z-index: 4;
-  }
-
-  .sheet-marks-pinned {
-    position: static;
   }
 
   .sheet-mark {
@@ -1036,6 +1021,7 @@
 
   .sheet-title {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
@@ -1069,7 +1055,7 @@
     margin: 0;
     font-size: var(--text-2xl);
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .sheet-kin {
@@ -1080,77 +1066,60 @@
     color: var(--ink-dim);
   }
 
-  .sheet-bar {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 3;
-    margin-block-start: calc(-1 * clamp(var(--space-4), 3cqi, var(--space-6)));
+  .sheet-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 36%, 26rem);
+    align-items: stretch;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .sheet-crown {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3) var(--space-5);
     min-width: 0;
-    padding-block: var(--space-3);
-    background: var(--ground);
-  }
-
-  .sheet-rests-under {
-    display: none;
-  }
-
-  @container page (max-width: 36rem) {
-    .sheet-bar {
-      gap: var(--space-2);
-    }
-
-    .sheet-bar > .sheet-head-tools {
-      display: none;
-    }
-
-    .sheet-rests-under {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-1);
-    }
-
-    .sheet-bar > .sheet-marks-pinned {
-      position: absolute;
-      inset-block-start: var(--space-3);
-      inset-inline-end: 0;
-    }
-
-    .sheet-crown {
-      padding-inline-end: calc(var(--sheet-bar-marks, 0) * (2.75rem + var(--space-1)));
-    }
-  }
-
-  .sheet-crown {
-    display: flex;
-    flex: 1 1 14rem;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
+    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks, 0) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
   }
 
   .sheet-lines {
     display: grid;
-    gap: var(--space-0);
+    flex: 1 1 12rem;
+    gap: var(--space-2);
     min-width: 0;
   }
 
-  .sheet-crown .sheet-name {
+  .sheet-level {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: var(--space-1);
+    color: var(--metal);
+  }
+
+  .sheet-level-word {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .sheet-level-figure {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  .sheet-crown-hp {
-    display: flex;
-    flex: 1 1 28rem;
-    min-width: 0;
-  }
-
-  .sheet-crown-hp > :global(.vitals) {
-    flex: 1;
+  @container page (max-width: 48rem) {
+    .sheet-band {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .sheet-meta {
@@ -1249,24 +1218,6 @@
   }
 
 
-  .sheet-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-5);
-    min-width: 0;
-    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
-  }
-
-  .sheet-head-lines {
-    display: grid;
-    flex: 1 1 12rem;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
   .sheet-head-tools {
     display: flex;
     flex-wrap: wrap;
@@ -1338,10 +1289,6 @@
     background: var(--ground-raised);
   }
 
-  .sheet-vitals > :global(.vitals) {
-    grid-column: 1 / -1;
-  }
-
   .sheet-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
@@ -1371,16 +1318,6 @@
   @container page (min-width: 1100px) {
     .sheet-columns {
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 1fr);
-    }
-
-    .sheet-vitals {
-      grid-template-columns: minmax(0, 2.3fr);
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-    }
-
-    .sheet-vitals > :global(.vitals) {
-      grid-column: auto;
     }
   }
 
