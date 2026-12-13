@@ -422,7 +422,7 @@
   <DefensesNConditions />
 {/snippet}
 {#snippet tabs()}
-  <section class="sheet-desk" aria-label="Actions and inventory">
+  <section class="sheet-desk" class:sheet-desk-held={!tight} aria-label="Actions and inventory">
     <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={(next) => (desk = next)} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
@@ -1202,6 +1202,8 @@
     gap: var(--space-4);
     min-width: 0;
     padding: var(--space-4);
+    flex: 1 1 auto;
+    min-block-size: 0;
     border-radius: var(--radius-xl);
     background: var(--ground-deep);
     container-type: inline-size;
@@ -1213,6 +1215,12 @@
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
+  }
+
+  .sheet-desk-held .sheet-desk-pane {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .sheet-leaf {
