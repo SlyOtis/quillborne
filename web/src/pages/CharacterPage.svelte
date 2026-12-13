@@ -1220,7 +1220,6 @@
   .sheet-desk-held .sheet-desk-pane {
     min-block-size: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .sheet-leaf {
