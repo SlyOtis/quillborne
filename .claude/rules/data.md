@@ -74,6 +74,7 @@ A claim, a binding or a grant is made only through the claim helpers the handler
 - Every route is mounted in one route table, under one prefix, behind the Samna Auth user middleware. Sign in and the session are the middleware's.
 - Beside the routes the service mounts nimbody's common set: status, the cli's resource table served as MCP tools, and the state export and import. A state group, one per table, exports through the access predicate and imports by calling the handlers in process; `cli.md`.
 - Every list is filtered by query parameters, and a row's owner is filtered as `owner_id`.
+- `GET /api/status/spec/spec.json` answers the OpenAPI 3 document of the api, built by `handler.GetSpec` from the routes as mounted and the operation table in `internal/handler/spec.go`; a route without its entry there fails `just test`.
 - Every list and row read takes `?with=access` and answers each row with `access`, the claim claimius answers for the caller on it: a list through `db.ApplyWithAccess` in place of `sdb.ObjectWhere`, a row read through the claim `MutationAccess` answered, bookable_server's shape.
 - On the web the api layer is `web/src/lib/api/`: one file for the session and the request, one where every call is a plain exported function, and the types `just gen-types` writes from the Go models. A new read or write is one more function there, never a helper of its own, and no type the Go models carry is written by hand.
 - Function names start with `get`, `post`, `put` or `delete`, in Go and in TypeScript.
