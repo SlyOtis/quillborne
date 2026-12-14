@@ -107,7 +107,7 @@ sheet_tool() {
 }
 
 trap 'nim close --browser >/dev/null' EXIT
-NIMON_BROWSER=Brave nim open "$base/main" --headless --profile "$session" --new-tab --owner $$ >/dev/null
+NIMON_BROWSER=Brave NIMON_BROWSER_ARGS=--disable-features=BackForwardCache nim open "$base/main" --headless --profile "$session" --new-tab --owner $$ >/dev/null
 
 hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"
 page="sign in"
