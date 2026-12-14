@@ -11,7 +11,7 @@ jobs:
     outputs:
       image_tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -22,7 +22,7 @@ jobs:
           echo "tag=${GITHUB_SHA::12}" >> $GITHUB_OUTPUT
 
       - name: Azure Login
-        uses: azure/login@v1
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS_INTERNAL }}
 
@@ -47,12 +47,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: tst
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
       - name: Azure Login
-        uses: azure/login@v1
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS_INTERNAL }}
 
@@ -76,11 +76,11 @@ jobs:
       SAUTH_CLIENT_ID: ${{ secrets.SAUTH_CLIENT_ID }}
       SAUTH_CLIENT_SECRET: ${{ secrets.SAUTH_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -91,7 +91,7 @@ jobs:
           GOPRIVATE: github.com/nimling/*
         run: |
           git config --global url."https://${GH_REPO_TOKEN}@github.com/".insteadOf "https://github.com/"
-          go install github.com/nimling/samna-auth/cmd/sauth@v1.0.0-alpha0366
+          go install github.com/nimling/samna-auth/cmd/sauth@v1.0.0-alpha0397
 
       - name: Upload the login page
         run: sauth app page replace login --app quillborne --upload deploy/sauth/pages/login.html --yes
@@ -105,7 +105,7 @@ jobs:
     environment: tst
     steps:
       - name: Azure Login
-        uses: azure/login@v1
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS_INTERNAL }}
 

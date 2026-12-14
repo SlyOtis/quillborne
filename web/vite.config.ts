@@ -38,7 +38,7 @@ export default defineConfig({
     include: ['pdfjs-dist', 'yjs', 'mermaid']
   },
   build: {
-    chunkSizeWarningLimit: 1500,
+    chunkSizeWarningLimit: 1600,
     rollupOptions: {
       external: []
     }

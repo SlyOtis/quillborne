@@ -21,7 +21,8 @@ esac
 root="reference/dndbeyond/$folder"
 agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
 driver=""
-pw() { /opt/homebrew/bin/playwright-cli -s=reference --raw "$@" 2>/dev/null; }
+session="reference-$(basename "$(cd .. && pwd)")"
+nim() { nimon --session "$session" --no-banner "$@" 2>/dev/null; }
 
 refused() {
   [ "$1" = 403 ] || [ "$1" = 429 ] || [ "$1" = 503 ] || grep -qiE '<title>(just a moment|access denied)' "$2"
@@ -29,7 +30,7 @@ refused() {
 
 page() {
   local url="$1" out="$2" code
-  if [ "$driver" != "playwright" ]; then
+  if [ "$driver" != "nimon" ]; then
     code="$(curl -sS -L -A "$agent" -o "$out" -w '%{http_code}' "$url")" || code=000
     if ! refused "$code" "$out"; then
       [ -n "$driver" ] || { driver=curl; echo "driver: curl"; }
@@ -37,19 +38,19 @@ page() {
       return 0
     fi
     [ -z "$driver" ] || { echo "$url answered $code under curl"; return 1; }
-    driver=playwright
-    echo "driver: playwright-cli, curl was refused with $code"
-    pw open "$url" >/dev/null
+    driver=nimon
+    echo "driver: nimon, curl was refused with $code"
+    nim open "$url" --headless --new-tab --owner $$ >/dev/null
   else
-    pw goto "$url" >/dev/null
+    nim go "$url" >/dev/null
   fi
-  pw eval "document.documentElement.outerHTML" | jq -r . > "$out"
+  nim eval "() => (document.documentElement.outerHTML)" | jq -r . > "$out"
 }
 
 image() {
   local url="$1" out="$2"
-  if [ "$driver" = playwright ]; then
-    pw eval "fetch('$url').then(r => r.blob()).then(b => new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result.split(',')[1]); f.readAsDataURL(b) }))" | jq -r . | base64 -d > "$out"
+  if [ "$driver" = nimon ]; then
+    nim eval "() => (fetch('$url').then(r => r.blob()).then(b => new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result.split(',')[1]); f.readAsDataURL(b) })))" | jq -r . | base64 -d > "$out"
   else
     curl -sS -L -A "$agent" -o "$out" "$url"
   fi
@@ -147,7 +148,7 @@ markdown() {
 }
 
 work="$(mktemp -d -t reference)"
-trap 'rm -rf "$work"; [ "$driver" = playwright ] && pw close >/dev/null; true' EXIT
+trap 'rm -rf "$work"; [ "$driver" = nimon ] && nim close >/dev/null; true' EXIT
 
 page "$listing" "$work/listing.html"
 slugs="$(grep -oE "href=\"/$path/[0-9]+-[a-z0-9-]+\"" "$work/listing.html" | sed -E "s#href=\"/$path/##; s/\"$//" | sort -u)"
