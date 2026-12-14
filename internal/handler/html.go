@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func GetHTML(root string) echo.HandlerFunc {
 	root = filepath.Clean(root)
 	index := filepath.Join(root, "index.html")
-	return func(ctx echo.Context) error {
+	return func(ctx *echo.Context) error {
 		path := filepath.Join(root, filepath.Clean("/"+ctx.Request().URL.Path))
 		if strings.HasPrefix(path, root) {
 			if info, err := os.Stat(path); err == nil && !info.IsDir() {

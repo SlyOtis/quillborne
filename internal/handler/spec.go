@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -15,8 +14,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/version"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	saecho "github.com/nimling/samna-auth-middleware/v2/disciple/echo"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
@@ -204,10 +203,6 @@ var (
 	specText      = reflect.TypeFor[encoding.TextMarshaler]()
 )
 
-func getSpecName(h echo.HandlerFunc) string {
-	return runtime.FuncForPC(reflect.ValueOf(h).Pointer()).Name()
-}
-
 func getSpecRef(name string) map[string]any {
 	return map[string]any{"$ref": "#/components/schemas/" + name}
 }
@@ -362,10 +357,10 @@ func (s *specSchemas) getEnvelope(payload map[string]any) map[string]any {
 	return map[string]any{"allOf": []any{envelope, map[string]any{"type": "object", "properties": map[string]any{"data": payload}, "required": []string{"data"}}}}
 }
 
-func (s *specSchemas) getOperation(route *echo.Route, op specOperation, verb string) (string, map[string]any) {
+func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb string) (string, map[string]any) {
 	path, params := getSpecPath(route.Path)
 	id := op.handler
-	operationID := getSpecHandler(getSpecName(id))
+	operationID := getSpecHandler(echo.HandlerName(id))
 	if route.Method != verb {
 		operationID += "_" + strings.ToLower(route.Method)
 	}
@@ -453,10 +448,10 @@ func getSpecVerb(name string) string {
 	return ""
 }
 
-func GetSpecDocument(routes []*echo.Route) (map[string]any, error) {
+func GetSpecDocument(routes echo.Routes) (map[string]any, error) {
 	operations := map[string]specOperation{}
 	for _, op := range specOperations {
-		operations[getSpecName(op.handler)] = op
+		operations[echo.HandlerName(op.handler)] = op
 	}
 	s := &specSchemas{schemas: map[string]any{}, types: map[string]reflect.Type{}, bodies: map[reflect.Type]bool{}, records: map[string]bool{}}
 	for _, op := range specOperations {
@@ -468,7 +463,7 @@ func GetSpecDocument(routes []*echo.Route) (map[string]any, error) {
 			s.records[t.Name()] = true
 		}
 	}
-	sorted := append([]*echo.Route{}, routes...)
+	sorted := routes.Clone()
 	sort.Slice(sorted, func(i, j int) bool {
 		if sorted[i].Path != sorted[j].Path {
 			return sorted[i].Path < sorted[j].Path
@@ -500,10 +495,10 @@ func GetSpecDocument(routes []*echo.Route) (map[string]any, error) {
 	}, nil
 }
 
-func GetSpec(ctx echo.Context) error {
-	document, err := GetSpecDocument(ctx.Echo().Routes())
+func GetSpec(ctx *echo.Context) error {
+	document, err := GetSpecDocument(ctx.Echo().Router().Routes())
 	if err != nil {
-		ctx.Logger().Errorf("GetSpec: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSpec: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return ctx.JSON(http.StatusOK, document)

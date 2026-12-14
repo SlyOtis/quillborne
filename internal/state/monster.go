@@ -7,7 +7,7 @@ import (
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	nstate "github.com/nimling/nimbody/state"
+	nstate "github.com/nimling/nimbody/v2/state"
 )
 
 const GroupMonster = "monster"

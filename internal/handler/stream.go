@@ -12,7 +12,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 )
 
@@ -39,7 +39,7 @@ type streamEvent struct {
 	ID   string `json:"id"`
 }
 
-func GetCampaignStream(ctx echo.Context) error {
+func GetCampaignStream(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
@@ -50,7 +50,7 @@ func GetCampaignStream(ctx echo.Context) error {
 	}
 	if status, message, err := getReadAccess(ctx.Request().Context(), actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN); status != 0 {
 		if err != nil {
-			ctx.Logger().Errorf("GetCampaignStream: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetCampaignStream: %v", err))
 		}
 		return ctx.String(status, message)
 	}
@@ -74,7 +74,7 @@ func GetCampaignStream(ctx echo.Context) error {
 	})
 }
 
-func GetProfileStream(ctx echo.Context) error {
+func GetProfileStream(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
@@ -84,7 +84,7 @@ func GetProfileStream(ctx echo.Context) error {
 	})
 }
 
-func GetResourceStream(ctx echo.Context) error {
+func GetResourceStream(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
@@ -95,7 +95,7 @@ func GetResourceStream(ctx echo.Context) error {
 	}
 	if status, message, err := getReadAccess(ctx.Request().Context(), actorID, resourceID, db.OBJECT_TYPE_RESOURCE); status != 0 {
 		if err != nil {
-			ctx.Logger().Errorf("GetResourceStream: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetResourceStream: %v", err))
 		}
 		return ctx.String(status, message)
 	}
@@ -105,7 +105,7 @@ func GetResourceStream(ctx echo.Context) error {
 	})
 }
 
-func GetCharacterStream(ctx echo.Context) error {
+func GetCharacterStream(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
@@ -116,7 +116,7 @@ func GetCharacterStream(ctx echo.Context) error {
 	}
 	if status, message, err := getReadAccess(ctx.Request().Context(), actorID, characterID, db.OBJECT_TYPE_CHARACTER); status != 0 {
 		if err != nil {
-			ctx.Logger().Errorf("GetCharacterStream: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetCharacterStream: %v", err))
 		}
 		return ctx.String(status, message)
 	}
@@ -129,7 +129,7 @@ func GetCharacterStream(ctx echo.Context) error {
 	})
 }
 
-func GetVehicleStream(ctx echo.Context) error {
+func GetVehicleStream(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
@@ -140,7 +140,7 @@ func GetVehicleStream(ctx echo.Context) error {
 	}
 	if status, message, err := getReadAccess(ctx.Request().Context(), actorID, vehicleID, db.OBJECT_TYPE_VEHICLE); status != 0 {
 		if err != nil {
-			ctx.Logger().Errorf("GetVehicleStream: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetVehicleStream: %v", err))
 		}
 		return ctx.String(status, message)
 	}
@@ -166,13 +166,16 @@ func getReadAccess(ctx context.Context, actorID, objectID uuid.UUID, objectType 
 	return 0, "", nil
 }
 
-func getStream(ctx echo.Context, topic string, allowed func(context.Context, broker.Event) bool) error {
+func getStream(ctx *echo.Context, topic string, allowed func(context.Context, broker.Event) bool) error {
 	b := broker.Instance()
 	if b == nil {
 		return ctx.String(http.StatusServiceUnavailable, "Live updates are not running")
 	}
-	res := ctx.Response()
-	flusher, ok := res.Writer.(http.Flusher)
+	res, err := echo.UnwrapResponse(ctx.Response())
+	if err != nil {
+		return ctx.String(http.StatusInternalServerError, "Streaming unsupported")
+	}
+	flusher, ok := res.ResponseWriter.(http.Flusher)
 	if !ok {
 		return ctx.String(http.StatusInternalServerError, "Streaming unsupported")
 	}

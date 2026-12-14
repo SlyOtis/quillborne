@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/SlyOtis/quillborne/internal/handler"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 var specParam = regexp.MustCompile(`:([A-Za-z_]+)`)
@@ -36,7 +36,7 @@ func TestTheSpecListsEveryRouteOfTheRouteTable(t *testing.T) {
 	}
 	seen := map[string]string{}
 	routes := 0
-	for _, route := range e.Routes() {
+	for _, route := range e.Router().Routes() {
 		if route.Method == echo.RouteNotFound {
 			continue
 		}

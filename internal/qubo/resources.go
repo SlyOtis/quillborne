@@ -3,8 +3,8 @@ package qubo
 import (
 	"net/http"
 
-	"github.com/nimling/nimbody/cli"
-	"github.com/nimling/nimbody/mcp"
+	"github.com/nimling/nimbody/v2/cli"
+	"github.com/nimling/nimbody/v2/mcp"
 )
 
 const (

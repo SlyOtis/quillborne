@@ -3,7 +3,7 @@ package qubo
 import (
 	_ "embed"
 
-	"github.com/nimling/nimbody/cli"
+	"github.com/nimling/nimbody/v2/cli"
 )
 
 //go:embed skill/SKILL.md

@@ -9,8 +9,8 @@ import (
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	nstate "github.com/nimling/nimbody/state"
+	"github.com/labstack/echo/v5"
+	nstate "github.com/nimling/nimbody/v2/state"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 )
 
@@ -206,7 +206,7 @@ func getAssetBlobs(ctx *nstate.Context, record nstate.Record[AssetData]) ([]nsta
 	if row.BlobURL == nil || row.Etag == nil {
 		return nil, nil
 	}
-	bytes, err := getBytes(ctx, caller, record.ID)
+	bytes, err := getBytes(ctx.Context, caller, record.ID)
 	if err != nil {
 		return nil, err
 	}

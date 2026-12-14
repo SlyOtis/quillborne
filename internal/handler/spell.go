@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -11,8 +12,8 @@ import (
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -131,7 +132,7 @@ func putSpellBody(item *db.Spell, body BodySpell) []string {
 	return columns
 }
 
-func GetSpells(ctx echo.Context) error {
+func GetSpells(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -155,14 +156,14 @@ func GetSpells(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("GetSpells: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetSpells: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("spell.sa_owner_id = ?", ownerID)
 	} else {
 		home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 		if err != nil {
-			ctx.Logger().Error(errNoOwner)
+			ctx.Logger().Error(errNoOwner.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("spell.sa_owner_id = ?", home)
@@ -180,13 +181,13 @@ func GetSpells(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("spell.name ASC, spell.id ASC").Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetSpells: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSpells: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, spells, len(spells))
 }
 
-func GetSpell(ctx echo.Context) error {
+func GetSpell(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -205,7 +206,7 @@ func GetSpell(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Spell{ID: spellID}
@@ -213,7 +214,7 @@ func GetSpell(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -222,7 +223,7 @@ func GetSpell(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func PostSpell(ctx echo.Context) error {
+func PostSpell(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -245,7 +246,7 @@ func PostSpell(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostSpell: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostSpell: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		campaign = &db.Campaign{ID: *body.OwnerID}
@@ -253,7 +254,7 @@ func PostSpell(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostSpell: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostSpell: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &campaign.ID
@@ -261,13 +262,13 @@ func PostSpell(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Spell{
@@ -308,13 +309,13 @@ func PostSpell(ctx echo.Context) error {
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_SPELL, item.ID, want, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutSpell(ctx echo.Context) error {
+func PutSpell(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -336,7 +337,7 @@ func PutSpell(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Spell{ID: spellID}
@@ -344,12 +345,12 @@ func PutSpell(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 	if err != nil {
-		ctx.Logger().Error(errNoOwner)
+		ctx.Logger().Error(errNoOwner.Error())
 		return respond.ErrorInternal(ctx)
 	}
 	if body.IsPublic != nil && *body.IsPublic && item.OwnerID != home {
@@ -381,13 +382,13 @@ func PutSpell(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutSpell", "update", db.OBJECT_TYPE_SPELL, item.ID, item.OwnerID, ac.UserClaimID, item.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteSpell(ctx echo.Context) error {
+func DeleteSpell(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -405,7 +406,7 @@ func DeleteSpell(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Spell{ID: spellID}
@@ -413,7 +414,7 @@ func DeleteSpell(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -422,7 +423,7 @@ func DeleteSpell(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteSpell", "delete", db.OBJECT_TYPE_SPELL, item.ID, item.OwnerID, ac.UserClaimID, item.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteSpell: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSpell: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)

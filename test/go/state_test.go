@@ -15,10 +15,10 @@ import (
 	"github.com/SlyOtis/quillborne/internal/qubo"
 	"github.com/SlyOtis/quillborne/internal/state"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/cli"
-	"github.com/nimling/nimbody/mcp"
-	nstate "github.com/nimling/nimbody/state"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/cli"
+	"github.com/nimling/nimbody/v2/mcp"
+	nstate "github.com/nimling/nimbody/v2/state"
 )
 
 func TestTheEmbeddedStateDocumentIsTheDefinitions(t *testing.T) {
@@ -71,7 +71,7 @@ func requireStateServer(t *testing.T, actor uuid.UUID) stateServer {
 	requireStack(t)
 	e := echo.New()
 	access := func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(ctx echo.Context) error {
+		return func(ctx *echo.Context) error {
 			ctx.Set("user_id", actor)
 			return next(ctx)
 		}

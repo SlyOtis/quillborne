@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -13,8 +14,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -146,7 +147,7 @@ func postVehicleEvents(ctx context.Context, item *db.Vehicle, op string) {
 	}
 }
 
-func GetVehicles(ctx echo.Context) error {
+func GetVehicles(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -170,13 +171,13 @@ func GetVehicles(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("vehicle.sa_updated_at DESC").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetVehicles: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetVehicles: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, vehicles, len(vehicles))
 }
 
-func GetVehicle(ctx echo.Context) error {
+func GetVehicle(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -195,7 +196,7 @@ func GetVehicle(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Vehicle{ID: vehicleID}
@@ -203,7 +204,7 @@ func GetVehicle(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -212,7 +213,7 @@ func GetVehicle(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func PostVehicle(ctx echo.Context) error {
+func PostVehicle(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -235,7 +236,7 @@ func PostVehicle(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		campaign = &db.Campaign{ID: *body.OwnerID}
@@ -243,7 +244,7 @@ func PostVehicle(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &campaign.ID
@@ -251,13 +252,13 @@ func PostVehicle(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Vehicle{
@@ -285,7 +286,7 @@ func PostVehicle(ctx echo.Context) error {
 		Components: item.Components,
 	}})
 	if err != nil {
-		ctx.Logger().Errorf("PostVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	crewUsers := []uuid.UUID{}
@@ -294,7 +295,7 @@ func PostVehicle(ctx echo.Context) error {
 			if errors.Is(err, errCrew) {
 				return respond.Error(ctx, http.StatusBadRequest, errCrew.Error())
 			}
-			ctx.Logger().Errorf("PostVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -334,14 +335,14 @@ func PostVehicle(ctx echo.Context) error {
 		}
 		return putGrants(tctx, tx, w, crewClaimID, crewUsers)
 	}); err != nil {
-		ctx.Logger().Errorf("PostVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	postVehicleEvents(rctx, &item, broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutVehicle(ctx echo.Context) error {
+func PutVehicle(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -363,7 +364,7 @@ func PutVehicle(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Vehicle{ID: vehicleID}
@@ -371,7 +372,7 @@ func PutVehicle(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := append([]string{"sa_updated_at"}, putVehicleBody(&item, body)...)
@@ -382,7 +383,7 @@ func PutVehicle(ctx echo.Context) error {
 		}
 		history := make([]json.RawMessage, 0)
 		if err := json.Unmarshal(item.History, &history); err != nil {
-			ctx.Logger().Errorf("PutVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		item.Components = *body.Components
@@ -395,11 +396,11 @@ func PutVehicle(ctx echo.Context) error {
 			Components: item.Components,
 		})
 		if err != nil {
-			ctx.Logger().Errorf("PutVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if item.History, err = json.Marshal(append(history, entry)); err != nil {
-			ctx.Logger().Errorf("PutVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		columns = append(columns, "components", "revision", "history")
@@ -411,7 +412,7 @@ func PutVehicle(ctx echo.Context) error {
 			if errors.Is(err, errCrew) {
 				return respond.Error(ctx, http.StatusBadRequest, errCrew.Error())
 			}
-			ctx.Logger().Errorf("PutVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		w, err = postWriter(rctx, actorID, &item.OwnerID)
@@ -419,7 +420,7 @@ func PutVehicle(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutVehicle: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if item.CrewClaimID == nil {
@@ -450,14 +451,14 @@ func PutVehicle(ctx echo.Context) error {
 		if errors.Is(err, errStaleDesign) {
 			return respond.Error(ctx, http.StatusConflict, "The design changed since you opened it")
 		}
-		ctx.Logger().Errorf("PutVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	postVehicleEvents(rctx, &item, broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteVehicle(ctx echo.Context) error {
+func DeleteVehicle(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -475,7 +476,7 @@ func DeleteVehicle(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Vehicle{ID: vehicleID}
@@ -483,7 +484,7 @@ func DeleteVehicle(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -492,7 +493,7 @@ func DeleteVehicle(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteVehicle", "delete", db.OBJECT_TYPE_VEHICLE, item.ID, item.OwnerID, ac.UserClaimID, item.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteVehicle: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	postVehicleEvents(rctx, &item, broker.OpDelete)
