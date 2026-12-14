@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -19,9 +21,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/storage"
 	"github.com/SlyOtis/quillborne/internal/version"
 	"github.com/joho/godotenv"
-	"github.com/labstack/echo/v4"
-	em "github.com/labstack/echo/v4/middleware"
-	"github.com/labstack/gommon/log"
+	"github.com/labstack/echo/v5"
+	em "github.com/labstack/echo/v5/middleware"
 	"github.com/nimling/nimtel"
 	saecho "github.com/nimling/samna-auth-middleware/v2/disciple/echo"
 	sam "github.com/nimling/samna-auth-middleware/v2/disciple/sam"
@@ -50,20 +51,19 @@ func main() {
 		allowedOrigins = "http://localhost:5173,http://localhost:" + serverPort
 	}
 
-	e := echo.New()
-	e.HideBanner = true
-	e.HidePort = true
-
+	level := slog.LevelInfo
 	switch strings.ToLower(os.Getenv("SERVER_LOG_LEVEL")) {
 	case "debug":
-		e.Logger.SetLevel(log.DEBUG)
+		level = slog.LevelDebug
 	case "warn":
-		e.Logger.SetLevel(log.WARN)
+		level = slog.LevelWarn
 	case "error":
-		e.Logger.SetLevel(log.ERROR)
-	default:
-		e.Logger.SetLevel(log.INFO)
+		level = slog.LevelError
 	}
+
+	e := echo.New()
+	e.Logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+	e.IPExtractor = echo.ExtractIPFromXFFHeader()
 
 	shutdownTelemetry, err := nimtel.Init(context.Background(), nimtel.Config{
 		ServiceName:    os.Getenv("SAUTH_APP_SLUG"),
@@ -72,7 +72,7 @@ func main() {
 		Debug:          strings.EqualFold(os.Getenv("SERVER_LOG_LEVEL"), "debug"),
 	})
 	if err != nil {
-		e.Logger.Fatalf("init telemetry: %v", err)
+		log.Fatalf("init telemetry: %v", err)
 	}
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -83,25 +83,25 @@ func main() {
 	}()
 
 	if err := db.Init(e.Logger); err != nil {
-		e.Logger.Fatalf("init postgres: %v", err)
+		log.Fatalf("init postgres: %v", err)
 	}
 	if _, err := sdb.Init(e.Logger); err != nil {
-		e.Logger.Fatalf("samna auth db init: %v", err)
+		log.Fatalf("samna auth db init: %v", err)
 	}
 	if err := broker.Init(context.Background(), db.Instance().DB); err != nil {
-		e.Logger.Fatalf("init broker: %v", err)
+		log.Fatalf("init broker: %v", err)
 	}
 	if err := storage.Init(context.Background()); err != nil {
-		e.Logger.Fatalf("init storage: %v", err)
+		log.Fatalf("init storage: %v", err)
 	}
 
 	e.Use(smw.TelemetryMiddleware())
-	e.Use(em.Logger())
+	e.Use(em.RequestLogger())
 	e.Use(em.Recover())
 	e.Use(em.RequestID())
 	e.Use(em.CORSWithConfig(em.CORSConfig{
 		AllowOrigins:     strings.Split(allowedOrigins, ","),
-		AllowMethods:     []string{echo.GET, echo.PUT, echo.POST, echo.DELETE, echo.PATCH},
+		AllowMethods:     []string{http.MethodGet, http.MethodPut, http.MethodPost, http.MethodDelete, http.MethodPatch},
 		AllowHeaders:     []string{"Authorization", "Content-Type", "Accept"},
 		AllowCredentials: true,
 	}))
@@ -113,10 +113,17 @@ func main() {
 	api := e.Group("/api", handler.GetBodyLimit())
 	{
 		status := api.Group("/status")
-		status.GET("/health/liveness", handler.GetHealthLiveness)
-		status.GET("/health/readiness", handler.GetHealthReadiness)
-		status.GET("/version", handler.GetVersion)
-		status.GET("/spec/spec.json", handler.GetSpec)
+		for _, route := range []echo.Route{
+			{Method: http.MethodGet, Path: "/health/liveness", Handler: handler.GetHealthLiveness},
+			{Method: http.MethodGet, Path: "/health/readiness", Handler: handler.GetHealthReadiness},
+			{Method: http.MethodGet, Path: "/version", Handler: handler.GetVersion},
+			{Method: http.MethodGet, Path: "/spec/spec.json", Handler: handler.GetSpec},
+		} {
+			route.Name = echo.HandlerName(route.Handler)
+			if _, err := status.AddRoute(route); err != nil {
+				panic(err)
+			}
+		}
 
 		auth := api.Group("/auth")
 		auth.GET("/login", saecho.GetLogin)
@@ -125,17 +132,24 @@ func main() {
 		sam.RegisterCli(auth)
 
 		me := auth.Group("/me", userAuth)
-		me.GET("", saecho.GetMe)
-		me.PUT("", saecho.PutMe)
-		me.PATCH("", saecho.PatchMe)
-		me.GET("/claim", saecho.GetMeClaims)
-		me.GET("/organization", saecho.GetMeOrganizations)
+		for _, route := range []echo.Route{
+			{Method: http.MethodGet, Path: "", Handler: saecho.GetMe},
+			{Method: http.MethodPut, Path: "", Handler: saecho.PutMe},
+			{Method: http.MethodPatch, Path: "", Handler: saecho.PatchMe},
+			{Method: http.MethodGet, Path: "/claim", Handler: saecho.GetMeClaims},
+			{Method: http.MethodGet, Path: "/organization", Handler: saecho.GetMeOrganizations},
+		} {
+			route.Name = echo.HandlerName(route.Handler)
+			if _, err := me.AddRoute(route); err != nil {
+				panic(err)
+			}
+		}
 
 		handler.PutRoutes(api, userAuth)
 	}
 
 	if err := state.Register(e, userAuth, version.Version, qubo.Table().Operations()); err != nil {
-		e.Logger.Fatalf("state: %v", err)
+		log.Fatalf("state: %v", err)
 	}
 
 	e.GET("/*", handler.GetHTML(htmlPath))
@@ -146,11 +160,11 @@ func main() {
 	defer cancelRun()
 
 	if err := sam.Init(runCtx); err != nil {
-		e.Logger.Fatalf("sync init: %v", err)
+		log.Fatalf("sync init: %v", err)
 	}
 
 	server := &http.Server{Addr: ":" + serverPort, Handler: e, ReadHeaderTimeout: 30 * time.Second}
-	e.Logger.Infof("quillborne %s on port %s", version.Version, serverPort)
+	e.Logger.Info(fmt.Sprintf("quillborne %s on port %s", version.Version, serverPort))
 	go func() {
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server stopped", "error", err)

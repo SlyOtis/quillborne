@@ -8,8 +8,8 @@ import (
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	nstate "github.com/nimling/nimbody/state"
+	"github.com/labstack/echo/v5"
+	nstate "github.com/nimling/nimbody/v2/state"
 )
 
 const GroupResource = "resource"

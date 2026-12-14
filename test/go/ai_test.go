@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/SlyOtis/quillborne/internal/handler"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func TestTheAIProxyCarriesTheCallersOwnKey(t *testing.T) {
@@ -38,8 +38,7 @@ func TestTheAIProxyCarriesTheCallersOwnKey(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		ctx := e.NewContext(req, rec)
-		ctx.SetParamNames("*")
-		ctx.SetParamValues("models/meta/llama/predictions")
+		ctx.SetPathValues(echo.PathValues{{Name: "*", Value: "models/meta/llama/predictions"}})
 		if actor == "dm" {
 			ctx.Set("user_id", dungeonMaster)
 		} else {

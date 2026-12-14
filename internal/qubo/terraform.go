@@ -4,9 +4,9 @@ import (
 	_ "embed"
 	"encoding/json"
 
-	"github.com/nimling/nimbody/cli"
-	nstate "github.com/nimling/nimbody/state"
-	"github.com/nimling/nimbody/terraform"
+	"github.com/nimling/nimbody/v2/cli"
+	nstate "github.com/nimling/nimbody/v2/state"
+	"github.com/nimling/nimbody/v2/terraform"
 )
 
 //go:embed state.json

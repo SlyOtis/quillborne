@@ -35,7 +35,7 @@ build-server:
     sh scripts/build-server.sh
 
 build-cli:
-    go build -ldflags "-X github.com/nimling/nimbody/cli.Version=$(git rev-parse --short=12 HEAD)" -o bin/qubo ./cmd/qubo
+    go build -ldflags "-X github.com/nimling/nimbody/v2/cli.Version=$(git rev-parse --short=12 HEAD)" -o bin/qubo ./cmd/qubo
 
 install-cli: build-cli
     install -m 755 bin/qubo `go env GOPATH`/bin/qubo

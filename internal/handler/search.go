@@ -3,13 +3,14 @@ package handler
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -45,7 +46,7 @@ type ResponseSearch struct {
 	OwnerID     *uuid.UUID `json:"owner_id,omitempty" bun:"-"`
 }
 
-func GetSearch(ctx echo.Context) error {
+func GetSearch(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -81,7 +82,7 @@ func GetSearch(ctx echo.Context) error {
 	if len(body.TagIDs) > 0 {
 		tagged := make([]uuid.UUID, 0)
 		if err := db.Instance().NewSelect().Model((*db.TagObject)(nil)).Column("object_id").Where("tag_id IN (?)", bun.In(body.TagIDs)).Where("sa_deleted_at IS NULL").Scan(rctx, &tagged); err != nil {
-			ctx.Logger().Errorf("GetSearch: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetSearch: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if len(tagged) == 0 {
@@ -109,7 +110,7 @@ func GetSearch(ctx echo.Context) error {
 		   FROM claimius.search(?, ?, ?::text[], ?, ?::uuid[], ?::uuid[], NULL, ?, ?, ?, ?)`,
 		actorID, query, typeList, sdb.ACCESS_READ, idList, excludeList, body.ParentID, body.ParentType, pagination.Limit, offset,
 	).Scan(rctx, &rows); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("GetSearch: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSearch: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	total := 0
@@ -125,7 +126,7 @@ func GetSearch(ctx echo.Context) error {
 	if len(resourceIDs) > 0 {
 		resources := make([]db.Resource, 0)
 		if err := db.Instance().NewSelect().Model(&resources).Column("id", "kind", "sa_owner_id").Where("id IN (?)", bun.In(resourceIDs)).Scan(rctx); err != nil {
-			ctx.Logger().Errorf("GetSearch: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetSearch: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		for i := range rows {

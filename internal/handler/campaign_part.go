@@ -15,9 +15,9 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/query"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/query"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
@@ -119,7 +119,7 @@ func putShareBody(share *db.Share, body BodyShare) []string {
 	return columns
 }
 
-func GetMaps(ctx echo.Context) error {
+func GetMaps(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -139,14 +139,14 @@ func GetMaps(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetMaps: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetMaps: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	maps := make([]db.CampaignMap, 0)
@@ -157,7 +157,7 @@ func GetMaps(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("campaign_map.sa_created_at").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetMaps: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	for i := range maps {
@@ -169,7 +169,7 @@ func GetMaps(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, maps, len(maps))
 }
 
-func PostMap(ctx echo.Context) error {
+func PostMap(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -185,14 +185,14 @@ func PostMap(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var body BodyMap
@@ -205,7 +205,7 @@ func PostMap(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.CampaignMap{
@@ -269,7 +269,7 @@ func PostMap(ctx echo.Context) error {
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, want, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if item.ParentID != item.ID {
@@ -280,7 +280,7 @@ func PostMap(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutMap(ctx echo.Context) error {
+func PutMap(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -296,14 +296,14 @@ func PutMap(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	mapID, err := uuid.Parse(ctx.Param("map_id"))
@@ -323,7 +323,7 @@ func PutMap(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.CampaignMap{ID: mapID}
@@ -331,7 +331,7 @@ func PutMap(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -374,7 +374,7 @@ func PutMap(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutMap", "update", db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("PutMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if item.ParentID != item.ID {
@@ -385,7 +385,7 @@ func PutMap(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteMap(ctx echo.Context) error {
+func DeleteMap(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -401,14 +401,14 @@ func DeleteMap(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	mapID, err := uuid.Parse(ctx.Param("map_id"))
@@ -424,7 +424,7 @@ func DeleteMap(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.CampaignMap{ID: mapID}
@@ -432,7 +432,7 @@ func DeleteMap(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -441,14 +441,14 @@ func DeleteMap(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteMap", "delete", db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteMap: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetEncounters(ctx echo.Context) error {
+func GetEncounters(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -468,14 +468,14 @@ func GetEncounters(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetEncounters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetEncounters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetEncounters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetEncounters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	encounters := make([]db.Encounter, 0)
@@ -486,13 +486,13 @@ func GetEncounters(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ENCOUNTER, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("encounter.sa_created_at DESC").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetEncounters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetEncounters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, encounters, len(encounters))
 }
 
-func PostEncounter(ctx echo.Context) error {
+func PostEncounter(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -508,14 +508,14 @@ func PostEncounter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var body BodyEncounter
@@ -528,7 +528,7 @@ func PostEncounter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Encounter{
@@ -577,14 +577,14 @@ func PostEncounter(ctx echo.Context) error {
 		}
 		return putShare(tctx, tx, w, db.OBJECT_TYPE_ENCOUNTER, item.ID, &item.Share, fixed, managed)
 	}); err != nil {
-		ctx.Logger().Errorf("PostEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, item.ID.String(), broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutEncounter(ctx echo.Context) error {
+func PutEncounter(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -600,14 +600,14 @@ func PutEncounter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	encounterID, err := uuid.Parse(ctx.Param("encounter_id"))
@@ -627,7 +627,7 @@ func PutEncounter(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Encounter{ID: encounterID}
@@ -635,7 +635,7 @@ func PutEncounter(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -667,7 +667,7 @@ func PutEncounter(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutEncounter: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -693,14 +693,14 @@ func PutEncounter(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutEncounter", "update", db.OBJECT_TYPE_ENCOUNTER, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("PutEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, item.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteEncounter(ctx echo.Context) error {
+func DeleteEncounter(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -716,14 +716,14 @@ func DeleteEncounter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	encounterID, err := uuid.Parse(ctx.Param("encounter_id"))
@@ -739,7 +739,7 @@ func DeleteEncounter(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Encounter{ID: encounterID}
@@ -747,7 +747,7 @@ func DeleteEncounter(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -756,14 +756,14 @@ func DeleteEncounter(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteEncounter", "delete", db.OBJECT_TYPE_ENCOUNTER, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteEncounter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, item.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetSongs(ctx echo.Context) error {
+func GetSongs(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -787,21 +787,21 @@ func GetSongs(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("GetSongs: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetSongs: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if err := getCampaign(rctx, campaign); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("GetSongs: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetSongs: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("song.sa_owner_id = ?", campaign.ID)
 	} else {
 		home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 		if err != nil {
-			ctx.Logger().Error(errNoOwner)
+			ctx.Logger().Error(errNoOwner.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("song.sa_owner_id = ?", home).Where("song.user_id = ?", actorID)
@@ -812,13 +812,13 @@ func GetSongs(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SONG, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("song.title").Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetSongs: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetSongs: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, songs, len(songs))
 }
 
-func PostSong(ctx echo.Context) error {
+func PostSong(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -837,7 +837,7 @@ func PostSong(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostSong: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostSong: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		campaign := &db.Campaign{ID: *body.OwnerID}
@@ -845,7 +845,7 @@ func PostSong(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostSong: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostSong: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &campaign.ID
@@ -855,7 +855,7 @@ func PostSong(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Song{UserID: actorID, OwnerID: w.OwnerID, CreatedBy: w.Access.UserClaimID}
@@ -881,7 +881,7 @@ func PostSong(ctx echo.Context) error {
 		}
 		return putShare(tctx, tx, w, db.OBJECT_TYPE_SONG, item.ID, &item.Share, nil, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
@@ -890,7 +890,7 @@ func PostSong(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutSong(ctx echo.Context) error {
+func PutSong(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -912,7 +912,7 @@ func PutSong(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Song{ID: songID}
@@ -920,7 +920,7 @@ func PutSong(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -944,7 +944,7 @@ func PutSong(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutSong: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -960,7 +960,7 @@ func PutSong(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutSong", "update", db.OBJECT_TYPE_SONG, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("PutSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
@@ -969,7 +969,7 @@ func PutSong(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteSong(ctx echo.Context) error {
+func DeleteSong(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -987,7 +987,7 @@ func DeleteSong(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Song{ID: songID}
@@ -995,7 +995,7 @@ func DeleteSong(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1004,7 +1004,7 @@ func DeleteSong(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteSong", "delete", db.OBJECT_TYPE_SONG, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteSong: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
@@ -1013,7 +1013,7 @@ func DeleteSong(ctx echo.Context) error {
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetChatEntries(ctx echo.Context) error {
+func GetChatEntries(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1033,14 +1033,14 @@ func GetChatEntries(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetChatEntries: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetChatEntries: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	entries := make([]db.ChatEntry, 0)
@@ -1051,13 +1051,13 @@ func GetChatEntries(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.OrderExpr("chat_entry.sa_created_at").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetChatEntries: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, entries, len(entries))
 }
 
-func PostChatEntry(ctx echo.Context) error {
+func PostChatEntry(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1073,14 +1073,14 @@ func PostChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var body BodyChatEntry
@@ -1093,7 +1093,7 @@ func PostChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	entry := db.ChatEntry{AuthorID: actorID, Kind: "message", Dice: json.RawMessage(`[]`), OwnerID: w.OwnerID, CreatedBy: w.Access.UserClaimID}
@@ -1156,14 +1156,14 @@ func PostChatEntry(ctx echo.Context) error {
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, want, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, entry, 1)
 }
 
-func PutChatEntry(ctx echo.Context) error {
+func PutChatEntry(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1179,14 +1179,14 @@ func PutChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	entryID, err := uuid.Parse(ctx.Param("entry_id"))
@@ -1203,7 +1203,7 @@ func PutChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
@@ -1211,7 +1211,7 @@ func PutChatEntry(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -1234,14 +1234,14 @@ func PutChatEntry(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutChatEntry", "update", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind)
 	}); err != nil {
-		ctx.Logger().Errorf("PutChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, entry, 1)
 }
 
-func DeleteChatEntry(ctx echo.Context) error {
+func DeleteChatEntry(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1257,14 +1257,14 @@ func DeleteChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaign(ctx.Request().Context(), campaign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	entryID, err := uuid.Parse(ctx.Param("entry_id"))
@@ -1277,7 +1277,7 @@ func DeleteChatEntry(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
@@ -1285,7 +1285,7 @@ func DeleteChatEntry(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1294,7 +1294,7 @@ func DeleteChatEntry(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteChatEntry", "delete", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteChatEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpDelete)
@@ -1306,7 +1306,7 @@ func getUUID(raw string) (uuid.UUID, bool) {
 	return id, err == nil
 }
 
-func getWithAccess(ctx echo.Context) (bool, error) {
+func getWithAccess(ctx *echo.Context) (bool, error) {
 	tokens, err := query.ParseWith(ctx.QueryParams()["with"])
 	if err != nil {
 		return false, err
@@ -1427,7 +1427,7 @@ func putStash(ctx context.Context, tx bun.Tx, stash *db.Stash, columns ...string
 	return nil
 }
 
-func GetStash(ctx echo.Context) error {
+func GetStash(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1444,7 +1444,7 @@ func GetStash(ctx echo.Context) error {
 	stash := db.Stash{}
 	err = db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("GetStash: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetStash: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1455,7 +1455,7 @@ func GetStash(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("GetStash: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetStash: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		coin, _ := json.Marshal(getStoredCoin(nil))
@@ -1470,7 +1470,7 @@ func GetStash(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetStash: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetStash: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -1479,7 +1479,7 @@ func GetStash(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }
 
-func PutStash(ctx echo.Context) error {
+func PutStash(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1510,7 +1510,7 @@ func PutStash(ctx echo.Context) error {
 	stash := db.Stash{}
 	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PutStash: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStash: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1524,7 +1524,7 @@ func PutStash(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutStash: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStash: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if *body.Revision != stash.Revision {
@@ -1533,7 +1533,7 @@ func PutStash(ctx echo.Context) error {
 	columns := []string{"sa_updated_at"}
 	if items != nil {
 		if stash.Items, err = json.Marshal(items); err != nil {
-			ctx.Logger().Errorf("PutStash: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutStash: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		columns = append(columns, "items")
@@ -1544,7 +1544,7 @@ func PutStash(ctx echo.Context) error {
 			held[kind] = amount
 		}
 		if stash.Coin, err = json.Marshal(held); err != nil {
-			ctx.Logger().Errorf("PutStash: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutStash: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		columns = append(columns, "coin")
@@ -1559,14 +1559,14 @@ func PutStash(ctx echo.Context) error {
 		if errors.Is(err, errStaleStash) {
 			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
 		}
-		ctx.Logger().Errorf("PutStash: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStash: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }
 
-func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, revision int, items []map[string]any, coin map[string]int) error {
+func postStash(ctx *echo.Context, name string, actorID, campaignID uuid.UUID, revision int, items []map[string]any, coin map[string]int) error {
 	rctx := ctx.Request().Context()
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
@@ -1575,7 +1575,7 @@ func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, rev
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if revision != 0 {
@@ -1586,7 +1586,7 @@ func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, rev
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, &campaign.ID)
@@ -1594,7 +1594,7 @@ func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, rev
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	held := getStoredCoin(nil)
@@ -1611,11 +1611,11 @@ func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, rev
 		CreatedBy: w.Access.UserClaimID,
 	}
 	if stash.Items, err = json.Marshal(items); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if stash.Coin, err = json.Marshal(held); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1645,22 +1645,22 @@ func postStash(ctx echo.Context, name string, actorID, campaignID uuid.UUID, rev
 		if errors.As(err, &pgErr) && pgErr.Field('C') == "23505" && pgErr.Field('n') == "idx_stash_owner" {
 			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindStash, stash.ID.String(), broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, stash, 1)
 }
 
-func PostStashTake(ctx echo.Context) error {
+func PostStashTake(ctx *echo.Context) error {
 	return postStashMove(ctx, "PostStashTake", true)
 }
 
-func PostStashGive(ctx echo.Context) error {
+func PostStashGive(ctx *echo.Context) error {
 	return postStashMove(ctx, "PostStashGive", false)
 }
 
-func postStashMove(ctx echo.Context, name string, take bool) error {
+func postStashMove(ctx *echo.Context, name string, take bool) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1698,7 +1698,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_WRITE)
@@ -1709,7 +1709,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	characterAccess, err := sdb.Instance().MutationAccess(rctx, actorID, *body.CharacterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
@@ -1720,7 +1720,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	character := db.Character{ID: *body.CharacterID}
@@ -1728,7 +1728,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if *body.Revision != stash.Revision {
@@ -1743,13 +1743,13 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 	}
 	inventory := make([]map[string]any, 0)
 	if err := getSheetPart(&character, "inventory", &inventory); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	stashCoin := getStoredCoin(stash.Coin)
 	currency := map[string]int{}
 	if err := getSheetPart(&character, "currency", &currency); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	from, to := &stashItems, &inventory
@@ -1770,19 +1770,19 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		return respond.Error(ctx, http.StatusBadRequest, "coin is more than is held")
 	}
 	if stash.Items, err = json.Marshal(stashItems); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if stash.Coin, err = json.Marshal(stashCoin); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := putSheetPart(&character, "inventory", inventory); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := putSheetPart(&character, "currency", currency); err != nil {
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	stash.UpdatedAt = time.Now()
@@ -1805,7 +1805,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 		if errors.Is(err, errStaleSheet) {
 			return respond.Error(ctx, http.StatusConflict, "The sheet changed since you opened it")
 		}
-		ctx.Logger().Errorf("%s: %v", name, err)
+		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
@@ -1813,7 +1813,7 @@ func postStashMove(ctx echo.Context, name string, take bool) error {
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }
 
-func PostStashItem(ctx echo.Context) error {
+func PostStashItem(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1846,7 +1846,7 @@ func PostStashItem(ctx echo.Context) error {
 	stash := db.Stash{}
 	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PostStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1860,7 +1860,7 @@ func PostStashItem(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if *body.Revision != stash.Revision {
@@ -1874,7 +1874,7 @@ func PostStashItem(ctx echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "item id is already in the stash")
 	}
 	if stash.Items, err = json.Marshal(append(items, item)); err != nil {
-		ctx.Logger().Errorf("PostStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	stash.UpdatedAt = time.Now()
@@ -1887,14 +1887,14 @@ func PostStashItem(ctx echo.Context) error {
 		if errors.Is(err, errStaleStash) {
 			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
 		}
-		ctx.Logger().Errorf("PostStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }
 
-func DeleteStashItem(ctx echo.Context) error {
+func DeleteStashItem(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1917,7 +1917,7 @@ func DeleteStashItem(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_WRITE)
@@ -1928,7 +1928,7 @@ func DeleteStashItem(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if *body.Revision != stash.Revision {
@@ -1940,7 +1940,7 @@ func DeleteStashItem(ctx echo.Context) error {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	if stash.Items, err = json.Marshal(slices.Delete(items, index, index+1)); err != nil {
-		ctx.Logger().Errorf("DeleteStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	stash.UpdatedAt = time.Now()
@@ -1953,14 +1953,14 @@ func DeleteStashItem(ctx echo.Context) error {
 		if errors.Is(err, errStaleStash) {
 			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
 		}
-		ctx.Logger().Errorf("DeleteStashItem: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteStashItem: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }
 
-func PutStashCoin(ctx echo.Context) error {
+func PutStashCoin(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1984,7 +1984,7 @@ func PutStashCoin(ctx echo.Context) error {
 	stash := db.Stash{}
 	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PutStashCoin: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStashCoin: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1998,7 +1998,7 @@ func PutStashCoin(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutStashCoin: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStashCoin: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if *body.Revision != stash.Revision {
@@ -2009,7 +2009,7 @@ func PutStashCoin(ctx echo.Context) error {
 		held[kind] = amount
 	}
 	if stash.Coin, err = json.Marshal(held); err != nil {
-		ctx.Logger().Errorf("PutStashCoin: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStashCoin: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	stash.UpdatedAt = time.Now()
@@ -2022,7 +2022,7 @@ func PutStashCoin(ctx echo.Context) error {
 		if errors.Is(err, errStaleStash) {
 			return respond.Error(ctx, http.StatusConflict, "The stash changed since you opened it")
 		}
-		ctx.Logger().Errorf("PutStashCoin: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutStashCoin: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaignID), broker.KindStash, stash.ID.String(), broker.OpUpdate)

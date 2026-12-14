@@ -13,7 +13,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const wait = 3 * time.Second
@@ -121,7 +121,7 @@ func streamServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	e := echo.New()
 	actor := func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			c.Set("user_id", uuid.MustParse(c.Request().Header.Get("X-Actor")))
 			return next(c)
 		}

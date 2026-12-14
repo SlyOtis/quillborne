@@ -20,11 +20,11 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/storage"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	em "github.com/labstack/echo/v4/middleware"
-	"github.com/nimling/nimbody"
-	"github.com/nimling/nimbody/query"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	em "github.com/labstack/echo/v5/middleware"
+	"github.com/nimling/nimbody/v2"
+	"github.com/nimling/nimbody/v2/query"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -35,8 +35,8 @@ const jsonBytes = 2 << 20
 
 func GetBodyLimit() echo.MiddlewareFunc {
 	return em.BodyLimitWithConfig(em.BodyLimitConfig{
-		Limit: fmt.Sprintf("%dB", jsonBytes),
-		Skipper: func(ctx echo.Context) bool {
+		LimitBytes: jsonBytes,
+		Skipper: func(ctx *echo.Context) bool {
 			path := ctx.Path()
 			return strings.HasPrefix(path, "/api/ai/") || ((path == "/api/asset" || path == "/api/asset/:id") && ctx.Request().Method == http.MethodPost)
 		},
@@ -81,7 +81,7 @@ type BodyTagObject struct {
 	ObjectID   *uuid.UUID `json:"object_id"`
 }
 
-func GetAssets(ctx echo.Context) error {
+func GetAssets(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -161,19 +161,19 @@ func GetAssets(ctx echo.Context) error {
 		q = q.OrderExpr(sorted + " " + direction + ", asset.id")
 	}
 	if limit, _ := strconv.Atoi(ctx.QueryParam("limit")); limit > 0 {
-		q = q.Limit(limit)
+		q = q.Limit(int64(limit))
 	}
 	if offset, _ := strconv.Atoi(ctx.QueryParam("offset")); offset > 0 {
-		q = q.Offset(offset)
+		q = q.Offset(int64(offset))
 	}
 	if err := q.Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetAssets: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAssets: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, assets, len(assets))
 }
 
-func GetAsset(ctx echo.Context) error {
+func GetAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -192,7 +192,7 @@ func GetAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var asset db.Asset
@@ -200,7 +200,7 @@ func GetAsset(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -209,7 +209,7 @@ func GetAsset(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
 
-func GetAssetData(ctx echo.Context) error {
+func GetAssetData(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return ctx.NoContent(http.StatusUnauthorized)
@@ -223,7 +223,7 @@ func GetAssetData(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return ctx.NoContent(http.StatusNotFound)
 		}
-		ctx.Logger().Errorf("GetAssetData: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAssetData: %v", err))
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
 	asset := db.Asset{ID: id}
@@ -231,7 +231,7 @@ func GetAssetData(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.NoContent(http.StatusNotFound)
 		}
-		ctx.Logger().Errorf("GetAssetData: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAssetData: %v", err))
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
 	if asset.Etag == nil || asset.SizeBytes == nil {
@@ -272,14 +272,14 @@ func GetAssetData(ctx echo.Context) error {
 		if storage.IsMissing(err) {
 			return ctx.NoContent(http.StatusNotFound)
 		}
-		ctx.Logger().Errorf("GetAssetData: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetAssetData: %v", err))
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
 	defer reader.Close()
 	return ctx.Stream(status, asset.MimeType, reader)
 }
 
-func PostAsset(ctx echo.Context) error {
+func PostAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -329,7 +329,7 @@ func PostAsset(ctx echo.Context) error {
 		if formFile.Size > limit {
 			return respond.Error(ctx, http.StatusRequestEntityTooLarge, tooLarge)
 		}
-		params, err := ctx.FormParams()
+		params, err := ctx.FormValues()
 		if err != nil || !params.Has("name") || !params.Has("mime_type") {
 			return respond.Error(ctx, http.StatusBadRequest, "name and mime_type required")
 		}
@@ -376,7 +376,7 @@ func PostAsset(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	} else if campaignID != nil {
@@ -387,7 +387,7 @@ func PostAsset(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		var folder db.Asset
@@ -395,7 +395,7 @@ func PostAsset(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		asset.ParentID = folder.ID
@@ -407,7 +407,7 @@ func PostAsset(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &parent.OwnerID
@@ -415,20 +415,20 @@ func PostAsset(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	asset.OwnerID = w.OwnerID
 	asset.CreatedBy = w.Access.UserClaimID
 	if asset.ParentID == uuid.Nil {
 		if asset.ParentID, err = putUserFolder(rctx, w); err != nil {
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -450,13 +450,13 @@ func PostAsset(ctx echo.Context) error {
 		}
 	}
 	if asset.Path, err = getAssetPath(rctx, asset.ParentID, asset.Name, asset.MimeType); err != nil {
-		ctx.Logger().Errorf("PostAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if hasFormFile && !isDocument {
 		blobPath, err := getBlobPath(rctx, asset.ParentID, asset.ID)
 		if err != nil {
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		file, err := formFile.Open()
@@ -466,7 +466,7 @@ func PostAsset(ctx echo.Context) error {
 		defer file.Close()
 		size, etag, err := postAssetBlob(rctx, file, blobPath, asset.MimeType)
 		if err != nil {
-			ctx.Logger().Errorf("PostAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		asset.BlobURL = &blobPath
@@ -489,16 +489,16 @@ func PostAsset(ctx echo.Context) error {
 	}); err != nil {
 		if asset.BlobURL != nil {
 			if err := storage.Delete(rctx, *asset.BlobURL); err != nil {
-				ctx.Logger().Errorf("PostAsset blob: %v", err)
+				ctx.Logger().Error(fmt.Sprintf("PostAsset blob: %v", err))
 			}
 		}
-		ctx.Logger().Errorf("PostAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, asset, 1)
 }
 
-func PostAssetUpload(ctx echo.Context) error {
+func PostAssetUpload(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -516,7 +516,7 @@ func PostAssetUpload(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostAssetUpload: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	asset := db.Asset{ID: id}
@@ -524,7 +524,7 @@ func PostAssetUpload(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostAssetUpload: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	limit := getFileLimit()
@@ -568,7 +568,7 @@ func PostAssetUpload(ctx echo.Context) error {
 			}
 			return sdb.Write(tctx, tx, "PostAssetUpload", "update", db.OBJECT_TYPE_ASSET, asset.ID, asset.OwnerID, ac.UserClaimID, asset.Name)
 		}); err != nil {
-			ctx.Logger().Errorf("PostAssetUpload: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ctx.Response().Header().Set("ETag", `"`+*asset.Etag+`"`)
@@ -578,12 +578,12 @@ func PostAssetUpload(ctx echo.Context) error {
 	if asset.BlobURL != nil {
 		blobPath = *asset.BlobURL
 	} else if blobPath, err = getBlobPath(rctx, asset.ParentID, asset.ID); err != nil {
-		ctx.Logger().Errorf("PostAssetUpload: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	size, etag, err := postAssetBlob(rctx, file, blobPath, asset.MimeType)
 	if err != nil {
-		ctx.Logger().Errorf("PostAssetUpload: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	asset.BlobURL = &blobPath
@@ -595,14 +595,14 @@ func PostAssetUpload(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostAssetUpload", "update", db.OBJECT_TYPE_ASSET, asset.ID, asset.OwnerID, ac.UserClaimID, asset.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PostAssetUpload: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetUpload: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ctx.Response().Header().Set("ETag", `"`+etag+`"`)
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
 
-func PutAsset(ctx echo.Context) error {
+func PutAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -625,7 +625,7 @@ func PutAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	asset := db.Asset{ID: id}
@@ -633,7 +633,7 @@ func PutAsset(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := make([]string, 0)
@@ -695,7 +695,7 @@ func PutAsset(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		target := db.Asset{ID: *body.ParentID}
@@ -703,12 +703,12 @@ func PutAsset(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PutAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ancestors, err := getAncestors(rctx, target.ID)
 		if err != nil {
-			ctx.Logger().Errorf("PutAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if asset.ParentID == asset.ID || target.RootID != asset.RootID || slices.Contains(ancestors, asset.ID) {
@@ -723,7 +723,7 @@ func PutAsset(ctx echo.Context) error {
 			parentID = uuid.Nil
 		}
 		if asset.Path, err = getAssetPath(rctx, parentID, asset.Name, asset.MimeType); err != nil {
-			ctx.Logger().Errorf("PutAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		columns = append(columns, "path")
@@ -751,13 +751,13 @@ func PutAsset(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutAsset", "update", db.OBJECT_TYPE_ASSET, asset.ID, asset.OwnerID, ac.UserClaimID, asset.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
 
-func DeleteAsset(ctx echo.Context) error {
+func DeleteAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -775,7 +775,7 @@ func DeleteAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	asset := db.Asset{ID: id}
@@ -783,7 +783,7 @@ func DeleteAsset(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if asset.ParentID == asset.ID {
@@ -795,18 +795,18 @@ func DeleteAsset(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteAsset", "delete", db.OBJECT_TYPE_ASSET, asset.ID, asset.OwnerID, ac.UserClaimID, asset.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if asset.BlobURL != nil {
 		if err := storage.Delete(rctx, *asset.BlobURL); err != nil {
-			ctx.Logger().Errorf("DeleteAsset blob: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("DeleteAsset blob: %v", err))
 		}
 	}
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
 
-func PostAssetMove(ctx echo.Context) error {
+func PostAssetMove(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -827,7 +827,7 @@ func PostAssetMove(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostAssetMove: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	target := db.Asset{ID: *body.TargetID}
@@ -835,12 +835,12 @@ func PostAssetMove(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostAssetMove: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ancestors, err := getAncestors(rctx, target.ID)
 	if err != nil {
-		ctx.Logger().Errorf("PostAssetMove: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	moved := make([]db.Asset, 0, len(body.IDs))
@@ -852,7 +852,7 @@ func PostAssetMove(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostAssetMove: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		item := db.Asset{ID: id}
@@ -860,7 +860,7 @@ func PostAssetMove(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostAssetMove: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		if item.ParentID == item.ID || item.RootID != target.RootID || slices.Contains(ancestors, item.ID) {
@@ -868,7 +868,7 @@ func PostAssetMove(ctx echo.Context) error {
 		}
 		item.ParentID = target.ID
 		if item.Path, err = getAssetPath(rctx, target.ID, item.Name, item.MimeType); err != nil {
-			ctx.Logger().Errorf("PostAssetMove: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		moved = append(moved, item)
@@ -881,13 +881,13 @@ func PostAssetMove(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostAssetMove", "update", db.OBJECT_TYPE_ASSET, target.ID, target.OwnerID, ac.UserClaimID, target.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PostAssetMove: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostAssetMove: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, map[string]string{"status": "moved"}, 1)
 }
 
-func GetFiles(ctx echo.Context) error {
+func GetFiles(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -913,7 +913,7 @@ func GetFiles(ctx echo.Context) error {
 			return respond.JSON(ctx, http.StatusOK, []db.Asset{}, 0)
 		}
 		if err != nil {
-			ctx.Logger().Errorf("GetFiles: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetFiles: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		parentID = folder.ID
@@ -930,13 +930,13 @@ func GetFiles(ctx echo.Context) error {
 		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ, nil, nil, 0)
 	}
 	if err := q.Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetFiles: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetFiles: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, files, len(files))
 }
 
-func GetFile(ctx echo.Context) error {
+func GetFile(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -955,7 +955,7 @@ func GetFile(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetFile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetFile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	file := db.Asset{ID: id}
@@ -963,7 +963,7 @@ func GetFile(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetFile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetFile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -972,7 +972,7 @@ func GetFile(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, file, 1)
 }
 
-func GetObjectAssets(ctx echo.Context) error {
+func GetObjectAssets(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -998,7 +998,7 @@ func GetObjectAssets(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetObjectAssets: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetObjectAssets: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	items := make([]*db.ObjectAsset, 0)
@@ -1009,13 +1009,13 @@ func GetObjectAssets(ctx echo.Context) error {
 		Where("object_asset.object_id = ?", objectID).
 		Where("EXISTS (SELECT 1 FROM asset a WHERE a.id = object_asset.asset_id AND a.sa_deleted_at IS NULL)").
 		Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetObjectAssets: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetObjectAssets: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, items, len(items))
 }
 
-func PostObjectAsset(ctx echo.Context) error {
+func PostObjectAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1033,7 +1033,7 @@ func PostObjectAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	table, known := getObjectTable(*body.ObjectType)
@@ -1047,19 +1047,19 @@ func PostObjectAsset(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.ObjectAsset{
@@ -1073,7 +1073,7 @@ func PostObjectAsset(ctx echo.Context) error {
 	page := map[uuid.UUID]sdb.ClaimAccess{}
 	if table == db.OBJECT_TYPE_RESOURCE || table == db.OBJECT_TYPE_CAMPAIGN {
 		if page, err = getPageShare(rctx, table, []uuid.UUID{item.ObjectID}); err != nil {
-			ctx.Logger().Errorf("PostObjectAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -1088,13 +1088,13 @@ func PostObjectAsset(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostObjectAsset", "create", db.OBJECT_TYPE_OBJECT_ASSET, item.ID, item.OwnerID, w.Access.UserClaimID, "")
 	}); err != nil {
-		ctx.Logger().Errorf("PostObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutObjectAsset(ctx echo.Context) error {
+func PutObjectAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1112,7 +1112,7 @@ func PutObjectAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	table, known := getObjectTable(*body.ObjectType)
@@ -1126,19 +1126,19 @@ func PutObjectAsset(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.ObjectAsset{
@@ -1152,7 +1152,7 @@ func PutObjectAsset(ctx echo.Context) error {
 	page := map[uuid.UUID]sdb.ClaimAccess{}
 	if table == db.OBJECT_TYPE_RESOURCE || table == db.OBJECT_TYPE_CAMPAIGN {
 		if page, err = getPageShare(rctx, table, []uuid.UUID{item.ObjectID}); err != nil {
-			ctx.Logger().Errorf("PutObjectAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -1183,13 +1183,13 @@ func PutObjectAsset(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutObjectAsset", "update", db.OBJECT_TYPE_OBJECT_ASSET, item.ID, item.OwnerID, w.Access.UserClaimID, "")
 	}); err != nil {
-		ctx.Logger().Errorf("PutObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, status, item, 1)
 }
 
-func DeleteObjectAsset(ctx echo.Context) error {
+func DeleteObjectAsset(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1207,7 +1207,7 @@ func DeleteObjectAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.ObjectAsset{ID: id}
@@ -1215,7 +1215,7 @@ func DeleteObjectAsset(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	table, known := getObjectTable(item.ObjectType)
@@ -1230,7 +1230,7 @@ func DeleteObjectAsset(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
@@ -1238,13 +1238,13 @@ func DeleteObjectAsset(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	page := map[uuid.UUID]sdb.ClaimAccess{}
 	if table == db.OBJECT_TYPE_RESOURCE || table == db.OBJECT_TYPE_CAMPAIGN {
 		if page, err = getPageShare(rctx, table, []uuid.UUID{item.ObjectID}); err != nil {
-			ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -1263,13 +1263,13 @@ func DeleteObjectAsset(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteObjectAsset", "delete", db.OBJECT_TYPE_OBJECT_ASSET, item.ID, item.OwnerID, ac.UserClaimID, "")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteObjectAsset: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func GetTags(ctx echo.Context) error {
+func GetTags(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1314,19 +1314,19 @@ func GetTags(ctx echo.Context) error {
 		q = q.Where("tag.name ILIKE ?", "%"+value+"%")
 	}
 	if limit, _ := strconv.Atoi(ctx.QueryParam("limit")); limit > 0 {
-		q = q.Limit(limit)
+		q = q.Limit(int64(limit))
 	}
 	if offset, _ := strconv.Atoi(ctx.QueryParam("offset")); offset > 0 {
-		q = q.Offset(offset)
+		q = q.Offset(int64(offset))
 	}
 	if err := q.Order("tag.name ASC").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetTags: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetTags: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, tags, len(tags))
 }
 
-func GetTag(ctx echo.Context) error {
+func GetTag(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1345,7 +1345,7 @@ func GetTag(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{ID: id}
@@ -1353,7 +1353,7 @@ func GetTag(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
@@ -1362,7 +1362,7 @@ func GetTag(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }
 
-func PostTag(ctx echo.Context) error {
+func PostTag(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1375,20 +1375,20 @@ func PostTag(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{Name: strings.TrimSpace(*body.Name), OwnerID: w.OwnerID, CreatedBy: w.Access.UserClaimID}
 	if err := db.Instance().NewSelect().Model(&tag).Where("lower(tag.name) = lower(?)", tag.Name).Limit(1).Scan(rctx); err == nil {
 		return respond.JSON(ctx, http.StatusCreated, tag, 1)
 	} else if !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PostTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1400,13 +1400,13 @@ func PostTag(ctx echo.Context) error {
 		}
 		return postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_TAG, tag.ID, sdb.ACCESS_MEMBER|sdb.ACCESS_READ)
 	}); err != nil {
-		ctx.Logger().Errorf("PostTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, tag, 1)
 }
 
-func PutTag(ctx echo.Context) error {
+func PutTag(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1428,7 +1428,7 @@ func PutTag(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{ID: id, Name: strings.TrimSpace(*body.Name)}
@@ -1438,13 +1438,13 @@ func PutTag(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutTag", "update", db.OBJECT_TYPE_TAG, tag.ID, tag.OwnerID, ac.UserClaimID, tag.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }
 
-func DeleteTag(ctx echo.Context) error {
+func DeleteTag(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1462,7 +1462,7 @@ func DeleteTag(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{ID: id}
@@ -1470,7 +1470,7 @@ func DeleteTag(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1479,13 +1479,13 @@ func DeleteTag(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteTag", "delete", db.OBJECT_TYPE_TAG, tag.ID, tag.OwnerID, ac.UserClaimID, tag.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteTag: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTag: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }
 
-func PostTagObject(ctx echo.Context) error {
+func PostTagObject(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1507,7 +1507,7 @@ func PostTagObject(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.ObjectID, objectType, sdb.ACCESS_WRITE); err != nil {
@@ -1517,26 +1517,26 @@ func PostTagObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	link := db.TagObject{TagID: id, ObjectType: objectType, ObjectID: *body.ObjectID, OwnerID: w.OwnerID, CreatedBy: w.Access.UserClaimID}
 	if err := db.Instance().NewSelect().Model(&link).Where("tag_id = ?", id).Where("object_type = ?", objectType).Where("object_id = ?", *body.ObjectID).Limit(1).Scan(rctx); err == nil {
 		return respond.JSON(ctx, http.StatusCreated, link, 1)
 	} else if !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PostTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1545,13 +1545,13 @@ func PostTagObject(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostTagObject", "create", db.OBJECT_TYPE_TAG_OBJECT, link.ID, link.OwnerID, w.Access.UserClaimID, "")
 	}); err != nil {
-		ctx.Logger().Errorf("PostTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, link, 1)
 }
 
-func DeleteTagObject(ctx echo.Context) error {
+func DeleteTagObject(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -1577,7 +1577,7 @@ func DeleteTagObject(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var link db.TagObject
@@ -1585,7 +1585,7 @@ func DeleteTagObject(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -1594,7 +1594,7 @@ func DeleteTagObject(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteTagObject", "delete", db.OBJECT_TYPE_TAG_OBJECT, link.ID, link.OwnerID, ac.UserClaimID, "")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteTagObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteTagObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, link, 1)
