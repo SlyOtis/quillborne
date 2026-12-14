@@ -7,7 +7,7 @@
   import {getAttunement, getCarriedWeight, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
-  import {navigate, resolvedRoute} from "sly-svelte-location-router";
+  import {navigate} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
@@ -77,7 +77,7 @@
   let slots = $derived($rules.system?.items?.slots ?? [])
   let worn = $derived(part === 'gear' && $rules.system ? getWornSlots($inventory, $rules.system) : [])
   let pins = $derived(getSlotPins(slots))
-  let chosen = $derived(new URLSearchParams($resolvedRoute.search ?? '').get('slot') ?? '')
+  let chosen = $state(new URLSearchParams(location.search).get('slot') ?? '')
   let gearList = $state<HTMLElement>()
 
   function getSlot(item: InventoryItem): string {
@@ -93,11 +93,12 @@
   }
 
   function putChosen(id: string) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
-    if (id && id !== chosen) next.set('slot', id)
+    chosen = id && id !== chosen ? id : ''
+    const next = new URLSearchParams(location.search)
+    if (chosen) next.set('slot', chosen)
     else next.delete('slot')
     const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
   }
 
   async function pickPin(id: string) {
