@@ -170,3 +170,29 @@ describe('the sheet holds until the routed character loads', () => {
     expect(settled).toHaveLength(1)
   })
 })
+
+describe('the sheet finds its campaign once the profile is there', () => {
+  it('derives the campaign from the profile store, not once in the load', () => {
+    const asks = getNodes(page.instance, (node) => node.type === 'CallExpression' && getName(node.callee) === 'getCampaignId')
+    expect(asks).toHaveLength(1)
+
+    const derived = getNodes(
+      page.instance,
+      (node) =>
+        node.type === 'VariableDeclarator' &&
+        getName(getPart(node.init, 'callee')) === '$derived' &&
+        getNodes(node, (inner) => inner === asks[0]).length === 1
+    )
+    expect(derived).toHaveLength(1)
+    expect(getNodes(derived[0], (node) => node.type === 'Identifier' && node.name === '$userProfile').length).toBeGreaterThan(0)
+
+    const mounts = getNodes(page.instance, (node) => node.type === 'CallExpression' && getName(node.callee) === 'onMount')
+    expect(mounts).toHaveLength(1)
+    expect(getNodes(mounts[0], (node) => node.type === 'CallExpression' && getName(node.callee) === 'getCampaign')).toEqual([])
+  })
+
+  it('reads the campaign through one call', () => {
+    const reads = getNodes(page.instance, (node) => node.type === 'CallExpression' && getName(node.callee) === 'getCampaign')
+    expect(reads).toHaveLength(1)
+  })
+})

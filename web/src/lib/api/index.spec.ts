@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Character } from './types'
+import type { Character, Profile } from './types'
 import portraitSource from '../../components/ui/Portrait.svelte?raw'
 import storedImageSource from '../../components/ui/StoredImage.svelte?raw'
 import createPageSource from '../../pages/CharacterCreatePage.svelte?raw'
@@ -74,6 +74,7 @@ import {
   deleteCampaignPlayer,
   deleteProfileFriend,
   getCampaignChatStream,
+  getCampaignId,
   getCharacter,
   getCharacterMetadata,
   getCharacters,
@@ -608,5 +609,19 @@ describe('the profile', () => {
     await putProfileDetails({ replicate_api_key: 'r8_x' })
 
     expect(wire.calls[0]).toEqual({ method: 'PUT', path: '/profile/details', body: { replicate_api_key: 'r8_x' } })
+  })
+})
+
+describe('the campaign a row belongs to', () => {
+  const profile = { owner_id: 'own' } as Profile
+
+  it('is the row owner once the profile is there and the owner is not the player', () => {
+    expect(getCampaignId({ owner_id: 'camp' }, profile)).toBe('camp')
+  })
+
+  it('is none before the profile is there, and none for a row the player keeps', () => {
+    expect(getCampaignId({ owner_id: 'camp' }, null)).toBeNull()
+    expect(getCampaignId({ owner_id: 'own' }, profile)).toBeNull()
+    expect(getCampaignId({}, profile)).toBeNull()
   })
 })
