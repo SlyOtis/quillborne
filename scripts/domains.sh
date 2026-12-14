@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 source scripts/lib.sh "${1:-}"
 
 verification=$(az containerapp env show --resource-group "$RESOURCE_GROUP" --name "$ENVIRONMENT_NAME" --query properties.customDomainConfiguration.customDomainVerificationId --output tsv)
-name="$APP_PREFIX-dndcs"
+name="$APP_PREFIX-quillborne"
 fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$name" --query properties.configuration.ingress.fqdn --output tsv)
 record="${QUILLBORNE_HOST%.$DNS_ZONE}"
 

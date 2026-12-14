@@ -1,5 +1,5 @@
 location: ${AZURE_LOCATION}
-name: ${APP_PREFIX}-dndcs-migrate
+name: ${APP_PREFIX}-quillborne-migrate
 resourceGroup: ${RESOURCE_GROUP}
 type: Microsoft.App/jobs
 identity:

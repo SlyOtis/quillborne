@@ -23,14 +23,14 @@ render() {
 }
 
 migrate_job() {
-    job="$APP_PREFIX-dndcs-migrate"
-    render dndcs-migrate
+    job="$APP_PREFIX-quillborne-migrate"
+    render quillborne-migrate
     if az containerapp job show --resource-group "$RESOURCE_GROUP" --name "$job" --output none 2>/dev/null; then
         echo "update $job"
-        az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/dndcs-migrate.yaml --output none
+        az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/quillborne-migrate.yaml --output none
     else
         echo "create $job"
-        az containerapp job create --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/dndcs-migrate.yaml --output none
+        az containerapp job create --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/quillborne-migrate.yaml --output none
     fi
 }
 
