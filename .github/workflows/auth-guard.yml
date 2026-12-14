@@ -1,0 +1,25 @@
+name: Auth guard
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+
+jobs:
+  auth-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          path: head
+          persist-credentials: false
+
+      - name: Auth guard
+        run: bash scripts/auth-guard.sh head

@@ -2,7 +2,7 @@ FROM node:26.15.0-alpine AS web-builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME/bin:$PATH
 WORKDIR /web
-COPY web/package.json web/pnpm-lock.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN wget -qO- https://get.pnpm.io/install.sh | PNPM_VERSION="$(sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)" ENV=/root/.profile SHELL=/bin/sh sh - \
     && pnpm install --frozen-lockfile
 COPY web/ .
