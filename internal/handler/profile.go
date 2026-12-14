@@ -40,6 +40,10 @@ func GetProfile(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	var profile db.Profile
 	if err := db.Instance().NewSelect().Model(&profile).Where("user_id = ?", actorID).Scan(rctx); err != nil {
@@ -49,7 +53,8 @@ func GetProfile(ctx echo.Context) error {
 		ctx.Logger().Errorf("GetProfile: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -59,6 +64,9 @@ func GetProfile(ctx echo.Context) error {
 		ctx.Logger().Errorf("GetProfile: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
+	if withAccess {
+		profile.Access = uc
+	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }
 
@@ -66,6 +74,10 @@ func GetProfiles(ctx echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	profiles := make([]db.Profile, 0)
 	q := db.Instance().NewSelect().Model(&profiles)
@@ -86,7 +98,11 @@ func GetProfiles(ctx echo.Context) error {
 	if ctx.QueryParam("email") == "" && ctx.QueryParam("ids") == "" {
 		return respond.Error(ctx, http.StatusBadRequest, "email or ids required")
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Errorf("GetProfiles: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -103,6 +119,10 @@ func GetProfileUser(ctx echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid user_id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	var profile db.Profile
 	if err := db.Instance().NewSelect().Model(&profile).Where("user_id = ?", userID).Scan(rctx); err != nil {
@@ -112,12 +132,16 @@ func GetProfileUser(ctx echo.Context) error {
 		ctx.Logger().Errorf("GetProfileUser: %v", err)
 		return respond.ErrorInternal(ctx)
 	}
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Errorf("GetProfileUser: %v", err)
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		profile.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }

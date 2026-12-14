@@ -5,6 +5,9 @@ packages:
       uuid.UUID: "string"
       json.RawMessage: "any"
       bun.NullTime: "string"
+      sdb.AccessClaim: "AccessClaim"
+    frontmatter: |
+      import type { AccessClaim } from "./generated_auth";
     output_path: "web/src/lib/api/generated.ts"
     exclude_files:
       - "main.go"
