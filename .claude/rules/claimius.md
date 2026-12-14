@@ -42,7 +42,7 @@ The `claimius` agent holds this file. Ownership, relation and access between all
 ## The middleware from Go
 
 20. One handle, `sdb.Instance()`, wired once where the service starts.
-21. One row is `MutationAccess`, a list is the service's own query through `sdb.ObjectWhere`, and a create asks for the owning organization, stamps the creator's grant and binds the creator's claim. A listing carries no grant; acting on a row in it goes through `MutationAccess`.
+21. One row is `MutationAccess`, a list is the service's own query through `sdb.ObjectWhere`, and a create asks for the owning organization, stamps the creator's grant and binds the creator's claim. Asked with `?with=access`, a listing carries each row's access as `db.ApplyWithAccess` answers it, the mask of every grant the caller holds on the row and one grant id, bookable_server's shape; that answer only shows what the caller may do, and acting on a row in it still goes through `MutationAccess`. A row read carries the one claim `MutationAccess` answered, the strongest that covers read, so its mask can understate a write the caller holds only as the row's creator, as bookable_server's does; the write itself is decided by its own `MutationAccess`.
 22. Every access answer is mapped three ways: not found is 404, no access is 403, and any other error is a fault, logged and answered 500. A fault is never answered as a refusal.
 23. A claimius type is written through the builder with `.Access(ac)`, which alone stamps the actor, inside the caller's transaction, with the audit written in the same transaction.
 24. Who holds what is read through the middleware's own getters for claims, bindings, grants and organizations, never from a `claimius.*` table.

@@ -116,6 +116,7 @@ func main() {
 		status.GET("/health/liveness", handler.GetHealthLiveness)
 		status.GET("/health/readiness", handler.GetHealthReadiness)
 		status.GET("/version", handler.GetVersion)
+		status.GET("/spec/spec.json", handler.GetSpec)
 
 		auth := api.Group("/auth")
 		auth.GET("/login", saecho.GetLogin)
