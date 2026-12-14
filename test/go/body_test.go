@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/SlyOtis/quillborne/internal/handler"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func TestABodyPastTwoMegabytesIsRefusedExceptByTheRoutesThatCapTheirOwn(t *testing.T) {
 	e := echo.New()
-	reached := func(ctx echo.Context) error { return ctx.NoContent(http.StatusOK) }
+	reached := func(ctx *echo.Context) error { return ctx.NoContent(http.StatusOK) }
 	api := e.Group("/api", handler.GetBodyLimit())
 	api.PUT("/campaign/:id/stash", reached)
 	api.POST("/asset", reached)

@@ -11,7 +11,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 )
 
@@ -54,14 +54,11 @@ func call(t *testing.T, actor uuid.UUID, method, target, body string, params map
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
-	names := make([]string, 0, len(params))
-	values := make([]string, 0, len(params))
+	values := echo.PathValues{}
 	for name, value := range params {
-		names = append(names, name)
-		values = append(values, value)
+		values = append(values, echo.PathValue{Name: name, Value: value})
 	}
-	ctx.SetParamNames(names...)
-	ctx.SetParamValues(values...)
+	ctx.SetPathValues(values)
 	ctx.Set("user_id", actor)
 	if err := run(ctx); err != nil {
 		t.Fatalf("%s %s: %v", method, target, err)
