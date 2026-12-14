@@ -1,6 +1,6 @@
 FROM golang:1.27-alpine AS smig-build
 RUN apk add --no-cache git
-RUN go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=v1.5.14" github.com/nimling/samna-migrate/cmd@v1.5.14 \
+RUN go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=v1.5.15" github.com/nimling/samna-migrate/cmd@v1.5.15 \
     && mv /go/bin/cmd /usr/local/bin/smig
 
 FROM postgres:17-alpine
