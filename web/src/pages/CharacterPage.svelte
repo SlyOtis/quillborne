@@ -600,9 +600,9 @@
 
 {#snippet nav()}
   <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
-    <span class="sheet-nav-tabs">
-      {#if !carved}<PageTab value={leaf} tabs={PAGES} onchange={openLeaf} />{/if}
-    </span>
+    {#if !carved}
+      <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
+    {/if}
     <span class="sheet-pills">
       {@render layoutToggle()}
       <span class="sheet-pill">
@@ -1350,9 +1350,15 @@
 
   @media (max-width: 40rem) {
     .sheet-nav {
-      flex-wrap: nowrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) calc(var(--sheet-marks) * (2.75rem + var(--space-1)));
       gap: var(--space-2);
-      padding-inline: var(--space-3) calc(var(--space-3) + var(--sheet-marks) * (2.75rem + var(--space-1)));
+      padding-inline: var(--space-3);
+    }
+
+    .sheet-nav-tabs {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
 
     .sheet-pills {
