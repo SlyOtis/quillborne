@@ -1,3 +1,4 @@
+import { marDocumentFromJson, marDocumentFromMarkdown, marDocumentToMarkdown } from '@nimling/marblocks/core'
 import { deleteFile, deleteResource, getReachedResources, getResource, getResources, getSpells, isStoredFile, postResource, putResource } from './api'
 import type { Access, Campaign, Owner, Spell } from './api/types'
 import type { CharacterInventoryItem, CharacterSpell, Damage, Properties } from './character.types'
@@ -603,7 +604,7 @@ export function getCarriedSpell(one: Spell, system: Pick<RuleSystem, 'attributes
     title: one.name,
     level: one.level,
     school: one.school,
-    description: one.description,
+    description: marDocumentToMarkdown(marDocumentFromJson(one.description)),
     prepared: true,
     attack,
     save: attack ? '' : named(one.attack_save, system.attributes),
@@ -711,7 +712,7 @@ export interface ResourceShape {
   fields: readonly ResourceField[]
   /** The one fact that tells this type apart, written on the card wherever it is drawn. */
   mark: (one: Resource) => string
-  /** The page a new one opens with, written as markdown the block editor parses. */
+  /** The page a new one opens with, written as markdown the package reads into its document. */
   example: string
   /** Starts kept from the campaign it is written in, locked to its table until its owner shares it. */
   locks?: boolean
@@ -858,7 +859,7 @@ export function getBlank(kind: ResourceKind, userId: string): Record<string, unk
     images: [],
     image: '',
     frame: '',
-    content: RESOURCES[kind].example,
+    content: JSON.stringify(marDocumentFromMarkdown(RESOURCES[kind].example)),
     parent_id: '',
     group: false,
     group_id: '',

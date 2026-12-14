@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import { getContext, setContext } from 'svelte'
   import type { Campaign, Owner } from '$lib/api/types'
-  import type { Mention, Reference } from '$lib/blocks'
+  import type { MarBlockMention } from '@nimling/marblocks/core'
   import type { Resource } from '$lib/resources'
   import type { TreeRow } from '$components/ui/Tree.svelte'
   import type { TableColumn } from '$components/ui/Table.svelte'
@@ -32,8 +32,8 @@
     parentOf: (one: Resource) => Resource | null
     written: (one: Resource) => string
     loreOf: (one: Resource) => string
-    seek: (mark: '@' | '#', query: string) => Promise<Mention[]>
-    follow: (reference: Reference) => void
+    seek: (query: string) => Promise<MarBlockMention[]>
+    follow: (mention: { id: string }) => void
   }
 
   const KEY = Symbol('scribe')
@@ -50,7 +50,7 @@
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
   import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
   import type { ObjectAsset } from '$lib/api/types'
-  import type { MediaAsset } from '$lib/blocks'
+  import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
   import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
   import { user, userProfile } from '$lib/stores/auth.store'
@@ -362,7 +362,7 @@
     }
   }
 
-  async function pickBanner(asset: MediaAsset | null) {
+  async function pickBanner(asset: MarMediaAsset | null) {
     picking = false
     const id = bannerId
     if (!asset || !id) return
@@ -377,28 +377,17 @@
     }
   }
 
-  function follow(reference: Reference) {
-    if (reference.mark === '#') {
-      const next = new URLSearchParams($resolvedRoute.search ?? '')
-      next.set('tags', reference.label)
-      navigate(`${HOME}?${next.toString()}`)
-      return
-    }
-    if (reference.id) {
-      show(reference.id)
-      return
-    }
-    const named = reference.label.toLowerCase()
-    const here = table.pages.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
+  function follow(mention: { id: string }) {
+    const named = mention.id.replace(/\s+/g, '').toLowerCase()
+    const here = table.pages.find((one) => one.id === mention.id) ?? table.pages.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
     if (here) show(here.id)
   }
 
-  async function seek(mark: '@' | '#', text: string): Promise<Mention[]> {
+  async function seek(text: string): Promise<MarBlockMention[]> {
     const named = text.toLowerCase()
-    if (mark === '#') return allTags.filter((tag) => tag.toLowerCase().includes(named)).map((tag) => ({ id: tag, label: tag }))
     return table.pages
       .filter((one) => one.title.toLowerCase().includes(named))
-      .map((one) => ({ id: one.id, label: one.title.replace(/\s+/g, '') }))
+      .map((one) => ({ id: one.id, label: one.title, href: one.id }))
   }
 
   setContext<Scribe>(KEY, {

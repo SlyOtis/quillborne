@@ -1,4 +1,4 @@
-import { getColumns, getDocument, type Block, type MediaAsset, type MediaKind } from '../blocks'
+import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
 import {
   ApiError,
@@ -538,7 +538,7 @@ const BLOB_PREFIX = 'blob:'
 const ASSET_ADDRESS = /^\/api\/asset\/([0-9a-f-]+)\/data$/
 export const IMAGE_TYPE_BANNER = 'banner'
 const FOLDER_TYPE = 'inode/directory'
-const MEDIA_TYPES: Record<MediaKind, string> = {
+const MEDIA_TYPES: Record<MarMediaKind, string> = {
   image: 'image/*',
   video: 'video/*',
   audio: 'audio/*',
@@ -593,7 +593,7 @@ export function getMediaUrl(id: string): string {
   return `${baseURL}asset/${id}/data`
 }
 
-function getMediaAsset(asset: Asset): MediaAsset {
+function getMediaAsset(asset: Asset): MarMediaAsset {
   return { id: asset.id, url: getMediaUrl(asset.id), name: asset.name, mimeType: asset.mime_type }
 }
 
@@ -601,7 +601,7 @@ export function getAssetTab(assetId: string): void {
   window.open(getMediaUrl(assetId), '_blank', 'noopener')
 }
 
-export async function getAssets(query: string, kind: MediaKind, scope: UploadScope): Promise<MediaAsset[]> {
+export async function getAssets(query: string, kind: MarMediaKind, scope: UploadScope): Promise<MarMediaAsset[]> {
   const words = query.split(/\s+/).filter(Boolean)
   const tags = words.filter((word) => word.startsWith('#') && word.length > 1).map((word) => word.slice(1).toLowerCase())
   const named = words.filter((word) => !word.startsWith('#')).join(' ')
@@ -651,7 +651,7 @@ export async function getFileUrl(address: string): Promise<string> {
   return address
 }
 
-export async function postFile(file: File, scope: UploadScope): Promise<MediaAsset> {
+export async function postFile(file: File, scope: UploadScope): Promise<MarMediaAsset> {
   getUploaderId()
 
   if (scope.kind === 'campaignMap' && !file.type.startsWith('image/')) {
@@ -682,11 +682,10 @@ export async function deleteFile(address: string): Promise<void> {
   await apiDelete(`asset/${getAssetId(address)}`)
 }
 
-function getBlockAssets(blocks: Block[]): string[] {
-  return blocks.flatMap((block) => {
-    if (block.kind === 'columns') return getColumns(block.text).flatMap((column) => getBlockAssets(getDocument(column).blocks))
+function getBlockAssets(content: string): string[] {
+  return Object.values(marDocumentFromJson(content).blocks ?? {}).flatMap((block) => {
     const address =
-      block.kind === 'file' ? getMediaUrl(block.options.assetId ?? '') : block.kind === 'map' ? block.text.trim() : (block.options.src ?? '')
+      block.kind === 'file' ? getMediaUrl(String(block.options.assetId ?? '')) : block.kind === 'map' && !block.options.src ? String(block.options.address ?? '') : String(block.options.src ?? '')
     const id = getAssetId(address)
     return id ? [id] : []
   })
@@ -705,7 +704,7 @@ export const putAsset = (assetId: string, updates: Partial<Asset>) => apiPut<Ass
 export const assetBannerUrl = (bannerId?: string) => (bannerId ? getMediaUrl(bannerId) : null)
 
 export async function putAttachments(resourceId: string, content: string): Promise<void> {
-  const wanted = new Set(getBlockAssets(getDocument(content).blocks))
+  const wanted = new Set(getBlockAssets(content))
   const held = (await getObjectAssets('resource', resourceId)) ?? []
 
   await Promise.all([

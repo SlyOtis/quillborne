@@ -1,37 +1,30 @@
 <script lang="ts">
-  import { BLOCK_COMMANDS, type Command } from './BlockEditor.svelte'
+  import type { SlashCommand } from '@nimling/marblocks/svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
   const {
-    commands = BLOCK_COMMANDS,
+    commands,
     onadd,
     ondrag,
     onclose
   }: {
-    /** The blocks on offer, drawn under their group names. */
-    commands?: Command[]
+    /** The blocks on offer, the slash commands of the editor they are put into. */
+    commands: SlashCommand[]
     /** Runs with the command when an item is pressed without travelling. */
-    onadd?: (command: Command) => void
-    /** Runs with the command once a press travels, so the host may begin a drag. */
-    ondrag?: (command: Command) => void
+    onadd?: (command: SlashCommand) => void
+    /** Runs with the pointer and the command once a press travels, so the host may begin a drag. */
+    ondrag?: (event: PointerEvent, command: SlashCommand) => void
     /** Runs when the collapse action is pressed. */
     onclose?: () => void
   } = $props()
 
   const THRESHOLD = 4
 
-  const groups = $derived(
-    [...new Set(commands.map((command) => command.group))].map((group) => ({
-      group,
-      commands: commands.filter((command) => command.group === group)
-    }))
-  )
-
-  let start: { x: number; y: number; command: Command } | null = null
+  let start: { x: number; y: number; command: SlashCommand } | null = null
   let moved = false
 
-  function press(event: PointerEvent, command: Command) {
+  function press(event: PointerEvent, command: SlashCommand) {
     start = { x: event.clientX, y: event.clientY, command }
     moved = false
     document.addEventListener('pointermove', travel)
@@ -42,7 +35,7 @@
     if (!start || moved) return
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= THRESHOLD) return
     moved = true
-    ondrag?.(start.command)
+    ondrag?.(event, start.command)
   }
 
   function lift() {
@@ -50,7 +43,7 @@
     start = null
   }
 
-  function choose(command: Command) {
+  function choose(command: SlashCommand) {
     if (moved) {
       moved = false
       return
@@ -68,19 +61,14 @@
   </header>
 
   <div class="dnd-blocks-groups">
-    {#each groups as held (held.group)}
       <section class="dnd-blocks-group">
-        <h3 class="dnd-label dnd-blocks-group-name">{held.group}</h3>
-        {#each held.commands as command (command.title)}
+        {#each commands as command (command.title)}
           <button
             type="button"
             class="dnd-blocks-item"
             onpointerdown={(event) => press(event, command)}
             onclick={() => choose(command)}
           >
-            <span class="dnd-blocks-item-mark">
-              {#if command.icon}<Glyph name={command.icon} size="sm" />{:else}{command.mark}{/if}
-            </span>
             <span class="dnd-blocks-item-text">
               <span class="dnd-blocks-item-title">{command.title}</span>
               {#if command.description}
@@ -90,7 +78,6 @@
           </button>
         {/each}
       </section>
-    {/each}
   </div>
 </div>
 
@@ -134,11 +121,6 @@
     gap: var(--space-0);
   }
 
-  .dnd-blocks-group-name {
-    margin: 0 0 var(--space-1);
-    padding-inline: var(--space-2);
-  }
-
   .dnd-blocks-item {
     display: flex;
     align-items: center;
@@ -169,21 +151,6 @@
   .dnd-blocks-item:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
-  }
-
-  .dnd-blocks-item-mark {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--space-5);
-    font-family: var(--font-figures);
-    font-size: var(--text-xs);
-    color: var(--ink-faint);
-  }
-
-  .dnd-blocks-item:hover .dnd-blocks-item-mark {
-    color: var(--metal-bright);
   }
 
   .dnd-blocks-item-text {

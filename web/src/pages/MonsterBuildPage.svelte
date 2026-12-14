@@ -1,7 +1,7 @@
 <script lang="ts">
   import { deleteTagObject, getAssets, getAssetTab, getCampaignId, getMonster, getObjectTags, postFile, postMonster, postTag, postTagObject, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Monster, type Tag } from '$lib/api/types'
-  import type { MediaAsset, MediaKind } from '$lib/blocks'
+  import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { FORMULA_DICE } from '$lib/engine'
   import { getEntryName, getHitDice, getMonsterBlock, getMonsterSources, getMonsterStats, getMonsterSystem, getMonsterSystems, getNewMonster } from '$lib/rules/monster'
@@ -13,7 +13,8 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import MediaDialog from '$components/MediaDialog.svelte'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
-  import BlockEditor from '$components/ui/BlockEditor.svelte'
+  import { MarBlockEditor } from '@nimling/marblocks/svelte'
+  import { createPoll, slashCommands } from '$lib/blocks'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
@@ -66,7 +67,7 @@
   let busy = $state(false)
   let tried = $state(false)
   let picking = $state(false)
-  let media = $state<{ kind: MediaKind; current?: string; resolve: (asset: MediaAsset | null) => void } | null>(null)
+  let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
 
   onMount(() => setTheme(getTheme()))
 
@@ -263,16 +264,16 @@
     navigate(monster ? `/main/monsters/${monster.id}` : '/main/monsters')
   }
 
-  function putPortrait(asset: MediaAsset | null) {
+  function putPortrait(asset: MarMediaAsset | null) {
     picking = false
     if (asset && draft) draft.image = asset.url
   }
 
-  function getMedia(kind: MediaKind, current?: string): Promise<MediaAsset | null> {
+  function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))
   }
 
-  function postMedia(file: File): Promise<MediaAsset> {
+  function postMedia(file: File): Promise<MarMediaAsset> {
     return postFile(file, { kind: 'user' })
   }
 </script>
@@ -665,9 +666,13 @@
         </Section>
 
         <Section title="Lore" note="The content and background the table reads below the stat block">
-          <BlockEditor
-            bind:value={draft.description}
+          <MarBlockEditor
+            value={draft.description}
             placeholder="Write what the table knows of it, or press slash for a heading, a rule or a table"
+            {slashCommands}
+            {createPoll}
+            readonlyDisplay="block"
+            onchange={(next) => { if (draft) draft.description = next }}
             requestMedia={getMedia}
             uploadFile={postMedia}
             openAsset={getAssetTab}
