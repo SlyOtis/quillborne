@@ -124,18 +124,20 @@ visit /main "$hearth" "the hearth" && check_page bar
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   nim resize "${w}x900" >/dev/null
-  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 2 && document.querySelector('.hall-grid .dnd-loading') === null" "the two hearth regions at $w" || continue
-  [ "$(js "document.querySelector('.hall-grid .hall-hero .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
+  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.hall-grid .dnd-loading') === null" "the three hearth regions at $w" || continue
+  [ "$(js "document.querySelector('.hall-grid > .hall-hero:first-child .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
   regions="$(js "[...document.querySelectorAll('.hall-grid > .dnd-section')].map((e) => e.getAttribute('aria-label')).join(',')")"
-  [ "$regions" = "Campaigns,Characters" ] || fail "the hearth regions are $regions at $w"
-  plates="$(js "document.querySelectorAll('.hall-grid .dnd-panelbox-head, .hall-grid .dnd-rail-head, .hall-grid .dnd-rail-step').length")"
-  [ "$plates" = "0" ] || fail "$plates header plates, rail heads or step arrows stand on the hearth at $w"
+  [ "$regions" = "Campaigns,Characters,Friends" ] || fail "the hearth regions are $regions at $w"
+  plates="$(js "document.querySelectorAll('.hall-grid .dnd-panelbox-head').length")"
+  [ "$plates" = "0" ] || fail "$plates header plates stand on the hearth at $w"
   gone="$(js "[...document.querySelectorAll('.hall-grid [aria-label]')].map((e) => e.getAttribute('aria-label')).filter((n) => /^(Party|Parties|Cast|Catalog)$/.test(n)).join(',')")"
   [ -z "$gone" ] || fail "the hearth still carries $gone at $w"
-  laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const c = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Campaigns\"]').getBoundingClientRect(); const r = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"]').getBoundingClientRect(); const wide = [c, r].every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = c.bottom <= r.top; return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
-  [ "${laid%%:*}" = "wide" ] || fail "campaigns and characters do not span the hearth's width at $w"
-  [ "${laid##*:}" = "stacked" ] || fail "campaigns and characters do not stack in that order at $w"
-  [ "$(js "document.querySelector('.hall-grid [aria-label=\"Friends\"]') === null")" = "true" ] || fail "the hearth still carries a friends column at $w"
+  order="$(js "[...document.querySelectorAll('.hall-grid > *')].map((e) => e.classList.contains('hall-hero') ? 'Hero' : e.getAttribute('aria-label')).join(',')")"
+  [ "$order" = "Hero,Featured campaign,Campaigns,Characters,Friends" ] || fail "the hearth stands as $order at $w, not the hero, the featured campaign, then campaigns, characters and friends"
+  laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const parts = [...document.querySelectorAll('.hall-grid > *')].map((e) => e.getBoundingClientRect()); const wide = parts.every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = parts.every((e, at) => at === 0 || parts[at - 1].bottom <= e.top); return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
+  [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
+  [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
+  [ "$(js "document.querySelector('.hall-grid > .dnd-section[aria-label=\"Friends\"] #friend-address') !== null")" = "true" ] || fail "the friends region carries no add-a-friend field at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
   wide="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowX === 'auto' || s.overflowX === 'scroll') && e.scrollWidth > e.clientWidth }).length")"
@@ -152,10 +154,10 @@ done
 page="/main at 420"
 nim resize 420x900 >/dev/null
 if wait_for "$hearth" "the hearth at 420"; then
-  hero_laid="$(js "(() => { const box = (s) => document.querySelector(s)?.getBoundingClientRect(); const hero = box('.hall-hero'), word = box('.hall-hero-word'), flag = box('.hall-hero-flag'), face = box('.hall-hero-portrait'); return [Math.abs(word.width - hero.width) < 1, !flag || flag.top >= word.bottom, !flag || !face || flag.right <= face.left + 1].join(',') })()")"
+  hero_laid="$(js "(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(); const inner = (s) => { const e = document.querySelector(s), style = getComputedStyle(e); return e.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }; const hero = box('.hall-hero'), word = box('.hall-hero-word'), feature = box('.hall-feature'), picture = box('.hall-feature-picture'), body = box('.hall-feature-body'); return [Math.abs(word.width - inner('.hall-hero')) < 1, feature.top >= hero.bottom, picture.bottom <= body.top && Math.abs(picture.width - inner('.hall-feature')) < 1 && Math.abs(body.width - inner('.hall-feature')) < 1].join(',') })()")"
   [ "${hero_laid%%,*}" = "true" ] || fail "the greeting and the name do not take the hero's full width at 420"
-  [ "$(cut -d, -f2 <<<"$hero_laid")" = "true" ] || fail "the campaign flag does not follow under the greeting at 420"
-  [ "${hero_laid##*,}" = "true" ] || fail "the campaign flag overlaps the character emblem at 420"
+  [ "$(cut -d, -f2 <<<"$hero_laid")" = "true" ] || fail "the featured campaign does not follow under the greeting at 420"
+  [ "${hero_laid##*,}" = "true" ] || fail "the featured campaign's picture does not stack over its name at the feature's full width at 420"
 fi
 nim resize 1600x900 >/dev/null
 
@@ -166,7 +168,7 @@ if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end [role
   [ "$tabs" = "Chat,Party" ] || fail "the drawer tabs are $tabs, not Chat,Party"
   js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].find((e) => e.textContent.trim().startsWith('Party')).click() ?? null" >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end [role=tab][aria-selected=\"true\"]')?.textContent.trim().startsWith('Party') && document.querySelector('.dnd-sidebar-end .dnd-loading') === null" "the party tab to open"
-  [ "$(js "document.querySelector('.dnd-sidebar-end .dnd-card') !== null || document.querySelector('.dnd-sidebar-end .dnd-empty') !== null")" = "true" ] || fail "the party list shows neither a friend nor its empty state"
+  [ "$(js "document.querySelector('.dnd-sidebar-end .dnd-card') !== null || document.querySelector('.dnd-sidebar-end .friends-empty') !== null")" = "true" ] || fail "the party list shows neither a friend nor its empty state"
   [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') !== null && [...document.querySelectorAll('.dnd-sidebar-end .dnd-button')].some((e) => e.textContent.trim() === 'Add')")" = "true" ] || fail "the party tab carries no add-a-friend field with its Add button"
   js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].find((e) => e.textContent.trim().startsWith('Chat')).click() ?? null" >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end textarea') !== null" "the chat tab to return"
@@ -231,23 +233,29 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   check_page bar
   crown_pickers="$(js "document.querySelector('.sheet-crown').querySelectorAll('select, .trace').length")"
   [ "$crown_pickers" = "0" ] || fail "the crown carries $crown_pickers frame picker controls"
-  crown_names="$(js "/\b(Lancet|Ogee|Trefoil|Shield|Round)\b/.test(document.querySelector('.sheet-crown').textContent)")"
+  crown_names="$(js "/\b(Arch|Round|Square|Shield)\b/.test(document.querySelector('.sheet-crown').textContent)")"
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
-  stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
-  lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
-  [ -z "$lacking" ] || fail "the sheet carries no stat box for $lacking"
-  strip="$(js "/defen[cs]es/i.test(document.querySelector('.sheet-grid')?.textContent ?? '')")"
-  [ "$strip" = "true" ] || fail "the defences block does not stand in the sheet grid"
-  for w in 1280 1600 2000; do
-    nim resize "${w}x900" >/dev/null
-    spill="$(js "[...document.querySelectorAll('$stat_boxes')].flatMap((box) => [...box.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.trim() && (() => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 })())).map((e) => e.textContent.trim()).join(', ')")"
-    [ -z "$spill" ] || fail "the stat titles run outside their boxes at $w: $spill"
-    short="$(js "String(Math.round(document.querySelector('.sheet-grid').getBoundingClientRect().right - document.querySelector('.sheet-tabs').getBoundingClientRect().right))")"
-    [ "$short" = "0" ] || fail "the tabs panel stops ${short}px short of the grid's right edge at $w"
-  done
-  nim resize 1600x900 >/dev/null
+  layout_worn="$(js "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').split(':')[0] ?? ''")"
+  nim click 'css=.sheet-nav .sheet-layout [title^="Character sheet:"]' >/dev/null
+  if wait_for "document.querySelector('.sheet-grid .dnd-grid-item[data-id=\"actions\"] .sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
+    stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
+    lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
+    [ -z "$lacking" ] || fail "the sheet carries no stat box for $lacking"
+    strip="$(js "/defen[cs]es/i.test(document.querySelector('.sheet-grid')?.textContent ?? '')")"
+    [ "$strip" = "true" ] || fail "the defences block does not stand in the sheet grid"
+    for w in 1280 1600 2000; do
+      nim resize "${w}x900" >/dev/null
+      spill="$(js "[...document.querySelectorAll('$stat_boxes')].flatMap((box) => [...box.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.trim() && (() => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 })())).map((e) => e.textContent.trim()).join(', ')")"
+      [ -z "$spill" ] || fail "the stat titles run outside their boxes at $w: $spill"
+      short="$(js "String(Math.round(document.querySelector('.sheet-grid').getBoundingClientRect().right - document.querySelector('.sheet-tabs').getBoundingClientRect().right))")"
+      [ "$short" = "0" ] || fail "the tabs panel stops ${short}px short of the grid's right edge at $w"
+    done
+    nim resize 1600x900 >/dev/null
+  fi
+  nim click 'css=.sheet-nav .sheet-layout [title^="Tabs:"]' >/dev/null
+  wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-grid') === null" "the tabbed sheet from the layout toggle"
   sheet_tool "Choose the portrait frame"
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Frame'" "the frame dialog from the sheet's tools"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Portrait frame'" "the frame dialog from the sheet's tools"
   crown_clip="document.querySelector('.sheet-crown .dnd-portrait-glass').getAttribute('style')"
   taken="$(js "document.querySelector('.trace-lit .trace-name').textContent.trim()")"
   worn="$(js "$crown_clip")"
@@ -260,19 +268,19 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   wait_for "document.querySelector('#dialog-title') === null" "the frame dialog to close"
 
   nim click 'title="Change design"' >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the gear by the name"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Theme'" "the theme dialog from the gear by the name"
   worn_theme="$(js "document.documentElement.getAttribute('data-theme')")"
   worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
-  js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
-  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "grove" ] || fail "the document does not wear grove after Golden Wood is chosen"
-  [ "$(js "$(realm_named "Golden Wood").getAttribute('aria-pressed')")" = "true" ] || fail "the dialog does not light Golden Wood after it is chosen"
+  js "$(realm_named "Grove").click() ?? null" >/dev/null
+  [ "$(js "document.documentElement.getAttribute('data-theme')")" = "grove" ] || fail "the document does not wear grove after Grove is chosen"
+  [ "$(js "$(realm_named "Grove").getAttribute('aria-pressed')")" = "true" ] || fail "the dialog does not light Grove after it is chosen"
   js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
   [ "$(js "document.documentElement.getAttribute('data-theme')")" = "$worn_theme" ] || fail "the document does not return to $worn_theme when $worn_realm is chosen back"
   key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the theme dialog to close"
 
   sheet_tool "Import sources"
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog from the sheet's tools"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character sources'" "the sources dialog from the sheet's tools"
   dialog="document.querySelector('[role=dialog]')"
   raw="$(js "[...$dialog.querySelectorAll('button')].filter((e) => !/dnd-/.test(e.className)).length")"
   [ "$raw" = "0" ] || fail "the sources dialog carries $raw raw buttons"
@@ -280,36 +288,36 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$emoji" = "false" ] || fail "the sources dialog carries an emoji"
   painted="$(js "[...$dialog.querySelectorAll('*')].filter((e) => /#[0-9a-f]{3}|rgb/i.test(e.getAttribute('style') ?? '')).length")"
   [ "$painted" = "0" ] || fail "the sources dialog paints $painted elements with a literal colour"
-  nim click 'role=button[name="Import New Source"]' >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Import Character Source'" "the import dialog"
+  nim click 'role=button[name="Import a source"]' >/dev/null
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Import a character source'" "the import dialog"
   [ "$(js "document.querySelector('#source-file') !== null")" = "true" ] || fail "the import dialog carries no file field"
   key Escape
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character Sources'" "the sources dialog after Escape on the import dialog"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Character sources'" "the sources dialog after Escape on the import dialog"
   key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the sources dialog to close"
 
   nim click 'title="Change design"' >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog before the new sheet"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Theme'" "the theme dialog before the tabbed sheet"
   worn_realm="$(js "document.querySelector('.realm-lit .realm-name').textContent.trim()")"
-  js "$(realm_named "Golden Wood").click() ?? null" >/dev/null
+  js "$(realm_named "Grove").click() ?? null" >/dev/null
   key Escape
-  if wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-head .sheet-name')?.textContent.trim() === '$hero' && document.querySelector('.sheet-crown') === null" "the new sheet under Golden Wood"; then
+  if wait_for "document.querySelector('#dialog-title') === null && document.documentElement.getAttribute('data-theme') === 'grove' && document.querySelector('.sheet-crown .sheet-name')?.textContent.trim() === '$hero' && document.querySelector('.sheet-nav [role=tab]') !== null" "the tabbed sheet under Grove"; then
     nav_hp="$(js "/\d+\/\d+/.test(document.querySelector('.sheet-nav .sheet-pills')?.textContent ?? '')")"
-    [ "$nav_hp" = "true" ] || fail "the nav of the new sheet shows no hit point figure"
+    [ "$nav_hp" = "true" ] || fail "the nav of the tabbed sheet shows no hit point figure"
     nav_ac="$(js "/Armor \d+/.test(document.querySelector('.sheet-nav .sheet-pills')?.textContent ?? '')")"
-    [ "$nav_ac" = "true" ] || fail "the nav of the new sheet shows no armor class figure"
+    [ "$nav_ac" = "true" ] || fail "the nav of the tabbed sheet shows no armor class figure"
     js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); scroll.scrollTop = scroll.scrollHeight; return null })()" >/dev/null
     nav_held="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll').getBoundingClientRect(), nav = document.querySelector('.sheet-nav').getBoundingClientRect(); return nav.top >= scroll.top - 1 && nav.bottom <= scroll.bottom + 1 })()")"
-    [ "$nav_held" = "true" ] || fail "the nav of the new sheet leaves the view when the sheet is scrolled"
+    [ "$nav_held" = "true" ] || fail "the nav of the tabbed sheet leaves the view when the sheet is scrolled"
     for leaf in Overview Actions Spells Features Gear Items Story; do
       nim click "css=.sheet-nav >> role=tab[name=\"$leaf\"][exact]" >/dev/null
-      wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && (new URLSearchParams(location.search).get('page') ?? 'overview') === '$leaf'.toLowerCase() && document.querySelector('.sheet-page')?.children.length > 0" "the $leaf page of the new sheet"
+      wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && document.querySelectorAll('.sheet-page .sheet-leaf').length === 1 && document.querySelector('.sheet-page .sheet-leaf').children.length > 0" "the $leaf page of the tabbed sheet"
       case "$leaf" in
         Overview)
-          [ "$(js "document.querySelector('.sheet-page .vitals .vitals-bar .dnd-meter') !== null && getComputedStyle(document.querySelector('.sheet-page .vitals-potion')).display === 'none'")" = "true" ] || fail "the hit point panel of the new sheet shows no flat bar in place of the potion"
-          [ "$(js "document.querySelectorAll('.sheet-page .dnd-conditions-chips .dnd-chip').length > 0")" = "true" ] || fail "the overview of the new sheet lists no conditions to set"
+          [ "$(js "document.querySelector('.sheet-band .vitals .vitals-bar .dnd-meter') !== null && document.querySelector('.vitals-potion') === null")" = "true" ] || fail "the hit point panel beside the crown shows no flat bar, or still a potion"
+          [ "$(js "document.querySelectorAll('.sheet-page .dnd-conditions-chips .dnd-chip').length > 0")" = "true" ] || fail "the overview of the tabbed sheet lists no conditions to set"
           paired="$(js "(() => { const names = [...document.querySelectorAll('.sheet-page .skills .name:not(.head)')].slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)); return names.length === 2 && names[0] === names[1] })()")"
-          [ "$paired" = "true" ] || fail "the skills of the new sheet do not run in two columns at 1600"
+          [ "$paired" = "true" ] || fail "the skills of the tabbed sheet do not run in two columns at 1600"
           ;;
         Actions)
           wait_for "document.querySelector('.sheet-page .dnd-attacks .dnd-attack .dnd-attack-figure b, .sheet-page .groups .note, .sheet-page .forms, .sheet-page .special') !== null && document.querySelector('.sheet-page .dnd-table') === null" "the attack cards with their figures, or the line that says there are none"
@@ -347,12 +355,12 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
           fi
           ;;
         Items)
-          [ "$(js "document.querySelector('.sheet-page .root') !== null")" = "true" ] || fail "the items page of the new sheet shows no inventory"
+          [ "$(js "document.querySelector('.sheet-page .root') !== null")" = "true" ] || fail "the items page of the tabbed sheet shows no inventory"
           ;;
         Story)
           prose="$(js "(() => { const text = document.querySelector('.sheet-page .dnd-story-text'); return text !== null && document.querySelector('.sheet-page .dnd-story-side #character-notes') !== null && text.getBoundingClientRect().right <= document.querySelector('.sheet-page .dnd-story-side').getBoundingClientRect().left })()")"
           [ "$prose" = "true" ] || fail "the story page does not set the prose beside the notes at 1600"
-          if [ "$(js "document.querySelector('.sheet-head .sheet-face img') !== null")" = "true" ]; then
+          if [ "$(js "document.querySelector('.sheet-crown .sheet-face img') !== null")" = "true" ]; then
             wait_for "document.querySelector('.sheet-page .dnd-story-side .dnd-story-picture img') !== null" "the portrait among the pictures beside the prose"
             js "document.querySelector('.sheet-page .dnd-story-picture').click() ?? null" >/dev/null
             wait_for "document.querySelector('.gallery .gallery-glass img') !== null" "a picture of the story to open the gallery"
@@ -363,7 +371,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       esac
     done
     nim click 'css=.sheet-nav >> role=tab[name="Overview"][exact]' >/dev/null
-    wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === 'Overview' && document.querySelector('.sheet-page .vitals') !== null" "the overview of the new sheet after Story"
+    wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === 'Overview' && document.querySelector('.sheet-page .sheet-vitals') !== null" "the overview of the tabbed sheet after Story"
     nim click 'css=[title="Roll history"]' >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') !== null" "the chat drawer from the roll history tool"
     nim click 'css=[title="Roll history"]' >/dev/null
@@ -379,33 +387,39 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       wait_for "$tab_shown === '$leaf'" "the $leaf tab in view of the narrow tab row once chosen"
     done
     nim resize 1600x900 >/dev/null
-    emblem="$(js "(() => { const img = document.querySelector('.sheet-head .sheet-face img'); if (!img?.getAttribute('src')?.startsWith('/sources/art/')) return 'no art emblem'; for (let at = img; at && !at.classList.contains('sheet-face'); at = at.parentElement) if (getComputedStyle(at).maskImage !== 'none') return 'an arch mask'; return getComputedStyle(img).filter.includes('dnd-fx-emblem') ? 'bare' : 'its dark ground' })()")"
-    [ "$emblem" = "bare" ] || fail "the crest of the new sheet shows $emblem, not the art emblem bare of its arch"
-    page="/main/monsters/adult-red-dragon under Golden Wood"
+    emblem="$(js "(() => { const img = document.querySelector('.sheet-crown .sheet-face img'); if (!img?.getAttribute('src')?.startsWith('/sources/art/')) return 'no art emblem'; for (let at = img; at && !at.classList.contains('sheet-face'); at = at.parentElement) if (getComputedStyle(at).maskImage !== 'none' && !at.classList.contains('dnd-portrait-glass')) return 'a mask of its own'; return getComputedStyle(img).filter.includes('dnd-fx-emblem') ? 'keyed' : 'its dark ground' })()")"
+    [ "$emblem" = "keyed" ] || fail "the crest of the tabbed sheet shows $emblem, not the art emblem keyed off its dark ground inside the portrait frame alone"
+    page="/main/monsters/adult-red-dragon under Grove"
     goto "$base/main/monsters/adult-red-dragon"
-    if wait_for "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon under Golden Wood"; then
+    if wait_for "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon under Grove"; then
       flat="$(js "(() => { const block = document.querySelector('.dnd-monster'); const s = getComputedStyle(block); return s.backgroundImage === 'none' && s.boxShadow === 'none' && [...block.querySelectorAll('*')].every((e) => getComputedStyle(e).textShadow === 'none') })()")"
-      [ "$flat" = "true" ] || fail "the monster block keeps a gradient, a rim or a lettering shadow under Golden Wood"
+      [ "$flat" = "true" ] || fail "the monster block keeps a gradient, a rim or a lettering shadow under Grove"
     fi
     page="$sheet"
     goto "$base$sheet"
-    wait_for "document.querySelector('.sheet-head .sheet-name')?.textContent.trim() === '$hero'" "the new sheet after the flat monster block"
+    wait_for "document.querySelector('.sheet-crown .sheet-name')?.textContent.trim() === '$hero'" "the tabbed sheet after the flat monster block"
   fi
   nim click 'title="Change design"' >/dev/null
-  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Choose Your Realm'" "the theme dialog from the new sheet"
+  wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Theme'" "the theme dialog from the tabbed sheet"
   js "$(realm_named "$worn_realm").click() ?? null" >/dev/null
   key Escape
-  wait_for "document.querySelector('#dialog-title') === null && document.querySelector('.sheet-crown') !== null && document.querySelector('.sheet-head') === null" "the current sheet when $worn_realm is chosen back"
+  wait_for "document.querySelector('#dialog-title') === null && document.documentElement.getAttribute('data-theme') === '$worn_theme'" "the sheet when $worn_realm is chosen back"
+  if [ -n "$layout_worn" ]; then
+    nim click "css=.sheet-nav .sheet-layout [title^=\"$layout_worn:\"]" >/dev/null
+    wait_for "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').startsWith('$layout_worn:') === true" "the $layout_worn layout chosen back"
+  fi
 fi
 
-page="George's gear under Golden Wood"
+page="George's gear under Grove"
 george_id="$(js "fetch('/api/character').then((r) => r.json()).then((b) => (b.data ?? b).find((one) => (one.metadata?.name ?? one.name) === 'George Gloomie')?.id ?? '')")"
 if [ -z "$george_id" ]; then
   fail "no George Gloomie in the local table to walk the gear figure on"
 else
   worn_theme="$(js "document.documentElement.getAttribute('data-theme')")"
   js "import('/src/lib/dialogs/theme.ts').then((m) => { m.setTheme('grove'); return true })" >/dev/null
-  goto "$base/main/character/$george_id?page=gear"
+  goto "$base/main/character/$george_id"
+  wait_for "document.querySelector('.sheet-nav [role=tab]') !== null" "George's tabbed sheet"
+  nim click 'css=.sheet-nav >> role=tab[name="Gear"][exact]' >/dev/null
   pins=".sheet-page .figure .figure-slot"
   if wait_for "document.querySelectorAll('$pins').length > 0 && document.querySelector('.sheet-page .item h4') !== null" "the gear figure beside the equipped items"; then
     check_page plain
@@ -421,9 +435,11 @@ else
     wait_for "document.querySelector('.figure-slot-on')?.dataset.slot === 'mainhand' && new URLSearchParams(location.search).get('slot') === 'mainhand'" "the main hand chip of Old Smoulder to light its pin"
   fi
 
-  page="George's statistics under Golden Wood"
+  page="George's statistics under Grove"
   used="fetch('/api/character/$george_id').then((r) => r.json()).then((b) => String((b.data ?? b).character.feats.find((one) => one.id === 'hidden-step')?.use_count ?? 0))"
-  goto "$base/main/character/$george_id?page=actions"
+  goto "$base/main/character/$george_id"
+  wait_for "document.querySelector('.sheet-nav [role=tab]') !== null" "George's tabbed sheet"
+  nim click 'css=.sheet-nav >> role=tab[name="Actions"][exact]' >/dev/null
   card="[...document.querySelectorAll('.sheet-page .dnd-uses')].find((e) => e.textContent.includes('Hidden Step'))"
   if wait_for "$card?.querySelector('.dnd-uses-stamp') != null" "the Hidden Step card with its last use under it"; then
     js "import('/src/lib/engine.ts').then((m) => { m.putFeatureSpent('hidden-step', 0); return true })" >/dev/null
