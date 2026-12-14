@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="{{if .App.Image}}{{.App.Image}}{{else}}/images/favicon.svg{{end}}">
 <meta http-equiv="refresh" content="0;url={{.RedirectURL}}">
@@ -31,26 +31,18 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --speed: 0.18s;
   --mark-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23fff'/%3E%3C/svg%3E");
-  --ground: #18130f;
-  --ground-raised: #211a15;
-  --metal: #dba65e;
-  --metal-bright: #f2d5a4;
-  --ink: #f0e7da;
-  --ink-dim: #c2b5a3;
-  --ink-faint: #94877a;
+  --ground: #131814;
+  --ground-raised: #1a201b;
+  --stone-light: #5f6f61;
+  --metal: #d6b067;
+  --metal-bright: #efdcb0;
+  --ink: #ebe7da;
+  --ink-dim: #b7b8a6;
+  --ink-faint: #868a7b;
+  --state-good: #8fc27c;
+  --state-warn: #e5b452;
+  --state-bad: #e3705a;
   --focus-ring: 0 0 0 2px var(--ground), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --ground: #f6efe3;
-    --ground-raised: #fdf9f2;
-    --metal: #9b5a24;
-    --metal-bright: #6a3a14;
-    --ink: #2a2018;
-    --ink-dim: #65564a;
-    --ink-faint: #8a7a6b;
-  }
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; }
@@ -60,7 +52,11 @@ body {
   display: grid;
   place-items: center;
   padding: clamp(var(--space-4), 5vw, var(--space-7)) clamp(var(--space-4), 4vw, var(--space-6));
-  background: var(--ground);
+  background:
+    radial-gradient(ellipse 70% 40% at 50% -8%, color-mix(in srgb, var(--metal) 9%, transparent) 0%, transparent 70%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--metal) 4%, transparent) 0 var(--hairline), transparent var(--hairline) 12rem),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--metal) 4%, transparent) 0 var(--hairline), transparent var(--hairline) 12rem),
+    var(--ground);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
@@ -113,6 +109,19 @@ main {
 .lead { margin: 0; color: var(--ink-dim); font-size: var(--text-sm); font-weight: 500; }
 .lead a { color: var(--metal); font-weight: 600; text-decoration: none; text-underline-offset: 0.2em; transition: color var(--speed) var(--ease); }
 .lead a:hover { color: var(--metal-bright); text-decoration: underline; }
+[data-state] { --tone: var(--stone-light); }
+[data-state="operational"] { --tone: var(--state-good); }
+[data-state="degraded"] { --tone: var(--state-warn); }
+[data-state="down"] { --tone: var(--state-bad); }
+.status { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--ink-faint); font-size: var(--text-xs); }
+.status::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--tone);
+  -webkit-mask: var(--mark-diamond) center / contain no-repeat;
+  mask: var(--mark-diamond) center / contain no-repeat;
+}
 @keyframes rise { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   main { animation: none; }
@@ -126,6 +135,7 @@ main {
   <p class="label">Character Sheet</p>
   <div class="rule" aria-hidden="true"></div>
   <p class="lead">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}} <a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
+  {{if and .App.StatusPublic .Status.State (ne .Status.State "none")}}<p class="status" data-state="{{.Status.State}}">{{if eq .Status.State "operational"}}Every path is open{{else if eq .Status.State "degraded"}}Some paths are troubled{{else if eq .Status.State "down"}}The paths are closed{{else}}The watch has not reported yet{{end}}</p>{{end}}
 </main>
 <script>location.replace({{.RedirectURL}});</script>
 </body>
