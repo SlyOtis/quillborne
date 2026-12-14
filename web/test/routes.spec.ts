@@ -93,3 +93,54 @@ describe('character status', () => {
     expect(getCharacterStatus(doc.character)).toBe('draft')
   })
 })
+
+describe('a query written on the page it is on leaves the page mounted', async () => {
+  const { parse } = await import('svelte/compiler')
+  const writers = [
+    ['MainMenu', (await import('../src/components/MainMenu.svelte?raw')).default, 'putQuery'],
+    ['InventoryTab', (await import('../src/components/character_sheet/main_tabs/InventoryTab.svelte?raw')).default, 'putChosen'],
+    ['SpellsPage', (await import('../src/pages/SpellsPage.svelte?raw')).default, 'put'],
+    ['MonstersPage', (await import('../src/pages/MonstersPage.svelte?raw')).default, 'put'],
+    ['ScribePage', (await import('../src/pages/ScribePage.svelte?raw')).default, 'put']
+  ] as const
+
+  const getNodes = (root: unknown, match: (node: any) => boolean): any[] => {
+    const found: any[] = []
+    const seen = new Set<unknown>()
+    const visit = (value: unknown) => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return
+      seen.add(value)
+      if (Array.isArray(value)) return value.forEach(visit)
+      const node = value as any
+      if (typeof node.type === 'string' && match(node)) found.push(node)
+      Object.values(node).forEach(visit)
+    }
+    visit(root)
+    return found
+  }
+
+  const isCall = (node: any, object: string | null, name: string) =>
+    node.type === 'CallExpression' &&
+    (object === null
+      ? node.callee.type === 'Identifier' && node.callee.name === name
+      : node.callee.type === 'MemberExpression' && node.callee.object.name === object && node.callee.property.name === name)
+
+  for (const [name, source, writer] of writers) {
+    const script = parse(source, { modern: true }).instance
+
+    it(`${name} writes its query with history.replaceState and never navigate`, () => {
+      const found = getNodes(script, (node) => node.type === 'FunctionDeclaration' && node.id?.name === writer)
+      expect(found).toHaveLength(1)
+      expect(getNodes(found[0], (node) => isCall(node, 'history', 'replaceState'))).toHaveLength(1)
+      expect(getNodes(found[0], (node) => isCall(node, null, 'navigate'))).toEqual([])
+    })
+
+    it(`${name} reads its query from the address, not the router's stale search`, () => {
+      const stale = getNodes(
+        script,
+        (node) => node.type === 'MemberExpression' && node.object.name === '$resolvedRoute' && node.property.name === 'search'
+      )
+      expect(stale).toEqual([])
+    })
+  }
+})

@@ -45,13 +45,13 @@
   let tab = $state<Tab>(readTab())
 
   function putQuery(changes: Record<string, string | null>) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    const next = new URLSearchParams(location.search)
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
     const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
   }
 
   function pickTab(next: string) {
