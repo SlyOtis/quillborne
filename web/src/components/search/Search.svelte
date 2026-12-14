@@ -9,7 +9,7 @@
   import { ACTIONS, actionBlocks, putShortcuts, shortcuts } from "$lib/actions";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import { RESOURCES, getWorldItems, type Item, type ResourceKind } from "$lib/resources";
-  import { getDocument, getDocumentText } from "$lib/blocks";
+  import { deltaText, marDocumentFromJson } from "@nimling/marblocks/core";
 
   interface Hit {
     id: string;
@@ -204,6 +204,17 @@
     return parts;
   }
 
+  function getLore(content: string): string {
+    const doc = marDocumentFromJson(content);
+    const walk = (ids: string[]): string[] =>
+      ids.flatMap((id) => {
+        const block = doc.blocks?.[id];
+        if (!block) return [];
+        return Array.isArray(block.content) ? [deltaText(block.content)] : walk(block.content?.blocks ?? []);
+      });
+    return walk(doc.root ?? []).filter(Boolean).join(" ");
+  }
+
   function getHit(one: SearchHit): Hit {
     const name = one.name ?? '';
     const sub = one.description ?? '';
@@ -218,7 +229,7 @@
       return { id: `vehicle/${one.id}`, title: name, sub, group: 'Vessels', place: '', glyph: 'gear', key: '', tags: [], token: '', hay, run: () => navigate(`/main/vehicles/${one.id}`) };
     }
     if (one.object_type === 'public.monster') {
-      const lore = getDocumentText(getDocument(sub));
+      const lore = getLore(sub);
       return { id: `monster/${one.id}`, title: name, sub: lore, group: 'Monsters', place: '', glyph: 'claw', key: '', tags: [], token: '', hay: `${name} ${lore}`.toLowerCase(), run: () => navigate(`/main/monsters/${one.id}`) };
     }
     const kind = (one.kind === 'locations' ? 'places' : one.kind ?? 'entries') as ResourceKind;

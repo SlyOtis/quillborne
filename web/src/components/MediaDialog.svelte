@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getSize } from '$lib/api'
-  import type { MediaAsset, MediaKind } from '$lib/blocks'
+  import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
@@ -15,23 +15,23 @@
     onclose
   }: {
     /** Which kind of media is asked for, which narrows both tabs to it. */
-    kind: MediaKind
+    kind: MarMediaKind
     /** The address the block holds now, picked once the pick tab lists it. */
     current?: string
     /** Lists what the pick tab offers for the words searched, each folder before what it holds. */
-    getAssets: (query: string, kind: MediaKind) => Promise<MediaAsset[]>
+    getAssets: (query: string, kind: MarMediaKind) => Promise<MarMediaAsset[]>
     /** Stores the file the upload tab holds and hands back the asset it became. */
-    uploadFile: (file: File, kind: MediaKind) => Promise<MediaAsset>
+    uploadFile: (file: File, kind: MarMediaKind) => Promise<MarMediaAsset>
     /** Runs with what was chosen, or with null when the dialog closes without it. */
-    onclose: (asset: MediaAsset | null) => void
+    onclose: (asset: MarMediaAsset | null) => void
   } = $props()
 
   type Tab = 'pick' | 'upload'
-  type Shelf = { folder: MediaAsset | null; assets: MediaAsset[] }
+  type Shelf = { folder: MarMediaAsset | null; assets: MarMediaAsset[] }
 
   const FOLDER = 'inode/directory'
 
-  const NAMES: Record<MediaKind, { one: string; many: string }> = {
+  const NAMES: Record<MarMediaKind, { one: string; many: string }> = {
     image: { one: 'an image', many: 'images' },
     video: { one: 'a video', many: 'videos' },
     audio: { one: 'a sound', many: 'sounds' },
@@ -39,7 +39,7 @@
     file: { one: 'a file', many: 'files' }
   }
 
-  const ACCEPTS: Record<MediaKind, string> = {
+  const ACCEPTS: Record<MarMediaKind, string> = {
     image: 'image/*',
     video: 'video/*',
     audio: 'audio/*',
@@ -54,9 +54,9 @@
 
   let tab = $state<Tab>('pick')
   let query = $state('')
-  let found = $state<MediaAsset[]>([])
+  let found = $state<MarMediaAsset[]>([])
   let loading = $state(true)
-  let picked = $state<MediaAsset | null>(null)
+  let picked = $state<MarMediaAsset | null>(null)
   let held = $state<File | null>(null)
   let uploading = $state(false)
   let dragging = $state(false)

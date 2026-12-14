@@ -53,7 +53,7 @@
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
-  import type { MediaAsset } from "$lib/blocks";
+  import type { MarMediaAsset } from "@nimling/marblocks/core";
   import { postUIAction } from "$lib/chat";
   import { user, userProfile } from "$lib/stores/auth.store";
   import { currentCharacterId, getRecentCharacters } from "$lib/stores/character.store";
@@ -370,7 +370,7 @@
     postLongRest($rules.resolved)
   }
 
-  function putPortrait(asset: MediaAsset | null) {
+  function putPortrait(asset: MarMediaAsset | null) {
     picking = false
     if (!asset) return
     info.update((state) => ({...state, imageUrl: asset.url}))

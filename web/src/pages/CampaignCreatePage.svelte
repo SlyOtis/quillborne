@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getAssets, getSession, postCampaign, postFile, postObjectAsset } from '$lib/api'
-  import type { MediaAsset } from '$lib/blocks'
+  import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { navigate } from "sly-svelte-location-router";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
@@ -11,7 +11,7 @@
 
   let name = $state("");
   let description = $state("");
-  let picture = $state<MediaAsset | null>(null);
+  let picture = $state<MarMediaAsset | null>(null);
   let pictureDragActive = $state(false);
   let pictureOpen = $state(false);
   let error: string | null = $state(null);

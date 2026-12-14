@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeBlock, makeDocument } from '@nimling/marblocks/core'
 import type { Character, Profile } from './types'
 import portraitSource from '../../components/ui/Portrait.svelte?raw'
 import storedImageSource from '../../components/ui/StoredImage.svelte?raw'
@@ -6,8 +7,11 @@ import createPageSource from '../../pages/CharacterCreatePage.svelte?raw'
 import resourceShellSource from '../../components/campaign/ResourceShell.svelte?raw'
 import resourceRollSource from '../../components/campaign/ResourceRoll.svelte?raw'
 import backgroundTabSource from '../../components/character_sheet/main_tabs/BackgroundTab.svelte?raw'
-import blockEditorSource from '../../components/ui/BlockEditor.svelte?raw'
-import blockReaderSource from '../../components/ui/BlockReader.svelte?raw'
+import scribeEntrySource from '../../pages/scribe/ScribeEntryPage.svelte?raw'
+import spellBuildSource from '../../pages/SpellBuildPage.svelte?raw'
+import monsterBuildSource from '../../pages/MonsterBuildPage.svelte?raw'
+import monsterPageSource from '../../pages/MonsterPage.svelte?raw'
+import spellBlockSource from '../../components/spell/SpellBlock.svelte?raw'
 import mediaDialogSource from '../../components/MediaDialog.svelte?raw'
 
 const wire = vi.hoisted(() => ({
@@ -141,53 +145,23 @@ describe('a file the editor makes on a page', () => {
 })
 
 describe('the media contract', () => {
-  const hosts = { resourceShellSource, resourceRollSource, backgroundTabSource, blockEditorSource, blockReaderSource }
+  const hosts = { resourceShellSource, resourceRollSource, backgroundTabSource, scribeEntrySource, spellBuildSource, monsterBuildSource, monsterPageSource, spellBlockSource }
   const tags = (source: string, name: string) => source.match(new RegExp(`<${name}\\b[\\s\\S]*?/>`, 'g')) ?? []
 
-  it('asks the host for media with the kinds Mar declares', () => {
-    expect(blockEditorSource).toContain('requestMedia?: (kind: MediaKind, current?: string) => Promise<MediaAsset | null>')
-    expect(blockEditorSource).toContain('uploadFile?: (file: File, kind: MediaKind) => Promise<MediaAsset>')
-    expect(blockEditorSource).toContain('openAsset?: (assetId: string) => void')
-  })
-
-  it('keeps no file input and no upload hook of its own in the editor', () => {
-    expect(blockEditorSource).not.toContain('type="file"')
-    expect(blockEditorSource).not.toContain('onfile')
-  })
-
-  it('stores all four values a file block is attached with', () => {
-    expect(blockEditorSource).toContain('{ assetId: asset.id, name: asset.name, url: asset.url, mimeType: asset.mimeType }')
-  })
-
-  it('opens a file block through the host while reading', () => {
-    expect(blockReaderSource).toContain('openAsset?: (assetId: string) => void')
-    expect(blockReaderSource).toContain("onclick={() => openAsset?.(block.options.assetId ?? '')}")
-  })
-
-  it('plays a video and a pdf from what its address resolves to, so an old file: reference reaches no player', () => {
-    for (const source of [blockReaderSource, blockEditorSource]) {
-      expect(source).not.toMatch(/<(audio|video|object)\b[^>]*(src|data)=\{block\.options\.src/)
-    }
-    expect(blockReaderSource).toContain('<video controls src={url}></video>')
-    expect(blockReaderSource).toContain('<object data={url} type="application/pdf"')
-    expect(blockEditorSource).toContain('<video controls src={url}></video>')
-    expect(blockReaderSource.match(/\{#await getFileUrl\(block\.options\.src \?\? ''\) then url\}/g)).toHaveLength(2)
-  })
-
   it('feeds the dialog its listing and its upload from the host', () => {
-    expect(mediaDialogSource).toContain('getAssets: (query: string, kind: MediaKind) => Promise<MediaAsset[]>')
-    expect(mediaDialogSource).toContain('uploadFile: (file: File, kind: MediaKind) => Promise<MediaAsset>')
-    expect(mediaDialogSource).toContain('onclose: (asset: MediaAsset | null) => void')
+    expect(mediaDialogSource).toContain('getAssets: (query: string, kind: MarMediaKind) => Promise<MarMediaAsset[]>')
+    expect(mediaDialogSource).toContain('uploadFile: (file: File, kind: MarMediaKind) => Promise<MarMediaAsset>')
+    expect(mediaDialogSource).toContain('onclose: (asset: MarMediaAsset | null) => void')
   })
 
   it.each(Object.entries(hosts))('hands every editor in %s its media hooks and every reader its opener', (_, source) => {
-    expect(tags(source, 'BlockEditor').length + tags(source, 'BlockReader').length).toBeGreaterThan(0)
-    for (const tag of tags(source, 'BlockEditor')) {
+    expect(tags(source, 'MarBlockEditor').length + tags(source, 'MarBlockReader').length).toBeGreaterThan(0)
+    for (const tag of tags(source, 'MarBlockEditor')) {
       expect(tag).toContain('requestMedia={')
       expect(tag).toContain('uploadFile={')
       expect(tag).toContain('openAsset={')
     }
-    for (const tag of tags(source, 'BlockReader')) expect(tag).toMatch(/openAsset=\{|\{openAsset\}/)
+    for (const tag of tags(source, 'MarBlockReader')) expect(tag).toMatch(/openAsset=\{|\{openAsset\}/)
   })
 })
 
@@ -381,13 +355,19 @@ describe('the media a page attaches', () => {
   })
 
   const page = 'r1'
-  const content = [
-    '![The keep](/api/asset/0a1/data)',
-    '[video: The ambush](/api/asset/0b2/data)',
-    '```file {"assetId":"0c3","name":"charter.txt","url":"/api/asset/0c3/data","mimeType":"text/plain"}\n\n```',
-    '```columns\n![](/api/asset/0d4/data)\n---\nRight\n```',
-    '![Old](file:users/lars/files/1-a.webp)'
-  ].join('\n\n')
+  const keep = makeBlock('image', { src: '/api/asset/0a1/data', alt: 'The keep' })
+  const ambush = makeBlock('video', { src: '/api/asset/0b2/data', name: 'The ambush' })
+  const charter = makeBlock('file', { assetId: '0c3', name: 'charter.txt', url: '/api/asset/0c3/data', mimeType: 'text/plain' })
+  const inner = makeBlock('image', { src: '/api/asset/0d4/data' })
+  const column = makeBlock('column', {}, [inner.id])
+  const columns = makeBlock('columnList', {}, [column.id])
+  const old = makeBlock('image', { src: 'file:users/lars/files/1-a.webp' })
+  const content = JSON.stringify(
+    makeDocument(
+      [keep.id, ambush.id, charter.id, columns.id, old.id],
+      Object.fromEntries([keep, ambush, charter, inner, column, columns, old].map((block) => [block.id, block]))
+    )
+  )
 
   it('attaches every asset a block names and detaches the ones no block names any more', async () => {
     wire.answers = { '/asset/object?object_type=resource&object_id=r1': [{ id: 'l1', asset_id: '0a1' }, { id: 'l9', asset_id: '0f9' }] }

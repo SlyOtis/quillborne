@@ -10,7 +10,7 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import BaseDialog from '$components/BaseDialog.svelte'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
-  import BlockReader from '$components/ui/BlockReader.svelte'
+  import { MarBlockReader } from '@nimling/marblocks/svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
@@ -267,7 +267,7 @@
 
     {#if lore}
       <Section title="Lore">
-        <BlockReader value={read.description} openAsset={getAssetTab} />
+        <MarBlockReader value={read.description} readonlyDisplay="block" openAsset={getAssetTab} />
       </Section>
     {:else if owned}
       <p class="beast-note">No lore is written for this monster yet. Edit it to tell the table where it lairs and what it wants.</p>

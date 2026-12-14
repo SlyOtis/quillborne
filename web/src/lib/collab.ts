@@ -11,10 +11,8 @@ const FOLD_AT = 40
 export interface Session {
   /** The shared document every peer converges on. */
   ydoc: Y.Doc
-  /** The block markdown, shared character by character. */
-  content: Y.Text
-  /** Walks the local peer's own edits, so one peer's undo never lifts another's work. */
-  history: Y.UndoManager
+  /** Settles once the updates already stored have been applied, so the document is bound to a peer only after it holds them. */
+  ready: Promise<void>
   /** Writes whatever is still gathered and stops listening. */
   leave: () => Promise<void>
 }
@@ -43,17 +41,15 @@ function fromBase64(written: string): Uint8Array {
  * it. A run of edits is gathered for SETTLE_MS before it is written, so a
  * sentence costs one update rather than one per key.
  */
-export function joinDoc(_owner: Owner, _kind: string, id: string, seed: string): Session {
+export function joinDoc(_owner: Owner, _kind: string, id: string): Session {
   const ydoc = new Y.Doc()
-  const content = ydoc.getText('content')
-
-  const history = new Y.UndoManager(content, { trackedOrigins: new Set(['self']) })
+  let settle: () => void = () => undefined
+  const ready = new Promise<void>((resolve) => (settle = resolve))
 
   let gathered: Uint8Array[] = []
   let timer: ReturnType<typeof setTimeout> | null = null
   let seen = new Set<string>()
   let live = true
-  let started = false
 
   ydoc.on('update', (update: Uint8Array, origin: unknown) => {
     if (origin === 'remote') return
@@ -86,12 +82,7 @@ export function joinDoc(_owner: Owner, _kind: string, id: string, seed: string):
     })
 
     if (held.length > 0) Y.applyUpdate(ydoc, Y.mergeUpdates(held), 'remote')
-
-    // Nothing stored yet, so the text the resource already carries is the start.
-    if (!started && updates.length === 0 && content.length === 0 && seed) {
-      content.insert(0, seed)
-    }
-    started = true
+    settle()
 
       if (updates.length > FOLD_AT) void fold()
   })
@@ -104,8 +95,7 @@ export function joinDoc(_owner: Owner, _kind: string, id: string, seed: string):
 
   return {
     ydoc,
-    content,
-    history,
+    ready,
     async leave() {
       live = false
       stop()
@@ -115,7 +105,6 @@ export function joinDoc(_owner: Owner, _kind: string, id: string, seed: string):
         await flush()
         live = false
       }
-      history.destroy()
       ydoc.destroy()
     }
   }
