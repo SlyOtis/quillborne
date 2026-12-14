@@ -101,7 +101,7 @@
   const steps = $derived($resolvedRoute.path.startsWith(`${HOME}/`) ? $resolvedRoute.path.split('/').filter(Boolean).slice(2) : [])
   const openId = $derived(steps[0] ?? '')
   const mode = $derived<Mode>(steps[1] === 'edit' ? 'edit' : 'read')
-  const query = $derived(new URLSearchParams($resolvedRoute.search ?? ''))
+  let query = $state(new URLSearchParams(location.search))
   const view = $derived<View>(query.get('view') === 'tree' || query.get('view') === 'list' ? (query.get('view') as View) : 'grid')
   const order = $derived(query.get('order') === 'written' ? 'written' : 'title')
   const descending = $derived(query.get('desc') === '1')
@@ -135,24 +135,25 @@
     }
   }
   const sharing = $derived(table.pages.find((one) => one.id === sharingId) ?? null)
-  let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
+  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
   let loadedFor = ''
 
   function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    const next = new URLSearchParams(location.search)
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
+    query = next
     const search = next.toString()
-    navigate(`${$resolvedRoute.path}${search ? `?${search}` : ''}`)
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
   }
 
   function show(id: string, next: Mode = 'read') {
     const path = id ? `${HOME}/${id}${next === 'edit' ? '/edit' : ''}` : HOME
     if (path === $resolvedRoute.path) return
-    const search = new URLSearchParams($resolvedRoute.search ?? '')
+    const search = new URLSearchParams(location.search)
     if (own && campaign) search.set('own', '1')
     else search.delete('own')
     navigate(`${path}${search.size > 0 ? `?${search.toString()}` : ''}`)
@@ -379,7 +380,7 @@
 
   function follow(reference: Reference) {
     if (reference.mark === '#') {
-      const next = new URLSearchParams($resolvedRoute.search ?? '')
+      const next = new URLSearchParams(location.search)
       next.set('tags', reference.label)
       navigate(`${HOME}?${next.toString()}`)
       return

@@ -196,6 +196,10 @@ func GetCharacters(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	userID := actorID
 	if raw := ctx.QueryParam("user_id"); raw != "" {
 		parsed, err := uuid.Parse(raw)
@@ -206,7 +210,11 @@ func GetCharacters(ctx echo.Context) error {
 	}
 	characters := make([]db.Character, 0)
 	q := db.Instance().NewSelect().Model(&characters).Where("user_id = ?", userID)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("character.sa_updated_at DESC").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Errorf("GetCharacters: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -226,8 +234,13 @@ func GetCharacter(ctx echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -246,6 +259,9 @@ func GetCharacter(ctx echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	putCharacterMetadata(&character)
+	if withAccess {
+		character.Access = uc
+	}
 	return respond.JSON(ctx, http.StatusOK, character, 1)
 }
 

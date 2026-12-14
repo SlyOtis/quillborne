@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
+	"github.com/nimling/nimbody/query"
 	"github.com/nimling/nimbody/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
@@ -122,6 +124,10 @@ func GetMaps(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	campaign := &db.Campaign{}
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
@@ -145,7 +151,11 @@ func GetMaps(ctx echo.Context) error {
 	}
 	maps := make([]db.CampaignMap, 0)
 	q := db.Instance().NewSelect().Model(&maps).Where("campaign_map.sa_owner_id = ?", campaign.ID)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("campaign_map.sa_created_at").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Errorf("GetMaps: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -443,6 +453,10 @@ func GetEncounters(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	campaign := &db.Campaign{}
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
@@ -466,7 +480,11 @@ func GetEncounters(ctx echo.Context) error {
 	}
 	encounters := make([]db.Encounter, 0)
 	q := db.Instance().NewSelect().Model(&encounters).Where("encounter.sa_owner_id = ?", campaign.ID)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ENCOUNTER, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ENCOUNTER, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ENCOUNTER, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("encounter.sa_created_at DESC").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Errorf("GetEncounters: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -750,6 +768,10 @@ func GetSongs(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	songs := make([]db.Song, 0)
 	q := db.Instance().NewSelect().Model(&songs)
@@ -784,7 +806,11 @@ func GetSongs(ctx echo.Context) error {
 		}
 		q = q.Where("song.sa_owner_id = ?", home).Where("song.user_id = ?", actorID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SONG, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_SONG, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SONG, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("song.title").Scan(rctx); err != nil {
 		ctx.Logger().Errorf("GetSongs: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -992,6 +1018,10 @@ func GetChatEntries(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	campaign := &db.Campaign{}
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
@@ -1015,7 +1045,11 @@ func GetChatEntries(ctx echo.Context) error {
 	}
 	entries := make([]db.ChatEntry, 0)
 	q := db.Instance().NewSelect().Model(&entries).Where("chat_entry.sa_owner_id = ?", campaign.ID)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("chat_entry.sa_created_at").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Errorf("GetChatEntries: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -1272,6 +1306,24 @@ func getUUID(raw string) (uuid.UUID, bool) {
 	return id, err == nil
 }
 
+func getWithAccess(ctx echo.Context) (bool, error) {
+	tokens, err := query.ParseWith(ctx.QueryParams()["with"])
+	if err != nil {
+		return false, err
+	}
+	access := false
+	for _, tok := range tokens {
+		if tok.Name != "access" {
+			return false, fmt.Errorf("unsupported with object: %s", tok.Name)
+		}
+		if len(tok.Filters) > 0 {
+			return false, fmt.Errorf("filters not supported on with=%s", tok.Name)
+		}
+		access = true
+	}
+	return access, nil
+}
+
 func getItems(raw json.RawMessage) ([]map[string]any, bool) {
 	items := make([]map[string]any, 0)
 	if len(raw) > 0 && json.Unmarshal(raw, &items) != nil {
@@ -1384,9 +1436,13 @@ func GetStash(ctx echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	stash := db.Stash{}
-	err := db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
+	err = db.Instance().NewSelect().Model(&stash).Where("sa_owner_id = ?", campaignID).Scan(rctx)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		ctx.Logger().Errorf("GetStash: %v", err)
 		return respond.ErrorInternal(ctx)
@@ -1406,7 +1462,8 @@ func GetStash(ctx echo.Context) error {
 		empty := db.Stash{Items: json.RawMessage(`[]`), Coin: coin, OwnerID: campaignID}
 		return respond.JSON(ctx, http.StatusOK, empty, 1)
 	}
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -1415,6 +1472,9 @@ func GetStash(ctx echo.Context) error {
 		}
 		ctx.Logger().Errorf("GetStash: %v", err)
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		stash.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }

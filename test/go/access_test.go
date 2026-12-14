@@ -589,3 +589,160 @@ func TestAPageMovesOnlyUnderAPageItsMoverReads(t *testing.T) {
 		t.Fatalf("a page moved to the top level opened to a player it is not shared with: %d", status)
 	}
 }
+
+func getAccess(t *testing.T, row map[string]any) sdb.ClaimAccess {
+	t.Helper()
+	access, ok := row["access"].(map[string]any)
+	if !ok {
+		t.Fatalf("the row carries no access: %v", row)
+	}
+	bits, ok := access["access"].(float64)
+	if !ok {
+		t.Fatalf("the access carries no mask: %v", access)
+	}
+	return sdb.ClaimAccess(bits)
+}
+
+func getRow(t *testing.T, answer envelope) map[string]any {
+	t.Helper()
+	row := map[string]any{}
+	if err := json.Unmarshal(answer.Data, &row); err != nil {
+		t.Fatalf("not a row: %s", string(answer.Data))
+	}
+	return row
+}
+
+func wantAccess(t *testing.T, who string, access sdb.ClaimAccess, write bool) {
+	t.Helper()
+	if access&sdb.ACCESS_READ == 0 {
+		t.Fatalf("%s is answered no read: %d", who, access)
+	}
+	if (access&sdb.ACCESS_WRITE != 0) != write {
+		t.Fatalf("%s is answered write %v: %d", who, access&sdb.ACCESS_WRITE != 0, access)
+	}
+}
+
+func TestASheetAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	characterID := postCharacter(t, dungeonMaster, "Brann")
+	params := map[string]string{"id": characterID}
+	target := "/api/character/" + characterID + "?with=access"
+
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/api/character/"+characterID+"?with=owner", "", params, handler.GetCharacter); status != http.StatusBadRequest {
+		t.Fatalf("an unknown with answered %d", status)
+	}
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetCharacter); status != http.StatusForbidden {
+		t.Fatalf("an outsider read a private sheet with its access: %d", status)
+	}
+	if _, away := call(t, player, http.MethodGet, "/api/character?user_id="+dungeonMaster.String()+"&with=access", "", nil, handler.GetCharacters); listed(t, away, characterID) {
+		t.Fatalf("an outsider lists a private sheet with its access")
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetCharacter)
+	if status != http.StatusOK {
+		t.Fatalf("the owner was refused their sheet: %d", status)
+	}
+	wantAccess(t, "the owner", getAccess(t, getRow(t, own)), true)
+	if _, plain := call(t, dungeonMaster, http.MethodGet, "/api/character/"+characterID, "", params, handler.GetCharacter); getRow(t, plain)["access"] != nil {
+		t.Fatalf("a read without with=access carries the access")
+	}
+
+	seatPlayer(t, campaignID)
+	postCampaignCharacter(t, dungeonMaster, campaignID, characterID)
+	status, seated := call(t, player, http.MethodGet, target, "", params, handler.GetCharacter)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused the sheet at the table: %d", status)
+	}
+	wantAccess(t, "a seated player", getAccess(t, getRow(t, seated)), false)
+
+	table := map[string]string{"id": campaignID}
+	_, theirs := call(t, player, http.MethodGet, "/api/campaign/"+campaignID+"/character?with=access", "", table, handler.GetCampaignCharacters)
+	row := found(t, theirs, characterID)
+	if row == nil {
+		t.Fatalf("a seated player does not list the sheet at the table")
+	}
+	wantAccess(t, "a seated player's list", getAccess(t, row), false)
+	_, mine := call(t, dungeonMaster, http.MethodGet, "/api/campaign/"+campaignID+"/character?with=access", "", table, handler.GetCampaignCharacters)
+	if row = found(t, mine, characterID); row == nil {
+		t.Fatalf("the owner does not list their sheet at the table")
+	}
+	wantAccess(t, "the owner's list", getAccess(t, row), true)
+}
+
+func TestACampaignAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	params := map[string]string{"id": campaignID}
+	target := "/api/campaign/" + campaignID + "?with=access"
+
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetCampaign); status != http.StatusForbidden {
+		t.Fatalf("an outsider read the campaign with its access: %d", status)
+	}
+	if _, away := call(t, player, http.MethodGet, "/api/campaign?with=access", "", nil, handler.GetCampaigns); listed(t, away, campaignID) {
+		t.Fatalf("an outsider lists the campaign with its access")
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetCampaign)
+	if status != http.StatusOK {
+		t.Fatalf("the dungeon master was refused the campaign: %d", status)
+	}
+	wantAccess(t, "the dungeon master", getAccess(t, getRow(t, own)), true)
+
+	seatPlayer(t, campaignID)
+	status, seated := call(t, player, http.MethodGet, target, "", params, handler.GetCampaign)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused the campaign: %d", status)
+	}
+	wantAccess(t, "a seated player", getAccess(t, getRow(t, seated)), false)
+	_, theirs := call(t, player, http.MethodGet, "/api/campaign?with=access", "", nil, handler.GetCampaigns)
+	row := found(t, theirs, campaignID)
+	if row == nil {
+		t.Fatalf("a seated player does not list the campaign")
+	}
+	wantAccess(t, "a seated player's list", getAccess(t, row), false)
+	_, mine := call(t, dungeonMaster, http.MethodGet, "/api/campaign?with=access", "", nil, handler.GetCampaigns)
+	if row = found(t, mine, campaignID); row == nil {
+		t.Fatalf("the dungeon master does not list the campaign")
+	}
+	wantAccess(t, "the dungeon master's list", getAccess(t, row), true)
+}
+
+func TestAPageAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	resourceID := postResource(t, dungeonMaster, `{"kind":"entries","name":"Ledger of debts"}`)
+	params := map[string]string{"id": resourceID}
+	target := "/api/resource/" + resourceID + "?with=access"
+	list := "/api/resource?kind=entries&user_id=" + dungeonMaster.String() + "&with=access"
+
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetResource); status != http.StatusForbidden {
+		t.Fatalf("an outsider read an unshared page with its access: %d", status)
+	}
+	if _, away := call(t, player, http.MethodGet, list, "", nil, handler.GetResources); listed(t, away, resourceID) {
+		t.Fatalf("an outsider lists an unshared page with its access")
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetResource)
+	if status != http.StatusOK {
+		t.Fatalf("the owner was refused their page: %d", status)
+	}
+	wantAccess(t, "the owner", getAccess(t, getRow(t, own)), true)
+
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource share: %d %+v", status, answer.Error)
+	}
+	status, shared := call(t, player, http.MethodGet, target, "", params, handler.GetResource)
+	if status != http.StatusOK {
+		t.Fatalf("a player the page is shared with was refused: %d", status)
+	}
+	wantAccess(t, "a reader", getAccess(t, getRow(t, shared)), false)
+	_, theirs := call(t, player, http.MethodGet, list, "", nil, handler.GetResources)
+	row := found(t, theirs, resourceID)
+	if row == nil {
+		t.Fatalf("a reader does not list the page shared with them")
+	}
+	wantAccess(t, "a reader's list", getAccess(t, row), false)
+	_, mine := call(t, dungeonMaster, http.MethodGet, list, "", nil, handler.GetResources)
+	if row = found(t, mine, resourceID); row == nil {
+		t.Fatalf("the owner does not list their page")
+	}
+	wantAccess(t, "the owner's list", getAccess(t, row), true)
+}

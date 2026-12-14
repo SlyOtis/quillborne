@@ -1228,6 +1228,7 @@
   }
 
   .sheet-desk-held .sheet-desk-pane {
+    --stick-top: 0;
     min-block-size: 0;
     overflow-y: auto;
   }
