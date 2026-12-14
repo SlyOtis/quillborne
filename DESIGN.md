@@ -333,7 +333,7 @@ The app's mark on the bar: a shield in `--ground-lift` stroked in `--metal` arou
 A picture cut to arch, round, square or shield on a `--ground-lift` ground; without a picture its first letter in Fraunces. Heights sm, md, lg or the height it is given.
 
 ### Stat
-The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg`, the label as a small uppercase line above a Fraunces figure, a small line under it. Hover steps the tone; lit takes its tone.
+The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg` holding a Fraunces figure, with a small line above it and one under it when given, and the label under the figure as a small uppercase line in `--ink-dim`. Hover steps the tone; lit takes its tone.
 
 ### Meters, Orbs and Pools
 A meter is a pill track in `--stone` with a flat fill of its tone: ember for life, gold for mana and stamina. An orb is a `--ground-veil` disc with a figure. A pool is a row of marks, gold while held and stone once spent.
