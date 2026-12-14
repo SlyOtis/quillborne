@@ -30,6 +30,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@nimling/marblocks": "https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz",
     "@octokit/rest": "^22.0.1",
     "cannon-es": "^0.20.0",
     "clipper-lib": "6.4.2",

@@ -53,6 +53,9 @@ func getResourceRecord(resource db.Resource) map[string]any {
 	record["share_campaigns"] = resource.ShareCampaigns
 	record["created_at"] = resource.CreatedAt
 	record["updated_at"] = resource.UpdatedAt
+	if resource.Access != nil {
+		record["access"] = resource.Access
+	}
 	if resource.ParentID != resource.RootID {
 		record["parent_id"] = resource.ParentID
 	} else {
@@ -135,6 +138,10 @@ func GetResources(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	kind := ctx.QueryParam("kind")
 	if !resourceKinds[kind] {
 		return respond.Error(ctx, http.StatusBadRequest, "kind must be one of the resource kinds")
@@ -142,7 +149,7 @@ func GetResources(ctx *echo.Context) error {
 	switch ctx.QueryParam("reach") {
 	case "":
 	case "all":
-		return getReachedResources(ctx, actorID, kind)
+		return getReachedResources(ctx, actorID, kind, withAccess)
 	default:
 		return respond.Error(ctx, http.StatusBadRequest, "reach must be all")
 	}
@@ -181,7 +188,11 @@ func GetResources(ctx *echo.Context) error {
 		}
 		q = q.Where("resource.sa_owner_id = ?", home).Where("user_id = ?", userID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("resource.name").Scan(rctx); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -193,10 +204,15 @@ func GetResources(ctx *echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, records, len(records))
 }
 
-func getReachedResources(ctx *echo.Context, actorID uuid.UUID, kind string) error {
+func getReachedResources(ctx *echo.Context, actorID uuid.UUID, kind string, withAccess bool) error {
 	rctx := ctx.Request().Context()
 	resources := make([]db.Resource, 0)
-	q := sdb.ObjectWhere(db.Instance().NewSelect().Model(&resources).Where("kind = ?", kind).Where("resource.sa_parent_id <> resource.id"), actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	q := db.Instance().NewSelect().Model(&resources).Where("kind = ?", kind).Where("resource.sa_parent_id <> resource.id")
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("resource.name").Scan(rctx); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -251,8 +267,13 @@ func GetResource(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -272,6 +293,9 @@ func GetResource(ctx *echo.Context) error {
 	}
 	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
+	if withAccess {
+		resource.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, getResourceRecord(resource), 1)
 }

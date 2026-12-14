@@ -86,7 +86,11 @@ func GetAssets(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
-	params, err := query.ValidateQueryParams(ctx, true, "mime_type", "q", "type", "exclude_types", "exclude_object_types", "reserved", "tag", "tag_id", "parent_id", "offset")
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	params, err := query.ValidateQueryParams(ctx, true, "mime_type", "q", "type", "exclude_types", "exclude_object_types", "reserved", "tag", "tag_id", "parent_id", "offset", "with")
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
@@ -98,7 +102,11 @@ func GetAssets(ctx *echo.Context) error {
 		}).
 		ColumnExpr("asset.*").
 		ColumnExpr(assetBannerProperties)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if value := params.Get("mime_type"); value != "" {
 		q = q.Where("asset.mime_type LIKE ?", strings.ReplaceAll(value, "*", "%"))
 	}
@@ -174,8 +182,13 @@ func GetAsset(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if ac, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ); err != nil || ac == nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ)
+	if err != nil || uc == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -189,6 +202,9 @@ func GetAsset(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetAsset: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		asset.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
@@ -876,7 +892,11 @@ func GetFiles(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
-	params, err := query.ValidateQueryParams(ctx, true, "parent_id")
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	params, err := query.ValidateQueryParams(ctx, true, "parent_id", "with")
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
@@ -904,7 +924,11 @@ func GetFiles(ctx *echo.Context) error {
 		Where("asset.sa_parent_id = ?", parentID).
 		Where("asset.id <> ?", parentID).
 		OrderExpr("CASE WHEN asset.mime_type = ? THEN 0 ELSE 1 END, asset.name ASC", db.MIME_TYPE_FOLDER)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.Scan(rctx); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetFiles: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -921,8 +945,13 @@ func GetFile(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if ac, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ); err != nil || ac == nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ)
+	if err != nil || uc == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -936,6 +965,9 @@ func GetFile(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetFile: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		file.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, file, 1)
 }
@@ -1242,7 +1274,11 @@ func GetTags(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
-	params, err := query.ValidateQueryParams(ctx, true, "object_type", "object_id", "q", "offset")
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	params, err := query.ValidateQueryParams(ctx, true, "object_type", "object_id", "q", "offset", "with")
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
@@ -1266,7 +1302,14 @@ func GetTags(ctx *echo.Context) error {
 			q = q.Where("tao.object_id IN (?)", bun.In(objectIDs))
 		}
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ))
+		if params.Get("object_type") != "" || len(objectIDs) > 0 {
+			q = q.GroupExpr("ga.user_claim_id, ga.claim_id, ga.claim_name, ga.sa_access, ga.scope, ga.sa_owner_id, ga.sa_root_id, ga.sa_location_id, ga.direct_grant")
+		}
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if value := params.Get("q"); value != "" {
 		q = q.Where("tag.name ILIKE ?", "%"+value+"%")
 	}
@@ -1292,8 +1335,13 @@ func GetTag(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if ac, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ); err != nil || ac == nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, id, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ)
+	if err != nil || uc == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -1307,6 +1355,9 @@ func GetTag(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetTag: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		tag.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }

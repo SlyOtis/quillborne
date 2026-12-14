@@ -56,7 +56,7 @@ describe('the walk measures the sideways run', () => {
 
   it('resizes the viewport and reads the document against it', () => {
     expect(sweep.length).toBeGreaterThan(0)
-    expect(check).toContain('pw resize "$w" 900')
+    expect(check).toContain('nim resize "${w}x900"')
     expect(check).toContain(
       'Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth'
     )

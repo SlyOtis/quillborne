@@ -5,7 +5,7 @@
   import { getEmptySpellFilter, getReachedSpells, getSpellLevel, getSpellWords, isSpellShown, type SpellFilter } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
   import { onDestroy, onMount } from 'svelte'
-  import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { navigate } from 'sly-svelte-location-router'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
@@ -43,7 +43,7 @@
   let campaigns = $state<Campaign[]>([])
   let loading = $state(true)
   let error = $state<string | null>(null)
-  let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
+  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
 
   onMount(() => setTheme(getTheme()))
@@ -72,7 +72,7 @@
     }
   })
 
-  const query = $derived(new URLSearchParams($resolvedRoute.search ?? ''))
+  let query = $state(new URLSearchParams(location.search))
   const sort = $derived<{ by: Column; down: boolean }>({
     by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'level',
     down: query.get('desc') === '1'
@@ -95,13 +95,14 @@
   const classes = $derived<DropdownOption[]>([{ value: '', label: 'Class' }, ...getSpellWords(spells, 'classes').map((one) => ({ value: one, label: one }))])
 
   function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    const next = new URLSearchParams(location.search)
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
+    query = next
     const search = next.toString()
-    navigate(`${HOME}${search ? `?${search}` : ''}`)
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
   }
 
   function seek(text: string) {

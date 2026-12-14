@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getAssets, getAssetTab, getCampaigns, getSpell, postFile, postSpell, putSpell } from '$lib/api'
   import type { Campaign, Spell, SpellFields } from '$lib/api/types'
-  import type { MediaAsset, MediaKind } from '$lib/blocks'
+  import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { getReachedSpells, getSpellLevel, getSpellWords } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
@@ -10,7 +10,8 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import MediaDialog from '$components/MediaDialog.svelte'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
-  import BlockEditor from '$components/ui/BlockEditor.svelte'
+  import { MarBlockEditor } from '@nimling/marblocks/svelte'
+  import { createPoll, slashCommands } from '$lib/blocks'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
@@ -43,7 +44,7 @@
   let error = $state<string | null>(null)
   let busy = $state(false)
   let tried = $state(false)
-  let media = $state<{ kind: MediaKind; current?: string; resolve: (asset: MediaAsset | null) => void } | null>(null)
+  let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
 
   onMount(() => setTheme(getTheme()))
 
@@ -149,11 +150,11 @@
     navigate(spell ? `/main/spells/${spell.id}` : '/main/spells')
   }
 
-  function getMedia(kind: MediaKind, current?: string): Promise<MediaAsset | null> {
+  function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))
   }
 
-  function postMedia(file: File): Promise<MediaAsset> {
+  function postMedia(file: File): Promise<MarMediaAsset> {
     return postFile(file, { kind: 'user' })
   }
 </script>
@@ -251,9 +252,13 @@
 
         <Section title="Description" note="What the spell does, as the table reads it under the block">
           <div class="quire-group">
-            <BlockEditor
-              bind:value={draft.description}
+            <MarBlockEditor
+              value={draft.description}
               placeholder="Write what the spell does, or press slash for a heading, a rule or a table"
+              {slashCommands}
+              {createPoll}
+              readonlyDisplay="block"
+              onchange={(next) => { if (draft) draft.description = next }}
               requestMedia={getMedia}
               uploadFile={postMedia}
               openAsset={getAssetTab}

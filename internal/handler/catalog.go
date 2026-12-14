@@ -26,6 +26,9 @@ func getCatalogRecord(entry db.CatalogEntry) map[string]any {
 	record["description"] = entry.Description
 	record["digest"] = entry.Digest
 	record["user_id"] = entry.UserID
+	if entry.Access != nil {
+		record["access"] = entry.Access
+	}
 	return record
 }
 
@@ -33,6 +36,10 @@ func GetCatalogEntries(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	kind := ctx.Param("kind")
 	if !catalogKinds[kind] {
@@ -43,7 +50,11 @@ func GetCatalogEntries(ctx *echo.Context) error {
 	if digest := ctx.QueryParam("digest"); digest != "" {
 		q = q.Where("digest = ?", digest)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("catalog_entry.name").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntries: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -64,6 +75,10 @@ func GetCatalogEntry(ctx *echo.Context) error {
 	if !catalogKinds[kind] {
 		return respond.Error(ctx, http.StatusBadRequest, "kind must be classes or races")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	var entry db.CatalogEntry
 	if err := db.Instance().NewSelect().Model(&entry).Where("kind = ?", kind).Where("slug = ?", ctx.Param("slug")).Scan(rctx); err != nil {
@@ -73,12 +88,16 @@ func GetCatalogEntry(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, entry.ID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, entry.ID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		entry.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, getCatalogRecord(entry), 1)
 }

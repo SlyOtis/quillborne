@@ -152,6 +152,10 @@ func GetVehicles(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	vehicles := make([]db.Vehicle, 0)
 	q := db.Instance().NewSelect().Model(&vehicles)
 	if raw := ctx.QueryParam("owner_id"); raw != "" {
@@ -161,7 +165,11 @@ func GetVehicles(ctx *echo.Context) error {
 		}
 		q = q.Where("vehicle.sa_owner_id = ?", ownerID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("vehicle.sa_updated_at DESC").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetVehicles: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -178,8 +186,13 @@ func GetVehicle(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, vehicleID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, vehicleID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -193,6 +206,9 @@ func GetVehicle(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }

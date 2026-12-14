@@ -85,6 +85,10 @@ func GetMonsters(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	monsters := make([]db.Monster, 0)
 	q := db.Instance().NewSelect().Model(&monsters)
 	if raw := ctx.QueryParam("owner_id"); raw != "" {
@@ -94,7 +98,11 @@ func GetMonsters(ctx *echo.Context) error {
 		}
 		q = q.Where("monster.sa_owner_id = ?", ownerID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("monster.name ASC, monster.id ASC").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetMonsters: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -111,8 +119,13 @@ func GetMonster(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, monsterID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, monsterID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -126,6 +139,9 @@ func GetMonster(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetMonster: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }

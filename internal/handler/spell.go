@@ -137,6 +137,10 @@ func GetSpells(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	spells := make([]db.Spell, 0)
 	q := db.Instance().NewSelect().Model(&spells)
@@ -171,7 +175,11 @@ func GetSpells(ctx *echo.Context) error {
 			q = q.Where("user_id = ?", userID)
 		}
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("spell.name ASC, spell.id ASC").Scan(rctx); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetSpells: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -188,8 +196,13 @@ func GetSpell(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, spellID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, spellID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -203,6 +216,9 @@ func GetSpell(ctx *echo.Context) error {
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetSpell: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }

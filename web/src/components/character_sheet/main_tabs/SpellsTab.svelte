@@ -641,7 +641,7 @@
 
     .casting {
         position: sticky;
-        inset-block-start: calc(var(--space-7) + var(--space-4));
+        inset-block-start: var(--stick-top, calc(var(--space-7) + var(--space-4)));
         display: flex;
         flex-direction: column;
         gap: var(--space-4);
