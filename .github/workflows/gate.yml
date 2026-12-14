@@ -1,0 +1,64 @@
+name: Gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: extractions/setup-just@v4
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - name: Read the pins
+        id: pins
+        run: |
+          echo "node=$(sed -n 's/^FROM node:\([0-9.]*\)-.*/\1/p' Dockerfile | head -1)" >> "$GITHUB_OUTPUT"
+          echo "smig=$(sed -n 's/.*samna-migrate\/cmd@\(v[0-9.]*\).*/\1/p' Dockerfile | head -1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install smig
+        env:
+          SMIG_VERSION: ${{ steps.pins.outputs.smig }}
+        run: |
+          bin="$(go env GOPATH)/bin"
+          go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=$SMIG_VERSION" "github.com/nimling/samna-migrate/cmd@$SMIG_VERSION"
+          mv "$bin/cmd" "$bin/smig"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Local env
+        run: |
+          cp .env.example .env
+          sed -i "s/^SAUTH_DEBUG_PRIVATE_SEED=$/SAUTH_DEBUG_PRIVATE_SEED=$(openssl rand -hex 32)/" .env
+
+      - name: Install the web dependencies
+        run: cd web && pnpm install --frozen-lockfile
+
+      - name: Start the database and the blob store
+        run: |
+          just build-db
+          nohup just dev-db > "$RUNNER_TEMP/db.log" 2>&1 &
+          nohup just dev-blob > "$RUNNER_TEMP/blob.log" 2>&1 &
+          db="$(basename "$PWD")-db"
+          timeout 300 sh -c "until docker logs $db 2>&1 | grep -q 'ready for start up'; do sleep 1; done"
+          timeout 120 sh -c "until docker logs $db 2>&1 | tail -5 | grep -q 'database system is ready to accept connections'; do sleep 1; done"
+
+      - name: Gate
+        run: just gate

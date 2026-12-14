@@ -147,7 +147,7 @@ markdown() {
   ' images="$2" | sed -e 's/&nbsp;/ /g; s/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&#39;/'"'"'/g; s/&rsquo;/’/g; s/&lsquo;/‘/g; s/&rdquo;/”/g; s/&ldquo;/“/g; s/&mdash;/—/g; s/&ndash;/–/g; s/&hellip;/…/g; s/&#8217;/’/g; s/&#8216;/‘/g; s/&#8220;/“/g; s/&#8221;/”/g; s/&#8212;/—/g; s/&#8211;/–/g; s/&times;/×/g' | cat -s
 }
 
-work="$(mktemp -d -t reference)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/reference.XXXXXX")"
 trap 'rm -rf "$work"; [ "$driver" = nimon ] && nim close >/dev/null; true' EXIT
 
 page "$listing" "$work/listing.html"
