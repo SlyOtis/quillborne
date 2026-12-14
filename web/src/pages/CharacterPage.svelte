@@ -62,6 +62,29 @@
 
   let campaign = $state<{ id: string, name: string } | null>(null);
   let fleet = $state<number | null>(null);
+  let sheetRow = $state<{ owner_id?: string } | null>(null);
+  const campaignId = $derived(sheetRow && $userProfile ? getCampaignId(sheetRow, $userProfile) : undefined);
+
+  $effect(() => {
+    if (campaignId === undefined) return;
+    if (!campaignId) {
+      fleet = 0;
+      return;
+    }
+    let gone = false;
+    getCampaign(campaignId)
+      .then((found) => {
+        if (gone) return;
+        campaign = found && { id: found.id, name: found.name };
+        if (!found) fleet = 0;
+      })
+      .catch(() => {
+        if (gone) return;
+        campaign = null;
+        fleet = 0;
+      });
+    return () => (gone = true);
+  });
 
   const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'bestiary', label: 'Bestiary', glyph: 'bestiary' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
   const sheetPath = `/main/character/${characterId}`;
@@ -159,20 +182,7 @@
           postNotice("Another player's character. You can read the sheet, but only they can change it.");
         }
 
-        const campaignId = getCampaignId(document, $userProfile);
-        if (campaignId) {
-          getCampaign(campaignId)
-            .then((found) => {
-              campaign = found && { id: found.id, name: found.name };
-              if (!found) fleet = 0;
-            })
-            .catch(() => {
-              campaign = null;
-              fleet = 0;
-            });
-        } else {
-          fleet = 0;
-        }
+        sheetRow = document;
       })
       .catch((reason) => (missing = reason instanceof Error ? reason.message : String(reason)))
       .finally(() => (loaded = true));
