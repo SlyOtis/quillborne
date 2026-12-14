@@ -113,10 +113,17 @@ func main() {
 	api := e.Group("/api", handler.GetBodyLimit())
 	{
 		status := api.Group("/status")
-		status.GET("/health/liveness", handler.GetHealthLiveness)
-		status.GET("/health/readiness", handler.GetHealthReadiness)
-		status.GET("/version", handler.GetVersion)
-		status.GET("/spec/spec.json", handler.GetSpec)
+		for _, route := range []echo.Route{
+			{Method: http.MethodGet, Path: "/health/liveness", Handler: handler.GetHealthLiveness},
+			{Method: http.MethodGet, Path: "/health/readiness", Handler: handler.GetHealthReadiness},
+			{Method: http.MethodGet, Path: "/version", Handler: handler.GetVersion},
+			{Method: http.MethodGet, Path: "/spec/spec.json", Handler: handler.GetSpec},
+		} {
+			route.Name = echo.HandlerName(route.Handler)
+			if _, err := status.AddRoute(route); err != nil {
+				panic(err)
+			}
+		}
 
 		auth := api.Group("/auth")
 		auth.GET("/login", saecho.GetLogin)
@@ -125,11 +132,18 @@ func main() {
 		sam.RegisterCli(auth)
 
 		me := auth.Group("/me", userAuth)
-		me.GET("", saecho.GetMe)
-		me.PUT("", saecho.PutMe)
-		me.PATCH("", saecho.PatchMe)
-		me.GET("/claim", saecho.GetMeClaims)
-		me.GET("/organization", saecho.GetMeOrganizations)
+		for _, route := range []echo.Route{
+			{Method: http.MethodGet, Path: "", Handler: saecho.GetMe},
+			{Method: http.MethodPut, Path: "", Handler: saecho.PutMe},
+			{Method: http.MethodPatch, Path: "", Handler: saecho.PatchMe},
+			{Method: http.MethodGet, Path: "/claim", Handler: saecho.GetMeClaims},
+			{Method: http.MethodGet, Path: "/organization", Handler: saecho.GetMeOrganizations},
+		} {
+			route.Name = echo.HandlerName(route.Handler)
+			if _, err := me.AddRoute(route); err != nil {
+				panic(err)
+			}
+		}
 
 		handler.PutRoutes(api, userAuth)
 	}

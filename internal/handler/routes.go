@@ -20,7 +20,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodDelete, Path: "/friend/:user_id", Handler: DeleteProfileFriend},
 		{Method: http.MethodGet, Path: "/:user_id", Handler: GetProfileUser},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := profile.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -42,7 +42,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id/currency", Handler: PutCharacterCurrency},
 		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetCharacterStream},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := character.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -57,7 +57,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteVehicle},
 		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetVehicleStream},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := vehicle.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -71,7 +71,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id", Handler: PutMonster},
 		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteMonster},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := monster.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -85,7 +85,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id", Handler: PutSpell},
 		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteSpell},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := spell.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -98,7 +98,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id", Handler: PutSong},
 		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteSong},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := song.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -137,7 +137,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodDelete, Path: "/:id/stash/items/:item_id", Handler: DeleteStashItem},
 		{Method: http.MethodPut, Path: "/:id/stash/coin", Handler: PutStashCoin},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := campaign.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -156,7 +156,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id/update", Handler: PutResourceUpdates},
 		{Method: http.MethodDelete, Path: "/:id/update", Handler: DeleteResourceUpdates},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := resource.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -177,7 +177,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPut, Path: "/:id/object", Handler: PutObjectAsset},
 		{Method: http.MethodDelete, Path: "/:id/object/:object_id", Handler: DeleteObjectAsset},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := asset.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -189,7 +189,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodGet, Path: "/:id", Handler: GetFile},
 		{Method: http.MethodPost, Path: "/move", Handler: PostAssetMove},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := file.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -205,7 +205,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/object", Handler: PostTagObject},
 		{Method: http.MethodDelete, Path: "/:id/object", Handler: DeleteTagObject},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := tag.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -216,7 +216,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodGet, Path: "/*", Handler: PostAI},
 		{Method: http.MethodPost, Path: "/*", Handler: PostAI},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := ai.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -228,7 +228,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodGet, Path: "/:kind/:slug", Handler: GetCatalogEntry},
 		{Method: http.MethodPut, Path: "/:kind/:slug", Handler: PutCatalogEntry},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := catalog.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -238,7 +238,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodGet, Path: "/search", Handler: GetSearch, Middlewares: []echo.MiddlewareFunc{userAuth}},
 		{Method: http.MethodPost, Path: "/search", Handler: GetSearch, Middlewares: []echo.MiddlewareFunc{userAuth}},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := api.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -253,7 +253,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/object", Handler: PostClaimObject},
 		{Method: http.MethodDelete, Path: "/:id/object/:object_id", Handler: DeleteClaimObject},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := claim.AddRoute(route); err != nil {
 			panic(err)
 		}
@@ -262,7 +262,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	for _, route := range []echo.Route{
 		{Method: http.MethodGet, Path: "/:type/:id/claim", Handler: GetObjectClaims, Middlewares: []echo.MiddlewareFunc{userAuth}},
 	} {
-		route.Name = getSpecName(route.Handler)
+		route.Name = echo.HandlerName(route.Handler)
 		if _, err := api.AddRoute(route); err != nil {
 			panic(err)
 		}

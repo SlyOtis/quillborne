@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -204,10 +203,6 @@ var (
 	specText      = reflect.TypeFor[encoding.TextMarshaler]()
 )
 
-func getSpecName(h echo.HandlerFunc) string {
-	return runtime.FuncForPC(reflect.ValueOf(h).Pointer()).Name()
-}
-
 func getSpecRef(name string) map[string]any {
 	return map[string]any{"$ref": "#/components/schemas/" + name}
 }
@@ -365,7 +360,7 @@ func (s *specSchemas) getEnvelope(payload map[string]any) map[string]any {
 func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb string) (string, map[string]any) {
 	path, params := getSpecPath(route.Path)
 	id := op.handler
-	operationID := getSpecHandler(getSpecName(id))
+	operationID := getSpecHandler(echo.HandlerName(id))
 	if route.Method != verb {
 		operationID += "_" + strings.ToLower(route.Method)
 	}
@@ -456,7 +451,7 @@ func getSpecVerb(name string) string {
 func GetSpecDocument(routes echo.Routes) (map[string]any, error) {
 	operations := map[string]specOperation{}
 	for _, op := range specOperations {
-		operations[getSpecName(op.handler)] = op
+		operations[echo.HandlerName(op.handler)] = op
 	}
 	s := &specSchemas{schemas: map[string]any{}, types: map[string]reflect.Type{}, bodies: map[reflect.Type]bool{}, records: map[string]bool{}}
 	for _, op := range specOperations {
