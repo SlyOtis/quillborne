@@ -1,10 +1,13 @@
 package test
 
 import (
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -13,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 var (
@@ -29,15 +33,53 @@ type envelope struct {
 }
 
 func TestMain(m *testing.M) {
-	if os.Getenv("PGHOST") != "" && os.Getenv("SAUTH_DEBUG_USER_ID") != "" {
-		e := echo.New()
-		if err := db.Init(e.Logger); err == nil {
-			if _, err := sdb.Init(e.Logger); err == nil {
-				reachable = db.Instance().Ping() == nil
-			}
+	if os.Getenv("PGHOST") == "" || os.Getenv("SAUTH_DEBUG_USER_ID") == "" {
+		os.Exit(m.Run())
+	}
+	sslMode := os.Getenv("PGSSLMODE")
+	if sslMode == "" {
+		sslMode = "verify-full"
+	}
+	admin := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(fmt.Sprintf("postgres://%s:%s@%s:%s/postgres?sslmode=%s", os.Getenv("PGUSER"), os.Getenv("PGPASSWORD"), os.Getenv("PGHOST"), os.Getenv("PGPORT"), sslMode))))
+	if admin.Ping() != nil {
+		os.Exit(m.Run())
+	}
+	name := os.Getenv("PGDATABASE") + "_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
+	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
+		fmt.Fprintln(os.Stderr, "create the test database:", err)
+		os.Exit(1)
+	}
+	code := 1
+	defer func() {
+		if _, err := admin.Exec("DROP DATABASE " + name + " WITH (FORCE)"); err != nil {
+			fmt.Fprintln(os.Stderr, "drop the test database:", err)
+			code = 1
+		}
+		admin.Close()
+		os.Exit(code)
+	}()
+	for _, step := range []string{"upgrade", "up"} {
+		migrate := exec.Command("just", "migrate", step, "--yes")
+		migrate.Dir = "../.."
+		migrate.Env = append(os.Environ(), "PGDATABASE="+name)
+		if out, err := migrate.CombinedOutput(); err != nil {
+			fmt.Fprintf(os.Stderr, "migrate the test database: %v\n%s", err, out)
+			return
 		}
 	}
-	os.Exit(m.Run())
+	os.Setenv("PGDATABASE", name)
+	e := echo.New()
+	if err := db.Init(e.Logger); err != nil {
+		fmt.Fprintln(os.Stderr, "open the test database:", err)
+		return
+	}
+	if _, err := sdb.Init(e.Logger); err != nil {
+		fmt.Fprintln(os.Stderr, "open claimius on the test database:", err)
+		return
+	}
+	reachable = db.Instance().Ping() == nil
+	code = m.Run()
+	db.Instance().Close()
 }
 
 func requireStack(t *testing.T) {
