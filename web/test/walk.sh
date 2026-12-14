@@ -106,8 +106,8 @@ sheet_tool() {
   nim click "css=.dnd-shell-drop .sheet-tool >> has-text=$1" >/dev/null
 }
 
-trap 'nim close >/dev/null' EXIT
-nim open "$base/main" --headless --new-tab --owner $$ >/dev/null
+trap 'nim close --browser >/dev/null' EXIT
+NIMON_BROWSER=Brave nim open "$base/main" --headless --profile "$session" --new-tab --owner $$ >/dev/null
 
 hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"
 page="sign in"
