@@ -5,7 +5,7 @@ RUN corepack enable pnpm && pnpm install --frozen-lockfile
 COPY web/ .
 RUN pnpm build
 
-FROM golang:1.26-alpine AS go-builder
+FROM golang:1.27-alpine AS go-builder
 
 ARG IMAGE_VERSION=dev
 
@@ -20,7 +20,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags "-X github.com/SlyOtis/quillborne/internal/version.Version=${IMAGE_VERSION}" \
     -o main ./cmd
 
-FROM golang:1.26-alpine AS smig-builder
+FROM golang:1.27-alpine AS smig-builder
 RUN apk add --no-cache git
 RUN go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=v1.5.14" github.com/nimling/samna-migrate/cmd@v1.5.14 \
     && mv /go/bin/cmd /go/bin/smig
