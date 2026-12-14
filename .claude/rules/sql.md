@@ -34,7 +34,7 @@ The `sql` agent holds this file. What the tables mean is `data.md` The tables, w
 13. A table whose rows a player is given access to carries the claimius columns of rule 2, and the file that creates it ends with `SELECT claimius.upsert_table_info('public.<table>');`.
 14. A table no claim binds is not registered and says so in its comment, as `state_key` does (`database/base/V1.8__base_state.sql`).
 15. `COMMENT ON` every table, every column and every function, and a function comment carries its argument signature. No `--` and no `/* */` anywhere.
-16. The claimius functions the service's SQL calls are `upsert_table_info`, `delete_table_info`, `upsert_disciple_state` and `upsert_search_source`, and nothing reads a `claimius.*` table. `debug/` alone writes its identity, claims, bindings and grants directly (`database/debug/V1.0__debug_bootstrap_identity.sql`).
+16. The claimius functions the service's SQL calls are `upsert_table_info`, in `base/` and `migrations/`, and `upsert_disciple_state`, in `system/`, and nothing reads a `claimius.*` table. `debug/` alone writes its identity, claims, bindings and grants directly (`database/debug/V1.0__debug_bootstrap_identity.sql`).
 17. A delete is soft, `sa_deleted_at`. Never `DELETE FROM` a registered table, and never `session_replication_role`.
 18. A table names its organization only by `sa_owner_id`. No `campaign_id`, `organization_id` or other column duplicates it: a campaign is its organization and shares its id, so `sa_owner_id` is the row's campaign (`claimius.md` 1 to 7).
 

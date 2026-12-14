@@ -16,7 +16,7 @@ A component that does not exist is authored in `web/src/components/ui/` and then
 
 ## The frame
 
-`web/src/components/Frame.svelte` is mounted once in `App.svelte` around the router and never remounts: the bar, the crest, the drawers, the one tooltip and the scroll. A page renders inside `Shell` from `web/src/components/ui/`, which hands its title, back, width, flush, `drawers` and its `nav`, `crown`, `band`, `tools` and `backdrop` snippets to the frame through the `shell` store and renders the body in place. The frame owns the one `MenuPanel` and the one `Chat`, so a page asks for them with `drawers` and never draws its own; the sheet on screen hands its sound board to the menu through the `soundBoard` store. A page change swaps only the body, which fades in, and the scroll returns to the top unless the address names a mark.
+`web/src/components/Frame.svelte` is mounted once in `App.svelte` around the router and never remounts: the bar, the crest, the drawers, the one tooltip and the scroll. A page renders inside `Shell` from `web/src/components/ui/`, which hands its title, width, flush, `drawers` and its `nav`, `crown`, `band`, `tools` and `backdrop` snippets to the frame through the `shell` store and renders the body in place. The frame owns the one `MenuPanel` and the one `Chat`, so a page asks for them with `drawers` and never draws its own; the sheet on screen hands its sound board to the menu through the `soundBoard` store. A page change swaps only the body, which fades in, and the scroll returns to the top unless the address names a mark.
 
 ## Authoring
 
@@ -32,7 +32,7 @@ Colour, spacing, radius, type, shadow, border width and the focus ring come from
 
 `web/src/app.css` holds five themes: hearth, the default in `:root`, ember, dusk, grove and vellum, the light one. A theme is a token re-declaration under `[data-theme]` and no component knows which one is active.
 
-The look is `DESIGN.md`: the tokens, the five themes and the named rules. Surfaces separate by tone and space, never by a border; a shadow is only for what floats, a dialog, a menu, a dropdown, a popover or a toast; no text shadow, glow, texture, gradient surface or frame. `Shell` sets the page between its two drawers, the menu on the start edge and chat on the end edge. A drawer is a `Sidebar`: a raised `--ground-raised` panel set apart from the page by its tone alone, with no edge of its own.
+The look is `DESIGN.md`: the tokens, the five themes, the named rules and The Fantasy Touches, the one list of the marks a page opts into by their class or token, each drawn only where that list puts it. Surfaces separate by tone and space, never by a border; a shadow is only for what floats, a dialog, a menu, a dropdown, a popover or a toast. `Shell` sets the page between its two drawers, the menu on the start edge and chat on the end edge. A drawer is a `Sidebar`: a raised `--ground-raised` panel set apart from the page by its tone alone, with no edge of its own.
 
 `web/src/lib/dialogs/theme.ts` owns the theme list and the `dnd_theme` key. `getTheme` and `setTheme` are the only way a theme is read or applied. Never write `data-theme` or the key directly.
 

@@ -19,24 +19,18 @@
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-xs: clamp(0.74rem, 0.68rem + 0.12vw, 0.84rem);
   --text-sm: clamp(0.84rem, 0.78rem + 0.14vw, 0.96rem);
-  --text-md: clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem);
-  --text-lg: clamp(1.12rem, 1.02rem + 0.24vw, 1.3rem);
-  --text-xl: clamp(1.38rem, 1.22rem + 0.38vw, 1.68rem);
   --text-2xl: clamp(1.8rem, 1.56rem + 0.6vw, 2.3rem);
   --tracking-caps: 0.08em;
   --tracking-tight: -0.015em;
-  --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
-  --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --radius-md: 0.75rem;
-  --radius-xl: 1.5rem;
-  --radius-pill: 9999px;
+  --hairline: 0.0625rem;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --speed: 0.18s;
+  --mark-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23fff'/%3E%3C/svg%3E");
   --ground: #18130f;
   --ground-raised: #211a15;
   --metal: #dba65e;
@@ -44,11 +38,7 @@
   --ink: #f0e7da;
   --ink-dim: #c2b5a3;
   --ink-faint: #94877a;
-  --ink-on: #1a130d;
-  --state-bad: #e3705a;
-  --ground-veil: color-mix(in srgb, var(--ink) 5%, transparent);
-  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
-  --focus-ring: 0 0 0 2px var(--ground-raised), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
+  --focus-ring: 0 0 0 2px var(--ground), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -60,39 +50,34 @@
     --ink: #2a2018;
     --ink-dim: #65564a;
     --ink-faint: #8a7a6b;
-    --ink-on: #fdf9f2;
-    --state-bad: #b3422e;
   }
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; }
 body {
+  margin: 0;
+  min-height: 100%;
   display: grid;
   place-items: center;
-  min-height: 100%;
-  margin: 0;
-  padding: clamp(var(--space-4), 5vw, var(--space-7));
+  padding: clamp(var(--space-4), 5vw, var(--space-7)) clamp(var(--space-4), 4vw, var(--space-6));
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
-a { color: var(--metal); text-underline-offset: 0.2em; transition: color var(--speed) var(--ease); }
-a:hover { color: var(--metal-bright); }
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: min(100%, 26rem);
-  padding: clamp(var(--space-5), 7vw, var(--space-7)) clamp(var(--space-5), 6vw, var(--space-6));
-  border-radius: var(--radius-xl);
-  background: var(--ground-raised);
+main {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(100%, 26em);
+  text-align: center;
+  animation: rise 0.4s var(--ease) 0.15s both;
 }
-.head { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+.glyph { width: clamp(2.5em, 12vw, 3.5em); height: auto; color: var(--metal); }
 .name {
   margin: 0;
   max-width: 100%;
@@ -113,46 +98,34 @@ a:hover { color: var(--metal-bright); }
   text-transform: uppercase;
   color: var(--ink-faint);
 }
-.card { text-align: center; }
-a { font-weight: 600; text-decoration: none; }
-a:hover { text-decoration: underline; }
-.state { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
-.state::before {
-  content: "";
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-bottom: var(--space-2);
-  border: 2px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  border-top-color: var(--metal);
-  border-radius: 50%;
-  animation: turn 1s linear infinite;
+.rule {
+  width: min(100%, 14em);
+  height: 0.5rem;
+  margin-block: var(--space-2);
+  background: var(--metal);
+  -webkit-mask:
+    var(--mark-diamond) center / 0.5rem no-repeat,
+    linear-gradient(90deg, transparent, var(--ink) 30%, transparent calc(50% - 0.75rem), transparent calc(50% + 0.75rem), var(--ink) 70%, transparent) center / 100% var(--hairline) no-repeat;
+  mask:
+    var(--mark-diamond) center / 0.5rem no-repeat,
+    linear-gradient(90deg, transparent, var(--ink) 30%, transparent calc(50% - 0.75rem), transparent calc(50% + 0.75rem), var(--ink) 70%, transparent) center / 100% var(--hairline) no-repeat;
 }
-.state p { margin: 0; }
-.greeting {
-  font-family: var(--font-display);
-  font-variation-settings: var(--font-display-axes);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: var(--tracking-tight);
-}
-.lead { font-size: var(--text-sm); color: var(--ink-dim); }
-@keyframes turn { to { transform: rotate(1turn); } }
+.lead { margin: 0; color: var(--ink-dim); font-size: var(--text-sm); font-weight: 500; }
+.lead a { color: var(--metal); font-weight: 600; text-decoration: none; text-underline-offset: 0.2em; transition: color var(--speed) var(--ease); }
+.lead a:hover { color: var(--metal-bright); text-decoration: underline; }
+@keyframes rise { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .state::before { animation-duration: 3s; }
+  main { animation: none; }
 }
 </style>
 </head>
 <body>
-<main class="card" aria-labelledby="name" aria-live="polite">
-  <header class="head">
-    <h1 class="name" id="name">{{.App.Name}}</h1>
-    <p class="label">Character Sheet</p>
-  </header>
-  <div class="state">
-    <p class="greeting">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}}</p>
-    <p class="lead"><a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
-  </div>
+<main aria-live="polite">
+  <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>
+  <p class="name">{{.App.Name}}</p>
+  <p class="label">Character Sheet</p>
+  <div class="rule" aria-hidden="true"></div>
+  <p class="lead">{{if .User.FirstName}}Welcome back, {{.User.FirstName}}.{{else}}Welcome back, adventurer.{{end}} <a href="{{.RedirectURL}}">The doors open to {{.App.Name}}</a></p>
 </main>
 <script>location.replace({{.RedirectURL}});</script>
 </body>

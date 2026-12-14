@@ -17,6 +17,7 @@ at_least() {
 version() {
     case "$1" in
         go) go version | sed 's/.*go\([0-9.]*\).*/\1/' ;;
+        envsubst) envsubst --version | head -1 | awk '{print $NF}' ;;
         pnpm) pnpm --version ;;
         node) node --version | sed 's/^v//' ;;
         jq) jq --version | sed 's/^jq-//' ;;
@@ -67,6 +68,7 @@ ensure() {
 }
 
 ensure go "$GO_VERSION" brew_install go
+ensure envsubst "" brew_install gettext
 ensure pnpm "" brew_install pnpm
 ensure node "" brew_install node
 ensure jq "" brew_install jq

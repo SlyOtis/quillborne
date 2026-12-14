@@ -1,14 +1,11 @@
 node_modules
 dist
-.aider*
 
 .env
 .env.*
 !.env.example
 *.key
 *.pem
-*-service-account*.json
-serviceAccount*.json
 
 .idea
 .vscode
@@ -23,16 +20,10 @@ CLAUDE.local.md
 
 reference/
 .playwright-cli/
-.playwright-mcp/
-
 
 /web/media/
-.lcp/cache/
 
 /web/test/[0-9]*/
-/web/test.hurl
-/web/test/*.hurl
-/web/src/lib/replicate.ts
 /*.png
 /*.jpeg
 /*.jpg
@@ -49,6 +40,5 @@ build-errors.log
 .nimon/pr/
 .nimon/history/
 tmp/
-.lcp_inspect/
 .vite/
 .claude/skills/impeccable/scripts/bin/

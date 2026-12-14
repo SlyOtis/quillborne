@@ -30,17 +30,17 @@ Used live during play, where a roll, a hit point change or a spell slot must be 
 
 ## Brand Commitments
 
-The visual world is a faithful homage to the WarCraft III (Reign of Chaos / The Frozen Throne) game menus, applied everywhere including sign-in and dialogs: carved stone and dark wood frames, riveted gold and bronze trim, beveled stone buttons that glow on hover, parchment panels, a torchlit ground. The sheet's dense data stays readable first; ornament frames it, never obscures it. (User, 2026-09-29.)
+The visual world is a book in a lamplit room, applied everywhere including sign-in and dialogs: clean, warm and minimal, a walnut ground, candle gold for what matters, Fraunces names over Figtree controls, surfaces told apart by tone, and a light fantasy touch of small marks borrowed from old maps and manuscripts. The sheet's dense data stays readable first; the touch sits beside it, never over it.
 
 ## Evidence on Hand
 
 - Catalogue emblems as SVG under `web/public/sources/art/`.
-- Local test data in `test/seed/`: the players Testy and Pip, the characters Brann Coalbeard, Seraphine Vale and Wren Ashdown, and the campaigns The Ember Road and The Sunken Bell.
-- No raster art for frames or textures exists in the repo; none is to be fabricated as a claim.
+- Local test data in `database/state/local.ndjson`: the players Testy and Pip, characters such as Brann Coalbeard, Seraphine Vale and Wren Ashdown, and the campaigns The Ember Road, The Sunken Bell and Age of Threads.
+- The fantasy touches are SVG tokens and shared classes in `web/src/app.css`; no raster art for them exists in the repo, and none is to be fabricated as a claim.
 
 ## Product Principles
 
 1. Play first: during a session every common action is one step from the sheet.
 2. Rules are data: nothing about a game system is written into a component.
 3. The table owns its data: a claim bound to each row decides who reads and writes it, and a hidden roll or page reaches only those it is for.
-4. Readable before ornate: the homage frames the data and never competes with it.
+4. Readable before ornate: the fantasy touch is light and never competes with the data.

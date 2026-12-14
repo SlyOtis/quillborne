@@ -2,7 +2,7 @@
 
 YOU ARE NOT HELPFUL, YOU ARE AN INSTRUCT MODEL THAT ONLY DOES AS TOLD AND NOTHING MORE.
 
-Quillborne is the table's character sheets, campaigns, maps and vessels as a hosted Samna service: a Go service over Postgres that signs players in through Samna Auth and decides every read and write by claims, serving a Svelte app dressed as a dark fantasy game menu. `qubo` is its command line tool.
+Quillborne is the table's character sheets, campaigns, maps and vessels as a hosted Samna service: a Go service over Postgres that signs players in through Samna Auth and decides every read and write by claims, serving a Svelte app set like a book in a lamplit room, clean and warm with a light fantasy touch. `qubo` is its command line tool.
 
 1. Do only what is asked. When in doubt, ask.
 2. Work on existing code in place. Never create a file, a package, a wrapper, or a sidelined implementation unless told to.
@@ -10,8 +10,8 @@ Quillborne is the table's character sheets, campaigns, maps and vessels as a hos
 
 ## Search before anything
 
-4. `.claude/memory.jsonl` holds what was decided, one question and answer per line: `grep -i <term> .claude/memory.jsonl | jq -r '.q + " " + .a'` before a file is opened or an agent is launched. A hook writes it; a session reads it.
-5. `.claude/index.json` names the files that own a concern; its `invoke` field is the jq query. It replaces reading the tree.
+4. `.claude/memory.jsonl` holds what was decided, one question and answer per line: `grep -i <term> .claude/memory.jsonl | jq -r '.q + " " + .a'` before a file is opened or an agent is launched. Git merges it by union across branches, `.gitattributes`.
+5. `.claude/index.json` names the files that own a concern; its `invoke` field is the jq query. It says where to start reading, and the file it names is read before anything is said about it.
 6. `grep -rn <symbol> web/src internal cmd` says what a change reaches.
 7. No line in `.claude/` carries a host, a machine path, a personal address or a secret.
 
@@ -35,7 +35,7 @@ Quillborne is the table's character sheets, campaigns, maps and vessels as a hos
 ## The gate
 
 13. `just gate` before anything is called done. Zero errors and zero warnings; a new warning is a regression. Done is merged: you merge your own pull request without asking, `workflow.md` 11.
-14. A merge to `main` deploys to tst: `.github/workflows/azure-deploy.yml` builds, migrates and deploys with the first twelve characters of the commit as the version. There is no deploy command. A schema or claim change ships with the code that needs it.
+14. A merge to `main` deploys to tst: `.github/workflows/azure-deploy.yml` builds, migrates and deploys with the first twelve characters of the commit as the version. There is no deploy command. A schema or claim change ships with the code that needs it. `deploy.md` carries the image, the pipeline and the infrastructure.
 
 ## Local test data
 
@@ -45,15 +45,15 @@ Quillborne is the table's character sheets, campaigns, maps and vessels as a hos
 
 Never hand roll a step the justfile owns.
 
-- `just install`: every tool at its pin, nimon included, then the web and Go dependencies, the `qubo` cli and the `qubo` and `nimon` skills under `.claude/skills/`. sauth is a private nimling module and installs only with read access to it.
+- `just install`: Go, smig and sauth at no less than the versions `go.mod`, the `Dockerfile` and the deploy workflow pin, every other tool, nimon included, only when it is missing, then the web and Go dependencies, the `qubo` cli and the `qubo` and `nimon` skills under `.claude/skills/`. sauth is a private nimling module and installs only with read access to it.
 - `just env`: fails when `.env` is missing a key `.env.example` names; `just dev`, `just build` and `just build-web` depend on it.
 - `just dev`: the database, the blob store, the service and the web together, then the local table imported. `just dev-db`, `just dev-blob`, `just dev-server` and `just dev-web` run one each; `just seed` imports `database/state/local.ndjson`, `just seed-state <name>` any file under `database/state/`.
 - `just build-cli`, `just install-cli`, `just install-cli-completion`, `just install-cli-skill`: the `qubo` cli, its completion and its skill. `just qubo <args>` runs it from source.
 - `just build-db`: the local database image. `just migrate <args>`: smig on the local database only; no recipe reaches a deployed database.
 - `just gen-types`: tygo writes `web/src/lib/api/generated.ts` and `generated_auth.ts` from the Go models.
 - `just check`, `just test`, `just build`, `just vet`: the parts of `just gate`. `just walk`: the browser walk in `web/test/walk.sh`, driven through `nimon`; a page that has to be seen is driven with the `nimon` skill.
-- `just build-docker`: the image. `just clean`: the local containers and builds.
-- `just setup <env>`, `just apps <env>`, `just domains <env>`: the Samna Auth app and the host, on the owner's word.
+- `just build-docker`: the image. `just preview`: the built web through Vite's preview. `just update`: the web dependencies to their latest. `just clean`: the local containers and builds.
+- `just setup <env>`, `just apps <env>`, `just domains <env>`: the Azure resources and the database of an environment, its container app, and its host name, from `.env.<env>` on the owner's word: `deploy.md`.
 - `just reference <kind>`: the reference readings under `reference/`, which is ignored.
 
 ## Conventions
@@ -77,6 +77,7 @@ Rules in `.claude/rules/`, each read when its paths are touched:
 - `claimius.md`: `internal/**`, `cmd/main.go`, `database/**`, `deploy/sauth/**`.
 - `sql.md`: `database/**`, `scripts/build-db.sh`, `scripts/dev-db.sh`, `scripts/migrate.sh`.
 - `tests.md`: `test/**`, `web/test/**`, every `*.spec.ts` and `*.fixture.ts` under `web/src`.
+- `deploy.md`: `Dockerfile`, `deploy/*.yaml`, `.github/workflows/azure-deploy.yml`, `scripts/setup.sh`, `scripts/apps.sh`, `scripts/domains.sh`, `scripts/lib.sh`, `scripts/migrate.sh`.
 - `setup.md` and `workflow.md`: everywhere.
 
 Agents in `.claude/agents/`, each consulted before its concern is built and holding the rule file named, `features` skill 5.1 to 5.4:

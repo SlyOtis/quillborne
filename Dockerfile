@@ -1,11 +1,14 @@
-FROM node:22-alpine AS web-builder
+FROM node:26.15.0-alpine AS web-builder
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME/bin:$PATH
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml ./
-RUN corepack enable pnpm && pnpm install --frozen-lockfile
+RUN wget -qO- https://get.pnpm.io/install.sh | PNPM_VERSION="$(sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)" ENV=/root/.profile SHELL=/bin/sh sh - \
+    && pnpm install --frozen-lockfile
 COPY web/ .
 RUN pnpm build
 
-FROM golang:1.26-alpine AS go-builder
+FROM golang:1.27-alpine AS go-builder
 
 ARG IMAGE_VERSION=dev
 
@@ -20,9 +23,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags "-X github.com/SlyOtis/quillborne/internal/version.Version=${IMAGE_VERSION}" \
     -o main ./cmd
 
-FROM golang:1.26-alpine AS smig-builder
+FROM golang:1.27-alpine AS smig-builder
 RUN apk add --no-cache git
-RUN go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=v1.5.14" github.com/nimling/samna-migrate/cmd@v1.5.14 \
+RUN go install -ldflags "-X github.com/nimling/samna-migrate/pkg/cli.Version=v1.5.15" github.com/nimling/samna-migrate/cmd@v1.5.15 \
     && mv /go/bin/cmd /go/bin/smig
 
 FROM alpine:latest AS migrate
