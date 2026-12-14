@@ -19,6 +19,7 @@ import (
 	"github.com/nimling/nimbody/v2/cli"
 	"github.com/nimling/nimbody/v2/mcp"
 	nstate "github.com/nimling/nimbody/v2/state"
+	"github.com/nimling/nimbody/v2/stream"
 )
 
 func TestTheEmbeddedStateDocumentIsTheDefinitions(t *testing.T) {
@@ -370,6 +371,27 @@ func TestTheInventoryCurrencyAndStashVerbsReachTheirRoutesAsTools(t *testing.T) 
 		}
 		if access, ok := tools[name]; !ok || access != expected.access {
 			t.Fatalf("the tool %s is served as %q", name, access)
+		}
+	}
+}
+
+func TestQuboAnswersItsLoginOnTheGrovePage(t *testing.T) {
+	cases := []struct {
+		page stream.LoginPage
+		want []string
+	}{
+		{stream.LoginPage{Name: "qubo", Product: "quillborne", Title: "Signed in", Message: "qubo has your sign in. Return to your terminal; you can close this tab.", Template: qubo.LoginPage}, []string{"<title>Signed in · Quillborne</title>", "Quillborne · qubo", `<h1 class="name">Signed in</h1>`, "qubo has your sign in.", `<main class="" aria-live="polite">`, "family=Fraunces"}},
+		{stream.LoginPage{Name: "qubo", Product: "quillborne", Title: "Not signed in", Message: "This sign in did not come from your terminal. Start it again with qubo login.", Failed: true, Template: qubo.LoginPage}, []string{"<title>Not signed in · Quillborne</title>", `<h1 class="name">Not signed in</h1>`, "Start it again with qubo login.", `<main class="failed" aria-live="polite">`}},
+	}
+	for _, c := range cases {
+		body, err := stream.GetLoginPage(c.page)
+		if err != nil {
+			t.Fatalf("%s: %v", c.page.Title, err)
+		}
+		for _, want := range c.want {
+			if !strings.Contains(string(body), want) {
+				t.Fatalf("%s: the page does not carry %q", c.page.Title, want)
+			}
 		}
 	}
 }
