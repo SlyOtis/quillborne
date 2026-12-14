@@ -28,7 +28,7 @@ Every key lives in `.env`, which is ignored. `.env.example` names every key the 
 
 The secrets are `SAUTH_APP_SECRET`, `SAUTH_DEBUG_PRIVATE_SEED`, `PGPASSWORD` and `AZURE_STORAGE_CONNECTION_STRING`; `PGPASSWORD` and `AZURE_STORAGE_CONNECTION_STRING` are secrets everywhere but locally, where the database password is its name and the blob string is Azurite's published development account, both in `.env.example`. A secret is never committed and never gets a `VITE_` prefix, because a `VITE_` value is inlined into the bundle.
 
-A per player key, such as the Replicate key, is never a key in `.env`, locally or on tst. It is a Samna Auth secret bound to that player's own **Keys** claim, which no one else holds, and the profile records only which claim it is; it is set and removed on `/user`, and what the api answers about it is `data.md` Claims. `web/src/lib/integrations.ts` is the one list of services, what each is for and which key it uses. Add a service there before writing code that calls it.
+A per player key, such as the Replicate key, is never a key in `.env`, locally or on tst. It is a Samna Auth secret bound to that player's own **Keys** claim, which no one else holds, and the profile records only which claim it is; it is set and removed on `/main/user`, and what the api answers about it is `data.md` Claims. `web/src/lib/integrations.ts` is the one list of services, what each is for and which key it uses. Add a service there before writing code that calls it.
 
 ## Several checkouts at once
 
