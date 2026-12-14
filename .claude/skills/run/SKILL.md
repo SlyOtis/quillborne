@@ -146,7 +146,7 @@ Tell the user:
 - that the database starts with the local table of `database/state/local.ndjson` on every `just dev` and is removed
   when it stops: Testy runs one campaign with Pip at the table and sits at Pip's
 - that Go changes rebuild and web changes hot reload
-- that the AI features need their own Replicate key, saved on `/user`, and that everything else works without one
+- that the AI features need their own Replicate key, saved on `/main/user`, and that everything else works without one
 - that it runs in the background, with its log in `/tmp/$name-dev.log`, until they ask you to stop it
 
 ## When it does not come up
