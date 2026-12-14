@@ -111,7 +111,7 @@
   let campaigns = $state<Campaign[]>(kept.campaigns)
   let loading = $state(kept.key === '')
   let error = $state<string | null>(null)
-  let hunt = $state(new URLSearchParams($resolvedRoute.search ?? '').get('q') ?? '')
+  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
   let huntTimer: ReturnType<typeof setTimeout> | undefined
   let unfolded = $state(new Set<string>())
   let advanced = $state(false)
@@ -150,7 +150,7 @@
 
   const system = $derived(systems[0] ?? null)
 
-  const query = $derived(new URLSearchParams($resolvedRoute.search ?? ''))
+  let query = $state(new URLSearchParams(location.search))
   const tree = $derived(query.get('view') === 'tree')
   const sort = $derived<{ by: Column; down: boolean }>({
     by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'name',
@@ -183,15 +183,14 @@
   }
 
   function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams($resolvedRoute.search ?? '')
+    const next = new URLSearchParams(location.search)
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
+    query = next
     const search = next.toString()
-    navigate(`${HOME}${search ? `?${search}` : ''}`)
-    // The router falls back to the old query when the new one is empty.
-    if (!search) resolvedRoute.update((route) => ({ ...route, search: '' }))
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
   }
 
   function seek(text: string) {
