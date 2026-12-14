@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"time"
 
-	"github.com/labstack/echo/v4"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 	"github.com/uptrace/bun/driver/pgdriver"
@@ -19,7 +19,7 @@ type DB struct {
 
 var db DB
 
-func Init(logger echo.Logger) error {
+func Init(logger *slog.Logger) error {
 	values := map[string]string{}
 	for _, key := range []string{"PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"} {
 		value, ok := os.LookupEnv(key)
@@ -35,7 +35,7 @@ func Init(logger echo.Logger) error {
 	}
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", values["PGUSER"], values["PGPASSWORD"], values["PGHOST"], values["PGPORT"], values["PGDATABASE"], sslMode)
-	logger.Infof("database postgres://%s:*****@%s:%s/%s?sslmode=%s", values["PGUSER"], values["PGHOST"], values["PGPORT"], values["PGDATABASE"], sslMode)
+	logger.Info(fmt.Sprintf("database postgres://%s:*****@%s:%s/%s?sslmode=%s", values["PGUSER"], values["PGHOST"], values["PGPORT"], values["PGDATABASE"], sslMode))
 
 	sqlDB := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(dsn)))
 	sqlDB.SetMaxOpenConns(25)

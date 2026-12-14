@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -17,10 +18,10 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/endpoint"
-	"github.com/nimling/nimbody/mcp"
-	nstate "github.com/nimling/nimbody/state"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/endpoint"
+	"github.com/nimling/nimbody/v2/mcp"
+	nstate "github.com/nimling/nimbody/v2/state"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -203,9 +204,9 @@ func getRouter() *echo.Echo {
 		return router
 	}
 	e := echo.New()
-	e.Logger.SetOutput(io.Discard)
+	e.Logger = slog.New(slog.DiscardHandler)
 	handler.PutRoutes(e.Group("/api"), func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(ctx echo.Context) error {
+		return func(ctx *echo.Context) error {
 			actorID, err := uuid.Parse(ctx.Request().Header.Get(actorHeader))
 			if err != nil {
 				return ctx.JSON(http.StatusUnauthorized, map[string]string{"error": "no actor"})
@@ -475,7 +476,7 @@ func Register(e *echo.Echo, access echo.MiddlewareFunc, version string, operatio
 	})
 }
 
-func postStateAsset(ctx echo.Context, name string, body []byte) (string, error) {
+func postStateAsset(ctx *echo.Context, name string, body []byte) (string, error) {
 	caller, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return "", echo.NewHTTPError(http.StatusUnauthorized, "missing user_id")
@@ -495,7 +496,7 @@ func postStateAsset(ctx echo.Context, name string, body []byte) (string, error) 
 	return id.String(), nil
 }
 
-func getStateAsset(ctx echo.Context, assetID string) ([]byte, error) {
+func getStateAsset(ctx *echo.Context, assetID string) ([]byte, error) {
 	caller, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return nil, echo.NewHTTPError(http.StatusUnauthorized, "missing user_id")
@@ -503,7 +504,7 @@ func getStateAsset(ctx echo.Context, assetID string) ([]byte, error) {
 	return getBytes(ctx, caller, assetID)
 }
 
-func getBytes(ctx echo.Context, actor uuid.UUID, assetID string) ([]byte, error) {
+func getBytes(ctx *echo.Context, actor uuid.UUID, assetID string) ([]byte, error) {
 	req := httptest.NewRequestWithContext(ctx.Request().Context(), http.MethodGet, "/api/asset/"+assetID+"/data", nil)
 	req.Header.Set(actorHeader, actor.String())
 	rec := httptest.NewRecorder()

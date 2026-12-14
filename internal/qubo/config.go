@@ -1,7 +1,7 @@
 package qubo
 
 import (
-	"github.com/nimling/nimbody/cli"
+	"github.com/nimling/nimbody/v2/cli"
 )
 
 var settings = &cli.Settings{Name: cliName, Prefix: "QUBO_", Keys: []cli.Setting{

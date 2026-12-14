@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -13,8 +14,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -35,7 +36,7 @@ type BodyFriend struct {
 
 const defaultPreferences = `{"theme":"hearth","sound_enabled":true,"sound_volume":0.7,"animations_enabled":true,"sheet_layout":"tabs","recent_characters":[]}`
 
-func GetProfile(ctx echo.Context) error {
+func GetProfile(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -46,7 +47,7 @@ func GetProfile(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
@@ -56,13 +57,13 @@ func GetProfile(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }
 
-func GetProfiles(ctx echo.Context) error {
+func GetProfiles(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -88,13 +89,13 @@ func GetProfiles(ctx echo.Context) error {
 	}
 	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ, nil, nil, 0)
 	if err := q.Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetProfiles: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfiles: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, profiles, len(profiles))
 }
 
-func GetProfileUser(ctx echo.Context) error {
+func GetProfileUser(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -109,20 +110,20 @@ func GetProfileUser(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetProfileUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfileUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetProfileUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfileUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }
 
-func PostProfile(ctx echo.Context) error {
+func PostProfile(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -135,18 +136,18 @@ func PostProfile(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	exists, err := db.Instance().NewSelect().Model((*db.Profile)(nil)).Where("user_id = ?", actorID).Exists(rctx)
 	if err != nil {
-		ctx.Logger().Errorf("PostProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if exists {
@@ -180,14 +181,14 @@ func PostProfile(ctx echo.Context) error {
 		}
 		return postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_PROFILE, profile.ID, sdb.ACCESS_MEMBER|sdb.ACCESS_READ)
 	}); err != nil {
-		ctx.Logger().Errorf("PostProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ProfileTopic(actorID), broker.KindProfile, actorID.String(), broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, profile, 1)
 }
 
-func PutProfile(ctx echo.Context) error {
+func PutProfile(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -202,7 +203,7 @@ func PutProfile(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_WRITE)
@@ -210,7 +211,7 @@ func PutProfile(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -241,14 +242,14 @@ func PutProfile(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutProfile", "update", db.OBJECT_TYPE_PROFILE, profile.ID, profile.OwnerID, ac.UserClaimID, profile.DisplayName)
 	}); err != nil {
-		ctx.Logger().Errorf("PutProfile: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ProfileTopic(actorID), broker.KindProfile, actorID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }
 
-func PostProfileFriend(ctx echo.Context) error {
+func PostProfileFriend(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -263,7 +264,7 @@ func PostProfileFriend(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_WRITE)
@@ -271,7 +272,7 @@ func PostProfileFriend(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var found db.Profile
@@ -281,7 +282,7 @@ func PostProfileFriend(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Nobody signs in with that address.")
 		}
-		ctx.Logger().Errorf("PostProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if found.UserID == actorID {
@@ -296,14 +297,14 @@ func PostProfileFriend(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostProfileFriend", "update", db.OBJECT_TYPE_PROFILE, profile.ID, profile.OwnerID, ac.UserClaimID, "Added a friend")
 	}); err != nil {
-		ctx.Logger().Errorf("PostProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ProfileTopic(actorID), broker.KindProfile, actorID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusCreated, found, 1)
 }
 
-func DeleteProfileFriend(ctx echo.Context) error {
+func DeleteProfileFriend(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -318,7 +319,7 @@ func DeleteProfileFriend(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_WRITE)
@@ -326,7 +327,7 @@ func DeleteProfileFriend(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -338,14 +339,14 @@ func DeleteProfileFriend(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteProfileFriend", "update", db.OBJECT_TYPE_PROFILE, profile.ID, profile.OwnerID, ac.UserClaimID, "Removed a friend")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteProfileFriend: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteProfileFriend: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ProfileTopic(actorID), broker.KindProfile, actorID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetProfileDetails(ctx echo.Context) error {
+func GetProfileDetails(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -356,19 +357,19 @@ func GetProfileDetails(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_WRITE); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	secrets, err := sdb.Instance().GetSecrets(rctx, actorID, sdb.ACCESS_READ, nil, 0)
 	if err != nil {
-		ctx.Logger().Errorf("GetProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	held := map[string]bool{}
@@ -381,7 +382,7 @@ func GetProfileDetails(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, held, len(held))
 }
 
-func PutProfileDetails(ctx echo.Context) error {
+func PutProfileDetails(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -401,7 +402,7 @@ func PutProfileDetails(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_WRITE)
@@ -409,24 +410,24 @@ func PutProfileDetails(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	secrets, err := sdb.Instance().GetSecrets(rctx, actorID, sdb.ACCESS_READ, nil, 0)
 	if err != nil {
-		ctx.Logger().Errorf("PutProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	stored := map[string]sdb.SamnaSecret{}
@@ -493,7 +494,7 @@ func PutProfileDetails(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutProfileDetails", "update", db.OBJECT_TYPE_PROFILE, profile.ID, profile.OwnerID, ac.UserClaimID, "Changed the integration keys")
 	}); err != nil {
-		ctx.Logger().Errorf("PutProfileDetails: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutProfileDetails: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	for key := range stored {
