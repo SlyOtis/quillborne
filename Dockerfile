@@ -1,7 +1,10 @@
-FROM node:22-alpine AS web-builder
+FROM node:26.15.0-alpine AS web-builder
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME/bin:$PATH
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml ./
-RUN corepack enable pnpm && pnpm install --frozen-lockfile
+RUN wget -qO- https://get.pnpm.io/install.sh | PNPM_VERSION="$(sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)" ENV=/root/.profile SHELL=/bin/sh sh - \
+    && pnpm install --frozen-lockfile
 COPY web/ .
 RUN pnpm build
 
