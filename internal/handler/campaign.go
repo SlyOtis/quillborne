@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -13,8 +14,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -107,27 +108,35 @@ func getCampaign(ctx context.Context, campaign *db.Campaign) error {
 	return nil
 }
 
-func GetCampaigns(ctx echo.Context) error {
+func GetCampaigns(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	campaigns := make([]db.Campaign, 0)
 	q := db.Instance().NewSelect().Model(&campaigns)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("campaign.sa_updated_at DESC").Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetCampaigns: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaigns: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := getCampaignView(rctx, campaigns); err != nil {
-		ctx.Logger().Errorf("GetCampaigns: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaigns: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, campaigns, len(campaigns))
 }
 
-func GetCampaign(ctx echo.Context) error {
+func GetCampaign(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -136,15 +145,20 @@ func GetCampaign(ctx echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -152,18 +166,21 @@ func GetCampaign(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaigns := []db.Campaign{campaign}
 	if err := getCampaignView(rctx, campaigns); err != nil {
-		ctx.Logger().Errorf("GetCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		campaigns[0].Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, campaigns[0], 1)
 }
 
-func PostCampaign(ctx echo.Context) error {
+func PostCampaign(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -179,18 +196,18 @@ func PostCampaign(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	home, err := sdb.Instance().GetOrganization(rctx, w.OwnerID)
 	if err != nil {
-		ctx.Logger().Errorf("PostCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	kind := "campaign"
@@ -264,7 +281,7 @@ func PostCampaign(ctx echo.Context) error {
 		}
 		return nil
 	}); err != nil {
-		ctx.Logger().Errorf("PostCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign.PlayerIDs = []uuid.UUID{}
@@ -272,7 +289,7 @@ func PostCampaign(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusCreated, campaign, 1)
 }
 
-func PutCampaign(ctx echo.Context) error {
+func PutCampaign(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -294,7 +311,7 @@ func PutCampaign(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -302,7 +319,7 @@ func PutCampaign(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	columns := []string{"sa_updated_at"}
@@ -334,7 +351,7 @@ func PutCampaign(ctx echo.Context) error {
 			if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutCampaign: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutCampaign: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 	}
@@ -350,18 +367,18 @@ func PutCampaign(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutCampaign", "update", db.OBJECT_TYPE_CAMPAIGN, campaign.ID, campaign.OwnerID, ac.UserClaimID, campaign.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaigns := []db.Campaign{campaign}
 	if err := getCampaignView(rctx, campaigns); err != nil {
-		ctx.Logger().Errorf("PutCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, campaigns[0], 1)
 }
 
-func DeleteCampaign(ctx echo.Context) error {
+func DeleteCampaign(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -379,7 +396,7 @@ func DeleteCampaign(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -387,7 +404,7 @@ func DeleteCampaign(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, &campaign.ID)
@@ -395,7 +412,7 @@ func DeleteCampaign(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	organizationAccess, err := sdb.Instance().MutationAccess(rctx, actorID, campaign.ID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_OWNER)
@@ -406,7 +423,7 @@ func DeleteCampaign(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -439,13 +456,13 @@ func DeleteCampaign(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteCampaign", "delete", db.OBJECT_TYPE_CAMPAIGN, campaign.ID, campaign.OwnerID, ac.UserClaimID, campaign.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteCampaign: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func PostCampaignPlayer(ctx echo.Context) error {
+func PostCampaignPlayer(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -466,7 +483,7 @@ func PostCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -474,7 +491,7 @@ func PostCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var found db.Profile
@@ -484,7 +501,7 @@ func PostCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Nobody signs in with that address.")
 		}
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if found.UserID == campaign.DmID {
@@ -492,7 +509,7 @@ func PostCampaignPlayer(ctx echo.Context) error {
 	}
 	memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
 	if err != nil {
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	memberClaim := memberships[campaign.ID].memberClaim
@@ -506,7 +523,7 @@ func PostCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if memberClaim == nil {
@@ -521,13 +538,13 @@ func PostCampaignPlayer(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostCampaignPlayer", "update", db.OBJECT_TYPE_CAMPAIGN, campaign.ID, campaign.OwnerID, w.Access.UserClaimID, "Seated "+found.Email)
 	}); err != nil {
-		ctx.Logger().Errorf("PostCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, found, 1)
 }
 
-func DeleteCampaignPlayer(ctx echo.Context) error {
+func DeleteCampaignPlayer(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -548,7 +565,7 @@ func DeleteCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -556,12 +573,12 @@ func DeleteCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
 	if err != nil {
-		ctx.Logger().Errorf("DeleteCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	memberClaim := memberships[campaign.ID].memberClaim
@@ -570,7 +587,7 @@ func DeleteCampaignPlayer(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if memberClaim == nil {
@@ -594,16 +611,20 @@ func DeleteCampaignPlayer(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteCampaignPlayer", "update", db.OBJECT_TYPE_CAMPAIGN, campaign.ID, campaign.OwnerID, w.Access.UserClaimID, "Unseated a player")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteCampaignPlayer: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignPlayer: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetCampaignCharacters(ctx echo.Context) error {
+func GetCampaignCharacters(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	campaignID, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
@@ -617,14 +638,18 @@ func GetCampaignCharacters(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetCampaignCharacters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignCharacters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	characters := make([]db.Character, 0)
 	q := db.Instance().NewSelect().Model(&characters).Where("character.sa_owner_id = ?", campaignID)
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetCampaignCharacters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignCharacters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	for i := range characters {
@@ -633,7 +658,7 @@ func GetCampaignCharacters(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, characters, len(characters))
 }
 
-func PostCampaignCharacter(ctx echo.Context) error {
+func PostCampaignCharacter(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -654,7 +679,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_WRITE)
@@ -665,7 +690,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -673,7 +698,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PostCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, &campaign.ID)
@@ -681,7 +706,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -723,7 +748,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostCampaignCharacter", "update", db.OBJECT_TYPE_CHARACTER, characterID, character.OwnerID, w.Access.UserClaimID, "Joined "+campaign.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PostCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindCharacter, characterID.String(), broker.OpUpdate)
@@ -731,7 +756,7 @@ func PostCampaignCharacter(ctx echo.Context) error {
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func DeleteCampaignCharacter(ctx echo.Context) error {
+func DeleteCampaignCharacter(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -751,14 +776,14 @@ func DeleteCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if campaignErr != nil && character.UserID != actorID {
 		if errors.Is(campaignErr, sdb.ErrNotFound) || errors.Is(campaignErr, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaignCharacter: %v", campaignErr)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", campaignErr))
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
@@ -766,7 +791,7 @@ func DeleteCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, &campaign.ID)
@@ -774,13 +799,13 @@ func DeleteCampaignCharacter(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		return deleteCampaignCharacterTx(tctx, tx, w, &campaign, characterID)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteCampaignCharacter: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindCharacter, characterID.String(), broker.OpUpdate)

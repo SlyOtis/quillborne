@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"slices"
@@ -15,8 +16,8 @@ import (
 	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -52,6 +53,9 @@ func getResourceRecord(resource db.Resource) map[string]any {
 	record["share_campaigns"] = resource.ShareCampaigns
 	record["created_at"] = resource.CreatedAt
 	record["updated_at"] = resource.UpdatedAt
+	if resource.Access != nil {
+		record["access"] = resource.Access
+	}
 	if resource.ParentID != resource.RootID {
 		record["parent_id"] = resource.ParentID
 	} else {
@@ -129,10 +133,14 @@ func putResourceRecord(resource *db.Resource, body map[string]any) (bool, error)
 	return shared, nil
 }
 
-func GetResources(ctx echo.Context) error {
+func GetResources(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	kind := ctx.QueryParam("kind")
 	if !resourceKinds[kind] {
@@ -141,7 +149,7 @@ func GetResources(ctx echo.Context) error {
 	switch ctx.QueryParam("reach") {
 	case "":
 	case "all":
-		return getReachedResources(ctx, actorID, kind)
+		return getReachedResources(ctx, actorID, kind, withAccess)
 	default:
 		return respond.Error(ctx, http.StatusBadRequest, "reach must be all")
 	}
@@ -160,7 +168,7 @@ func GetResources(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("GetResources: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("resource.sa_owner_id = ?", ownerID)
@@ -175,14 +183,18 @@ func GetResources(ctx echo.Context) error {
 		}
 		home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 		if err != nil {
-			ctx.Logger().Error(errNoOwner)
+			ctx.Logger().Error(errNoOwner.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		q = q.Where("resource.sa_owner_id = ?", home).Where("user_id = ?", userID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("resource.name").Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetResources: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	records := make([]map[string]any, 0, len(resources))
@@ -192,12 +204,17 @@ func GetResources(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, records, len(records))
 }
 
-func getReachedResources(ctx echo.Context, actorID uuid.UUID, kind string) error {
+func getReachedResources(ctx *echo.Context, actorID uuid.UUID, kind string, withAccess bool) error {
 	rctx := ctx.Request().Context()
 	resources := make([]db.Resource, 0)
-	q := sdb.ObjectWhere(db.Instance().NewSelect().Model(&resources).Where("kind = ?", kind).Where("resource.sa_parent_id <> resource.id"), actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	q := db.Instance().NewSelect().Model(&resources).Where("kind = ?", kind).Where("resource.sa_parent_id <> resource.id")
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("resource.name").Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetResources: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	records := make([]map[string]any, 0, len(resources))
@@ -209,7 +226,7 @@ func getReachedResources(ctx echo.Context, actorID uuid.UUID, kind string) error
 	if head, ok := lockedHeads[kind]; ok {
 		locked, err := getLockedResources(rctx, actorID, kind, read)
 		if err != nil {
-			ctx.Logger().Errorf("GetResources: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		for _, resource := range locked {
@@ -241,7 +258,7 @@ func getLockedRecord(resource db.Resource, head []string) map[string]any {
 	return record
 }
 
-func GetResource(ctx echo.Context) error {
+func GetResource(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -250,15 +267,20 @@ func GetResource(ctx echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	resource := db.Resource{ID: resourceID}
@@ -266,16 +288,19 @@ func GetResource(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
+	if withAccess {
+		resource.Access = uc
+	}
 	return respond.JSON(ctx, http.StatusOK, getResourceRecord(resource), 1)
 }
 
-func PostResource(ctx echo.Context) error {
+func PostResource(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -303,7 +328,7 @@ func PostResource(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostResource: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		campaign := db.Campaign{ID: campaignID}
@@ -311,7 +336,7 @@ func PostResource(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostResource: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &campaign.ID
@@ -325,7 +350,7 @@ func PostResource(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusBadRequest, "parent_id is not a resource you read")
 			}
-			ctx.Logger().Errorf("PostResource: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		parent := db.Resource{ID: parentID}
@@ -342,18 +367,18 @@ func PostResource(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if resource.ParentID == uuid.Nil {
 		if resource.RootID, err = putResourceRoot(rctx, w, resource.UserID); err != nil {
-			ctx.Logger().Errorf("PostResource: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		resource.ParentID = resource.RootID
@@ -372,13 +397,13 @@ func PostResource(ctx echo.Context) error {
 		}
 		return putShare(tctx, tx, w, db.OBJECT_TYPE_RESOURCE, resource.ID, &resource.Share, nil, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, getResourceRecord(resource), 1)
 }
 
-func PutResource(ctx echo.Context) error {
+func PutResource(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -400,7 +425,7 @@ func PutResource(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	resource := db.Resource{ID: resourceID}
@@ -408,7 +433,7 @@ func PutResource(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if resource.ParentID == resource.ID {
@@ -431,17 +456,17 @@ func PutResource(ctx echo.Context) error {
 					if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 						return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 					}
-					ctx.Logger().Errorf("PutResource: %v", err)
+					ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 					return respond.ErrorInternal(ctx)
 				}
 				rootID, err := putResourceRoot(rctx, w, resource.UserID)
 				if err != nil {
-					ctx.Logger().Errorf("PutResource: %v", err)
+					ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 					return respond.ErrorInternal(ctx)
 				}
 				if rootID != resource.RootID {
 					if _, err := db.Instance().NewRaw(`SELECT claimius.migrate_root(?, ?, ?)`, db.OBJECT_TYPE_RESOURCE, resource.ID, rootID).Exec(rctx); err != nil {
-						ctx.Logger().Warnf("PutResource migrate_root: %v", err)
+						ctx.Logger().Warn(fmt.Sprintf("PutResource migrate_root: %v", err))
 						return respond.Error(ctx, http.StatusForbidden, "Cross-root reparenting requires admin")
 					}
 				}
@@ -460,7 +485,7 @@ func PutResource(ctx echo.Context) error {
 				if errors.Is(err, sdb.ErrNoAccess) {
 					return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 				}
-				ctx.Logger().Errorf("PutResource: %v", err)
+				ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 				return respond.ErrorInternal(ctx)
 			}
 			parent := db.Resource{ID: parentID}
@@ -468,12 +493,12 @@ func PutResource(ctx echo.Context) error {
 				if errors.Is(err, sql.ErrNoRows) {
 					return respond.Error(ctx, http.StatusNotFound, "Not found")
 				}
-				ctx.Logger().Errorf("PutResource: %v", err)
+				ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 				return respond.ErrorInternal(ctx)
 			}
 			ancestors, err := getResourceAncestors(rctx, parent.ID)
 			if err != nil {
-				ctx.Logger().Errorf("PutResource: %v", err)
+				ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 				return respond.ErrorInternal(ctx)
 			}
 			if parent.ID == resource.ID || slices.Contains(ancestors, resource.ID) {
@@ -481,7 +506,7 @@ func PutResource(ctx echo.Context) error {
 			}
 			if parent.RootID != resource.RootID {
 				if _, err := db.Instance().NewRaw(`SELECT claimius.migrate_root(?, ?, ?)`, db.OBJECT_TYPE_RESOURCE, resource.ID, parent.RootID).Exec(rctx); err != nil {
-					ctx.Logger().Warnf("PutResource migrate_root: %v", err)
+					ctx.Logger().Warn(fmt.Sprintf("PutResource migrate_root: %v", err))
 					return respond.Error(ctx, http.StatusForbidden, "Cross-root reparenting requires admin")
 				}
 			}
@@ -500,7 +525,7 @@ func PutResource(ctx echo.Context) error {
 				if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 					return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 				}
-				ctx.Logger().Errorf("PutResource: %v", err)
+				ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 				return respond.ErrorInternal(ctx)
 			}
 		}
@@ -517,13 +542,13 @@ func PutResource(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutResource", "update", db.OBJECT_TYPE_RESOURCE, resource.ID, resource.OwnerID, ac.UserClaimID, resource.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, getResourceRecord(resource), 1)
 }
 
-func DeleteResource(ctx echo.Context) error {
+func DeleteResource(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -541,7 +566,7 @@ func DeleteResource(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	resource := db.Resource{ID: resourceID}
@@ -549,7 +574,7 @@ func DeleteResource(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if resource.ParentID == resource.ID {
@@ -564,13 +589,13 @@ func DeleteResource(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteResource", "delete", db.OBJECT_TYPE_RESOURCE, resource.ID, resource.OwnerID, ac.UserClaimID, resource.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteResource: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func GetResourceUpdates(ctx echo.Context) error {
+func GetResourceUpdates(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -587,7 +612,7 @@ func GetResourceUpdates(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	updates := make([]db.ResourceUpdate, 0)
@@ -600,13 +625,13 @@ func GetResourceUpdates(ctx echo.Context) error {
 		q = q.Where("created_at > ?", after)
 	}
 	if err := q.Scan(rctx); err != nil {
-		ctx.Logger().Errorf("GetResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, updates, len(updates))
 }
 
-func PostResourceUpdate(ctx echo.Context) error {
+func PostResourceUpdate(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -627,19 +652,19 @@ func PostResourceUpdate(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostResourceUpdate: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostResourceUpdate: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	update := db.ResourceUpdate{ResourceID: resourceID, AuthorID: actorID, Body: body.Body}
 	if _, err := db.Instance().NewInsert().Model(&update).ExcludeColumn("id", "created_at").Returning("*").Exec(rctx); err != nil {
-		ctx.Logger().Errorf("PostResourceUpdate: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostResourceUpdate: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ResourceTopic(resourceID), broker.KindUpdate, update.ID.String(), broker.OpCreate)
 	return respond.JSON(ctx, http.StatusCreated, update, 1)
 }
 
-func PutResourceUpdates(ctx echo.Context) error {
+func PutResourceUpdates(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -660,7 +685,7 @@ func PutResourceUpdates(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	update := db.ResourceUpdate{ResourceID: resourceID, AuthorID: actorID, Body: body.Body}
@@ -671,14 +696,14 @@ func PutResourceUpdates(ctx echo.Context) error {
 		_, err := tx.NewInsert().Model(&update).ExcludeColumn("id", "created_at").Returning("*").Exec(tctx)
 		return err
 	}); err != nil {
-		ctx.Logger().Errorf("PutResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ResourceTopic(resourceID), broker.KindUpdate, update.ID.String(), broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, update, 1)
 }
 
-func DeleteResourceUpdates(ctx echo.Context) error {
+func DeleteResourceUpdates(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -695,11 +720,11 @@ func DeleteResourceUpdates(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := db.Instance().NewDelete().Model((*db.ResourceUpdate)(nil)).Where("resource_id = ?", resourceID).Exec(rctx); err != nil {
-		ctx.Logger().Errorf("DeleteResourceUpdates: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceUpdates: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	broker.Post(ctx.Request().Context(), broker.ResourceTopic(resourceID), broker.KindUpdate, resourceID.String(), broker.OpDelete)

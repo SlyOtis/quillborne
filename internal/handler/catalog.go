@@ -5,12 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -25,13 +26,20 @@ func getCatalogRecord(entry db.CatalogEntry) map[string]any {
 	record["description"] = entry.Description
 	record["digest"] = entry.Digest
 	record["user_id"] = entry.UserID
+	if entry.Access != nil {
+		record["access"] = entry.Access
+	}
 	return record
 }
 
-func GetCatalogEntries(ctx echo.Context) error {
+func GetCatalogEntries(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	kind := ctx.Param("kind")
 	if !catalogKinds[kind] {
@@ -42,9 +50,13 @@ func GetCatalogEntries(ctx echo.Context) error {
 	if digest := ctx.QueryParam("digest"); digest != "" {
 		q = q.Where("digest = ?", digest)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("catalog_entry.name").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetCatalogEntries: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntries: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	records := make([]map[string]any, 0, len(entries))
@@ -54,7 +66,7 @@ func GetCatalogEntries(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, records, len(records))
 }
 
-func GetCatalogEntry(ctx echo.Context) error {
+func GetCatalogEntry(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -63,26 +75,34 @@ func GetCatalogEntry(ctx echo.Context) error {
 	if !catalogKinds[kind] {
 		return respond.Error(ctx, http.StatusBadRequest, "kind must be classes or races")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
 	var entry db.CatalogEntry
 	if err := db.Instance().NewSelect().Model(&entry).Where("kind = ?", kind).Where("slug = ?", ctx.Param("slug")).Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetCatalogEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, entry.ID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, entry.ID, db.OBJECT_TYPE_CATALOG_ENTRY, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetCatalogEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		entry.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, getCatalogRecord(entry), 1)
 }
 
-func PutCatalogEntry(ctx echo.Context) error {
+func PutCatalogEntry(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -115,7 +135,7 @@ func PutCatalogEntry(ctx echo.Context) error {
 			if accessErr == nil || errors.Is(accessErr, sdb.ErrNotFound) || errors.Is(accessErr, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PutCatalogEntry: %v", accessErr)
+			ctx.Logger().Error(fmt.Sprintf("PutCatalogEntry: %v", accessErr))
 			return respond.ErrorInternal(ctx)
 		}
 		entry.Name = name
@@ -128,25 +148,25 @@ func PutCatalogEntry(ctx echo.Context) error {
 			}
 			return sdb.Write(tctx, tx, "PutCatalogEntry", "update", db.OBJECT_TYPE_CATALOG_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Name)
 		}); err != nil {
-			ctx.Logger().Errorf("PutCatalogEntry: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PutCatalogEntry: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		return respond.JSON(ctx, http.StatusOK, getCatalogRecord(entry), 1)
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Errorf("PutCatalogEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutCatalogEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	entry = db.CatalogEntry{Kind: kind, UserID: actorID, Slug: slug, Name: name, Description: description, Digest: digest, Entry: encoded, OwnerID: w.OwnerID, CreatedBy: w.Access.UserClaimID}
@@ -159,7 +179,7 @@ func PutCatalogEntry(ctx echo.Context) error {
 		}
 		return postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_CATALOG_ENTRY, entry.ID, sdb.ACCESS_MEMBER|sdb.ACCESS_READ)
 	}); err != nil {
-		ctx.Logger().Errorf("PutCatalogEntry: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutCatalogEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, getCatalogRecord(entry), 1)

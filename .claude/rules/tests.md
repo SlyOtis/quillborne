@@ -22,7 +22,7 @@ The `tester` agent holds this file and the `reviewer` agent runs what it describ
 
 5. A Go test in `test/go/` proves what the service decides: who may and who may not reach a route, what a stream delivers to whom, that an import upserts by key, that a write changes what the next read answers. It calls the handler in process as Testy or as Pip through `call`, with no server and no browser.
 6. A vitest spec proves what the web computes: the rules engine, the parser, the resolver, the bridge and the store under `web/src/lib/`, and the geometry, model and tools of nimap under `web/test/nimap/`. No network and no service.
-7. The browser proves what has to be seen: that a page opens, that a flow can be driven end to end, that a control answers. `just walk` runs `web/test/walk.sh` against the running stack as the debug user, and a flow that has to be watched is driven with the `nimon` skill, whose stories and test files live under `.nimon/` when a project has them. This repo has none yet.
+7. The browser proves what has to be seen: that a page opens, that a flow can be driven end to end, that a control answers. `just walk` runs `web/test/walk.sh` against the running stack as the debug user, in a headless `nimon` session of its own that it opens and closes, and a flow that has to be watched is driven with the `nimon` skill, whose stories and test files live under `.nimon/` when a project has them. This repo has none yet.
 8. hurl proves the api as a client meets it over HTTP: the status, the envelope and the headers of a request against the running service. This repo has no hurl suite and no recipe for one; bookable_server and nimployer keep theirs in `test/hurl/`, one file per call or per documented flow, run by their `just test-hurl`. Until the user names the folder and the recipe here, what hurl would prove is proved by rule 5.
 9. One thing is proved once, at the lowest kind that can prove it. An access rule is a Go test and is not walked again in the browser; a formula is a vitest spec and is not asserted again through a page; the browser asserts that the page shows the answer, never that the answer is right.
 
@@ -40,7 +40,7 @@ The `tester` agent holds this file and the `reviewer` agent runs what it describ
 
 ## Where a suite runs
 
-19. A suite never runs against a database that holds working data, and never against a deployed one. `test/go` reaches the database this checkout's `.env` names and skips when none answers.
+19. A suite never runs against a database that holds working data, and never against a deployed one. `test/go` builds its own database on the Postgres this checkout's `.env` names, migrates it with `just migrate`, runs against it and drops it at the end (`TestMain` in `test/go/access_test.go`); it skips when no Postgres answers.
 20. A test makes the rows it needs through the handlers and reads only those; it never depends on `database/state/local.ndjson` and never on a row another test made.
 21. A spec that measures time runs alone: `web/test/nimap/tools/performance.spec.ts` runs after the rest, which the `test` script of `web/package.json` does. A timeout on a loaded machine is told from a failure by running the one spec again alone.
 

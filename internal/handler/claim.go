@@ -3,13 +3,14 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -40,7 +41,7 @@ type BodyClaimObject struct {
 	Access     *sdb.ClaimAccess `json:"access"`
 }
 
-func GetClaim(ctx echo.Context) error {
+func GetClaim(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -59,7 +60,7 @@ func GetClaim(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusOK, claim, 1)
 }
 
-func GetObjectClaims(ctx echo.Context) error {
+func GetObjectClaims(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -80,18 +81,18 @@ func GetObjectClaims(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("GetObjectClaims: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetObjectClaims: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	claims, err := sdb.Instance().GetObjectClaims(rctx, actorID, objectID, objectType)
 	if err != nil {
-		ctx.Logger().Errorf("GetObjectClaims: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetObjectClaims: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, claims, len(claims))
 }
 
-func PostClaim(ctx echo.Context) error {
+func PostClaim(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -109,7 +110,7 @@ func PostClaim(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaim: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaim: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	var claimID uuid.UUID
@@ -121,7 +122,7 @@ func PostClaim(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostClaim", "create", sdb.OBJECT_TYPE_CLAIM, claimID, w.OwnerID, w.Access.UserClaimID, body.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PostClaim: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaim: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	claim, err := sdb.Instance().GetClaim(rctx, actorID, claimID, sdb.ACCESS_READ)
@@ -131,7 +132,7 @@ func PostClaim(ctx echo.Context) error {
 	return respond.JSON(ctx, http.StatusCreated, claim, 1)
 }
 
-func PostClaimUser(ctx echo.Context) error {
+func PostClaimUser(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -153,7 +154,7 @@ func PostClaimUser(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
@@ -161,7 +162,7 @@ func PostClaimUser(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -173,13 +174,13 @@ func PostClaimUser(ctx echo.Context) error {
 		if strings.Contains(err.Error(), "duplicate key") {
 			return respond.Error(ctx, http.StatusConflict, "The user holds the claim")
 		}
-		ctx.Logger().Errorf("PostClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusCreated)
 }
 
-func DeleteClaimUser(ctx echo.Context) error {
+func DeleteClaimUser(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -201,7 +202,7 @@ func DeleteClaimUser(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
@@ -209,7 +210,7 @@ func DeleteClaimUser(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -218,13 +219,13 @@ func DeleteClaimUser(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteClaimUser", "delete", sdb.OBJECT_TYPE_USER_CLAIM, claimID, w.OwnerID, w.Access.UserClaimID, "Revoked claim from user")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteClaimUser: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
-func PostClaimObject(ctx echo.Context) error {
+func PostClaimObject(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -249,7 +250,7 @@ func PostClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, body.ObjectID, objectType, sdb.ACCESS_WRITE); err != nil {
@@ -259,7 +260,7 @@ func PostClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	access := sdb.ACCESS_READ
@@ -271,7 +272,7 @@ func PostClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -280,13 +281,13 @@ func PostClaimObject(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostClaimObject", "create", sdb.OBJECT_TYPE_CLAIM_OBJECT, body.ObjectID, w.OwnerID, w.Access.UserClaimID, "Bound claim to object")
 	}); err != nil {
-		ctx.Logger().Errorf("PostClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusCreated)
 }
 
-func DeleteClaimObject(ctx echo.Context) error {
+func DeleteClaimObject(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -311,7 +312,7 @@ func DeleteClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, objectID, objectType, sdb.ACCESS_WRITE); err != nil {
@@ -321,7 +322,7 @@ func DeleteClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	w, err := postWriter(rctx, actorID, nil)
@@ -329,7 +330,7 @@ func DeleteClaimObject(ctx echo.Context) error {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -338,7 +339,7 @@ func DeleteClaimObject(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteClaimObject", "delete", sdb.OBJECT_TYPE_CLAIM_OBJECT, objectID, w.OwnerID, w.Access.UserClaimID, "Unbound claim from object")
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteClaimObject: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)

@@ -10,7 +10,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -293,7 +293,7 @@ func TestARequestWhoseClientLeftIsNeverAnsweredAsARefusal(t *testing.T) {
 	if status, answer := call(t, player, http.MethodGet, target, "", nil, handler.GetSongs); status != http.StatusOK {
 		t.Fatalf("a seated player could not list the table's songs: %d %+v", status, answer.Error)
 	}
-	status, _ := call(t, player, http.MethodGet, target, "", nil, func(ctx echo.Context) error {
+	status, _ := call(t, player, http.MethodGet, target, "", nil, func(ctx *echo.Context) error {
 		left, cancel := context.WithCancel(ctx.Request().Context())
 		cancel()
 		ctx.SetRequest(ctx.Request().WithContext(left))
@@ -310,7 +310,7 @@ func TestACreateWhoseClientLeftIsNeverAnsweredAsARefusal(t *testing.T) {
 	if status, answer := call(t, dungeonMaster, http.MethodPost, "/api/monster", body, nil, handler.PostMonster); status != http.StatusCreated {
 		t.Fatalf("PostMonster: %d %+v", status, answer.Error)
 	}
-	status, _ := call(t, dungeonMaster, http.MethodPost, "/api/monster", body, nil, func(ctx echo.Context) error {
+	status, _ := call(t, dungeonMaster, http.MethodPost, "/api/monster", body, nil, func(ctx *echo.Context) error {
 		left, cancel := context.WithCancel(ctx.Request().Context())
 		cancel()
 		ctx.SetRequest(ctx.Request().WithContext(left))

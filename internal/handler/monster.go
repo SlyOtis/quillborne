@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -12,8 +13,8 @@ import (
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
-	"github.com/nimling/nimbody/respond"
+	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
 )
@@ -79,10 +80,14 @@ func putMonsterBody(item *db.Monster, body BodyMonster) ([]string, error) {
 	return columns, nil
 }
 
-func GetMonsters(ctx echo.Context) error {
+func GetMonsters(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	monsters := make([]db.Monster, 0)
 	q := db.Instance().NewSelect().Model(&monsters)
@@ -93,15 +98,19 @@ func GetMonsters(ctx echo.Context) error {
 		}
 		q = q.Where("monster.sa_owner_id = ?", ownerID)
 	}
-	q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ, nil, nil, 0)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ, nil, nil, 0)
+	}
 	if err := q.OrderExpr("monster.name ASC, monster.id ASC").Scan(ctx.Request().Context()); err != nil {
-		ctx.Logger().Errorf("GetMonsters: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMonsters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, monsters, len(monsters))
 }
 
-func GetMonster(ctx echo.Context) error {
+func GetMonster(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -110,12 +119,17 @@ func GetMonster(ctx echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, monsterID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ); err != nil {
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, monsterID, db.OBJECT_TYPE_MONSTER, sdb.ACCESS_READ)
+	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Monster{ID: monsterID}
@@ -123,13 +137,16 @@ func GetMonster(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("GetMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("GetMonster: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if withAccess {
+		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func PostMonster(ctx echo.Context) error {
+func PostMonster(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -155,7 +172,7 @@ func PostMonster(ctx echo.Context) error {
 			if errors.Is(err, sdb.ErrNoAccess) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 			}
-			ctx.Logger().Errorf("PostMonster: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostMonster: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		campaign = &db.Campaign{ID: *body.OwnerID}
@@ -163,7 +180,7 @@ func PostMonster(ctx echo.Context) error {
 			if errors.Is(err, sql.ErrNoRows) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
-			ctx.Logger().Errorf("PostMonster: %v", err)
+			ctx.Logger().Error(fmt.Sprintf("PostMonster: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
 		ownerID = &campaign.ID
@@ -171,13 +188,13 @@ func PostMonster(ctx echo.Context) error {
 	w, err := postWriter(rctx, actorID, ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err)
+			ctx.Logger().Error(err.Error())
 			return respond.ErrorInternal(ctx)
 		}
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PostMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Monster{
@@ -221,13 +238,13 @@ func PostMonster(ctx echo.Context) error {
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_MONSTER, item.ID, want, nil)
 	}); err != nil {
-		ctx.Logger().Errorf("PostMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PostMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusCreated, item, 1)
 }
 
-func PutMonster(ctx echo.Context) error {
+func PutMonster(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -249,7 +266,7 @@ func PutMonster(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("PutMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Monster{ID: monsterID}
@@ -257,7 +274,7 @@ func PutMonster(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("PutMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	changed, err := putMonsterBody(&item, body)
@@ -292,13 +309,13 @@ func PutMonster(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PutMonster", "update", db.OBJECT_TYPE_MONSTER, item.ID, item.OwnerID, ac.UserClaimID, item.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("PutMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("PutMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
-func DeleteMonster(ctx echo.Context) error {
+func DeleteMonster(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
@@ -316,7 +333,7 @@ func DeleteMonster(ctx echo.Context) error {
 		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
-		ctx.Logger().Errorf("DeleteMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Monster{ID: monsterID}
@@ -324,7 +341,7 @@ func DeleteMonster(ctx echo.Context) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		ctx.Logger().Errorf("DeleteMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -333,7 +350,7 @@ func DeleteMonster(ctx echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "DeleteMonster", "delete", db.OBJECT_TYPE_MONSTER, item.ID, item.OwnerID, ac.UserClaimID, item.Name)
 	}); err != nil {
-		ctx.Logger().Errorf("DeleteMonster: %v", err)
+		ctx.Logger().Error(fmt.Sprintf("DeleteMonster: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)

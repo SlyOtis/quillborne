@@ -46,7 +46,7 @@ brew install go node pnpm just
 go install github.com/air-verse/air@latest
 ```
 
-Do not run `just install` for this: it also installs the Azure CLI, playwright-cli and the private `sauth` cli, which
+Do not run `just install` for this: it also installs the Azure CLI, nimon and the private `sauth` cli, which
 a local run never uses.
 
 ## 2. Keys

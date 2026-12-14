@@ -3,154 +3,268 @@ package handler
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	profile := api.Group("/profile", userAuth)
-	profile.GET("", GetProfile)
-	profile.POST("", PostProfile)
-	profile.PUT("", PutProfile)
-	profile.GET("/stream", GetProfileStream)
-	profile.GET("/list", GetProfiles)
-	profile.GET("/details", GetProfileDetails)
-	profile.PUT("/details", PutProfileDetails)
-	profile.POST("/friend", PostProfileFriend)
-	profile.DELETE("/friend/:user_id", DeleteProfileFriend)
-	profile.GET("/:user_id", GetProfileUser)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetProfile},
+		{Method: http.MethodPost, Path: "", Handler: PostProfile},
+		{Method: http.MethodPut, Path: "", Handler: PutProfile},
+		{Method: http.MethodGet, Path: "/stream", Handler: GetProfileStream},
+		{Method: http.MethodGet, Path: "/list", Handler: GetProfiles},
+		{Method: http.MethodGet, Path: "/details", Handler: GetProfileDetails},
+		{Method: http.MethodPut, Path: "/details", Handler: PutProfileDetails},
+		{Method: http.MethodPost, Path: "/friend", Handler: PostProfileFriend},
+		{Method: http.MethodDelete, Path: "/friend/:user_id", Handler: DeleteProfileFriend},
+		{Method: http.MethodGet, Path: "/:user_id", Handler: GetProfileUser},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := profile.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	character := api.Group("/character", userAuth)
-	character.GET("", GetCharacters)
-	character.POST("", PostCharacter)
-	character.GET("/:id", GetCharacter)
-	character.PUT("/:id", PutCharacter)
-	character.DELETE("/:id", DeleteCharacter)
-	character.PUT("/:id/played", PutCharacterPlayed)
-	character.GET("/:id/sources", GetCharacterSources)
-	character.PUT("/:id/sources", PutCharacterSources)
-	character.POST("/:id/inventory", PostCharacterInventory)
-	character.PUT("/:id/inventory/:item_id", PutCharacterInventory)
-	character.DELETE("/:id/inventory/:item_id", DeleteCharacterInventory)
-	character.PUT("/:id/currency", PutCharacterCurrency)
-	character.GET("/:id/stream", GetCharacterStream)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetCharacters},
+		{Method: http.MethodPost, Path: "", Handler: PostCharacter},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetCharacter},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutCharacter},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteCharacter},
+		{Method: http.MethodPut, Path: "/:id/played", Handler: PutCharacterPlayed},
+		{Method: http.MethodGet, Path: "/:id/sources", Handler: GetCharacterSources},
+		{Method: http.MethodPut, Path: "/:id/sources", Handler: PutCharacterSources},
+		{Method: http.MethodPost, Path: "/:id/inventory", Handler: PostCharacterInventory},
+		{Method: http.MethodPut, Path: "/:id/inventory/:item_id", Handler: PutCharacterInventory},
+		{Method: http.MethodDelete, Path: "/:id/inventory/:item_id", Handler: DeleteCharacterInventory},
+		{Method: http.MethodPut, Path: "/:id/currency", Handler: PutCharacterCurrency},
+		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetCharacterStream},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := character.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	vehicle := api.Group("/vehicle", userAuth)
-	vehicle.GET("", GetVehicles)
-	vehicle.POST("", PostVehicle)
-	vehicle.GET("/:id", GetVehicle)
-	vehicle.PUT("/:id", PutVehicle)
-	vehicle.DELETE("/:id", DeleteVehicle)
-	vehicle.GET("/:id/stream", GetVehicleStream)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetVehicles},
+		{Method: http.MethodPost, Path: "", Handler: PostVehicle},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetVehicle},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutVehicle},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteVehicle},
+		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetVehicleStream},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := vehicle.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	monster := api.Group("/monster", userAuth)
-	monster.GET("", GetMonsters)
-	monster.POST("", PostMonster)
-	monster.GET("/:id", GetMonster)
-	monster.PUT("/:id", PutMonster)
-	monster.DELETE("/:id", DeleteMonster)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetMonsters},
+		{Method: http.MethodPost, Path: "", Handler: PostMonster},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetMonster},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutMonster},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteMonster},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := monster.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	spell := api.Group("/spell", userAuth)
-	spell.GET("", GetSpells)
-	spell.POST("", PostSpell)
-	spell.GET("/:id", GetSpell)
-	spell.PUT("/:id", PutSpell)
-	spell.DELETE("/:id", DeleteSpell)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetSpells},
+		{Method: http.MethodPost, Path: "", Handler: PostSpell},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetSpell},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutSpell},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteSpell},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := spell.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	song := api.Group("/song", userAuth)
-	song.GET("", GetSongs)
-	song.POST("", PostSong)
-	song.PUT("/:id", PutSong)
-	song.DELETE("/:id", DeleteSong)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetSongs},
+		{Method: http.MethodPost, Path: "", Handler: PostSong},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutSong},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteSong},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := song.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	campaign := api.Group("/campaign", userAuth)
-	campaign.GET("", GetCampaigns)
-	campaign.POST("", PostCampaign)
-	campaign.GET("/:id", GetCampaign)
-	campaign.PUT("/:id", PutCampaign)
-	campaign.DELETE("/:id", DeleteCampaign)
-	campaign.POST("/:id/player", PostCampaignPlayer)
-	campaign.DELETE("/:id/player/:user_id", DeleteCampaignPlayer)
-	campaign.GET("/:id/character", GetCampaignCharacters)
-	campaign.POST("/:id/character/:character_id", PostCampaignCharacter)
-	campaign.DELETE("/:id/character/:character_id", DeleteCampaignCharacter)
-	campaign.GET("/:id/stream", GetCampaignStream)
-	campaign.GET("/:id/map", GetMaps)
-	campaign.POST("/:id/map", PostMap)
-	campaign.PUT("/:id/map/:map_id", PutMap)
-	campaign.DELETE("/:id/map/:map_id", DeleteMap)
-	campaign.GET("/:id/encounter", GetEncounters)
-	campaign.POST("/:id/encounter", PostEncounter)
-	campaign.PUT("/:id/encounter/:encounter_id", PutEncounter)
-	campaign.DELETE("/:id/encounter/:encounter_id", DeleteEncounter)
-	campaign.GET("/:id/chat", GetChatEntries)
-	campaign.POST("/:id/chat", PostChatEntry)
-	campaign.PUT("/:id/chat/:entry_id", PutChatEntry)
-	campaign.DELETE("/:id/chat/:entry_id", DeleteChatEntry)
-	campaign.GET("/:id/stash", GetStash)
-	campaign.PUT("/:id/stash", PutStash)
-	campaign.POST("/:id/stash/take", PostStashTake)
-	campaign.POST("/:id/stash/give", PostStashGive)
-	campaign.POST("/:id/stash/items", PostStashItem)
-	campaign.DELETE("/:id/stash/items/:item_id", DeleteStashItem)
-	campaign.PUT("/:id/stash/coin", PutStashCoin)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetCampaigns},
+		{Method: http.MethodPost, Path: "", Handler: PostCampaign},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetCampaign},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutCampaign},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteCampaign},
+		{Method: http.MethodPost, Path: "/:id/player", Handler: PostCampaignPlayer},
+		{Method: http.MethodDelete, Path: "/:id/player/:user_id", Handler: DeleteCampaignPlayer},
+		{Method: http.MethodGet, Path: "/:id/character", Handler: GetCampaignCharacters},
+		{Method: http.MethodPost, Path: "/:id/character/:character_id", Handler: PostCampaignCharacter},
+		{Method: http.MethodDelete, Path: "/:id/character/:character_id", Handler: DeleteCampaignCharacter},
+		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetCampaignStream},
+		{Method: http.MethodGet, Path: "/:id/map", Handler: GetMaps},
+		{Method: http.MethodPost, Path: "/:id/map", Handler: PostMap},
+		{Method: http.MethodPut, Path: "/:id/map/:map_id", Handler: PutMap},
+		{Method: http.MethodDelete, Path: "/:id/map/:map_id", Handler: DeleteMap},
+		{Method: http.MethodGet, Path: "/:id/encounter", Handler: GetEncounters},
+		{Method: http.MethodPost, Path: "/:id/encounter", Handler: PostEncounter},
+		{Method: http.MethodPut, Path: "/:id/encounter/:encounter_id", Handler: PutEncounter},
+		{Method: http.MethodDelete, Path: "/:id/encounter/:encounter_id", Handler: DeleteEncounter},
+		{Method: http.MethodGet, Path: "/:id/chat", Handler: GetChatEntries},
+		{Method: http.MethodPost, Path: "/:id/chat", Handler: PostChatEntry},
+		{Method: http.MethodPut, Path: "/:id/chat/:entry_id", Handler: PutChatEntry},
+		{Method: http.MethodDelete, Path: "/:id/chat/:entry_id", Handler: DeleteChatEntry},
+		{Method: http.MethodGet, Path: "/:id/stash", Handler: GetStash},
+		{Method: http.MethodPut, Path: "/:id/stash", Handler: PutStash},
+		{Method: http.MethodPost, Path: "/:id/stash/take", Handler: PostStashTake},
+		{Method: http.MethodPost, Path: "/:id/stash/give", Handler: PostStashGive},
+		{Method: http.MethodPost, Path: "/:id/stash/items", Handler: PostStashItem},
+		{Method: http.MethodDelete, Path: "/:id/stash/items/:item_id", Handler: DeleteStashItem},
+		{Method: http.MethodPut, Path: "/:id/stash/coin", Handler: PutStashCoin},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := campaign.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	resource := api.Group("/resource", userAuth)
-	resource.GET("", GetResources)
-	resource.POST("", PostResource)
-	resource.GET("/:id", GetResource)
-	resource.PUT("/:id", PutResource)
-	resource.DELETE("/:id", DeleteResource)
-	resource.GET("/:id/stream", GetResourceStream)
-	resource.GET("/:id/update", GetResourceUpdates)
-	resource.POST("/:id/update", PostResourceUpdate)
-	resource.PUT("/:id/update", PutResourceUpdates)
-	resource.DELETE("/:id/update", DeleteResourceUpdates)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetResources},
+		{Method: http.MethodPost, Path: "", Handler: PostResource},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetResource},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutResource},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteResource},
+		{Method: http.MethodGet, Path: "/:id/stream", Handler: GetResourceStream},
+		{Method: http.MethodGet, Path: "/:id/update", Handler: GetResourceUpdates},
+		{Method: http.MethodPost, Path: "/:id/update", Handler: PostResourceUpdate},
+		{Method: http.MethodPut, Path: "/:id/update", Handler: PutResourceUpdates},
+		{Method: http.MethodDelete, Path: "/:id/update", Handler: DeleteResourceUpdates},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := resource.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	asset := api.Group("/asset", userAuth)
-	asset.GET("", GetAssets)
-	asset.POST("", PostAsset)
-	asset.GET("/object", GetObjectAssets)
-	asset.GET("/:id", GetAsset)
-	asset.POST("/:id", PostAssetUpload)
-	asset.PUT("/:id", PutAsset)
-	asset.DELETE("/:id", DeleteAsset)
-	asset.GET("/:id/data", GetAssetData)
-	asset.HEAD("/:id/data", GetAssetData)
-	asset.POST("/:id/object", PostObjectAsset)
-	asset.PUT("/:id/object", PutObjectAsset)
-	asset.DELETE("/:id/object/:object_id", DeleteObjectAsset)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetAssets},
+		{Method: http.MethodPost, Path: "", Handler: PostAsset},
+		{Method: http.MethodGet, Path: "/object", Handler: GetObjectAssets},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetAsset},
+		{Method: http.MethodPost, Path: "/:id", Handler: PostAssetUpload},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutAsset},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteAsset},
+		{Method: http.MethodGet, Path: "/:id/data", Handler: GetAssetData},
+		{Method: http.MethodHead, Path: "/:id/data", Handler: GetAssetData},
+		{Method: http.MethodPost, Path: "/:id/object", Handler: PostObjectAsset},
+		{Method: http.MethodPut, Path: "/:id/object", Handler: PutObjectAsset},
+		{Method: http.MethodDelete, Path: "/:id/object/:object_id", Handler: DeleteObjectAsset},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := asset.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	file := api.Group("/file", userAuth)
-	file.GET("", GetFiles)
-	file.GET("/:id", GetFile)
-	file.POST("/move", PostAssetMove)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetFiles},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetFile},
+		{Method: http.MethodPost, Path: "/move", Handler: PostAssetMove},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := file.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	tag := api.Group("/tag", userAuth)
-	tag.GET("", GetTags)
-	tag.POST("", PostTag)
-	tag.GET("/:id", GetTag)
-	tag.PUT("/:id", PutTag)
-	tag.DELETE("/:id", DeleteTag)
-	tag.POST("/:id/object", PostTagObject)
-	tag.DELETE("/:id/object", DeleteTagObject)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetTags},
+		{Method: http.MethodPost, Path: "", Handler: PostTag},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetTag},
+		{Method: http.MethodPut, Path: "/:id", Handler: PutTag},
+		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteTag},
+		{Method: http.MethodPost, Path: "/:id/object", Handler: PostTagObject},
+		{Method: http.MethodDelete, Path: "/:id/object", Handler: DeleteTagObject},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := tag.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	ai := api.Group("/ai", userAuth)
-	ai.Match([]string{http.MethodGet, http.MethodPost}, "/*", PostAI)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "/*", Handler: PostAI},
+		{Method: http.MethodPost, Path: "/*", Handler: PostAI},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := ai.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	catalog := api.Group("/catalog", userAuth)
-	catalog.GET("/:kind", GetCatalogEntries)
-	catalog.GET("/:kind/:slug", GetCatalogEntry)
-	catalog.PUT("/:kind/:slug", PutCatalogEntry)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "/:kind", Handler: GetCatalogEntries},
+		{Method: http.MethodGet, Path: "/:kind/:slug", Handler: GetCatalogEntry},
+		{Method: http.MethodPut, Path: "/:kind/:slug", Handler: PutCatalogEntry},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := catalog.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
-	api.GET("/search", GetSearch, userAuth)
-	api.POST("/search", GetSearch, userAuth)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "/search", Handler: GetSearch, Middlewares: []echo.MiddlewareFunc{userAuth}},
+		{Method: http.MethodPost, Path: "/search", Handler: GetSearch, Middlewares: []echo.MiddlewareFunc{userAuth}},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := api.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 
 	claim := api.Group("/claim", userAuth)
-	claim.POST("", PostClaim)
-	claim.GET("/:id", GetClaim)
-	claim.POST("/:id/user", PostClaimUser)
-	claim.DELETE("/:id/user/:user_id", DeleteClaimUser)
-	claim.POST("/:id/object", PostClaimObject)
-	claim.DELETE("/:id/object/:object_id", DeleteClaimObject)
-	api.GET("/:type/:id/claim", GetObjectClaims, userAuth)
+	for _, route := range []echo.Route{
+		{Method: http.MethodPost, Path: "", Handler: PostClaim},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetClaim},
+		{Method: http.MethodPost, Path: "/:id/user", Handler: PostClaimUser},
+		{Method: http.MethodDelete, Path: "/:id/user/:user_id", Handler: DeleteClaimUser},
+		{Method: http.MethodPost, Path: "/:id/object", Handler: PostClaimObject},
+		{Method: http.MethodDelete, Path: "/:id/object/:object_id", Handler: DeleteClaimObject},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := claim.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
+
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "/:type/:id/claim", Handler: GetObjectClaims, Middlewares: []echo.MiddlewareFunc{userAuth}},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := api.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
 }

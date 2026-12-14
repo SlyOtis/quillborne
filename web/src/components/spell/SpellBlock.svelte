@@ -2,7 +2,7 @@
   import { getAssetTab } from '$lib/api'
   import type { Spell } from '$lib/api/types'
   import { getSpellLevel } from '$lib/resources'
-  import BlockReader from '$components/ui/BlockReader.svelte'
+  import { MarBlockReader } from '@nimling/marblocks/svelte'
   import Chip from '$components/ui/Chip.svelte'
 
   const {
@@ -46,7 +46,7 @@
   </dl>
 
   {#if spell.description.trim()}
-    <div class="dnd-spell-prose"><BlockReader value={spell.description} openAsset={getAssetTab} /></div>
+    <div class="dnd-spell-prose"><MarBlockReader value={spell.description} readonlyDisplay="block" openAsset={getAssetTab} /></div>
   {/if}
 
   {#if spell.higher_levels.trim()}

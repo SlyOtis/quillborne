@@ -2,8 +2,9 @@
   import { getAssets, getAssetTab, isDeadFile, postFile } from '$lib/api'
   import {getContext} from "svelte";
   import type {CharacterContext} from "$lib/types";
-  import {getColumns, getDocument, type Block, type MediaAsset, type MediaKind, type Mention} from "$lib/blocks";
-  import BlockEditor from "$components/ui/BlockEditor.svelte";
+  import {marDocumentFromJson, type MarBlockMention, type MarMediaAsset, type MarMediaKind} from "@nimling/marblocks/core";
+  import {MarBlockEditor} from "@nimling/marblocks/svelte";
+  import {createPoll, slashCommands} from "$lib/blocks";
   import GalleryDialog from "$components/GalleryDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
@@ -16,19 +17,17 @@
 
   const {background, info} = getContext<CharacterContext>('character')
 
-  let media = $state<{kind: MediaKind, current?: string, resolve: (asset: MediaAsset | null) => void} | null>(null)
+  let media = $state<{kind: MarMediaKind, current?: string, resolve: (asset: MarMediaAsset | null) => void} | null>(null)
 
   const story = $derived($background.description ?? '')
-  const pictures = $derived([...new Set([$info.imageUrl, ...getPictures(getDocument(story).blocks)])].filter(address => address && !isDeadFile(address)))
+  const pictures = $derived([...new Set([$info.imageUrl, ...getPictures(story)])].filter(address => address && !isDeadFile(address)))
   let galleryOpen = $state(false)
   let galleryAt = $state(0)
 
-  function getPictures(blocks: Block[]): string[] {
-    return blocks.flatMap((block) =>
-      block.kind === 'columns' ? getColumns(block.text).flatMap((column) => getPictures(getDocument(column).blocks))
-        : block.kind === 'image' && block.options.src ? [block.options.src]
-          : []
-    )
+  function getPictures(content: string): string[] {
+    return Object.values(marDocumentFromJson(content).blocks ?? {})
+      .filter((block) => block.kind === 'image' && block.options.src)
+      .map((block) => String(block.options.src))
   }
 
   function openPicture(at: number) {
@@ -40,29 +39,31 @@
     background.update((state) => ({...state, description: next}))
   }
 
-  async function seek(mark: '@' | '#', query: string): Promise<Mention[]> {
-    if (mark === '#') return []
+  async function seek(query: string): Promise<MarBlockMention[]> {
     const wanted = query.toLowerCase()
     return ($background.additional ?? [])
       .filter((one) => one.title.toLowerCase().includes(wanted))
-      .map((one) => ({id: one.title, label: one.title.replace(/\s+/g, '')}))
+      .map((one) => ({id: one.title, label: one.title}))
   }
 
-  function getMedia(kind: MediaKind, current?: string): Promise<MediaAsset | null> {
+  function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = {kind, current, resolve}))
   }
 
-  function postMedia(file: File): Promise<MediaAsset> {
+  function postMedia(file: File): Promise<MarMediaAsset> {
     return postFile(file, {kind: 'user'})
   }
 </script>
 
 {#snippet prose()}
-    <BlockEditor
+    <MarBlockEditor
         value={story}
         placeholder="Write their story, or press slash for a block"
+        {slashCommands}
+        {createPoll}
+        readonlyDisplay="block"
         onchange={write}
-        onsearch={seek}
+        searchMentions={seek}
         requestMedia={getMedia}
         uploadFile={postMedia}
         openAsset={getAssetTab}

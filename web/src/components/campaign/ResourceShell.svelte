@@ -20,7 +20,10 @@
     type ResourceKind
   } from '$lib/resources'
   import { joinDoc, type Session } from '$lib/collab'
-  import { getDocument, getDocumentMarkdown, type MediaAsset, type MediaKind, type Mention, type Reference } from '$lib/blocks'
+  import { insertBlock, makeBlock, marDocumentFromJson, updateBlock, type MarBlockMention, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
+  import { MarBlockEditor, MarBlockReader, type BlockEngine, type SlashCommand } from '@nimling/marblocks/svelte'
+  import { createYBinding } from '@nimling/marblocks/collab'
+  import { createPoll, slashCommands } from '$lib/blocks'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import FrameDialog from '$components/FrameDialog.svelte'
@@ -29,10 +32,8 @@
   import Portrait from '$components/ui/Portrait.svelte'
   import { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte'
   import { unfold } from '$lib/unfold'
-  import BlockEditor from '$components/ui/BlockEditor.svelte'
   import BlockSidebar from '$components/ui/BlockSidebar.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
-  import BlockReader from '$components/ui/BlockReader.svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
@@ -101,9 +102,9 @@
   let frameOpen = $state(false)
   let galleryOpen = $state(false)
   let blocksOpen = $state(false)
-  let editor = $state<ReturnType<typeof BlockEditor>>()
+  let editor = $state<ReturnType<typeof MarBlockEditor>>()
   let galleryAt = $state(0)
-  let media = $state<{ kind: MediaKind; current?: string; resolve: (asset: MediaAsset | null) => void } | null>(null)
+  let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
   let frame = $state('')
   let tagLine = $state('')
 
@@ -150,32 +151,26 @@
     { id: under, title: shape.many },
     ...trail.filter((step) => step.id !== recordId).map((step) => ({ id: `${under}/${step.id}`, title: step.title }))
   ])
-  const names = $derived(all.map((entry) => ({ id: entry.id, label: entry.title.replace(/\s+/g, ''), icon: entry.image || undefined })))
-  const words = $derived([...new Set(all.flatMap((entry) => entry.tags))].sort().map((tag) => ({ id: tag, label: tag })))
+  const names = $derived<MarBlockMention[]>(all.map((entry) => ({ id: entry.id, label: entry.title, href: entry.id, image: entry.image || undefined })))
 
-  /** What the at and hash popups offer, out of the roll that is already loaded. */
-  async function seek(mark: '@' | '#', query: string): Promise<Mention[]> {
+  /** What the mention popup offers, out of the roll that is already loaded. */
+  async function seek(query: string): Promise<MarBlockMention[]> {
     const wanted = query.toLowerCase()
-    return (mark === '@' ? names : words).filter((one) => one.label.toLowerCase().includes(wanted))
+    return names.filter((one) => one.label.toLowerCase().includes(wanted))
   }
 
   /**
-   * A written reference is resolved against what the roll actually holds: an at
-   * name opens the resource it names, a hash word opens the roll narrowed to it.
+   * A mention is resolved against what the roll actually holds: by the id it was
+   * picked with, or by the name a mention written before the picker carries.
    * A name nothing answers to is left alone rather than opening the wrong page.
    */
-  async function follow(reference: Reference) {
-    if (reference.id && reference.mark === '@') {
-      navigate(`${under}/${reference.id}`)
+  async function follow(mention: { id: string }) {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mention.id)) {
+      navigate(`${under}/${mention.id}`)
       return
     }
 
-    if (reference.mark === '#') {
-      navigate(`${under}?tag=${encodeURIComponent(reference.label)}`)
-      return
-    }
-
-    const wanted = reference.label.toLowerCase()
+    const wanted = mention.id.replace(/\s+/g, '').toLowerCase()
     const matches = (entry: Resource) => entry.title.replace(/\s+/g, '').toLowerCase() === wanted
 
     const here = all.find(matches)
@@ -201,7 +196,7 @@
       return
     }
 
-    word = `Nothing on any roll is called ${reference.label}.`
+    word = `Nothing on any roll is called ${mention.id}.`
   }
 
   function limb(entry: Resource): TreeRow {
@@ -270,8 +265,8 @@
     tagLine = found.tags.join(', ')
   })
 
-  let session = $state<Session | null>(null)
-  let syncing = false
+  let session = $state.raw<Session | null>(null)
+  let bound = $state(false)
 
   function openWriting() {
     began = shot
@@ -283,34 +278,22 @@
   }
 
   function joinShared() {
-    const held = joinDoc(owner, shape.part, recordId, one.content)
-    session = held
-
-    held.content.observe(() => {
-      if (syncing) return
-      const written = held.content.toString()
-      if (written === one.content) return
-      stepping = true
-      one.content = written
+    const joined = joinDoc(owner, shape.part, recordId)
+    session = joined
+    void joined.ready.then(() => {
+      if (session === joined) bound = true
     })
   }
 
-  /** Hands a local edit to the shared document as the smallest change that explains it. */
-  function share(written: string) {
-    const shared = session?.content
-    if (!shared || written === shared.toString()) return
-
-    syncing = true
-    shared.doc?.transact(() => {
-      shared.delete(0, shared.length)
-      shared.insert(0, written)
-    }, 'self')
-    syncing = false
+  /** Binds the editor to the shared document the page is written in, once it holds what was stored. */
+  function share(engine: BlockEngine) {
+    return createYBinding(engine, { ydoc: (session as Session).ydoc })
   }
 
   async function leaveShared() {
     const held = session
     session = null
+    bound = false
     await held?.leave()
   }
 
@@ -321,6 +304,8 @@
     stepping = true
     one = { ...one, ...held, id: one.id, created_at: one.created_at }
     tagLine = tags ?? ''
+    const engine = session ? editor?.getEngine() : undefined
+    engine?.dispatch(() => ({ doc: marDocumentFromJson(one.content) }))
   }
 
   function stepBack() {
@@ -356,27 +341,40 @@
     }
   }
 
-  function getMedia(kind: MediaKind, current?: string): Promise<MediaAsset | null> {
+  function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))
   }
 
+  /** The question, the choices and the tally of a poll, read from the votes the block keeps. */
+  async function resolvePoll(pollId: string): Promise<MarPollData> {
+    const block = Object.values(marDocumentFromJson(one.content).blocks ?? {}).find((entry) => entry.kind === 'poll' && entry.options.pollId === pollId)
+    const options = Array.isArray(block?.options.options) ? (block.options.options as string[]) : []
+    const votes = (block?.options.votes ?? {}) as Record<string, string>
+    const mine = options.indexOf(votes[$user?.user_id ?? ''] ?? '')
+    return {
+      question: String(block?.options.question ?? ''),
+      options,
+      votes: options.map((choice) => Object.values(votes).filter((entry) => entry === choice).length),
+      userVoteIndex: mine < 0 ? null : mine,
+      status: 'open'
+    }
+  }
+
   /** A poll is answered in place, and the answer is written with the resource. */
-  async function vote(index: number, choice: string) {
+  async function votePoll(pollId: string, index: number): Promise<MarPollData> {
     const userId = $user?.user_id
-    if (!userId) return
-
-    const document = getDocument(one.content)
-    const block = document.blocks[index]
-    if (!block || block.kind !== 'poll') return
-
-    const votes = { ...(block.options.votes ?? {}) }
-    if (votes[userId] === choice) delete votes[userId]
-    else votes[userId] = choice
-    block.options = { ...block.options, votes }
-
-    const written = getDocumentMarkdown(document)
-    one.content = written
-    await putOne(owner, kind, recordId, { ...one, content: written })
+    const document = marDocumentFromJson(one.content)
+    const block = Object.values(document.blocks ?? {}).find((entry) => entry.kind === 'poll' && entry.options.pollId === pollId)
+    const choice = Array.isArray(block?.options.options) ? (block.options.options as string[])[index] : undefined
+    if (userId && block && choice !== undefined) {
+      const votes = { ...((block.options.votes ?? {}) as Record<string, string>) }
+      if (votes[userId] === choice) delete votes[userId]
+      else votes[userId] = choice
+      const written = JSON.stringify(updateBlock(document, block.id, (entry) => ({ ...entry, options: { ...entry.options, votes } })))
+      one.content = written
+      await putOne(owner, kind, recordId, { ...one, content: written })
+    }
+    return resolvePoll(pollId)
   }
 
   function openGallery(address: string) {
@@ -526,7 +524,7 @@
     }
   }
 
-  async function pickBanner(asset: MediaAsset | null) {
+  async function pickBanner(asset: MarMediaAsset | null) {
     picking = false
     const id = bannerId
     if (!asset || !id) return
@@ -541,11 +539,34 @@
     }
   }
 
-  async function addPage(title: string) {
+  async function createPageBlock(title: string) {
     const id = await postOne(owner, kind, { ...blank(), title, parent_id: recordId })
     await reload()
     asideOpen = true
-    return id
+    return { assetId: id, label: title }
+  }
+
+  function openPageBlock(id: string) {
+    navigate(`${under}/${id}`)
+  }
+
+  function addBlock(command: SlashCommand) {
+    const engine = editor?.getEngine()
+    if (!engine) return
+    const paragraph = makeBlock('paragraph')
+    engine.dispatch((document) => ({ doc: insertBlock(document, paragraph, null, document.root.length) }))
+    command.run({ engine, blockId: paragraph.id })
+  }
+
+  function dragBlock(event: PointerEvent, command: SlashCommand) {
+    editor?.startExternalDrag(event, {
+      label: command.title,
+      icon: command.icon,
+      insert: ({ engine }) => {
+        const blockId = engine.currentBlockId()
+        if (blockId) command.run({ engine, blockId })
+      }
+    })
   }
 </script>
 
@@ -749,27 +770,36 @@
 
       {#if writing}
         <div class="page-write" class:page-write-blocks={blocksOpen}>
-        <BlockEditor
-          bind:this={editor}
-          bind:value={one.content}
-          onchange={share}
-          requestMedia={getMedia}
-          uploadFile={postMedia}
-          openAsset={getAssetTab}
-          onsearch={seek}
-          onpage={addPage}
-          placeholder="Write, or press slash for a block"
-        />
+        {#if !session || bound}
+          <MarBlockEditor
+            bind:this={editor}
+            value={one.content}
+            collab={session ? share : undefined}
+            placeholder="Write, or press slash for a block"
+            {slashCommands}
+            {createPoll}
+            readonlyDisplay="block"
+            onchange={(next) => (one.content = next)}
+            requestMedia={getMedia}
+            uploadFile={postMedia}
+            openAsset={getAssetTab}
+            searchMentions={seek}
+            onopenmention={follow}
+            {createPageBlock}
+            onopenpageblock={openPageBlock}
+          />
+        {/if}
         <Sidebar side="end" open={blocksOpen} run="calc(var(--space-8) * 3)">
           <BlockSidebar
-            onadd={(command) => editor?.addBlock(command.kind, command.options)}
-            ondrag={(command) => editor?.startExternalDrag(command.kind, command.options)}
+            commands={editor?.getEngine().config.slashCommands ?? []}
+            onadd={addBlock}
+            ondrag={dragBlock}
             onclose={() => (blocksOpen = false)}
           />
         </Sidebar>
         </div>
       {:else}
-        <BlockReader value={one.content} onopen={follow} onvote={vote} onsearch={seek} openAsset={getAssetTab} mine={$user?.user_id ?? ''} />
+        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} />
       {/if}
     </section>
 

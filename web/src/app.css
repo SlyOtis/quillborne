@@ -134,6 +134,64 @@
 
   --focus-ring: 0 0 0 2px var(--ground), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
 
+  --mar-text-color: var(--ink);
+  --mar-text-muted-color: var(--ink-dim);
+  --mar-primary-color: var(--metal);
+  --mar-primary-contrast-color: var(--ink-on);
+  --mar-primary-50: color-mix(in srgb, var(--metal) 8%, var(--ground));
+  --mar-primary-100: color-mix(in srgb, var(--metal) 16%, var(--ground));
+  --mar-primary-300: color-mix(in srgb, var(--metal) 45%, var(--ground));
+  --mar-primary-400: color-mix(in srgb, var(--metal) 70%, var(--ground));
+  --mar-primary-500: var(--metal);
+  --mar-primary-600: color-mix(in srgb, var(--metal) 80%, var(--ink));
+  --mar-primary-700: var(--metal-dim);
+  --mar-surface-0: var(--ground);
+  --mar-surface-50: var(--ground-raised);
+  --mar-surface-100: var(--ground-lift);
+  --mar-surface-200: color-mix(in srgb, var(--ink) 16%, var(--ground));
+  --mar-surface-300: color-mix(in srgb, var(--ink) 26%, var(--ground));
+  --mar-surface-400: color-mix(in srgb, var(--ink) 40%, var(--ground));
+  --mar-surface-500: var(--ink-faint);
+  --mar-surface-600: color-mix(in srgb, var(--ink) 70%, var(--ground));
+  --mar-surface-800: var(--ink-dim);
+  --mar-surface-900: var(--ink);
+  --mar-surface-950: color-mix(in srgb, var(--ink) 96%, var(--ground));
+  --mar-content-border-color: var(--stone);
+  --mar-content-border-radius: var(--radius-sm);
+  --mar-content-hover-background: var(--ground-veil);
+  --mar-highlight-background: var(--metal-wash);
+  --mar-danger-color: var(--state-bad);
+  --mar-success-color: var(--state-good);
+  --mar-red-500: var(--state-bad);
+  --mar-red-600: color-mix(in srgb, var(--state-bad) 80%, var(--ink));
+  --mar-orange-500: var(--ember);
+  --mar-orange-600: color-mix(in srgb, var(--ember) 80%, var(--ink));
+  --mar-amber-500: var(--metal);
+  --mar-amber-600: var(--metal-dim);
+  --mar-yellow-500: var(--state-warn);
+  --mar-yellow-600: color-mix(in srgb, var(--state-warn) 80%, var(--ink));
+  --mar-green-500: var(--state-good);
+  --mar-green-600: color-mix(in srgb, var(--state-good) 80%, var(--ink));
+  --mar-teal-500: var(--verdigris);
+  --mar-blue-500: var(--rarity-rare);
+  --mar-blue-600: color-mix(in srgb, var(--rarity-rare) 80%, var(--ink));
+  --mar-purple-500: var(--rarity-very-rare);
+  --mar-purple-600: color-mix(in srgb, var(--rarity-very-rare) 80%, var(--ink));
+  --mar-image-backdrop: var(--ground-deep);
+  --mar-overlay-color: var(--ink);
+  --mar-text-2xs: var(--text-xs);
+  --mar-text-xs: var(--text-xs);
+  --mar-text-sm: var(--text-sm);
+  --mar-text-base: var(--text-md);
+  --mar-font-sans: var(--font-prose);
+  --mar-font-serif: var(--font-display);
+  --mar-font-mono: var(--font-mono);
+  --mar-font-inter: var(--font-body);
+  --mar-font-rounded: var(--font-body);
+  --mar-font-nunito: var(--font-body);
+  --mar-font-source-serif: var(--font-prose);
+  --mar-font-jetbrains-mono: var(--font-mono);
+
   color-scheme: dark;
   font-family: var(--font-body);
   font-size: var(--text-md);
@@ -418,6 +476,11 @@ a:hover {
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
+}
+
+.mar-block-editor {
+  font-family: var(--mar-font-sans);
+  color: var(--mar-text-color);
 }
 
 .dnd-scroll {

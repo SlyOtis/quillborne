@@ -1,12 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { getAssets, getAssetTab, postFile } from '$lib/api'
-  import type { MediaAsset, MediaKind } from '$lib/blocks'
+  import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
+  import { MarBlockEditor, MarBlockReader } from '@nimling/marblocks/svelte'
+  import { createPoll, slashCommands } from '$lib/blocks'
   import { putOne, type Resource } from '$lib/resources'
-  import { user } from '$lib/stores/auth.store'
   import { postNotice } from '$lib/stores/ui.store'
-  import BlockEditor from '$components/ui/BlockEditor.svelte'
-  import BlockReader from '$components/ui/BlockReader.svelte'
   import MediaDialog from '$components/MediaDialog.svelte'
   import { getScribe } from '../ScribePage.svelte'
 
@@ -14,7 +13,7 @@
 
   const scribe = getScribe()
 
-  let media = $state<{ kind: MediaKind; current?: string; resolve: (asset: MediaAsset | null) => void } | null>(null)
+  let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
   let timer: ReturnType<typeof setTimeout> | undefined
   let pending: Resource | null = null
 
@@ -42,11 +41,11 @@
     }
   }
 
-  function getMedia(kind: MediaKind, current?: string): Promise<MediaAsset | null> {
+  function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))
   }
 
-  function postMedia(file: File): Promise<MediaAsset> {
+  function postMedia(file: File): Promise<MarMediaAsset> {
     return postFile(file, { kind: 'user' })
   }
 
@@ -62,17 +61,21 @@
   {:else if scribe.open}
     {#key scribe.open.id}
       {#if scribe.mode === 'edit'}
-        <BlockEditor
+        <MarBlockEditor
           value={scribe.open.content}
           placeholder="Write, or press slash for a block"
+          {slashCommands}
+          {createPoll}
+          readonlyDisplay="block"
           onchange={write}
-          onsearch={scribe.seek}
+          searchMentions={scribe.seek}
+          onopenmention={scribe.follow}
           requestMedia={getMedia}
           uploadFile={postMedia}
           openAsset={getAssetTab}
         />
       {:else}
-        <BlockReader value={scribe.open.content} onopen={scribe.follow} onsearch={scribe.seek} openAsset={getAssetTab} mine={$user?.user_id ?? ''} />
+        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} />
       {/if}
     {/key}
   {/if}
