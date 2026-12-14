@@ -172,9 +172,9 @@ components:
 
 **Creative North Star: "A Book in a Lamplit Room"**
 
-Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space, never by lines; nothing is framed, riveted, bevelled, textured or lit.
+Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space, never by a border around them; nothing is riveted, bevelled or textured.
 
-The fantasy is a light touch and comes from six places only: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name); the cartographer's map, `--map-contours`, drawn faintly in gold behind a hero (`.dnd-map`, fading out behind the words) and inside a portrait tile; a small gold diamond before every section title; the arch mask on portraits; a warm lamp light, a soft gold or ember radial at one corner of a hero or the hit points card; and the warm palette with gold kept for what matters. One accent per view.
+The fantasy is a light touch: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
 
 The character sheet is dense and stays readable at a glance: Figtree for every control and label, large Fraunces figures for the numbers that matter, and generous, consistent spacing between surfaces.
 
@@ -236,10 +236,13 @@ The app frame is a grid: the bar on top, the menu drawer on the start edge, the 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Gear, Items and Story in one tabbed panel. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab never touches the address, so nothing reloads and the scroll holds; a sheet always opens on its overview. The band's toggle and the Preferences on `/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These eleven are the whole of it.
 
+- **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind a hero, fading out behind the words, and inside a card's picture tile.
+- **The lamp light**: a soft gold or ember radial at one corner of a hero, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
+- **The arch** (`--mask-arch`): the cut of a portrait and of a card's picture tile.
 - **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): an inked corner on hero heads, the hit points and the sheet's blocks, a double line ending in a small diamond. A card inks its corners in on hover and when chosen.
-- **The diamond rule** (`--mark-diamond`): a section's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
+- **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen page tab hangs a diamond on a hairline under it; a pill tab draws a short gold line.
@@ -262,7 +265,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no glow, no texture, no gradient on a surface but the one lamp light of a hero or the hit points card, no clip-path frame, no studs, no rivets, no double rules. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no glow, no texture, no clip-path frame, no studs and no rivets. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab or the neatline; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
@@ -366,9 +369,9 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 
 ### Don't:
 - **Don't** write a literal colour in a component, or branch on the active theme.
-- **Don't** draw a border around a surface, a gold rule or a double line.
+- **Don't** draw a border around a surface, or a gold line or a gradient that The Fantasy Touches does not name.
 - **Don't** cast a shadow from anything that does not float.
-- **Don't** use a text shadow, a glow, a texture, a gradient on a surface, a clip-path frame, a stud or a rivet.
+- **Don't** use a text shadow, a glow, a texture, a clip-path frame, a stud or a rivet.
 - **Don't** set a heading, a button or a tab in uppercase display caps.
 - **Don't** put a border and a background around a glyph by hand; a round glyph button is `Sigil`.
 - **Don't** wrap a primitive to move or size it, or restyle it from outside.
