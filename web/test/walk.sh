@@ -106,7 +106,16 @@ sheet_tool() {
   nim click "css=.dnd-shell-drop .sheet-tool >> has-text=$1" >/dev/null
 }
 
-trap 'nim close --browser >/dev/null' EXIT
+close_browser() {
+  local tries=0
+  nim close --browser >/dev/null
+  until [ "$(nimon --no-banner browsers --jq "[.[] | select(.data_dir | endswith(\"/$session\"))] | length")" = "0" ] || [ "$tries" -ge 50 ]; do
+    tries=$((tries + 1))
+    sleep 0.2
+  done
+}
+
+trap close_browser EXIT
 NIMON_BROWSER=Brave NIMON_BROWSER_ARGS=--disable-features=BackForwardCache nim open "$base/main" --headless --profile "$session" --new-tab --owner $$ >/dev/null
 
 hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"
