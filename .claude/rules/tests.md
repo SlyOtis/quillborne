@@ -40,7 +40,7 @@ The `tester` agent holds this file and the `reviewer` agent runs what it describ
 
 ## Where a suite runs
 
-19. A suite never runs against a database that holds working data, and never against a deployed one. `test/go` reaches the database this checkout's `.env` names and skips when none answers.
+19. A suite never runs against a database that holds working data, and never against a deployed one. `test/go` builds its own database on the Postgres this checkout's `.env` names, migrates it with `just migrate`, runs against it and drops it at the end (`TestMain` in `test/go/access_test.go`); it skips when no Postgres answers.
 20. A test makes the rows it needs through the handlers and reads only those; it never depends on `database/state/local.ndjson` and never on a row another test made.
 21. A spec that measures time runs alone: `web/test/nimap/tools/performance.spec.ts` runs after the rest, which the `test` script of `web/package.json` does. A timeout on a loaded machine is told from a failure by running the one spec again alone.
 
