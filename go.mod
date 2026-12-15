@@ -8,9 +8,9 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/labstack/echo/v5 v5.5.0
-	github.com/nimling/nimbody/v2 v2.1.0
-	github.com/nimling/nimtel v1.0.1
-	github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0161
+	github.com/nimling/nimbody/v2 v2.3.0
+	github.com/nimling/nimtel v1.0.2
+	github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0162
 	github.com/spf13/cobra v1.10.2
 	github.com/uptrace/bun v1.3.0
 	github.com/uptrace/bun/dialect/pgdialect v1.3.0
@@ -51,10 +51,10 @@ require (
 	github.com/hashicorp/terraform-svchost v0.2.1 // indirect
 	github.com/hashicorp/yamux v0.1.2 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/itchyny/gojq v0.12.20 // indirect
+	github.com/itchyny/gojq v0.12.21 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/kylelemons/godebug v1.1.0 // indirect
 	github.com/labstack/echo-otel/v5 v5.0.0 // indirect
 	github.com/labstack/gommon v0.5.0 // indirect
@@ -89,7 +89,7 @@ require (
 	github.com/vmihailenco/tagparser/v2 v2.0.0 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	github.com/zeebo/blake3 v0.3.0 // indirect
-	github.com/zeebo/xxh3 v1.2.0 // indirect
+	github.com/zeebo/xxh3 v1.2.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1 // indirect
 	go.opentelemetry.io/contrib/instrumentation/host v0.73.0 // indirect
@@ -114,14 +114,14 @@ require (
 	go.opentelemetry.io/proto/otlp v1.12.0 // indirect
 	go.opentelemetry.io/proto/slim/otlp v1.12.0 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/exp v0.0.0-20261211212107-2c960c75c82f // indirect
+	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261214173527-5f09e1c32006 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
