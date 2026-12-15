@@ -1,6 +1,8 @@
 package qubo
 
 import (
+	_ "embed"
+
 	"github.com/nimling/nimbody/v2/cli"
 	"github.com/spf13/cobra"
 )
@@ -17,6 +19,9 @@ const bannerArt = `   __ _ _   _| |__   ___
      |_|  quillborne cli
 `
 
+//go:embed login.html
+var LoginPage string
+
 var (
 	output cli.Output
 
@@ -25,6 +30,7 @@ var (
 		Product:      "quillborne",
 		Version:      cli.GetVersion,
 		LoginPath:    loginPath,
+		LoginPage:    LoginPage,
 		TokenPath:    cliTokenPath,
 		RevokePath:   cliRevokePath,
 		IdentityPath: mePath,
