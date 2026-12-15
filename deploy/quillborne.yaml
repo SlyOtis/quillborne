@@ -1,5 +1,5 @@
 location: ${AZURE_LOCATION}
-name: ${APP_PREFIX}-dndcs
+name: ${APP_PREFIX}-quillborne
 resourceGroup: ${RESOURCE_GROUP}
 type: Microsoft.App/containerApps
 identity:
@@ -28,7 +28,7 @@ properties:
         value: ${AZURE_STORAGE_CONNECTION_STRING}
   template:
     containers:
-      - name: dndcs
+      - name: quillborne
         image: "${ACR_SERVER}/${DOCKER_IMAGE}:${SERVER_VERSION}"
         env:
           - name: APP_NAME

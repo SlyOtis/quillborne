@@ -143,7 +143,7 @@ if ! az containerapp env show --resource-group "$RESOURCE_GROUP" --name "$ENVIRO
         --output none
 fi
 
-job="$APP_PREFIX-dndcs-migrate"
+job="$APP_PREFIX-quillborne-migrate"
 identity_id=$(az identity show --resource-group "$RESOURCE_GROUP" --name "$IDENTITY_NAME" --query id --output tsv)
 echo "job $job"
 if ! az containerapp job show --resource-group "$RESOURCE_GROUP" --name "$job" --output none 2>/dev/null; then
@@ -200,8 +200,8 @@ jq -n \
             {name: "BOOTSTRAP", value: $bootstrap}
         ],
         resources: {cpu: 0.5, memory: "1Gi"}
-    }]}' > tmp/dndcs-bootstrap.json
-execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/dndcs-bootstrap.json --query name --output tsv)
+    }]}' > tmp/quillborne-bootstrap.json
+execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$job" --yaml tmp/quillborne-bootstrap.json --query name --output tsv)
 while :; do
     status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" --name "$job" --job-execution-name "$execution" --query properties.status --output tsv)
     case "$status" in
