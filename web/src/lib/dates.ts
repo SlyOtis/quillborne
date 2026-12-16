@@ -66,3 +66,16 @@ export function getDateTimeText(
   const moment = getMoment(at)
   return moment ? `${getDateText(moment, dates)} ${getTimeText(moment, times)}` : ''
 }
+
+/** How many of the moments fell in each of the last weeks, oldest week first, the last week ending now; a moment that is no date or falls outside is left out. */
+export function getWeeklyCounts(moments: (Date | string | number)[], weeks: number, now: Date = new Date()): number[] {
+  const counts = new Array<number>(weeks).fill(0)
+  const week = 7 * 24 * 60 * 60 * 1000
+  for (const at of moments) {
+    const moment = getMoment(at)
+    if (!moment) continue
+    const back = Math.floor((now.getTime() - moment.getTime()) / week)
+    if (back >= 0 && back < weeks) counts[weeks - 1 - back] += 1
+  }
+  return counts
+}

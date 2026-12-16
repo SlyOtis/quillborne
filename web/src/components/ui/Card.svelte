@@ -13,6 +13,7 @@
     tone = 'metal',
     layout = 'row',
     frame = 'thin',
+    corner,
     on = false,
     onclick,
     acts,
@@ -36,6 +37,8 @@
     layout?: 'row' | 'tile' | 'face' | 'square'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
+    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell. */
+    corner?: 'knot' | 'rune'
     /** Marks the card as the one being read. */
     on?: boolean
     /** Runs when the card is pressed. */
@@ -85,7 +88,7 @@
 {/snippet}
 
 {#if acts}
-  <div class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} dnd-card-acted" class:dnd-card-on={on} role="group" aria-label={title}>
+  <div class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} dnd-card-acted {corner ? `dnd-card-${corner}` : ''}" class:dnd-card-on={on} role="group" aria-label={title}>
     <button type="button" class="dnd-card-hit" aria-label={title} aria-current={on ? 'page' : undefined} {onclick}></button>
     {@render face()}
     <span class="dnd-card-acts">{@render acts()}</span>
@@ -93,7 +96,7 @@
 {:else}
   <button
     type="button"
-    class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
+    class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} {corner ? `dnd-card-${corner}` : ''}"
     class:dnd-card-on={on}
     aria-current={on ? 'page' : undefined}
     {onclick}
@@ -139,6 +142,22 @@
     --card-corner-tr: var(--frame-fern-tr);
     --card-corner-br: var(--frame-fern-br);
     --card-corner-bl: var(--frame-fern-bl);
+  }
+
+  .dnd-card-knot {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-knot-tl);
+    --card-corner-tr: var(--frame-knot-tr);
+    --card-corner-br: var(--frame-knot-br);
+    --card-corner-bl: var(--frame-knot-bl);
+  }
+
+  .dnd-card-rune {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-rune-tl);
+    --card-corner-tr: var(--frame-rune-tr);
+    --card-corner-br: var(--frame-rune-br);
+    --card-corner-bl: var(--frame-rune-bl);
   }
 
   .dnd-card::after {

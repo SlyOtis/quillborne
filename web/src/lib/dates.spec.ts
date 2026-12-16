@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userProfile } from './stores/auth.store'
 import type { Profile } from './api/types'
-import { getDateText, getDateTimeText, getTimeText } from './dates'
+import { getDateText, getDateTimeText, getTimeText, getWeeklyCounts } from './dates'
 
 const at = new Date(2026, 11, 16, 14, 5)
 
@@ -61,5 +61,18 @@ describe('a date and a time', () => {
 
   it('reads a stored timestamp', () => {
     expect(getDateTimeText(at.toISOString(), 'iso', '24')).toBe('2026-12-16 14:05')
+  })
+})
+
+describe('the weekly counts behind a spark line', () => {
+  const now = new Date(2026, 11, 16, 12, 0)
+  const daysBack = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+
+  it('counts each moment in its week, the oldest week first', () => {
+    expect(getWeeklyCounts([daysBack(1), daysBack(2), daysBack(8), daysBack(20)], 4, now)).toEqual([0, 1, 1, 2])
+  })
+
+  it('leaves out a moment older than the weeks, in the future or no date at all', () => {
+    expect(getWeeklyCounts([daysBack(40), daysBack(-3), 'not a date'], 4, now)).toEqual([0, 0, 0, 0])
   })
 })
