@@ -7,6 +7,8 @@
   import Card from '$components/ui/Card.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Glyph from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
@@ -23,6 +25,7 @@
   const room = $derived(steps[0] !== 'campaign')
   const campaignId = $derived(room ? '' : (steps[1] ?? ''))
   const isDm = $derived(Boolean(campaignId && $user && $userCampaigns.find((one) => one.id === campaignId)?.dm_id === $user.user_id))
+  const listed = $derived($query.get('layout') === 'list')
 
   const filter = $derived<ItemFilter>({
     ...getEmptyItemFilter(),
@@ -119,7 +122,16 @@
   open={room ? address : undefined}
 >
   {#snippet tools()}
-    <ItemFilters bind:filter={() => filter, putFilter} facets={room ? ['source', 'lock', 'table'] : []} />
+    <ItemFilters bind:filter={() => filter, putFilter} advanced={room ? ['source', 'lock', 'table'] : []}>
+      {#snippet views()}
+        <IconBtn title="Grid" active={!listed} onclick={() => putQuery({ layout: null }, 'push')}>
+          <Glyph name="thlarge" />
+        </IconBtn>
+        <IconBtn title="List" active={listed} onclick={() => putQuery({ layout: 'list' }, 'push')}>
+          <Glyph name="list" />
+        </IconBtn>
+      {/snippet}
+    </ItemFilters>
     {#if isDm}
       <Button variant="secondary" size="sm" title="Hand an item to a character at the table" onclick={() => openLoot(false)}>Give loot</Button>
       <Button variant="secondary" size="sm" title="Split coin among the characters at the table" onclick={() => openLoot(true)}>Share coin</Button>
@@ -128,18 +140,26 @@
 
   {#snippet row(one, under, peek)}
     {@const it = one as unknown as Item}
-    <Card
-      title={one.title}
-      sub={getItemLine(it)}
-      image={one.image}
-      tags={one.tags}
-      badge={it.locked ? 'Locked' : room ? (it.source === 'general' ? 'General' : 'Homebrew') : undefined}
-      tone={it.source === 'general' ? 'verdigris' : 'metal'}
-      onclick={it.locked ? undefined : () => peek(one)}
-    >
-      {#if it.grants.charges.max > 0}<span>{it.grants.charges.max} {it.grants.charges.max === 1 ? 'charge' : 'charges'}</span>{/if}
-      {#if it.value}<span>{it.value} gp</span>{/if}
-    </Card>
+    {#if listed}
+      <ItemRow item={it} {room} onclick={it.locked ? undefined : () => peek(one)} />
+    {:else}
+      <Card
+        title={one.title}
+        sub={getItemLine(it)}
+        image={one.image}
+        tags={one.tags}
+        tone={it.source === 'general' ? 'verdigris' : 'metal'}
+        onclick={it.locked ? undefined : () => peek(one)}
+      >
+        {#if room}<span>{it.source === 'general' ? 'General' : 'Homebrew'}</span>{/if}
+        {#if it.locked}<span>Locked</span>{/if}
+        {#if it.consumable}<span>Consumable</span>{/if}
+        {#if it.properties?.magic}<span>+{it.properties?.magic}</span>{/if}
+        {#if it.grants.charges.max > 0}<span>{it.grants.charges.max} {it.grants.charges.max === 1 ? 'charge' : 'charges'}</span>{/if}
+        {#if it.weight}<span>{it.weight} lb</span>{/if}
+        {#if it.value}<span>{it.value} gp</span>{/if}
+      </Card>
+    {/if}
   {/snippet}
 </ResourceRoll>
 
