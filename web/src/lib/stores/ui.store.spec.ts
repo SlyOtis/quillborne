@@ -48,6 +48,22 @@ describe('the two sidebars', () => {
     uiStore.toggleChat()
     expect(drawers()).toEqual({ menuOpen: false, chatOpen: false, menuView: 'music' })
   })
+
+  it('slides the page aside in place of the chat and the chat back over it', () => {
+    const end = () => ({ chatOpen: get(uiStore).chatOpen, chatView: get(uiStore).chatView })
+
+    uiStore.openMenu()
+    uiStore.openAside()
+    expect(end()).toEqual({ chatOpen: true, chatView: 'aside' })
+    expect(get(uiStore).menuOpen).toBe(false)
+
+    uiStore.toggleChat()
+    expect(end()).toEqual({ chatOpen: true, chatView: 'chat' })
+
+    uiStore.openAside()
+    uiStore.openAside()
+    expect(end()).toEqual({ chatOpen: false, chatView: 'aside' })
+  })
 })
 
 describe('a notice the frame shows as a toast', () => {
