@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { getCampaign, getCsrfHeaders, getProfiles } from '$lib/api'
-  import type { Profile } from '$lib/api/types'
+  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders, getProfiles } from '$lib/api'
+  import type { Encounter, Profile } from '$lib/api/types'
+  import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, rollFormula, rollView} from "$lib/chat";
+  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userDetails, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -12,7 +13,7 @@
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import FriendsPanel from "$pages/main/FriendsPanel.svelte";
-  import { getAuthor, rollMode, rollHidden, type RollMode } from "$lib/engine";
+  import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
 
   const {unsubscribeChat, chatStore} = getChatLog()
@@ -28,7 +29,11 @@
 
   const DICE = [4, 6, 8, 10, 12, 20, 100]
 
-  let pane = $state<'' | 'stats' | 'view'>('')
+  let pane = $state<'' | 'stats' | 'order' | 'view'>('')
+  let encounters = $state<Encounter[]>([])
+  const fight = $derived(getRunningEncounter(encounters))
+  const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
+  const turn = $derived(fight?.is_active && order.length > 0 ? fight.turn % order.length : -1)
   let opened = $state<string[]>([])
   const shown = $derived($rollView.others ? chatLog : chatLog.filter((item) => item.type !== 'roll' || isOwnRoll(item.data, getAuthor().author_name)))
   const groups = $derived(getRollGroups(shown, $rollView.grouped))
@@ -43,7 +48,14 @@
     { label: 'Healed', value: stats.healed }
   ])
 
-  function openPane(next: 'stats' | 'view') {
+  $effect(() => {
+    const campaignId = $currentCampaignId
+    encounters = []
+    if (pane !== 'order' || !campaignId) return
+    return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
+  })
+
+  function openPane(next: 'stats' | 'order' | 'view') {
     pane = pane === next ? '' : next
   }
 
@@ -330,6 +342,11 @@
             <IconBtn title="Your roll statistics" tone="ink" active={pane === 'stats'} expanded={pane === 'stats'} onclick={() => openPane('stats')}>
                 <Glyph name="chartbar" size="sm" />
             </IconBtn>
+            {#if $currentCampaignId}
+                <IconBtn title="The order of the fight" tone="ink" active={pane === 'order'} expanded={pane === 'order'} onclick={() => openPane('order')}>
+                    <Glyph name="sort" size="sm" />
+                </IconBtn>
+            {/if}
             <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
                 <Glyph name="settings" size="sm" />
             </IconBtn>
@@ -340,11 +357,32 @@
                     <Stat label={figure.label} value={figure.value} />
                 {/each}
             </div>
+        {:else if pane === 'order'}
+            <div class="pane pane-order" role="group" aria-label="The order of the fight">
+                {#if fight}
+                    <p class="order-head"><b>{fight.title}</b> <span>Round {fight.round}</span></p>
+                    <ol class="order">
+                        {#each order as one, at (one.id)}
+                            <li class="order-row" class:order-row-on={at === turn} aria-current={at === turn ? 'step' : undefined}>
+                                <b class="order-figure">{one.initiative}</b>
+                                <span class="order-name">{one.name}</span>
+                            </li>
+                        {/each}
+                    </ol>
+                {:else}
+                    <p class="order-none">No fight is running at this table.</p>
+                {/if}
+            </div>
         {:else if pane === 'view'}
             <div class="pane" role="group" aria-label="How rolls are shown">
                 <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
                 <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
                 <Chip on={$rollView.others} onclick={() => rollView.update((view) => ({ ...view, others: !view.others }))}>Dice from others</Chip>
+            </div>
+            <div class="pane" role="group" aria-label="The dice you throw">
+                {#each DICE_STYLES as one (one.id)}
+                    <Chip on={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>{one.title}</Chip>
+                {/each}
             </div>
         {/if}
         <div class="scroll" bind:this={scroller}>
@@ -389,12 +427,12 @@
                 >{$rollHidden ? 'Hidden' : 'Open'}</button>
             {/if}
         </div>
-        <div class="dice" role="group" aria-label="Roll a die">
+        <div class="dice dnd-rail" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
                 <Button variant="secondary" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
             {/each}
         </div>
-        <div class="input" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
+        <div class="input dnd-grain" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
             <textarea bind:value={chatInput} onkeydown={onKeyDown} placeholder="Ask, roll or say something" aria-label="Message"></textarea>
             <div class="actions">
                 <IconBtn
@@ -626,6 +664,69 @@
     .pane-stats {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+    }
+
+    .pane-order {
+        flex-direction: column;
+        flex-wrap: nowrap;
+    }
+
+    .order-head,
+    .order-none {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .order-head b {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        color: var(--ink);
+    }
+
+    .order {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .order-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-1) var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    }
+
+    .order-row:last-child {
+        background: none;
+    }
+
+    .order-row-on {
+        background: var(--metal-wash);
+    }
+
+    .order-figure {
+        min-width: 2ch;
+        font-family: var(--font-figures);
+        font-variant-numeric: tabular-nums lining-nums;
+        text-align: center;
+        color: var(--ink);
+    }
+
+    .order-name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-sm);
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .earlier {

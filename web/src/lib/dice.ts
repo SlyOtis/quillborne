@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import * as CANNON from 'cannon-es'
 import { get } from 'svelte/store'
 import { userProfile } from './stores/auth.store'
+import type { DiceStyle } from './engine'
 
 type Point = [number, number, number]
 
@@ -218,15 +219,23 @@ export function getThrows(dice: { shape: DieShape; value: number }[], aspect: nu
   })
 }
 
-function getTheme() {
+const DICE_FINISH: Record<DiceStyle, { metalness: number; roughness: number; opacity: number }> = {
+  ivory: { metalness: 0, roughness: 0.5, opacity: 1 },
+  gem: { metalness: 0.1, roughness: 0.08, opacity: 0.88 },
+  metal: { metalness: 0.55, roughness: 0.3, opacity: 1 },
+  obsidian: { metalness: 0.2, roughness: 0.22, opacity: 1 }
+}
+
+function getTheme(dice: DiceStyle) {
   const style = getComputedStyle(document.documentElement)
-  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
+  const read = (name: string, fallback = '') => style.getPropertyValue(name).trim() || fallback
   return {
-    body: read('--stone', '#4a4034'),
-    shade: read('--stone-dark', '#1f1a14'),
-    ink: read('--metal-bright', '#ffe39a'),
-    trim: read('--metal', '#d4a445'),
-    font: read('--font-figures', 'Georgia, serif')
+    body: read(`--dice-${dice}-body`),
+    shade: read(`--dice-${dice}-shade`),
+    ink: read(`--dice-${dice}-ink`),
+    trim: read(`--dice-${dice}-trim`),
+    font: read('--font-figures', 'Georgia, serif'),
+    finish: DICE_FINISH[dice]
   }
 }
 
@@ -313,7 +322,7 @@ function getMesh(shape: DieShape, labels: string[], theme: ReturnType<typeof get
         : [{ text: labels[faceIndex], at: [0.5, 0.5] as [number, number], turn: 0 }]
     const size = shape.read === 'vertex' ? 58 : shape.sides === 20 ? 78 : shape.sides >= 10 ? 88 : 110
     materials.push(
-      new THREE.MeshStandardMaterial({ map: getFaceTexture(drawn, points.map(uv), theme, size), roughness: 0.62, metalness: 0.18, flatShading: true })
+      new THREE.MeshStandardMaterial({ map: getFaceTexture(drawn, points.map(uv), theme, size), roughness: theme.finish.roughness, metalness: theme.finish.metalness, transparent: theme.finish.opacity < 1, opacity: theme.finish.opacity, flatShading: true })
     )
   })
 
@@ -330,7 +339,7 @@ function isStill(): boolean {
     || get(userProfile)?.preferences?.animations_enabled === false
 }
 
-export async function postThrow(groups: { die: number; rolls: number[] }[]): Promise<void> {
+export async function postThrow(groups: { die: number; rolls: number[] }[], dice: DiceStyle): Promise<void> {
   if (isStill() || groups.every((group) => group.rolls.length === 0)) return
   let renderer: THREE.WebGLRenderer
   try {
@@ -342,7 +351,7 @@ export async function postThrow(groups: { die: number; rolls: number[] }[]): Pro
   const width = window.innerWidth
   const height = window.innerHeight
   const aspect = width / height
-  const theme = getTheme()
+  const theme = getTheme(dice)
   const throws = getThrows(groups.flatMap(({ die, rolls }) => rolls.flatMap((value) => getShapes(die, value))), aspect)
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))

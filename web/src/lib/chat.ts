@@ -268,18 +268,6 @@ export interface RollGroup {
   items: LogItem[]
 }
 
-export interface RollView {
-  detail: 'full' | 'compact'
-  grouped: boolean
-  others: boolean
-}
-
-const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true }
-
-export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localStorage.getItem('roll_view') || '{}') })
-
-rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(value)))
-
 function isD20(roll: RollLogItem): boolean {
   return /d20(?!\d)/.test(roll.formula ?? '')
 }

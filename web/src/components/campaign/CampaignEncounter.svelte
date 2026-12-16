@@ -8,6 +8,7 @@
     getBestiaryMissing,
     getChallenge,
     getCombatantNames,
+    getCombatantOrder,
     getDifficulty,
     getEntryName,
     getFeatureKey,
@@ -18,6 +19,7 @@
     getMonsterSystems,
     getRechargeKeys,
     getRolledHitPoints,
+    getRunningEncounter,
     getTurnSpent,
     LEGENDARY
   } from '$lib/rules/monster'
@@ -74,10 +76,8 @@
   let mode = $state('average')
 
   const isDm = $derived(Boolean($user && campaign.dm_id === $user.user_id))
-  const encounter = $derived(
-    encounters.find((entry) => entry.id === chosen) ?? encounters.find((entry) => entry.is_active) ?? encounters[0] ?? null
-  )
-  const combatants = $derived(encounter ? order(encounter.combatants) : [])
+  const encounter = $derived(getRunningEncounter(encounters, chosen))
+  const combatants = $derived(encounter ? getCombatantOrder(encounter.combatants) : [])
   const turn = $derived(encounter && combatants.length > 0 ? encounter.turn % combatants.length : -1)
   const system = $derived(systems[0] ?? null)
   const conditions = $derived<Choice[]>((system?.conditions ?? []).map((one) => ({ id: one.id, mark: 'condition', word: '', name: one.name, tone: 'thing' })))
@@ -161,10 +161,6 @@
     return systems.find((one) => one.id === beast.system) ?? null
   }
 
-  function order(list: EncounterCombatant[]): EncounterCombatant[] {
-    return [...list].sort((a, b) => b.initiative - a.initiative || b.modifier - a.modifier || a.name.localeCompare(b.name))
-  }
-
   async function write(task: () => Promise<void>) {
     busy = true
     error = null
@@ -199,7 +195,7 @@
 
   function join(combatant: Omit<EncounterCombatant, 'id' | 'initiative' | 'conditions'>) {
     if (!encounter) return
-    const next = order([
+    const next = getCombatantOrder([
       ...encounter.combatants,
       { ...combatant, id: crypto.randomUUID(), initiative: 0, conditions: [] }
     ])
@@ -266,7 +262,7 @@
           is_hit_points_known: false
         }
       })
-      await putCampaignEncounter(campaign.id, held.id, { combatants: order([...held.combatants, ...joined]) })
+      await putCampaignEncounter(campaign.id, held.id, { combatants: getCombatantOrder([...held.combatants, ...joined]) })
       adding = false
       offered = ''
       count = 1
@@ -279,7 +275,7 @@
     void write(async () => {
       const result = await rollDie(20, held.combatants.length)
       const rolled = held.combatants.map((entry, index) => ({ ...entry, initiative: (result.rolls[index] ?? 0) + entry.modifier }))
-      await putCampaignEncounter(campaign.id, held.id, { combatants: order(rolled), turn: 0, round: 1, is_active: true })
+      await putCampaignEncounter(campaign.id, held.id, { combatants: getCombatantOrder(rolled), turn: 0, round: 1, is_active: true })
     })
   }
 
@@ -312,7 +308,7 @@
 
   function change(id: string, fields: Partial<EncounterCombatant>) {
     if (!encounter) return
-    put({ combatants: order(combatants.map((entry) => (entry.id === id ? { ...entry, ...fields } : entry))) })
+    put({ combatants: getCombatantOrder(combatants.map((entry) => (entry.id === id ? { ...entry, ...fields } : entry))) })
   }
 
   function heal(entry: EncounterCombatant, value: number) {

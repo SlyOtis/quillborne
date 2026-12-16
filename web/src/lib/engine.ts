@@ -10,7 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
-import type { RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
+import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
 import { currentCampaignId } from "./stores/campaign.store";
@@ -42,6 +42,28 @@ export type RollMode = 'normal' | 'advantage' | 'disadvantage'
 export const rollMode = writable<RollMode>('normal')
 export const rollHidden = writable(false)
 
+export const DICE_STYLES = [
+  { id: 'ivory', title: 'Ivory' },
+  { id: 'gem', title: 'Gem' },
+  { id: 'metal', title: 'Metal' },
+  { id: 'obsidian', title: 'Obsidian' }
+] as const
+
+export type DiceStyle = typeof DICE_STYLES[number]['id']
+
+export interface RollView {
+  detail: 'full' | 'compact'
+  grouped: boolean
+  others: boolean
+  dice: DiceStyle
+}
+
+const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal' }
+
+export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localStorage.getItem('roll_view') || '{}') })
+
+rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(value)))
+
 async function getRolls(die: number, amount: number): Promise<number[]> {
   const result = await fetch('https://www.random.org/integers/?format=plain&min=1&rnd=new&col=1&base=10&num=' + amount + '&max=' + die)
     .then(res => {
@@ -63,7 +85,7 @@ export async function rollDice(groups: { die: number, amount: number }[]): Promi
   const rolled = await Promise.all(groups.map(group => getRolls(group.die, group.amount)))
 
   const { postThrow } = await import('./dice')
-  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })))
+  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })), get(rollView).dice)
 
   return rolled
 }
@@ -1231,6 +1253,39 @@ export function getRestedFeats(feats: Feat[], rest: Rest, recharges: RechargeSpe
   })
 }
 
+/** The reading an omen gives on a roll of its die. */
+export function getOmenReading(omen: OmenSpec, roll: number): OmenReading | undefined {
+  return omen.readings.find(({ when }) => when === 'odd' ? roll % 2 === 1 : when === 'even' ? roll % 2 === 0 : roll >= when[0] && roll <= when[1])
+}
+
+/** The omens a rest rolls for a character: those of the system that answer to the rest and name a feature on the sheet. */
+export function getRestOmens(system: RuleSystem, rest: Rest, feats: Feat[]): OmenSpec[] {
+  return (system.omens ?? []).filter((omen) => omen.rest === rest && feats.some((feat) => feat.id === omen.feat))
+}
+
+/** What is held once omens are read: each reading replaces the one its omen gave before. */
+export function getHeldAfterOmens(held: CharacterHeld[], read: { omen: OmenSpec; reading: OmenReading }[]): CharacterHeld[] {
+  const ids = read.map(({ omen }) => omen.id)
+  return [
+    ...held.filter((one) => !ids.includes(one.id)),
+    ...read.map(({ omen, reading }): CharacterHeld => ({ id: omen.id, title: `${omen.title}: ${reading.title}`, kind: 'omen', tone: reading.tone, note: reading.text }))
+  ]
+}
+
+/** Rolls the omens a rest brings into the roll log and holds their readings. */
+export async function postOmens(system: RuleSystem, rest: Rest) {
+  const store = getCharacterStore()
+  const read: { omen: OmenSpec; reading: OmenReading }[] = []
+  for (const omen of getRestOmens(system, rest, get(store.feats) ?? [])) {
+    const res = await rollDie(omen.die, 1)
+    const reading = getOmenReading(omen, res.sum)
+    if (!reading) continue
+    writeRollLog('omen', `${omen.title}: ${reading.title}. ${reading.text}`, `1d${omen.die}`, res.sum, res.sum, res.rolls.join(','))
+    read.push({ omen, reading })
+  }
+  if (read.length) putHeld(getHeldAfterOmens(get(store.info).held ?? [], read))
+}
+
 export function putHeld(held: CharacterHeld[]) {
   updateCharacterWithChangeLog(
     'info',
@@ -1452,6 +1507,7 @@ export async function postShortRest(dice: number, resolved: ResolvedCharacter) {
   )
 
   await postRecharge(getRestRecharges(resolved.system.recharges ?? [], 'short'))
+  await postOmens(resolved.system, 'short')
 
   return { spend, healing }
 }
@@ -1492,6 +1548,7 @@ export async function postLongRest(resolved: ResolvedCharacter) {
   )
 
   await postRecharge(getRestRecharges(resolved.system.recharges ?? [], 'long'))
+  await postOmens(resolved.system, 'long')
 }
 
 /** Rolls a dice expression such as `1d6 + 1` into the roll log and answers its total. */
