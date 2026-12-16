@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getFileUrl } from '$lib/api'
   import type { CampaignMap, MapMarker } from '$lib/api/types'
-  import { untrack } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import MapIcon from './MapIcon.svelte'
   import Card from '$components/ui/Card.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -11,6 +11,7 @@
   const {
     map,
     canEdit = false,
+    addressed = false,
     placing = null,
     onPlace,
     onSelect,
@@ -22,6 +23,8 @@
     map: CampaignMap
     /** Turns clicking into placing and shows markers the players cannot see. */
     canEdit?: boolean
+    /** Reads the zoom and the centre from the address on load and writes them back as the view moves, so a link opens the same view. */
+    addressed?: boolean
     /** The marker kind the next click places, or null to pan only. */
     placing?: MapMarker['kind'] | null
     /** Receives the relative coordinates of a placing click. */
@@ -40,7 +43,15 @@
   let sheet = $state<HTMLCanvasElement>()
   let inked = $state(0)
 
-  let zoom = $state(untrack(() => map.min_zoom))
+  const SQUARE = 1.524
+  const asked = untrack(() => (addressed ? new URLSearchParams(location.search) : null))
+  const askedX = Number(asked?.get('x') ?? NaN)
+  const askedY = Number(asked?.get('y') ?? NaN)
+
+  let zoom = $state(untrack(() => clampZoom(Number(asked?.get('zoom')) || map.min_zoom)))
+  let aim = $state<{ x: number; y: number } | null>(
+    Number.isFinite(askedX) && Number.isFinite(askedY) ? { x: hold(askedX), y: hold(askedY) } : null
+  )
   let drawn = $state(untrack(() => map.id))
   let vw = $state(0)
   let vh = $state(0)
@@ -151,6 +162,7 @@
       zoom = map.min_zoom
       panX = 0
       panY = 0
+      aim = null
       return
     }
     if (gate) onDescend?.(gate)
@@ -173,7 +185,55 @@
     `${frame.top * 100}% ${(1 - frame.right) * 100}% ${(1 - frame.bottom) * 100}% ${frame.left * 100}%`
   )
 
+  const share = $derived(map.max_zoom > map.min_zoom ? (zoom - map.min_zoom) / (map.max_zoom - map.min_zoom) : 0)
+
+  const traced = $derived(
+    map.plan?.levels.find((level) => level.reference?.calibrated && level.reference.url === image)?.reference ?? null
+  )
+
+  const grid = $derived.by(() => {
+    let cell = (traced ? (SQUARE / traced.metresPerPixel) * (picture.width / traced.widthPx) : picture.width / 24) * zoom
+    if (!(cell > 0)) return null
+    while (cell < 8) cell *= 5
+    return {
+      cell,
+      x: vw / 2 + (picture.left - vw / 2) * zoom + panX,
+      y: vh / 2 + (picture.top - vh / 2) * zoom + panY
+    }
+  })
+
   const zoomKey = navigator.userAgent.includes('Mac') ? 'Cmd' : 'Ctrl'
+
+  $effect(() => {
+    if (!aim || !vw || !vh || !sheets.get(image)?.naturalWidth) return
+    panX = zoom * (vw / 2 - picture.left - aim.x * picture.width)
+    panY = zoom * (vh / 2 - picture.top - aim.y * picture.height)
+    aim = null
+  })
+
+  let writing: ReturnType<typeof setTimeout> | undefined
+
+  function putQuery(changes: Record<string, string | null>) {
+    const next = new URLSearchParams(location.search)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    const search = next.toString()
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
+  }
+
+  $effect(() => {
+    if (!addressed || aim) return
+    const resting = zoom === map.min_zoom && panX === 0 && panY === 0
+    const changes = resting
+      ? { zoom: null, x: null, y: null }
+      : { zoom: String(Number(zoom.toFixed(2))), x: centre.x.toFixed(3), y: centre.y.toFixed(3) }
+    clearTimeout(writing)
+    writing = setTimeout(() => putQuery(changes), 250)
+  })
+
+  onDestroy(() => clearTimeout(writing))
 
   $effect(() => {
     void fetchSheet(image)
@@ -279,6 +339,9 @@
     bind:this={viewport}
     bind:clientWidth={vw}
     bind:clientHeight={vh}
+    style:--map-cell={grid ? `${grid.cell}px` : null}
+    style:--map-x={grid ? `${grid.x}px` : null}
+    style:--map-y={grid ? `${grid.y}px` : null}
     role="group"
     aria-label="{map.title} map, zoom {zoom.toFixed(1)} times. Hold {zoomKey} and scroll to zoom."
     onwheel={onWheel}
@@ -344,28 +407,24 @@
         </div>
       {/if}
 
-      <div class="dnd-map-bar">
-        <IconBtn title="Zoom out" onclick={() => step(1 / 1.4)}><Glyph name="conceal" size="sm" /></IconBtn>
+      <div class="dnd-map-bar" role="group" aria-label="Zoom">
+        <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" size="sm" /></IconBtn>
         <input
           class="dnd-map-slider"
           type="range"
           min={map.min_zoom}
           max={map.max_zoom}
           step="0.1"
+          style:--map-share="{share * 100}%"
           bind:value={zoom}
           aria-label="Zoom level"
         />
-        <IconBtn title="Zoom in" onclick={() => step(1.4)}><Glyph name="reveal" size="sm" /></IconBtn>
-        <IconBtn title="Whole map" onclick={reset}><Glyph name="unfold" size="sm" /></IconBtn>
+        <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" size="sm" /></IconBtn>
+        <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" size="sm" /></IconBtn>
+        <span class="dnd-map-where">
+          {zoom.toFixed(1)}x{#if zoom > map.min_zoom}&nbsp;&middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}{/if}{#if layer}&nbsp;&middot; {layer.title}{/if}
+        </span>
       </div>
-
-      <p class="dnd-map-where">
-        {zoom.toFixed(1)}x
-        {#if zoom > map.min_zoom}
-          &middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}
-        {/if}
-        {#if layer}&middot; {layer.title}{/if}
-      </p>
     </div>
   </div>
 </div>
@@ -379,13 +438,25 @@
   }
 
   .dnd-map-viewport {
+    --map-line: color-mix(in srgb, var(--ink) 6%, transparent);
+    --map-line-coarse: color-mix(in srgb, var(--ink) 12%, transparent);
     position: relative;
     flex: 1;
     height: 100%;
     min-height: 20rem;
     overflow: hidden;
-    background: var(--ground-raised);
-    border-radius: var(--radius-lg);
+    background-color: var(--ground-raised);
+    background-image:
+      linear-gradient(to right, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
+      linear-gradient(to bottom, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
+      linear-gradient(to right, var(--map-line) var(--border-hair), transparent var(--border-hair)),
+      linear-gradient(to bottom, var(--map-line) var(--border-hair), transparent var(--border-hair));
+    background-size:
+      calc(var(--map-cell, 0px) * 5) calc(var(--map-cell, 0px) * 5),
+      calc(var(--map-cell, 0px) * 5) calc(var(--map-cell, 0px) * 5),
+      var(--map-cell, 0px) var(--map-cell, 0px),
+      var(--map-cell, 0px) var(--map-cell, 0px);
+    background-position: var(--map-x, 0) var(--map-y, 0);
     cursor: grab;
     touch-action: none;
   }
@@ -530,27 +601,30 @@
     z-index: 3;
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: var(--space-2);
-    width: min(11.25rem, 45%);
-    padding: var(--space-3);
-    background: var(--ground-raised);
-    border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    max-width: calc(100% - var(--space-6));
   }
 
   .dnd-map-bar {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-0);
+    max-width: 100%;
+    padding: var(--space-0) var(--space-3) var(--space-0) var(--space-0);
+    background: var(--ground-raised);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-md);
+    white-space: nowrap;
   }
 
   .dnd-map-minimap {
     position: relative;
-    width: 100%;
+    width: min(11.25rem, 45vw);
     overflow: hidden;
     border-radius: var(--radius-md);
     background: var(--ground-deep);
+    box-shadow: var(--shadow-md);
     pointer-events: none;
   }
 
@@ -569,18 +643,89 @@
   }
 
   .dnd-map-where {
-    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline-start: var(--space-2);
     font-family: var(--font-body);
     font-variant-numeric: lining-nums tabular-nums;
     font-size: var(--text-xs);
-    color: var(--ink-faint);
-    text-align: center;
+    color: var(--ink-dim);
   }
 
   .dnd-map-slider {
-    flex: 1;
-    min-width: 0;
-    accent-color: var(--metal);
+    --map-rail: color-mix(in srgb, var(--ink) 18%, transparent);
+    flex: 0 1 6rem;
+    min-width: 3rem;
+    height: var(--space-4);
+    margin: 0 var(--space-1);
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .dnd-map-slider::-webkit-slider-runnable-track {
+    height: var(--border-width);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(to right, var(--metal) var(--map-share), var(--map-rail) var(--map-share));
+  }
+
+  .dnd-map-slider::-moz-range-track {
+    height: var(--border-width);
+    border-radius: var(--radius-pill);
+    background: var(--map-rail);
+  }
+
+  .dnd-map-slider::-moz-range-progress {
+    height: var(--border-width);
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+  }
+
+  .dnd-map-slider::-webkit-slider-thumb {
+    width: var(--space-3);
+    height: var(--space-3);
+    margin-top: calc((var(--border-width) - var(--space-3)) / 2);
+    border: var(--border-width) solid var(--metal);
+    border-radius: var(--radius-pill);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--speed) var(--ease);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .dnd-map-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--space-3);
+    height: var(--space-3);
+    border: var(--border-width) solid var(--metal);
+    border-radius: var(--radius-pill);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--speed) var(--ease);
+  }
+
+  .dnd-map-slider:hover::-webkit-slider-thumb {
+    border-color: var(--metal-bright);
+  }
+
+  .dnd-map-slider:hover::-moz-range-thumb {
+    border-color: var(--metal-bright);
+  }
+
+  .dnd-map-slider:focus-visible {
+    outline: none;
+  }
+
+  .dnd-map-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-map-slider:focus-visible::-moz-range-thumb {
+    box-shadow: var(--focus-ring);
   }
 
   .dnd-map-layer {

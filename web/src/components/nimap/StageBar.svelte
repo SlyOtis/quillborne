@@ -40,7 +40,7 @@
       <span class="dnd-stage-bar-title">{title}</span>
     {/if}
     {#if levels && levels.levels.length > 1}
-      <Field label="Level" id={`${id}-level`}>
+      <Field label="Level" inline id={`${id}-level`}>
         <select id={`${id}-level`} value={levels.current} onchange={e => levels.switchTo(e.currentTarget.value)}>
           {#each levels.levels as level (level.id)}
             <option value={level.id}>{level.name || 'Unnamed'}</option>
@@ -53,7 +53,7 @@
     <span class="dnd-stage-bar-views" role="group" aria-label="View">
       {#each VIEWS as v (v.value)}
         <IconBtn title={v.label} active={view === v.value} onclick={() => onview(v.value)}>
-          <Glyph name={v.glyph} />
+          <Glyph name={v.glyph} size="sm" />
         </IconBtn>
       {/each}
     </span>
@@ -69,9 +69,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-3);
     background: var(--ground);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    white-space: nowrap;
   }
 
   .dnd-stage-bar-start,
@@ -79,18 +79,24 @@
   .dnd-stage-bar-views {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
   }
 
   .dnd-stage-bar-views {
-    gap: var(--space-1);
+    gap: var(--space-0);
+    padding: var(--space-0);
+    background: var(--ground-raised);
+    border-radius: var(--radius-pill);
   }
 
   .dnd-stage-bar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
