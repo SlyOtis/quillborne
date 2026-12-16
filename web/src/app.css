@@ -779,20 +779,15 @@ a:hover {
 }
 
 .dnd-unfold {
-  display: grid;
-  --unfold-open: 0fr;
-  grid-template-rows: var(--unfold-open);
+  --unfold-open: 0;
   min-width: 0;
-  transition: grid-template-rows var(--unfold-time, 0.22s) cubic-bezier(0.4, 0, 0.2, 1);
+  max-height: calc(var(--unfold-open) * var(--unfold-reach, calc(var(--space-8) * 16)));
+  overflow: hidden;
+  transition: max-height var(--unfold-time, 0.22s) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dnd-unfold-open {
-  --unfold-open: 1fr;
-}
-
-.dnd-unfold > * {
-  min-height: 0;
-  overflow: hidden;
+  --unfold-open: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

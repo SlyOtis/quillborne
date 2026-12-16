@@ -63,7 +63,7 @@
   </div>
 
   {#if !leaf}
-    <div class="dnd-fold-body" inert={!open}>
+    <div class="dnd-fold-body" inert={!open} style:--fold-reach={typeof count === 'number' ? `max(${count + 1} * var(--fold-row) * 1.5, var(--space-8) * 16)` : undefined}>
       <div class="dnd-fold-inner">{@render children?.()}</div>
     </div>
   {/if}
@@ -141,7 +141,7 @@
   }
 
   .dnd-fold-on .dnd-fold-head {
-    background: var(--ground-veil);
+    background: var(--metal-wash);
     color: var(--metal-bright);
   }
 
@@ -218,23 +218,21 @@
   }
 
   .dnd-fold-body {
-    display: grid;
-    --fold-open: 0fr;
-    grid-template-rows: var(--fold-open);
+    --fold-open: 0;
     min-width: 0;
-    transition: grid-template-rows 0.3s var(--ease);
+    max-height: calc(var(--fold-open) * var(--fold-reach, calc(var(--space-8) * 16)));
+    overflow: hidden;
+    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-fold-open .dnd-fold-body {
-    --fold-open: 1fr;
+    --fold-open: 1;
   }
 
   .dnd-fold-inner {
     display: grid;
     gap: var(--space-2);
     min-width: 0;
-    min-height: 0;
-    overflow: hidden;
     opacity: 0;
     transition: opacity 0.3s var(--ease);
   }
