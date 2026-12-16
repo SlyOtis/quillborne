@@ -4,6 +4,7 @@
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
+  import { putQuery, query } from '$lib/navigation'
 
   const {
     ctx,
@@ -26,8 +27,8 @@
 
   const TIERS = ['Basic', 'Superior', 'Masterwork']
 
-  let search = $state('')
-  let category = $state('')
+  const search = $derived($query.get('componentSearch') ?? '')
+  const category = $derived($query.get('componentCategory') ?? '')
   let loose = $state(false)
   let chosen = $state<string | null>(null)
   let reason = $state('')
@@ -100,7 +101,7 @@
   <div class="cb-list">
     <div class="cb-filters">
       <Field id="cb-search" label="Search">
-        <input id="cb-search" type="search" placeholder="Cannon, mast, hull…" bind:value={search} />
+        <input id="cb-search" type="search" placeholder="Cannon, mast, hull…" value={search} oninput={(event) => putQuery({ componentSearch: event.currentTarget.value || null })} />
       </Field>
       <Field id="cb-category" label="Category">
         <Dropdown
@@ -112,7 +113,7 @@
             { value: 'all', label: 'All categories' },
             ...system.categories.map((entry) => ({ value: entry.key, label: entry.name }))
           ]}
-          onchange={(next) => (category = next)}
+          onchange={(next) => putQuery({ componentCategory: next })}
         />
       </Field>
       {#if slot}

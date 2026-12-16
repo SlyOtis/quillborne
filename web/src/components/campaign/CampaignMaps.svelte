@@ -3,6 +3,7 @@
   import type { Campaign, CampaignMap, CampaignRecordKind, Character, MapLayer, MapMarker, MapMarkerKind } from '$lib/api/types'
   import { onDestroy, untrack } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { RESOURCES, type Place } from '$lib/resources'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
@@ -73,9 +74,9 @@
   const levels = $derived(selected?.plan ? orderedLevels(selected.plan) : [])
   const level = $derived(levels.find((one) => one.id === levelId) ?? levels[0] ?? null)
 
-  let view = $state<'picture' | 'plan'>('picture')
+  const view = $derived($query.get('display') === 'plan' ? 'plan' : 'picture')
   let drawing = $state(false)
-  let levelId = $state<string | null>(null)
+  const levelId = $derived($query.get('level'))
   let saving: ReturnType<typeof setTimeout> | undefined
 
   function putPlan(plan: MapDocument) {
@@ -280,11 +281,11 @@
     {#if selected}
       {#if level || isDm}
         <div class="dnd-maps-views" role="group" aria-label="How the map is shown">
-          <IconBtn title="The picture" active={view === 'picture' || !level} onclick={() => (view = 'picture')}>
+          <IconBtn title="The picture" active={view === 'picture' || !level} onclick={() => putQuery({ display: null, level: null }, 'push')}>
             <Glyph name="picture" size="sm" />
           </IconBtn>
           {#if level}
-            <IconBtn title="The plan in 3D" active={view === 'plan'} onclick={() => (view = 'plan')}>
+            <IconBtn title="The plan in 3D" active={view === 'plan'} onclick={() => putQuery({ display: 'plan' }, 'push')}>
               <Glyph name="cube" size="sm" />
             </IconBtn>
           {/if}
@@ -295,7 +296,7 @@
                 label="Level"
                 value={level?.id}
                 options={levels.map((one) => ({ value: one.id, label: one.name }))}
-                onchange={(next) => (levelId = next)}
+                onchange={(next) => putQuery({ level: next }, 'push')}
               />
             </Field>
           {/if}

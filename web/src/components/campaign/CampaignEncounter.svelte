@@ -25,6 +25,7 @@
   } from '$lib/rules/monster'
   import type { MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
   import { user } from '$lib/stores/auth.store'
+  import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -60,7 +61,7 @@
   let systems = $state<MonsterSystem[]>([])
   let sources = $state<MonsterSource[]>([])
   let rows = $state<Monster[]>([])
-  let chosen = $state('')
+  const chosen = $derived($query.get('encounter') ?? '')
   let title = $state('')
   let seat = $state('')
   let npc = $state('')
@@ -189,7 +190,7 @@
         is_active: true,
         share_campaigns: [campaign.id]
       })
-      chosen = id
+      putQuery({ encounter: id }, 'push')
       title = ''
     })
   }
@@ -365,7 +366,7 @@
     if (!held) return
     void write(async () => {
       await deleteCampaignEncounter(campaign.id, held.id)
-      chosen = ''
+      putQuery({ encounter: null })
     })
   }
 </script>
@@ -426,7 +427,7 @@
               label="Encounter"
               value={encounter?.id ?? ''}
               options={encounters.map((entry) => ({ value: entry.id, label: `${entry.title}${entry.is_active ? ', running' : ''}` }))}
-              onchange={(next) => (chosen = next)}
+              onchange={(next) => putQuery({ encounter: next || null }, 'push')}
             />
           </Field>
         {/if}

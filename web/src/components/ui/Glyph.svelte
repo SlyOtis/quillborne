@@ -382,12 +382,12 @@
     <path d="M7 7l1 13h8l1-13" />
 
   {:else if name === 'back'}
-    <path d="M9 8 5 12l4 4" />
-    <path d="M5 12h9a5 5 0 0 1 0 10h-2" />
+    <path d="M9 5 5 9l4 4" />
+    <path d="M5 9h9a5 5 0 0 1 0 10h-2" />
 
   {:else if name === 'forward'}
-    <path d="M15 8l4 4-4 4" />
-    <path d="M19 12h-9a5 5 0 0 0 0 10h2" />
+    <path d="M15 5l4 4-4 4" />
+    <path d="M19 9h-9a5 5 0 0 0 0 10h2" />
 
   {:else if name === 'revert'}
     <path d="M4 5v5h5" />

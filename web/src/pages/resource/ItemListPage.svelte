@@ -9,6 +9,7 @@
   import Field from '$components/ui/Field.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { getCampaignCharacters, getCampaignId, isNpc } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import type { CharacterCurrency } from '$lib/character.types'
@@ -16,14 +17,33 @@
   import type { RuleSystem } from '$lib/rules/spec.types'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { userCampaigns } from '$lib/stores/campaign.store'
-  import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type Resource } from '$lib/resources'
+  import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type ItemFilter, type Rarity, type Resource } from '$lib/resources'
 
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
   const room = $derived(steps[0] !== 'campaign')
   const campaignId = $derived(room ? '' : (steps[1] ?? ''))
   const isDm = $derived(Boolean(campaignId && $user && $userCampaigns.find((one) => one.id === campaignId)?.dm_id === $user.user_id))
 
-  let filter = $state(getEmptyItemFilter())
+  const filter = $derived<ItemFilter>({
+    ...getEmptyItemFilter(),
+    type: $query.get('type') ?? '',
+    rarities: ($query.get('rarity') ?? '').split(',').filter(Boolean) as Rarity[],
+    bond: ($query.get('attunement') ?? '') as ItemFilter['bond'],
+    source: ($query.get('source') ?? '') as ItemFilter['source'],
+    lock: ($query.get('lock') ?? '') as ItemFilter['lock'],
+    table: $query.get('campaign') ?? ''
+  })
+
+  function putFilter(next: ItemFilter) {
+    putQuery({
+      type: next.type || null,
+      rarity: next.rarities.join(',') || null,
+      attunement: next.bond || null,
+      source: next.source || null,
+      lock: next.lock || null,
+      campaign: next.table || null
+    })
+  }
 
   let giving = $state(false)
   let sharing = $state(false)
@@ -99,7 +119,7 @@
   open={room ? address : undefined}
 >
   {#snippet tools()}
-    <ItemFilters bind:filter facets={room ? ['source', 'lock', 'table'] : []} />
+    <ItemFilters bind:filter={() => filter, putFilter} facets={room ? ['source', 'lock', 'table'] : []} />
     {#if isDm}
       <Button variant="secondary" size="sm" title="Hand an item to a character at the table" onclick={() => openLoot(false)}>Give loot</Button>
       <Button variant="secondary" size="sm" title="Split coin among the characters at the table" onclick={() => openLoot(true)}>Share coin</Button>
