@@ -889,6 +889,10 @@ import Toast from '$components/ui/Toast.svelte'
     grid-area: chat;
   }
 
+  .dnd-shell > :global(.dnd-sidebar) {
+    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
+  }
+
   .dnd-shell-tip {
     position: fixed;
     inset: var(--tip-y) auto auto calc(var(--tip-x) + var(--tip-shift));
