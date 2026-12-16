@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Glyph from './Glyph.svelte'
 
   const {
     label,
@@ -47,6 +48,7 @@
   <div class="dnd-field-row">
     <div class="dnd-field-well">
       {@render children?.()}
+      <span class="dnd-field-chevron" aria-hidden="true"><Glyph name="chevrondown" size="sm" /></span>
       <span class="dnd-field-mark" aria-hidden="true"></span>
     </div>
     {#if action}
@@ -67,6 +69,7 @@
     flex-direction: column;
     gap: var(--space-2);
     --field-light: transparent;
+    --field-end: var(--space-4);
   }
 
   .dnd-field-inline {
@@ -115,10 +118,28 @@
     min-width: 0;
   }
 
+  .dnd-field-chevron {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--field-end);
+    display: none;
+    transform: translateY(-50%);
+    color: var(--ink-faint);
+    pointer-events: none;
+  }
+
+  .dnd-field-well:has(> :global(select)) > .dnd-field-chevron {
+    display: flex;
+  }
+
+  .dnd-field-well:has(> :global(select:disabled)) > .dnd-field-chevron {
+    opacity: 0.4;
+  }
+
   .dnd-field-mark {
     position: absolute;
     top: 50%;
-    right: var(--space-3);
+    inset-inline-end: var(--space-3);
     width: 0.5rem;
     height: 0.5rem;
     transform: translateY(-50%);
@@ -126,6 +147,11 @@
     background: var(--field-light);
     pointer-events: none;
     transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-field-well:has(> :global(select)) > .dnd-field-mark,
+  .dnd-field-well:has(> :global(input[type="number"])) > .dnd-field-mark {
+    inset-inline-end: calc(var(--field-end) + var(--space-5));
   }
 
   .dnd-field-message {
@@ -160,6 +186,21 @@
     font-family: var(--font-body);
     font-size: var(--text-sm);
     transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  }
+
+  .dnd-field :global(select) {
+    padding-inline-end: calc(var(--field-end) + var(--space-5) + var(--space-3));
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .dnd-field :global(select option) {
+    background: var(--ground-raised);
+    color: var(--ink);
+  }
+
+  .dnd-field :global(input[type="number"]) {
+    padding-inline-end: var(--field-end);
   }
 
   .dnd-field :global(textarea) {

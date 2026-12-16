@@ -92,8 +92,8 @@ visit() {
   goto "$base$1"
   wait_for "$2" "$3" || return 1
   local at
-  at="$(js "location.pathname")"
-  [ "$at" = "$1" ] || { fail "landed on $at"; return 1; }
+  at="$(js "location.pathname + location.search")"
+  [ "$(js "(() => { const want = new URL('$1', location.origin); const held = new URLSearchParams(location.search); return location.pathname === want.pathname && [...want.searchParams].every(([key, value]) => held.get(key) === value) })()")" = "true" ] || { fail "landed on $at"; return 1; }
 }
 
 first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
@@ -511,20 +511,27 @@ if visit /main/create/character "document.querySelector('#character-name') !== n
   check_page bar
   nim fill "css=#character-name" "Walk" >/dev/null
   nim click 'role=button[name="Continue"]' >/dev/null
-  wait_for "location.pathname === '/main/create/character/class'" "the class page"
+  wait_for "new URLSearchParams(location.search).get('step') === 'class'" "the class step"
 fi
 
 catalog="document.querySelector('.dnd-catalog-more') !== null"
-if visit /main/create/character/class "$catalog" "the class catalog"; then
+if visit "/main/create/character?step=class" "$catalog" "the class catalog"; then
   check_page plain
   visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the class detail" && check_page plain
-  visit /main/create/character/class "$catalog" "the class catalog"
+  visit "/main/create/character?step=class" "$catalog" "the class catalog"
   nim click "css=.dnd-catalog-row >> first" >/dev/null
+  wait_for "new URLSearchParams(location.search).get('class') !== null" "the chosen class in the address"
+  nim go --reload >/dev/null
+  wait_for "document.querySelector('.dnd-catalog-seat-taken') !== null" "the chosen class after a reload"
   nim click 'role=button[name="Continue as"]' >/dev/null
-  wait_for "location.pathname === '/main/create/character/race'" "the race page"
+  wait_for "new URLSearchParams(location.search).get('step') === 'race'" "the race step"
+  nim go --back >/dev/null
+  wait_for "new URLSearchParams(location.search).get('step') === 'class' && document.querySelector('.dnd-catalog-seat-taken') !== null" "the class step and its choice on back"
+  nim go --forward >/dev/null
+  wait_for "new URLSearchParams(location.search).get('step') === 'race'" "the race step on forward"
 fi
 
-if visit /main/create/character/race "$catalog" "the race catalog"; then
+if visit "/main/create/character?step=race" "$catalog" "the race catalog"; then
   check_page plain
   strays="$(js "(async () => { const { classes } = await (await fetch('/sources/classes/index.json')).json(); const held = new Set(classes); return [...document.querySelectorAll('.dnd-catalog-row .dnd-catalog-name')].map((e) => e.textContent.trim()).filter((name) => held.has(name.toLowerCase().replace(/ /g, '-'))).join(', ') })()")"
   [ -z "$strays" ] || fail "the race catalog offers a class as a race: $strays"

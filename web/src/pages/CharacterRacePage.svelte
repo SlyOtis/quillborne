@@ -15,6 +15,28 @@
   import Ornament from "$components/ui/Ornament.svelte";
   import Shell from "$components/ui/Shell.svelte";
 
+  const {
+    chosen,
+    picking,
+    onchoose,
+    onpicking,
+    onback,
+    onlost
+  }: {
+    /** The race the address names as chosen. */
+    chosen: string;
+    /** Shows the list instead of the race read from the source material. */
+    picking: boolean;
+    /** Runs with the name of the race the reader chose. */
+    onchoose: (name: string) => void;
+    /** Runs when the reader asks for the list. */
+    onpicking: () => void;
+    /** Runs when the reader goes back to the class step. */
+    onback: () => void;
+    /** Runs when no character is carried from the character step. */
+    onlost: () => void;
+  } = $props();
+
   interface CharacterData {
     name: string;
     level: number;
@@ -35,10 +57,9 @@
   let isAnalyzing = $state(true);
   let error = $state<string | null>(null);
   let availableRaces = $state<CatalogEntry[]>([]);
-  let selectedRace = $state<string>('');
   let reading = $state<string | null>(null);
-  let picking = $state(false);
 
+  const selectedRace = $derived(chosen);
   const suggestedRace = $derived.by(() => {
     const suggested = characterData?.suggestedRace?.trim();
     if (!suggested) return '';
@@ -49,7 +70,7 @@
   onMount(async () => {
     const savedData = sessionStorage.getItem('characterCreationData');
     if (!savedData) {
-      navigate('/main/create/character');
+      onlost();
       return;
     }
 
@@ -68,16 +89,12 @@
       return;
     }
 
-    if (suggestedRace) {
+    if (suggestedRace && !chosen) {
       const named = availableRaces.find((entry) => entry.name.toLowerCase() === suggestedRace.toLowerCase());
-      selectedRace = named?.name ?? suggestedRace;
+      onchoose(named?.name ?? suggestedRace);
     }
 
     isAnalyzing = false;
-  }
-
-  function selectRace(raceName: string) {
-    selectedRace = raceName;
   }
 
   async function postOwnRace(files: File[]) {
@@ -94,7 +111,7 @@
       const made = await postCatalogReading('races', texts);
 
       availableRaces = [made, ...availableRaces.filter((entry) => entry.id !== made.id)];
-      selectedRace = made.name;
+      onchoose(made.name);
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason);
     } finally {
@@ -175,11 +192,11 @@
       <p class="dnd-label pick-settled-eyebrow">Read from your source material</p>
       <p class="pick-settled-name">{selectedRace}</p>
       <p class="pick-settled-note">Nothing to choose. Change it if the reading got it wrong.</p>
-      <Button variant="ghost" size="sm" onclick={() => (picking = true)}>Choose a different race</Button>
+      <Button variant="ghost" size="sm" onclick={onpicking}>Choose a different race</Button>
     </div>
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={() => navigate('/main/create/character/class')}>Back</Button>
+      <Button variant="secondary" onclick={onback}>Back</Button>
       <Button variant="primary" onclick={continueToNext}>Continue as {selectedRace}</Button>
     </div>
   {:else}
@@ -188,12 +205,12 @@
       entries={availableRaces}
       selected={selectedRace}
       {reading}
-      onpick={(entry) => selectRace(entry.name)}
+      onpick={(entry) => onchoose(entry.name)}
       onupload={postOwnRace}
     />
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={() => navigate('/main/create/character/class')}>Back</Button>
+      <Button variant="secondary" onclick={onback}>Back</Button>
       <Button variant="primary" disabled={!selectedRace} onclick={continueToNext}>
         {selectedRace ? `Continue as ${selectedRace}` : 'Choose a race'}
       </Button>
@@ -214,7 +231,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3) var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -225,9 +242,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-1) 0;
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
+    line-height: var(--space-5);
     font-weight: 600;
     color: var(--ink-faint);
     counter-increment: pick-step;
@@ -238,8 +256,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    flex: none;
+    width: calc(var(--space-5) + var(--space-2) * 2);
+    height: calc(var(--space-5) + var(--space-2) * 2);
+    margin-block: calc(var(--space-2) * -1);
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     font-family: var(--font-figures);
