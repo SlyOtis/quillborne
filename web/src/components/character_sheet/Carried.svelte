@@ -1,14 +1,11 @@
 <script lang="ts">
-  import {getContext} from "svelte";
+  import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {getCarriedWeight, getCoinValue, getEncumbrance, getInventoryValue} from "$lib/rules/sheet";
-  import {addCurrencies, putCurrency} from "$lib/engine";
-  import {getShiftedPurse, type Purse} from "$lib/party.svelte";
-  import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
-  import Button from "$components/ui/Button.svelte";
+  import {getCarriedWeight, getEncumbrance} from "$lib/rules/sheet";
+  import {putHash, putQuery} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import Meter from "$components/ui/Meter.svelte";
 
@@ -16,21 +13,17 @@
   const rules = getContext<Readable<RulesState>>('rules')
 
   let coins = $derived(($rules.system?.coins ?? []).map(coin => ({...coin, id: coin.id as Currency})))
-  let coinIds = $derived(coins.map(coin => coin.id))
   let priced = $derived(coins.find(coin => coin.value === 1)?.id ?? '')
   let capacity = $derived($rules.resolved?.scope['derived.carryCapacity'] ?? $info.carry_capacity)
   let carried = $derived($rules.system ? Number(getCarriedWeight($inventory, $currency, $rules.system).toFixed(2)) : 0)
   let encumbrance = $derived($rules.resolved ? getEncumbrance(carried, $rules.resolved) : null)
-  let valuables = $derived(addCurrencies(getInventoryValue($inventory), $currency))
   let held = $derived(coins.filter(coin => ($currency[coin.id] ?? 0) > 0))
 
-  let open = $state(false)
-  let adjust = $state<Purse>({})
-  let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
-
-  function putAdjusted(sign: 1 | -1) {
-    putCurrency({...$currency, ...getShiftedPurse($currency, adjust, sign, coinIds)})
-    adjust = {}
+  async function openCoin() {
+    putQuery({tab: 'items', inventory: null}, 'push')
+    putHash('coin')
+    await tick()
+    document.getElementById('coin')?.scrollIntoView({block: 'start', behavior: 'smooth'})
   }
 </script>
 
@@ -43,7 +36,7 @@
   </span>
   {#if $rules.system}
     <span class="dnd-carried-sep" aria-hidden="true"></span>
-    <button type="button" class="dnd-carried-part dnd-carried-purse" title="Manage coin" onclick={() => (open = true)}>
+    <button type="button" class="dnd-carried-part dnd-carried-purse" title="Manage coin in Items" onclick={openCoin}>
       <Glyph name="gem" />
       {#each held as coin (coin.id)}
         <span class="dnd-carried-figure">{$currency[coin.id]}<span class="dnd-carried-quiet"> {coin.id}</span></span>
@@ -53,16 +46,6 @@
     </button>
   {/if}
 </div>
-
-{#if $rules.system}
-  <CoinDrawer bind:open bind:change={adjust} title="Manage coin" id="adjust" coins={coins} held={$currency} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
-    {#snippet acts()}
-      <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
-      <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
-      <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
-    {/snippet}
-  </CoinDrawer>
-{/if}
 
 <style>
   .dnd-carried {

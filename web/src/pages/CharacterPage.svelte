@@ -410,9 +410,10 @@
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
   const wrapped = $derived(4 - slots.length < 2)
+  const hpWide = $derived(wrapped ? Math.max(2, 6 - slots.length) : 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
-    { id: 'hp', x: 3, y: 0, w: 2, h: 12, minW: 2, minH: 9 },
-    ...['initiative', 'armor', 'inspiration', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
+    { id: 'hp', x: 3, y: 0, w: hpWide, h: 12, minW: 2, minH: 9 },
+    ...['initiative', 'armor', 'inspiration', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + hpWide + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
     wrapped
       ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
       : { id: 'defences', x: 8 + slots.length, y: 0, w: 4 - slots.length, h: 12, minW: 2, minH: 9 },
@@ -498,7 +499,7 @@
 {#snippet part(id: string)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals" style:--sheet-tiles={5 + slots.length}>{@render vitals()}</div>
+    <div class="sheet-vitals">{@render vitals()}</div>
     <Carried />
     <div class="sheet-stats">
       <Abilities/>
@@ -523,6 +524,7 @@
   {:else if id === 'features'}
     <FeaturesTab/>
   {:else if id === 'items'}
+    {#if !carved}<Carried />{/if}
     <InventoryTab/>
   {:else if id === 'story'}
     <BackgroundTab />
@@ -868,7 +870,6 @@
       <div class="sheet-page">
         {#key leaf}
           <div class="sheet-leaf" in:fly={{ y: 8, duration: 180 }}>
-            {#if leaf !== PAGES[0].id && leaf !== 'items'}<Carried />{/if}
             {@render part(leaf)}
           </div>
         {/key}
@@ -1399,25 +1400,21 @@
   }
 
   .sheet-vitals {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: var(--space-3);
     min-width: 0;
   }
 
-  .sheet-vitals > .sheet-still > :global(*) {
-    grid-column: 1 / -1;
+  .sheet-vitals > :global(*) {
+    flex: 1 1 0;
+    min-width: 6rem;
   }
 
-  @container page (min-width: 1100px) {
-    .sheet-vitals {
-      grid-template-columns: minmax(0, 2.3fr) repeat(var(--sheet-tiles), minmax(0, 1fr));
-    }
-
-    .sheet-vitals > .sheet-still > :global(*) {
-      grid-column: auto;
-    }
+  .sheet-vitals > .sheet-still > :global(*) {
+    flex: 2.3 1 0;
+    min-width: 12rem;
   }
 
   .sheet-stats {
@@ -1432,13 +1429,6 @@
     .sheet-stats {
       grid-auto-flow: row;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @container page (max-width: 40rem) {
-    .sheet-vitals {
-      grid-template-columns: repeat(var(--sheet-tiles), minmax(0, 1fr));
-      gap: var(--space-1);
     }
   }
 
