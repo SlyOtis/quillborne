@@ -74,6 +74,30 @@ rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(val
 
 rollMode.set(get(rollView).mode)
 
+export const DICE_THROWS: { id: DiceThrow, title: string, glyph: 'cube' | 'square' | 'close' }[] = [
+  { id: "3d", title: "Thrown in 3D", glyph: "cube" },
+  { id: "simple", title: "A simple die", glyph: "square" },
+  { id: "off", title: "No throw", glyph: "close" }
+]
+
+export const ROLL_MODES: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
+  { id: "normal", title: "Straight", glyph: "minus" },
+  { id: "advantage", title: "With advantage", glyph: "arrowup" },
+  { id: "disadvantage", title: "With disadvantage", glyph: "arrowdown" }
+]
+
+/** Sets the way every d20 rolls until it is changed again. */
+export function putRollMode(next: RollMode) {
+  rollView.update((view) => ({ ...view, mode: next }))
+  rollMode.set(next)
+}
+
+/** Throws one d20 in the reader's dice style and throw, kept out of the log. */
+export function postTestThrow() {
+  const view = get(rollView)
+  void import('./dice').then(({ postThrow }) => postThrow([{ die: 20, rolls: [Math.ceil(Math.random() * 20)] }], view.dice, view.throwing, 'A test die'))
+}
+
 export function deleteRollView() {
   rollView.set({ ...ROLL_VIEW })
   rollMode.set(ROLL_VIEW.mode)

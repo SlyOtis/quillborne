@@ -86,9 +86,9 @@ export async function getMe(): Promise<SamnaUser | null> {
 
 export const postProfile = (fields: Pick<Profile, 'email' | 'display_name' | 'photo_url'>) => apiPost('profile', fields)
 
-export function getProfile(userId?: string, { access = false }: { access?: boolean } = {}): Promise<Profile | null> {
+export function getProfile(userId?: string): Promise<Profile | null> {
   const url = userId && userId !== getSession()?.user_id ? `profile/${userId}` : 'profile'
-  return apiGet<Profile>(path(url, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
+  return apiGet<Profile>(url).catch((error) => getAbsent(error, null))
 }
 
 export const putProfile = (updates: Partial<Profile>) => apiPut('profile', updates)
@@ -113,10 +113,10 @@ export async function getProfileEmail(email: string): Promise<Profile | null> {
   return found[0] ?? null
 }
 
-export async function getProfiles(userIds: string[]): Promise<Profile[]> {
+export async function getProfiles(userIds: string[], { access = false }: { access?: boolean } = {}): Promise<Profile[]> {
   const unique = Array.from(new Set(userIds)).filter(Boolean)
   if (unique.length === 0) return []
-  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(',') }))
+  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(','), with: access ? 'access' : undefined }))
 }
 
 export const postProfileFriend = (email: string) => apiPost<Profile>('profile/friend', { email })

@@ -16,7 +16,7 @@
   import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
-  import { DICE_STYLES, deleteRollView, getAuthor, getFormula, rollMode, rollHidden, rollView, type DiceThrow, type RollMode } from "$lib/engine";
+  import { DICE_STYLES, DICE_THROWS, deleteRollView, getAuthor, getFormula, postTestThrow, putRollMode, ROLL_MODES, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { chatOpen, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
@@ -135,23 +135,6 @@
     { id: "disadvantage", title: "Every d20 with disadvantage, until changed", glyph: "arrowdown" }
   ]
 
-  const THROWS: { id: DiceThrow, title: string, glyph: 'cube' | 'square' | 'close' }[] = [
-    { id: "3d", title: "Thrown in 3D", glyph: "cube" },
-    { id: "simple", title: "A simple die", glyph: "square" },
-    { id: "off", title: "No throw", glyph: "close" }
-  ]
-
-  function putMode(next: RollMode) {
-    rollView.update((view) => ({ ...view, mode: next }))
-    rollMode.set(next)
-  }
-
-  const NEXT: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
-    { id: "normal", title: "Straight", glyph: "minus" },
-    { id: "advantage", title: "With advantage", glyph: "arrowup" },
-    { id: "disadvantage", title: "With disadvantage", glyph: "arrowdown" }
-  ]
-
   const themeName = $derived.by(() => {
     if (pane !== 'rolls' || isDialogOpen) return ''
     return availableThemes.find((one) => one.id === getTheme())?.name ?? ''
@@ -261,9 +244,6 @@
 
   const lastRoll = $derived([...chatLog].reverse().find((item) => item.type === 'roll' && isOwnRoll(item.data, getAuthor().author_name)))
 
-  function throwTest() {
-    void import('$lib/dice').then(({ postThrow }) => postThrow([{ die: 20, rolls: [Math.ceil(Math.random() * 20)] }], $rollView.dice, $rollView.throwing, 'A test die'))
-  }
 
 
   function onKeyDown(e: KeyboardEvent) {
@@ -410,8 +390,8 @@
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
                         <ToggleGroup label="Every d20">
-                            {#each NEXT as one (one.id)}
-                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putMode(one.id)}>
+                            {#each ROLL_MODES as one (one.id)}
+                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
                                     <Glyph name={one.glyph} />
                                 </IconBtn>
                             {/each}
@@ -445,9 +425,9 @@
                     </div>
                     {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
                     <div class="set-row">
-                        <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
+                        <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
                         <ToggleGroup label="Dice throw">
-                            {#each THROWS as one (one.id)}
+                            {#each DICE_THROWS as one (one.id)}
                                 <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
                                     <Glyph name={one.glyph} />
                                 </IconBtn>
@@ -456,7 +436,7 @@
                     </div>
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
-                        <IconBtn title="Throw a test die" tone="ink" onclick={throwTest}>
+                        <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}>
                             <Glyph name="dice" />
                         </IconBtn>
                     </div>
@@ -581,7 +561,7 @@
                     </IconBtn>
                 {/snippet}
                 {#each MODES as mode (mode.id)}
-                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
                         <Glyph name={mode.glyph} />
                     </IconBtn>
                 {/each}

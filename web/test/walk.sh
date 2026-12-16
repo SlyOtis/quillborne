@@ -577,7 +577,10 @@ if visit /main/monsters/new "[...document.querySelectorAll('button')].some((e) =
   check_page plain
 fi
 
-visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page plain
+me="$(sed -n 's/^SAUTH_DEBUG_USER_ID=//p' ../.env)"
+visit "/main/player/$me?tab=settings" "document.querySelector('.user-settings') !== null" "the settings" && check_page plain
+goto "$base/main/user"
+wait_for "location.pathname === '/main/player/$me' && new URLSearchParams(location.search).get('tab') === 'settings'" "the profile address to land on the settings"
 
 if [ "${#failures[@]}" -gt 0 ]; then
   printf '\n%d failed\n' "${#failures[@]}"

@@ -85,8 +85,8 @@ func Resources() []cli.Resource {
 			Short: "The signed in player's profile, and the profiles the player reads",
 			Verbs: []cli.Verb{
 				getOp("Read your own profile, or a player's by user id", apiPrefix+"/profile", apiPrefix+"/profile/{user_id}"),
-				createOp("Create your profile, body {email, display_name, photo_url, preferences}", apiPrefix+"/profile"),
-				replaceOp("Change your profile, body {email, display_name, photo_url, preferences, friends}", apiPrefix+"/profile"),
+				createOp("Create your profile, body {email, display_name, description, photo_url, preferences}", apiPrefix+"/profile"),
+				replaceOp("Change your profile, body {email, display_name, description, photo_url, preferences, friends}", apiPrefix+"/profile"),
 				readOp(verbList, "Find profiles by ?email= or ?ids=", apiPrefix+"/profile/list"),
 				streamOp("Follow your profile's events", apiPrefix+"/profile/stream"),
 			},
