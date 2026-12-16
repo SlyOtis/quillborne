@@ -528,7 +528,7 @@
                 <Glyph name="dice" />
             </IconBtn>
             <span class="compose-send">
-                <IconBtn title="Send" tone="metal" disabled={!chatInput.trim().length} onclick={onSend}>
+                <IconBtn title="Send" tone="metal" onclick={onSend}>
                     <Glyph name="send" />
                 </IconBtn>
             </span>
@@ -544,7 +544,7 @@
     </div>
 {/snippet}
 
-<BaseDialog bind:isOpen={trayOpen} title="Pick dice" width="min(24rem, 92vw)">
+<BaseDialog bind:isOpen={trayOpen} title="Pick dice" description="Tap a die to roll it, or build your own" width="min(24rem, 92vw)">
     <div class="tray">
         {#if lastRoll?.type === 'roll'}
             <p class="tray-last">
@@ -573,23 +573,21 @@
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
             </Field>
         </div>
-        <div class="tray-foot">
-            <ToggleGroup label="Roll your own dice">
-                {#snippet actions()}
-                    <IconBtn title="Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}" tone="metal" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>
-                        <Glyph name="dice" />
-                    </IconBtn>
-                {/snippet}
+        <div class="tray-roll">
+            <Button variant="primary" fill onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+            <ToggleGroup label="Advantage or disadvantage, kept until changed">
                 {#each MODES as mode (mode.id)}
                     <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
                         <Glyph name={mode.glyph} />
                     </IconBtn>
                 {/each}
             </ToggleGroup>
-            {#if isDm}
-                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
-            {/if}
         </div>
+        {#if isDm}
+            <div class="tray-foot">
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
+            </div>
+        {/if}
     </div>
 </BaseDialog>
 
@@ -657,10 +655,10 @@
         display: flex;
         flex: none;
         position: relative;
-        align-items: center;
-        font-size: var(--text-sm);
+        align-items: flex-end;
         gap: calc(var(--space-1) + var(--space-0));
         padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
+        font-size: calc(2.125rem / 1.75);
         background: var(--ground-veil);
     }
 
@@ -727,7 +725,7 @@
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: calc(var(--size-icon) * 4 / 3);
+        min-height: 2.375rem;
         max-height: 7.5rem;
         field-sizing: content;
         overflow-y: auto;
@@ -1054,7 +1052,7 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-1);
-        font-size: var(--text-xs);
+        font-size: calc(var(--text-xs) * 0.7);
     }
 
     .tray-own {
@@ -1064,12 +1062,15 @@
         gap: var(--space-2);
     }
 
+    .tray-roll {
+        display: flex;
+        align-items: stretch;
+        gap: var(--space-2);
+    }
+
     .tray-foot {
         display: flex;
-        flex-direction: row-reverse;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-2);
+        justify-content: flex-start;
     }
 
     .status {
