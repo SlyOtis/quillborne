@@ -773,12 +773,17 @@
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
-    text-decoration: none;
+    text-decoration: underline transparent;
+    text-decoration-thickness: var(--border-hair);
+    text-underline-offset: 0.2em;
     overflow-wrap: anywhere;
+    transition: color var(--speed) var(--ease), text-decoration-color var(--speed) var(--ease);
   }
 
-  .lair-title:hover {
+  .lair-title:hover,
+  .lair-title:focus-visible {
     color: var(--metal-bright);
+    text-decoration-color: currentColor;
   }
 
   .lair-title:focus-visible {
