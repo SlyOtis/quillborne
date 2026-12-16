@@ -344,7 +344,7 @@
         {#if pane === 'stats'}
             <div class="pane pane-stats" role="tabpanel" id="chat-panel-stats" aria-labelledby="chat-tab-stats">
                 {#each figures as figure (figure.label)}
-                    <Stat label={figure.label} value={figure.value} />
+                    <Stat label={figure.label} value={figure.value} size="sm" />
                 {/each}
             </div>
         {:else if pane === 'order'}
@@ -605,7 +605,11 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(2.75rem, 100%), 1fr));
+        gap: var(--space-1);
+        margin: 0;
+        padding: var(--space-2) var(--space-3);
+        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
     }
 
     .pane-order {
