@@ -7,6 +7,7 @@
   import type {Readable} from "svelte/store";
   import Button from "$components/ui/Button.svelte";
   import Section from "$components/ui/Section.svelte";
+  import Definition from "./Definition.svelte";
 
   const {senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -16,6 +17,24 @@
     if (!derivedSense) return [sense]
     return derivedSense.unit ? [] : [{...sense, score: derivedSense.value}]
   }))
+
+  const ranged = $derived(($rules.resolved?.senses ?? []).filter((one) => one.unit))
+
+  let opened = $state<string | null>(null)
+  let showing = $state(false)
+
+  const shown = $derived.by(() => {
+    const sense = ranged.find((one) => one.id === opened)
+    if (!sense) return null
+    const spec = $rules.system?.senses.find((one) => one.id === sense.id)
+    const reach = sense.value > 0 ? `${sense.title} ${sense.value} ${sense.unit}.` : `No ${sense.title.toLowerCase()}.`
+    return { title: sense.title, kind: 'Sense', text: [reach, spec?.description].filter(Boolean).join(' ') }
+  })
+
+  function openSense(id: string) {
+    opened = id
+    showing = true
+  }
 
   async function rollSense(event: MouseEvent, title: string, score: number | string) {
     event.preventDefault()
@@ -43,8 +62,21 @@
             </div>
         {/each}
     </div>
+    {#if ranged.length}
+        <div class="reaches">
+            {#each ranged as sense (sense.id)}
+                <button type="button" class="reach" aria-expanded={showing && opened === sense.id} onclick={() => openSense(sense.id)}>
+                    {sense.value > 0 ? `${sense.title} ${sense.value} ${sense.unit}` : `No ${sense.title.toLowerCase()}`}
+                </button>
+            {/each}
+        </div>
+    {/if}
 </Section>
 </div>
+
+{#if shown}
+    <Definition bind:open={showing} title={shown.title} kind={shown.kind} text={shown.text} />
+{/if}
 
 <style>
     .root {
@@ -94,6 +126,37 @@
 
     .sense-roll:focus-visible {
         outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .reaches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-3);
+        margin-block-start: var(--space-2);
+    }
+
+    .reach {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        font-size: var(--text-sm);
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--metal) 50%, transparent);
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .reach:hover {
+        color: var(--metal-bright);
+    }
+
+    .reach:focus-visible {
+        outline: none;
+        border-radius: var(--radius-sm);
         box-shadow: var(--focus-ring);
     }
 

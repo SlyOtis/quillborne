@@ -119,6 +119,10 @@
     border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
+  :global(.dnd-rail) .dnd-pagetab {
+    border-block-end: none;
+  }
+
   .dnd-pagetab-list {
     --pagetab-fade-start: 0rem;
     --pagetab-fade-end: 0rem;

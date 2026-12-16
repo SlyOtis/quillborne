@@ -176,6 +176,8 @@ export interface CharacterInventoryItem extends Statistics {
   inside?: string
   /** Known by its head alone until the dungeon master identifies it */
   unidentified?: boolean
+  /** A picture of this carried item of its own, before the one its origin item has */
+  image?: string
   properties?: Properties
   requirements?: Requirements
   enchantments?: Enchantment[]
@@ -285,6 +287,8 @@ export interface Feat extends Statistics {
   action?: ActionType
   /** How often it can be used before a rest brings it back */
   uses?: FeatUses
+  /** The book the feature is printed in */
+  book?: string
 }
 
 /** The uses of a limited feature */
@@ -297,6 +301,10 @@ export interface FeatUses {
   pool?: string
   /** The ways it can be used, one picked each time */
   options?: FeatOption[]
+  /** The dice a use rolls into the log, such as `1d6` */
+  roll?: string
+  /** The attribute whose save the targets make against the spell save DC when it is used */
+  save?: string
 }
 
 /** One way to use a limited feature */
@@ -307,6 +315,10 @@ export interface FeatOption {
   /** Its own uses, apart from the feature's */
   max?: number
   spent?: number
+  /** The dice this way rolls into the log, such as `2d6 + 4` */
+  roll?: string
+  /** The attribute whose save the targets make against the spell save DC when this way is used */
+  save?: string
   /** A form of the rule system's `forms` the option puts the character in */
   form?: string
 }
@@ -369,6 +381,12 @@ export interface SpellcastingClass {
   bonus?: number
   /** Where the bonus comes from */
   note?: string
+  /** The character's level in the class */
+  level?: number
+  /** How many spells above cantrips it may keep prepared, always prepared ones left out */
+  prepares?: number
+  /** How many cantrips it may know */
+  cantrips?: number
 }
 
 /** Known/prepared spell */
@@ -398,6 +416,14 @@ export interface CharacterSpell extends Statistics {
   higherLevel?: Array<Damage>
   /** The id of a feature whose use casts it without a slot */
   feature?: string
+  /** May be cast as a ritual, without a slot and ten minutes longer */
+  ritual?: boolean
+  /** When it was last prepared */
+  prepared_at?: string
+  /** Who or what it takes hold of */
+  affects?: string
+  /** What it does to the place around it, and the details that go with it */
+  environment?: string
 }
 
 /** Group of proficiencies */
@@ -488,6 +514,12 @@ export interface CharacterInfo {
   size?: string
   /** Humanoid, Fey, Fiend and so on */
   creatureType?: string
+  /** Lawful Good, Neutral, Chaotic Evil and so on */
+  alignment?: string
+  /** The trinkets carried from the road, one line each */
+  trinkets?: string[]
+  /** The index of the trinket the last roll landed on */
+  trinket?: number
   proficiencyBonus: number
   weight: number
   carry_capacity: number

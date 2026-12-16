@@ -9,7 +9,7 @@
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {counted, deleteSpell, getCastingLines, getFeatLeft, getSpellCasting, getStatisticLines, getUseLine, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -52,7 +52,7 @@
         : id === 'save' ? Boolean(spell.save)
           : id === 'healing' ? Boolean(spell.healing?.length)
             : id === 'concentration' ? Boolean(spell.concentration)
-              : id === 'ritual' ? Boolean(rows.get(spell.spell_id ?? '')?.is_ritual)
+              : id === 'ritual' ? isRitual(spell)
                 : getCastingKind(rows.get(spell.spell_id ?? '')?.casting_time ?? '') === id
 
   type Draft = {
@@ -73,6 +73,9 @@
     healing: Damage
     higherLevel: Damage
     feature: string
+    ritual: boolean
+    affects: string
+    environment: string
   }
 
   const blankDamage = (): Damage => ({amount: 0, dice: 6, type: '', bonus: 0})
@@ -94,7 +97,10 @@
     lasts: false,
     healing: blankDamage(),
     higherLevel: blankDamage(),
-    feature: ''
+    feature: '',
+    ritual: false,
+    affects: '',
+    environment: ''
   })
 
   let draft = $state<Draft | null>(null)
@@ -211,7 +217,10 @@
       lasts: Boolean(spell.lasts),
       healing: {...(spell.healing?.[0] ?? blankDamage())},
       higherLevel: {...(spell.higherLevel?.[0] ?? blankDamage())},
-      feature: spell.feature ?? ''
+      feature: spell.feature ?? '',
+      ritual: isRitual(spell),
+      affects: spell.affects ?? '',
+      environment: spell.environment ?? ''
     }
   }
 
@@ -234,7 +243,10 @@
       lasts: draft.lasts,
       healing: dice(draft.healing),
       higherLevel: dice(draft.higherLevel),
-      ...(draft.feature ? {feature: draft.feature} : {})
+      ...(draft.feature ? {feature: draft.feature} : {}),
+      ...(draft.ritual ? {ritual: true} : {}),
+      ...(draft.affects.trim() ? {affects: draft.affects.trim()} : {}),
+      ...(draft.environment.trim() ? {environment: draft.environment.trim()} : {})
     }
     if (draft.id) putSpell(spell)
     else postSpell(spell)
@@ -257,10 +269,20 @@
     }
   }
 
+  function postPrepared(one: Spell) {
+    const owner = getPreparingClass(counts, one.classes, one.level)
+    if (owner === null) {
+      note = `No class that casts ${one.name} has room for it. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first.`
+      return
+    }
+    note = ''
+    postSpell({...getCarriedSpell(one, {attributes, damageTypes: $rules.system?.damageTypes ?? []}), ...(owner ? {class: owner} : {})})
+  }
+
   function pickSpell(picked: Pick[]) {
     const one = reached.find(spell => spell.id === picked.at(-1)?.id)
     if (!one) return
-    postSpell(getCarriedSpell(one, {attributes, damageTypes: $rules.system?.damageTypes ?? []}))
+    postPrepared(one)
     draft = null
   }
 
@@ -272,6 +294,64 @@
     }
     note = ''
     if (!(await postCast(spell, slot, $rules.resolved, free))) note = `${spell.title} could not be cast: nothing is left to cast it with.`
+  }
+
+  async function castRitual(spell: CharacterSpell) {
+    note = ''
+    if (await postCast(spell, 0, $rules.resolved)) note = `${spell.title} cast as a ritual: no slot spent, ten minutes longer to cast.`
+  }
+
+  const getCasting = (spell: CharacterSpell) =>
+    $rules.resolved ? getSpellCasting(spell, lines, $rules.resolved.scope) : {saveDc: saveDc ?? 0, attack}
+
+  async function rollSpellAttack(spell: CharacterSpell) {
+    await rollAttack(spell.title, getCasting(spell).attack, {part: 'spells', id: spell.id})
+  }
+
+  async function rollSpellDamage(spell: CharacterSpell) {
+    for (const damage of spell.damage ?? []) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus, {part: 'spells', id: spell.id})
+  }
+
+  function putPrepared(spell: CharacterSpell) {
+    if (!spell.prepared && !hasRoom(spell)) {
+      note = `${counts.find(one => one.id === spell.class)?.title ?? 'That class'} has no room for another prepared spell. Unprepare one of its spells first.`
+      return
+    }
+    note = ''
+    putSpell({...spell, prepared: !spell.prepared})
+  }
+
+  const counts = $derived(getPreparedCounts($spells ?? [], classes))
+  const hasRoom = (spell: CharacterSpell) => {
+    const count = counts.find(one => one.id === spell.class)
+    return !count || hasPreparedRoom(count, spell.level)
+  }
+  const isRitual = (spell: CharacterSpell) => Boolean(spell.ritual || rows.get(spell.spell_id ?? '')?.is_ritual)
+
+  const LIBRARY_CASTS = KINDS.filter(one => ['action', 'bonus', 'reaction', 'longer'].includes(one.id))
+  let libraryOpen = $state(false)
+  const libraryClass = $derived($query.get('libraryClass') ?? '')
+  const libraryLevel = $derived($query.get('libraryLevel') ?? '')
+  const libraryCast = $derived($query.get('libraryCast') ?? '')
+  const highestSlot = $derived(Math.max(0, ...LEVELS.filter(one => (spellcasting.slots?.[one] ?? 0) > 0)))
+  const isLocked = (one: Spell) => one.level > highestSlot
+  const unheld = $derived(reached.filter(one => !($spells ?? []).some(spell => spell.spell_id === one.id || spell.title.toLowerCase() === one.name.toLowerCase())))
+  const library = $derived(unheld.filter(one =>
+    (!libraryClass || one.classes.some(word => word.toLowerCase() === libraryClass.toLowerCase()))
+    && (libraryLevel === 'locked' ? isLocked(one) : libraryLevel === '' || String(one.level) === libraryLevel)
+    && (!libraryCast || getCastingKind(one.casting_time) === libraryCast)
+  ))
+  const libraryLevels = $derived([0, ...LEVELS].filter(one => unheld.some(spell => spell.level === one)))
+  const libraryGroups = $derived(libraryLevels.map(one => ({level: one, entries: library.filter(spell => spell.level === one)})).filter(group => group.entries.length))
+
+  async function openLibrary() {
+    libraryOpen = !libraryOpen
+    if (!libraryOpen || reached.length) return
+    try {
+      reached = await getReachedSpells(await getCampaigns())
+    } catch (reason) {
+      note = `Your spells did not load: ${reason instanceof Error ? reason.message : String(reason)}`
+    }
   }
 </script>
 
@@ -298,6 +378,13 @@
                 <div class="figure"><dt>Attack</dt><dd>{sign(attack)}</dd></div>
             {/each}
         </dl>
+        {#if counts.length}
+            <ul class="counts">
+                {#each counts as one (one.id)}
+                    <li><b>{one.title}{one.level ? ` ${one.level}` : ''}</b> prepared {one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''} · cantrips {one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</li>
+                {/each}
+            </ul>
+        {/if}
     </div>
 
     <Fold title="Casting classes" variant="row" open={classesOpen} ontoggle={() => (classesOpen = !classesOpen)}>
@@ -316,6 +403,15 @@
                     </Field>
                     <Field label="Bonus" id="class-bonus-{one.id}">
                         <input id="class-bonus-{one.id}" type="number" value={one.bonus ?? 0} onchange={event => putClass(one.id, {bonus: Number(event.currentTarget.value) || 0})} />
+                    </Field>
+                    <Field label="Class level" id="class-level-{one.id}">
+                        <input id="class-level-{one.id}" type="number" min="0" value={one.level ?? ''} onchange={event => putClass(one.id, {level: Number(event.currentTarget.value) || undefined})} />
+                    </Field>
+                    <Field label="Prepares" id="class-prepares-{one.id}" help="Spells above cantrips it keeps prepared">
+                        <input id="class-prepares-{one.id}" type="number" min="0" value={one.prepares ?? ''} onchange={event => putClass(one.id, {prepares: event.currentTarget.value === '' ? undefined : Math.max(0, Number(event.currentTarget.value) || 0)})} />
+                    </Field>
+                    <Field label="Cantrips" id="class-cantrips-{one.id}" help="Cantrips it knows">
+                        <input id="class-cantrips-{one.id}" type="number" min="0" value={one.cantrips ?? ''} onchange={event => putClass(one.id, {cantrips: event.currentTarget.value === '' ? undefined : Math.max(0, Number(event.currentTarget.value) || 0)})} />
                     </Field>
                     <Field label="From" id="class-note-{one.id}">
                         <input id="class-note-{one.id}" value={one.note ?? ''} onchange={event => putClass(one.id, {note: event.currentTarget.value})} />
@@ -480,6 +576,15 @@
             <Field label="Lasts until dropped" id="spell-lasts">
                 <input id="spell-lasts" type="checkbox" bind:checked={draft.lasts} />
             </Field>
+            <Field label="Ritual" id="spell-ritual">
+                <input id="spell-ritual" type="checkbox" bind:checked={draft.ritual} />
+            </Field>
+            <Field label="Affects" id="spell-affects">
+                <input id="spell-affects" bind:value={draft.affects} />
+            </Field>
+            <Field label="Environment and details" id="spell-environment">
+                <input id="spell-environment" bind:value={draft.environment} />
+            </Field>
             <Field label="Always prepared" id="spell-always">
                 <input id="spell-always" type="checkbox" bind:checked={draft.alwaysPrepared} />
             </Field>
@@ -511,9 +616,9 @@
                             size="sm"
                             tone="arcane"
                             active={spell.prepared || spell.alwaysPrepared}
-                            disabled={spell.alwaysPrepared}
-                            title={spell.alwaysPrepared ? `${spell.title} is always prepared` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
-                            onclick={() => putSpell({...spell, prepared: !spell.prepared})}
+                            disabled={spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell))}
+                            title={spell.alwaysPrepared ? `${spell.title} is always prepared` : !spell.prepared && !hasRoom(spell) ? `No room to prepare ${spell.title}: unprepare a spell of its class first` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
+                            onclick={() => putPrepared(spell)}
                         >
                             <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} size="sm" />
                         </Sigil>
@@ -522,7 +627,7 @@
                                 <Button variant="plain" size="sm" label="{opened[spell.id] ? 'Hide' : 'Show'} {spell.title}" onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>{spell.title}</Button>
                                 {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
                                 {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
-                                {#if row?.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
+                                {#if isRitual(spell)}<Chip still glyph="scroll">Ritual</Chip>{/if}
                             </span>
                             <span class="spell-sub">
                                 {[spell.school, line, spell.damage?.[0] ? renderDamage(spell.damage[0]) : '', spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : ''].filter(Boolean).join(' · ')}
@@ -532,6 +637,9 @@
                             {/if}
                             {#if spell.last_used_at}
                                 <span class="spell-stamp">{getUseLine(spell)}</span>
+                            {/if}
+                            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
+                                <span class="spell-stamp">{getPreparedLine(spell)}</span>
                             {/if}
                         </span>
                         {#if spell.level > 0 && open.length > 1}
@@ -562,6 +670,19 @@
                                 Free {free.left}
                             </Button>
                         {/if}
+                        {#if isRitual(spell) && spell.level > 0}
+                            <Button variant="ghost" size="sm" title="Cast {spell.title} as a ritual: no slot, ten minutes longer" onclick={() => castRitual(spell)}>Ritual</Button>
+                        {/if}
+                        {#if spell.attack}
+                            <IconBtn title="Attack only: roll to hit for {spell.title}, no slot spent" onclick={() => rollSpellAttack(spell)}>
+                                <Glyph name="bullseye" size="sm" />
+                            </IconBtn>
+                        {/if}
+                        {#if spell.damage?.length}
+                            <IconBtn title="Damage only: roll the damage of {spell.title} again, no slot spent" onclick={() => rollSpellDamage(spell)}>
+                                <Glyph name="dice" size="sm" />
+                            </IconBtn>
+                        {/if}
                         <IconBtn title="Edit {spell.title}" onclick={() => openSpell(spell)}>
                             <Glyph name="edit" size="sm" />
                         </IconBtn>
@@ -581,6 +702,8 @@
                                     {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
                                     {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
                                     {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
+                                    {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
+                                    {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
                                     {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
                                     {#each getStatisticLines(spell) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
                                 </dl>
@@ -626,6 +749,67 @@
             </ul>
         {/each}
     </div>
+
+    <Fold title="Spell library" variant="row" open={libraryOpen} ontoggle={openLibrary}>
+        <div class="library">
+            <p class="note">Spells from your own list and your tables that are not on the sheet. A spell is locked until you hold a slot of its level.</p>
+            <div class="filters">
+                {#if classes.length}
+                    <span class="filter" role="group" aria-label="Library class">
+                        <Chip on={libraryClass === ''} onclick={() => putQuery({libraryClass: null})}>All</Chip>
+                        {#each classes as one (one.id)}
+                            <Chip on={libraryClass === one.title} onclick={() => putQuery({libraryClass: libraryClass === one.title ? null : one.title})}>{one.title}</Chip>
+                        {/each}
+                    </span>
+                {/if}
+                <span class="filter" role="group" aria-label="Library level">
+                    <Chip on={libraryLevel === ''} onclick={() => putQuery({libraryLevel: null})}>All</Chip>
+                    {#each libraryLevels as one (one)}
+                        <Chip on={libraryLevel === String(one)} onclick={() => putQuery({libraryLevel: libraryLevel === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
+                    {/each}
+                    <Chip on={libraryLevel === 'locked'} onclick={() => putQuery({libraryLevel: libraryLevel === 'locked' ? null : 'locked'})}>Locked</Chip>
+                </span>
+                <span class="filter" role="group" aria-label="Library casting time">
+                    <Chip on={libraryCast === ''} onclick={() => putQuery({libraryCast: null})}>Any</Chip>
+                    {#each LIBRARY_CASTS as one (one.id)}
+                        <Chip on={libraryCast === one.id} onclick={() => putQuery({libraryCast: libraryCast === one.id ? null : one.id})}>{one.title}</Chip>
+                    {/each}
+                </span>
+            </div>
+            {#each libraryGroups as group (group.level)}
+                <div class="divider"><span>{group.level === 0 ? 'Cantrips' : `Level ${group.level}`}</span><small>{group.entries.length}</small></div>
+                <ul>
+                    {#each group.entries as one (one.id)}
+                        {@const locked = isLocked(one)}
+                        {@const owner = getPreparingClass(counts, one.classes, one.level)}
+                        <li class="spell">
+                            <span class="spell-name">
+                                <span class="spell-title">
+                                    <b>{one.name}</b>
+                                    {#if one.is_concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
+                                    {#if one.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
+                                    {#if locked}<Chip still glyph="lock">Needs a level {one.level} slot</Chip>{/if}
+                                </span>
+                                <span class="spell-sub">{[one.classes.join(' or '), one.school].filter(Boolean).join(' · ')}</span>
+                                <span class="spell-sub">{[one.casting_time, one.range_area, one.duration].filter(Boolean).join(' · ')}</span>
+                            </span>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                title={locked ? `${one.name} needs a level ${one.level} slot` : owner === null ? `No class that casts ${one.name} has room. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first` : `Prepare ${one.name}`}
+                                disabled={locked || owner === null}
+                                onclick={() => postPrepared(one)}
+                            >
+                                Prepare
+                            </Button>
+                        </li>
+                    {/each}
+                </ul>
+            {:else}
+                <span class="note">{reached.length ? 'Nothing in the library matches.' : 'No spells to show.'}</span>
+            {/each}
+        </div>
+    </Fold>
     </div>
 </div>
 
@@ -742,6 +926,32 @@
         margin: 0;
         font-size: var(--text-xs);
         color: var(--ink-faint);
+    }
+
+    .counts {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-0);
+        padding: 0;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .counts b {
+        font-weight: 600;
+        color: var(--ink-dim);
+    }
+
+    .library {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+        padding-block: var(--space-2);
+    }
+
+    .library .note {
+        margin: 0;
     }
 
     .filters {

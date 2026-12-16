@@ -7,6 +7,7 @@
   import {
     putDamage,
     putHealing,
+    putDeathSaves,
     putTemporaryHitPoints,
     rollDeathSave,
     updateCharacterWithChangeLog
@@ -86,6 +87,10 @@
     close()
   }
 
+  function getMarked(index: number, count: number): number {
+    return index < count ? index : index + 1
+  }
+
   async function deathSave() {
     if (!scope) return
     await rollDeathSave(scope)
@@ -122,16 +127,20 @@
 
   {#if hp.current === 0}
     <div class="vitals-death" role="group" aria-label="Death saves">
-      <span class="vitals-tally" role="img" aria-label="{saves.successes} of {successes} successes">
+      <span class="vitals-tally" role="group" aria-label="{saves.successes} of {successes} successes">
         <span class="vitals-word">Saved</span>
         {#each Array.from({length: successes}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.successes ? 'verdigris' : 'ink'} />
+          <IconBtn title="{index < saves.successes ? 'Clear' : 'Mark'} success {index + 1}" tone="verdigris" active={index < saves.successes} disabled={!scope} onclick={() => scope && putDeathSaves(getMarked(index, saves.successes), saves.failures, scope)}>
+            <Ornament name="quatrefoil" size="xs" tone={index < saves.successes ? 'verdigris' : 'ink'} />
+          </IconBtn>
         {/each}
       </span>
-      <span class="vitals-tally" role="img" aria-label="{saves.failures} of {failures} failures">
+      <span class="vitals-tally" role="group" aria-label="{saves.failures} of {failures} failures">
         <span class="vitals-word">Failed</span>
         {#each Array.from({length: failures}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.failures ? 'ember' : 'ink'} />
+          <IconBtn title="{index < saves.failures ? 'Clear' : 'Mark'} failure {index + 1}" tone="ember" active={index < saves.failures} disabled={!scope} onclick={() => scope && putDeathSaves(saves.successes, getMarked(index, saves.failures), scope)}>
+            <Ornament name="quatrefoil" size="xs" tone={index < saves.failures ? 'ember' : 'ink'} />
+          </IconBtn>
         {/each}
       </span>
       <IconBtn title="Roll a death save" disabled={!scope || saves.successes >= successes || saves.failures >= failures} onclick={deathSave}><Glyph name="dice" size="sm" /></IconBtn>
