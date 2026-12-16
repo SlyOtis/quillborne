@@ -275,24 +275,24 @@
 }
 
 :root[data-theme='grove'] {
-  --ground-deep: #0e120f;
-  --ground: #131814;
-  --ground-raised: #1a201b;
-  --ground-lift: #232b24;
-  --stone: #2f3a31;
-  --stone-light: #5f6f61;
-  --stone-dark: #171d18;
+  --ground-deep: #07110b;
+  --ground: #0b170f;
+  --ground-raised: #112117;
+  --ground-lift: #182c1f;
+  --stone: #26402f;
+  --stone-light: #557563;
+  --stone-dark: #0e1a12;
   --metal: #d6b067;
   --metal-bright: #efdcb0;
   --metal-dim: #6f5e36;
-  --verdigris: #93bfa6;
-  --verdigris-dim: #2b4436;
+  --verdigris: #8fc2a2;
+  --verdigris-dim: #244533;
   --ember: #e08f52;
   --ember-core: #f5d2b2;
-  --ink: #ebe7da;
-  --ink-dim: #b7b8a6;
-  --ink-faint: #868a7b;
-  --ink-on: #141810;
+  --ink: #e9ead8;
+  --ink-dim: #b2bfae;
+  --ink-faint: #87a091;
+  --ink-on: #0f150c;
 }
 
 :root[data-theme='ember'] {

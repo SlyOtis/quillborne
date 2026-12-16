@@ -22,7 +22,7 @@ export const availableThemes: ThemeOption[] = [
   { id: 'hearth', name: 'Hearth', description: 'Forest night, candle gold and a warm ember', colors: ['#d2ad5f', '#e0735c', '#14201a'] },
   { id: 'ember', name: 'Ember', description: 'Banked coals, rosewood and copper', colors: ['#d28f60', '#e86a4f', '#211614'] },
   { id: 'dusk', name: 'Dusk', description: 'Plum twilight over lamplit gold', colors: ['#d8b06a', '#e48a70', '#1b141f'] },
-  { id: 'grove', name: 'Grove', description: 'Deep moss, gold leaf and sage', colors: ['#d6b067', '#93bfa6', '#1a201b'] },
+  { id: 'grove', name: 'Grove', description: 'Deep forest, gold leaf and sage', colors: ['#d6b067', '#8fc2a2', '#112117'] },
   { id: 'vellum', name: 'Vellum', description: 'Warm parchment, sepia ink and wine', colors: ['#8a2b33', '#a8432f', '#f7f0dd'] }
 ];
 
