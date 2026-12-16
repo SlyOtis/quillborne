@@ -12,7 +12,6 @@
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
-  import Fold from '$components/ui/Fold.svelte'
   import CampaignBar from '$components/campaign/CampaignBar.svelte'
   import CampaignEncounter from '$components/campaign/CampaignEncounter.svelte'
   import CampaignMaps from '$components/campaign/CampaignMaps.svelte'
@@ -22,7 +21,6 @@
   import Panel from '$components/ui/Panel.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
-  import BaseDialog from '$components/BaseDialog.svelte'
   import Shell from '$components/ui/Shell.svelte'
 
   const { route }: { route?: { params?: Record<string, string> } } = $props()
@@ -62,10 +60,16 @@
   }
 
   function openMap(next: string | null) {
-    putQuery({ map: next }, 'push')
+    putQuery({ map: next, pin: null }, 'push')
   }
+
+  const pinId = $derived($query.get('pin'))
+
+  function openPin(next: string | null) {
+    putQuery({ pin: next })
+  }
+
   let placing = $state<MapMarkerKind | null>(null)
-  let editing = $state<string | null>(null)
 
   const campaignId = $derived(route?.params?.id ?? '')
   const isDm = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
@@ -78,20 +82,9 @@
     [...seated].sort((a, b) => Number(b.user_id === $user?.user_id) - Number(a.user_id === $user?.user_id))
   )
   const yours = $derived(seated.filter((entry) => entry.user_id === $user?.user_id).length)
-  let tocOpen = $state(true)
-  let chartsOpen = $state(false)
-
   const visibleMaps = $derived(isDm ? maps : maps.filter((entry) => entry.is_visible))
 
-  const tocRoots = $derived(
-    visibleMaps.filter((entry) => !entry.parent_map_id || !visibleMaps.some((one) => one.id === entry.parent_map_id))
-  )
-
   function openRoll(where: string) {
-    if (where === 'vehicles') {
-      navigate(`/main/campaign/${campaignId}/${where}`)
-      return
-    }
     if (isResourceKind(where)) {
       navigate(`/main/campaign/${campaignId}/${where}`)
       return
@@ -117,9 +110,6 @@
     }
   }
 
-  function childrenOf(parentId: string) {
-    return visibleMaps.filter((entry) => entry.parent_map_id === parentId)
-  }
 
   let stopMaps: (() => void) | null = null
   let stopCharacters: (() => void) | null = null
@@ -219,27 +209,6 @@
   </div>
 {/snippet}
 
-{#snippet branch(entry: CampaignMap)}
-  {@const kin = childrenOf(entry.id)}
-  <button
-    type="button"
-    class="camp-toc-row"
-    class:camp-toc-row-on={mapId === entry.id}
-    onclick={() => openMap(entry.id)}
-  >
-    <span class="camp-toc-row-name">{entry.title}</span>
-    <span class="camp-toc-row-meta">{entry.markers.length} pins</span>
-  </button>
-
-  {#if kin.length > 0}
-    <div class="camp-toc-nest">
-      {#each kin as child (child.id)}
-        {@render branch(child)}
-      {/each}
-    </div>
-  {/if}
-{/snippet}
-
 {#snippet more(where: string, many: number, shown: number)}
   {#if many > shown}
     <Button variant="ghost" size="sm" onclick={() => openRoll(where)}>See all {many}</Button>
@@ -269,20 +238,29 @@
   </header>
 {/snippet}
 
+{#snippet mapTools()}
+  <CampaignMaps
+    mode="tools"
+    {campaignId}
+    {isDm}
+    locations={places}
+    {npcs}
+    {maps}
+    bind:selectedId={() => mapId, openMap}
+    bind:placing
+    bind:editing={() => pinId, openPin}
+  />
+{/snippet}
+
 <Shell
   drawers
   title={campaign?.name ?? 'Campaign'}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
+  aside={tab === 'maps' && isDm ? mapTools : undefined}
 >
   {#snippet band()}
-    <CampaignBar stop={tab} onopen={openRoll}>
-      {#snippet tail()}
-        {#if tab === 'maps'}
-          <Button variant="secondary" size="sm" onclick={() => (chartsOpen = true)}>Charts</Button>
-        {/if}
-      {/snippet}
-    </CampaignBar>
+    <CampaignBar stop={tab} onopen={openRoll} />
   {/snippet}
 
   {#if loading}
@@ -465,37 +443,9 @@
           {maps}
           bind:selectedId={() => mapId, openMap}
           bind:placing
-          bind:editing
+          bind:editing={() => pinId, openPin}
         />
       </div>
-    {/if}
-
-    {#if chartsOpen}
-      <BaseDialog bind:isOpen={chartsOpen} title="Charts" width="420px">
-        <div class="camp-charts">
-          <Fold title="Maps" count={visibleMaps.length} open={tocOpen} ontoggle={() => (tocOpen = !tocOpen)}>
-            {#if visibleMaps.length === 0}
-              <p class="camp-note">No map has been charted.</p>
-            {:else}
-              {#each tocRoots as root (root.id)}
-                {@render branch(root)}
-              {/each}
-            {/if}
-          </Fold>
-
-          <CampaignMaps
-            mode="tools"
-            {campaignId}
-            {isDm}
-            locations={places}
-            {npcs}
-            {maps}
-            bind:selectedId={() => mapId, openMap}
-            bind:placing
-            bind:editing
-          />
-        </div>
-      </BaseDialog>
     {/if}
 
   {/if}
@@ -605,79 +555,11 @@
     color: var(--ink-faint);
   }
 
-  .camp-charts {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
-  }
-
   .camp-canvas {
     display: flex;
     flex: 1;
     min-width: 0;
     min-height: 0;
-  }
-
-  .camp-toc-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: calc(var(--space-6) + var(--space-1));
-    padding: var(--space-2) var(--space-3);
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    color: var(--ink-dim);
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    text-align: start;
-    cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
-  }
-
-  .camp-toc-row:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
-  }
-
-  .camp-toc-row:active {
-    transform: scale(0.98);
-  }
-
-  .camp-toc-row-on,
-  .camp-toc-row-on:hover {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-
-  .camp-toc-row:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  .camp-toc-nest {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding-inline-start: var(--space-3);
-    margin-inline-start: var(--space-3);
-    border-inline-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .camp-toc-row-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .camp-toc-row-meta {
-    font-family: var(--font-figures);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink-faint);
   }
 
   .camp-note {
