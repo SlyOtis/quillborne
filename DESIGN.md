@@ -238,23 +238,23 @@ A character sheet lays itself out one of two ways, the reader's `sheet_layout` p
 ### The Fantasy Touches
 Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fourteen are the whole of it.
 
-- **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind a hero, fading out behind the words, and inside a card's picture tile.
-- **The lamp light**: a soft gold or ember radial at one corner of a hero, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
+- **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture.
+- **The lamp light**: a soft gold or ember radial at one corner of the sheet's crown, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
 - **The arch** (`--mask-arch`): the cut of a portrait and of a card's picture tile.
-- **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on hero heads, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. A card inks its corners in on hover and when chosen.
+- **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on the sheet's crown, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. Every corner sits on its surface's own edge, never inset.
+- **The leaf edge** (`--frame-leaf-tl` to `--frame-leaf-bl`): every card carries a solid leaf in each corner joined by a hairline, in its tone, always drawn on its own edge; a chosen card inks it in full.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
-- **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
 - **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
-- **The neatline**: a plain pressable stat carries a faint gold line inside its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
+- **The neatline**: a plain pressable stat carries a faint gold line on its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
 
 ### Named Rules
-**The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list.
+**The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow, a card's leaf edge aside; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list, and under the hearth's and a campaign's hero, which carries no surface and no marks.
 
 ## Elevation & Depth
 
@@ -295,12 +295,15 @@ A pill on `--ground-veil` with the word in Figtree and an optional leading glyph
 
 ### Cards / Containers
 - **Panel** (`.dnd-panel`): `--ground-raised`, `--radius-lg`, no border. **Inset** (`.dnd-inset`): `--ground-veil` at `--radius-md`.
-- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it.
+- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
 
 ### Section
-A titled divide inside a page: the name in Fraunces at `--text-lg`, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows a short peek that fades out under a mask.
+A titled divide inside a page: the name in Fraunces at `--text-lg`, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
+
+### What is new
+The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Scribe view ends on it.
 
 ### Inputs / Fields
 A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.

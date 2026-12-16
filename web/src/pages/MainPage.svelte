@@ -14,6 +14,7 @@
   import CharactersPanel from "./main/CharactersPanel.svelte";
   import CampaignsPanel from "./main/CampaignsPanel.svelte";
   import FriendsPanel from "./main/FriendsPanel.svelte";
+  import FriendDialog from "$components/FriendDialog.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
   import Section from "$components/ui/Section.svelte";
   import Shell from "$components/ui/Shell.svelte";
@@ -45,6 +46,7 @@
   let heroPicture = $state('');
   let friends = $state<Profile[]>([]);
   let friendsLoading = $state(true);
+  let addingFriend = $state(false);
 
   $effect(() => {
     const id = heroCampaign?.id;
@@ -98,10 +100,11 @@
 
 <Shell drawers title="Hearth" width="wide">
   <div class="hall-grid">
-    <header class="hall-hero dnd-map dnd-frame dnd-rose">
+    <header class="hall-hero">
       <div class="hall-hero-word dnd-enter">
         <p class="dnd-label">The hearth is lit</p>
         <h1 class="hall-hero-name">Welcome back, <span class="dnd-flourish">{name}</span></h1>
+        <p class="hall-hero-lede">Quillborne keeps your table in one place: the character sheets, the campaigns, the maps and the vessels you sail, read and played together. Each player signs in with Samna Auth, and the claims they hold decide what they see, so what the dungeon master keeps to themselves stays theirs. New things land on the table often; <a href="/main/changelog">see what is new</a>.</p>
         <p class="hall-hero-note">{$userCharacters.length} characters and {$userCampaigns.length} campaigns at your table.</p>
       </div>
     </header>
@@ -150,10 +153,15 @@
     </Section>
 
     <Section title="Friends" note={String(friends.length)}>
+      {#snippet actions()}
+        <Button variant="ghost" size="sm" title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name="add" size="sm" /> Add friend</Button>
+      {/snippet}
       <FriendsPanel loading={friendsLoading} bind:friends />
     </Section>
   </div>
 </Shell>
+
+<FriendDialog bind:isOpen={addingFriend} bind:friends />
 
 <style>
   .hall-grid {
@@ -167,9 +175,8 @@
 
   .hall-hero {
     min-width: 0;
-    padding: clamp(var(--space-6), 6cqi, var(--space-8)) clamp(var(--space-5), 5cqi, var(--space-8));
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 80% 90% at 85% 10%, var(--metal-wash), transparent 70%), var(--ground-raised);
+    padding-block-end: var(--space-5);
+    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
   }
 
   .hall-hero-word {
@@ -192,6 +199,20 @@
     line-height: 1.1;
     color: var(--ink);
     overflow-wrap: anywhere;
+  }
+
+  .hall-hero-lede {
+    max-width: var(--size-read-max);
+    font-family: var(--font-prose);
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .hall-hero-lede a {
+    color: var(--metal-bright);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .hall-hero-note {

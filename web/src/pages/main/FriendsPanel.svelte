@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { deleteProfileFriend, postProfileFriend } from '$lib/api'
+  import { deleteProfileFriend } from '$lib/api'
   import type { Profile } from '$lib/api/types'
   import Glyph from "$components/ui/Glyph.svelte";
   import Button from "$components/ui/Button.svelte";
   import Card from "$components/ui/Card.svelte";
-  import Field from "$components/ui/Field.svelte";
 
   let {
     loading = false,
@@ -12,30 +11,12 @@
   }: {
     /** Whether the hearth is still reading who the friends are. */
     loading?: boolean
-    /** The profiles of the friends, rewritten when one is added or removed. */
+    /** The profiles of the friends, rewritten when one is removed. */
     friends?: Profile[]
   } = $props();
 
-  let address = $state('');
   let busy = $state(false);
   let error = $state<string | null>(null);
-
-  async function add() {
-    const wanted = address.trim();
-    if (!wanted) return;
-
-    busy = true;
-    error = null;
-    try {
-      const found = await postProfileFriend(wanted);
-      if (!friends.some((entry) => entry.user_id === found.user_id)) friends = [...friends, found];
-      address = '';
-    } catch (reason) {
-      error = reason instanceof Error ? reason.message : String(reason);
-    } finally {
-      busy = false;
-    }
-  }
 
   async function drop(userId: string) {
     busy = true;
@@ -74,21 +55,9 @@
     </div>
   {/if}
 
-  <div class="friends-add">
-    <Field id="friend-address" label="Add a friend by email" error={error ?? undefined}>
-      <input
-        id="friend-address"
-        type="email"
-        placeholder="them@example.com"
-        bind:value={address}
-        disabled={busy}
-        onkeydown={(event) => event.key === 'Enter' && add()}
-      />
-      {#snippet action()}
-        <Button variant="secondary" size="sm" disabled={busy || !address.trim()} onclick={add}>Add</Button>
-      {/snippet}
-    </Field>
-  </div>
+  {#if error}
+    <p class="friends-alarm" role="alert">{error}</p>
+  {/if}
 {/if}
 
 <style>
@@ -116,10 +85,12 @@
     min-width: 0;
   }
 
-  .friends-add {
-    display: grid;
-    max-width: var(--size-read-max);
-    min-width: 0;
-    margin-block-start: var(--space-4);
+  .friends-alarm {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
+    font-size: var(--text-sm);
+    color: var(--ink);
   }
 </style>
