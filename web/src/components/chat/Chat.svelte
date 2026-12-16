@@ -13,6 +13,7 @@
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import Field from "$components/ui/Field.svelte";
+  import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
@@ -32,6 +33,10 @@
   const DICE = [4, 6, 8, 10, 12, 20, 100]
 
   let pane = $state<'' | 'stats' | 'order' | 'view'>('')
+  const tabs = $derived<PillTab[]>([
+    { value: "stats", label: "Stats", glyph: "chartbar" },
+    ...($currentCampaignId ? [{ value: "order", label: "Initiative", glyph: "sort" as const }] : [])
+  ])
   let encounters = $state<Encounter[]>([])
   const fight = $derived(getRunningEncounter(encounters))
   const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
@@ -326,39 +331,21 @@
 <div class="root" class:disabled={isDialogOpen}>
     <div class="inner">
         <div class="head">
-            <button
-                type="button"
-                class="tab"
-                class:tab-on={pane === 'stats'}
-                title="Your roll statistics"
-                aria-pressed={pane === 'stats'}
-                aria-expanded={pane === 'stats'}
-                onclick={() => openPane('stats')}
-            ><Glyph name="chartbar" size="sm" />Stats</button>
-            {#if $currentCampaignId}
-                <button
-                    type="button"
-                    class="tab"
-                    class:tab-on={pane === 'order'}
-                    title="The order of the fight"
-                    aria-pressed={pane === 'order'}
-                    aria-expanded={pane === 'order'}
-                    onclick={() => openPane('order')}
-                ><Glyph name="sort" size="sm" />Initiative</button>
-            {/if}
-            <span class="head-run" aria-hidden="true"></span>
-            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
-                <Glyph name="settings" size="sm" />
-            </IconBtn>
+            <PillTabs value={pane === 'view' ? '' : pane} options={tabs} name="chat" onchange={(next) => openPane(next as 'stats' | 'order')} />
+            <span class="head-acts">
+                <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
+                    <Glyph name="settings" size="sm" />
+                </IconBtn>
+            </span>
         </div>
         {#if pane === 'stats'}
-            <div class="pane pane-stats" aria-label="Your roll statistics">
+            <div class="pane pane-stats" role="tabpanel" id="chat-panel-stats" aria-labelledby="chat-tab-stats">
                 {#each figures as figure (figure.label)}
                     <Stat label={figure.label} value={figure.value} />
                 {/each}
             </div>
         {:else if pane === 'order'}
-            <div class="pane pane-order" role="group" aria-label="The order of the fight">
+            <div class="pane pane-order" role="tabpanel" id="chat-panel-order" aria-labelledby="chat-tab-order">
                 {#if fight}
                     <p class="order-head"><b>{fight.title}</b> <span>Round {fight.round}</span></p>
                     <ol class="order">
@@ -587,52 +574,19 @@
     }
 
     .head {
-        display: flex;
+        display: grid;
         flex: none;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: stretch;
+        min-width: 0;
+    }
+
+    .head-acts {
+        display: flex;
         align-items: center;
         gap: var(--space-1);
-        padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
-    }
-
-    .head-run {
-        flex: 1;
-    }
-
-    .tab {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: var(--space-2);
-        min-height: 2rem;
-        padding: 0 var(--space-2);
-        border: none;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: var(--ink-faint);
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-xs);
-        font-weight: 600;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
-    }
-
-    .tab:hover:not(.tab-on) {
-        background: var(--ground-lift);
-        color: var(--ink);
-    }
-
-    .tab:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-
-    .tab-on {
-        background: var(--metal-wash);
-        color: var(--metal-bright);
+        padding-inline-end: var(--space-3);
+        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
     }
 
     .pane {
@@ -641,7 +595,7 @@
         flex-wrap: wrap;
         gap: var(--space-2);
         max-height: 40%;
-        margin: 0 var(--space-3) var(--space-2);
+        margin: var(--space-2) var(--space-3) 0;
         overflow-y: auto;
     }
 
