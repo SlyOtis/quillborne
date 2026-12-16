@@ -154,7 +154,7 @@
     const kept = { at: 'campaign' as const, id: campaignId }
     const [held, board, world, played, carried, written, fought, seen] = await Promise.all([
       getCampaignCharacters(campaignId),
-      getCampaignMaps(campaignId),
+      getCampaignMaps(campaignId, true),
       getAll(kept, 'places') as Promise<Place[]>,
       getAll(kept, 'sessions') as Promise<Session[]>,
       getAll(kept, 'items') as Promise<Item[]>,
