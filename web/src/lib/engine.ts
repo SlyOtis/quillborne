@@ -51,19 +51,36 @@ export const DICE_STYLES = [
 
 export type DiceStyle = typeof DICE_STYLES[number]['id']
 
+export type DiceThrow = '3d' | 'simple' | 'off'
+
 export interface RollView {
   detail: 'full' | 'compact'
   grouped: boolean
   others: boolean
   dice: DiceStyle
   labels: boolean
+  mode: RollMode
+  times: boolean
+  follow: boolean
+  throwing: DiceThrow
 }
 
-const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal', labels: true }
+const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal', labels: true, mode: 'normal', times: true, follow: false, throwing: '3d' }
 
 export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localStorage.getItem('roll_view') || '{}') })
 
 rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(value)))
+
+rollMode.set(get(rollView).mode)
+
+export function deleteRollView() {
+  rollView.set({ ...ROLL_VIEW })
+  rollMode.set(ROLL_VIEW.mode)
+}
+
+export function deleteRollLog() {
+  rollStore.set([])
+}
 
 async function getRolls(die: number, amount: number): Promise<number[]> {
   const result = await fetch('https://www.random.org/integers/?format=plain&min=1&rnd=new&col=1&base=10&num=' + amount + '&max=' + die)
@@ -86,7 +103,7 @@ export async function rollDice(groups: { die: number, amount: number }[]): Promi
   const rolled = await Promise.all(groups.map(group => getRolls(group.die, group.amount)))
 
   const { postThrow } = await import('./dice')
-  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })), get(rollView).dice)
+  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })), get(rollView).dice, get(rollView).throwing)
 
   return rolled
 }
@@ -102,7 +119,7 @@ export async function rollDie(die: number, amount: number): Promise<RollResult> 
 
 export async function rollD20(): Promise<RollResult & { formula: string }> {
   const mode = get(rollMode)
-  rollMode.set('normal')
+  rollMode.set(get(rollView).mode)
   if (mode === 'normal') return { ...(await rollDie(20, 1)), formula: '1d20' }
 
   const res = await rollDie(20, 2)

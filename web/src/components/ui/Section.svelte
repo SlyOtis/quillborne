@@ -9,6 +9,7 @@
     title,
     note,
     count = 0,
+    seat,
     actions,
     children
   }: {
@@ -16,8 +17,10 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. A grid of them opens on its first row, with Show all under it when more rows wait behind the fold. */
+    /** How many things the body lists. A grid of them that runs past its first row opens on that row and a sliver of the next under a fade, with Show all under it. */
     count?: number
+    /** The narrowest a card in its grid stands, a length on the space scale; the columns it gives decide whether the grid runs past its first row. */
+    seat?: string
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
     /** What the section holds. */
@@ -36,7 +39,7 @@
   let open = $state(false)
 </script>
 
-<section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title}>
+<section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title} style:--section-count={count} style:--section-seat={seat}>
   <header class="dnd-section-divide">
     <h2 class="dnd-section-title" id={mark}>{title}</h2>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
@@ -127,66 +130,78 @@
   }
 
   .dnd-section-folds {
-    timeline-scope: --section-more;
+    container-type: inline-size;
+  }
+
+  .dnd-section-folds > * {
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--section-seat, 100cqi) + var(--space-4)), 1));
+    --section-more: clamp(0, var(--section-count) - var(--section-cols), 1);
   }
 
   .dnd-section-fold {
     --section-bleed: var(--space-4);
+    --section-open: 1;
     min-width: 0;
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);
   }
 
-  .dnd-section .dnd-section-shut > :global(:first-child) {
-    grid-template-rows: auto;
-    grid-auto-rows: 0;
-    row-gap: 0;
+  .dnd-section-shut {
+    --section-open: 0;
+  }
+
+  .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+    --section-step: calc(var(--section-row, 18rem) + var(--section-gap, var(--space-4)));
+    --section-peek: calc(var(--section-row, 18rem) * 1.2 + var(--section-gap, var(--space-4)));
+    --section-reach: calc(var(--section-step) * var(--section-count));
+    max-height: calc(var(--section-peek) + max(var(--section-open), 1 - var(--section-more)) * max(var(--section-reach) - var(--section-peek), 0px));
     margin: calc(var(--section-bleed) * -1) calc(var(--section-bleed) * -1) 0;
     padding: var(--section-bleed) var(--section-bleed) 0;
     overflow: hidden;
-    scroll-timeline: --section-more block;
+    transition: max-height 0.48s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dnd-section .dnd-section-shut > :global(:first-child) {
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2 * var(--section-more)), transparent calc(100% + (1 - var(--section-more)) * 1px));
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2 * var(--section-more)), transparent calc(100% + (1 - var(--section-more)) * 1px));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+      transition: none;
+    }
   }
 
   .dnd-section-more {
-    visibility: hidden;
-    max-block-size: 0;
-    max-inline-size: 0;
+    display: flex;
     overflow: hidden;
-    animation: dnd-section-more linear both;
-    animation-timeline: --section-more;
+    animation: dnd-section-more 1s step-end both paused;
+    animation-delay: calc(var(--section-more) * -1s);
   }
 
   .dnd-section-more-head {
-    display: flex;
-    margin-inline-start: calc(var(--space-3) * -1);
+    --section-pull-x: calc(var(--space-3) * -1);
   }
 
   .dnd-section-more-foot {
-    display: flex;
+    --section-pull-y: calc(var(--space-4) * -1);
     flex-direction: column;
-    margin-block-start: calc(var(--space-4) * -1);
   }
 
   .dnd-section-more-on {
     animation: none;
-    visibility: visible;
-    max-block-size: none;
-    max-inline-size: none;
-    margin: 0;
   }
 
   @keyframes dnd-section-more {
-    from,
-    to {
-      visibility: visible;
-      max-block-size: none;
-      max-inline-size: none;
-      margin: 0;
+    from {
+      visibility: hidden;
+      max-block-size: 0;
+      max-inline-size: 0;
+      margin-inline-start: var(--section-pull-x, 0);
+      margin-block-start: var(--section-pull-y, 0);
     }
-  }
 
-  @supports not (animation-timeline: scroll()) {
-    .dnd-section-more {
+    to {
       visibility: visible;
       max-block-size: none;
       max-inline-size: none;

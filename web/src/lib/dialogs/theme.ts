@@ -5,6 +5,7 @@ import { userProfile } from '../stores/auth.store';
 const THEME_KEY = 'dnd_theme';
 const DEFAULT_THEME = 'hearth';
 const GROUND_TOKEN = '--ground';
+const DISPLAY_KEY = 'dnd_display';
 
 export interface ThemeOption {
   id: string;
@@ -47,11 +48,43 @@ export function getDefaultTheme(): string {
   return DEFAULT_THEME;
 }
 
+export interface Display {
+  text: 'sm' | 'md' | 'lg';
+  motion: boolean;
+  flourish: boolean;
+}
+
+export const TEXT_SIZES: { id: Display['text']; title: string }[] = [
+  { id: 'sm', title: 'Small' },
+  { id: 'md', title: 'Normal' },
+  { id: 'lg', title: 'Large' }
+];
+
+const DEFAULT_DISPLAY: Display = { text: 'md', motion: true, flourish: true };
+
+export function getDisplay(): Display {
+  const held = JSON.parse(localStorage.getItem(DISPLAY_KEY) || '{}') as Partial<Display>;
+  return {
+    text: TEXT_SIZES.some((one) => one.id === held.text) ? held.text as Display['text'] : DEFAULT_DISPLAY.text,
+    motion: typeof held.motion === 'boolean' ? held.motion : DEFAULT_DISPLAY.motion,
+    flourish: typeof held.flourish === 'boolean' ? held.flourish : DEFAULT_DISPLAY.flourish
+  };
+}
+
+export function setDisplay(next: Display): void {
+  const root = document.documentElement;
+  localStorage.setItem(DISPLAY_KEY, JSON.stringify(next));
+  root.setAttribute('data-text', next.text);
+  root.setAttribute('data-motion', next.motion ? 'on' : 'off');
+  root.setAttribute('data-flourish', next.flourish ? 'on' : 'off');
+}
+
 export function setTheme(id: string): void {
   const theme = availableThemes.some((candidate) => candidate.id === id) ? id : DEFAULT_THEME;
   const root = document.documentElement;
   localStorage.setItem(THEME_KEY, theme);
   root.setAttribute('data-theme', theme);
+  setDisplay(getDisplay());
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue(GROUND_TOKEN).trim());
 }
 
