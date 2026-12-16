@@ -433,7 +433,7 @@
   }
 
   .dnd-table-row {
-    min-height: 2.75rem;
+    min-height: 1.875rem;
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     transition: background var(--speed) var(--ease);
   }
@@ -465,7 +465,7 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     font-family: var(--font-body);
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-dim);

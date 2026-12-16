@@ -214,8 +214,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    min-height: 2.5rem;
-    padding: var(--space-1) var(--space-2);
+    min-height: 2.25rem;
+    padding: var(--space-0) var(--space-1);
     border-radius: var(--radius-md);
     background: var(--ground-veil);
     cursor: text;
@@ -235,7 +235,7 @@
     align-items: center;
     gap: var(--space-1);
     --tag-tone: var(--ink-dim);
-    padding: 0 0 0 var(--space-3);
+    padding: 0 var(--space-0) 0 var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--ground-lift);
     font-size: var(--text-xs);
@@ -244,9 +244,9 @@
   }
 
   .dnd-picker-tag > :global(.dnd-iconbtn) {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: var(--space-1);
+    inline-size: 1lh;
+    block-size: 1lh;
+    padding: var(--space-0);
   }
 
   .dnd-picker-tag-group {

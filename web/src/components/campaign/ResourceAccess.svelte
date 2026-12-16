@@ -70,6 +70,9 @@
   )
 
   const pending = $derived(what.some((tag) => tag.id !== one.id))
+  const prefilled = $derived(
+    campaign && !one.share_campaigns.includes(campaign.id) ? [...one.share_campaigns, campaign.id] : one.share_campaigns
+  )
 
   function person(id: string, found = profiles.find((entry) => entry.user_id === id)): AccessPerson {
     const runs = campaigns.find((entry) => entry.dm_id === id)
@@ -166,7 +169,7 @@
   title="Access"
   description="You own this {shape.word}. Name the tables and the people who read it."
   {claims}
-  selectedClaims={one.share_campaigns}
+  selectedClaims={prefilled}
   {people}
   selected={one.share_users}
   accessOptions={['read']}
