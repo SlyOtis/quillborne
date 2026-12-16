@@ -29,7 +29,7 @@
     tags?: string[]
     /** The people seated at the card, stacked in its top row above the name. */
     members?: PresenceUser[]
-    /** Colours the initial and the hover accent against the active theme. */
+    /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
     /** Row fills the width of a column. Tile is a fixed width portrait for a rail. Face centres the words and the stat column with no medallion. Square lays the words over the picture and cuts the sub line where the square ends. */
     layout?: 'row' | 'tile' | 'face' | 'square'
@@ -48,7 +48,7 @@
 
 <button
   type="button"
-  class="dnd-card dnd-frame dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
+  class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
   class:dnd-card-on={on}
   aria-current={on ? 'page' : undefined}
   {onclick}
@@ -91,6 +91,7 @@
 <style>
   .dnd-card {
     position: relative;
+    isolation: isolate;
     display: flex;
     width: 100%;
     text-align: start;
@@ -112,13 +113,35 @@
   }
 
   .dnd-card::after {
-    opacity: 0;
-    transition: opacity var(--speed) var(--ease);
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--card-light) 55%, transparent);
+    -webkit-mask:
+      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+    mask:
+      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
+      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+    pointer-events: none;
   }
 
-  .dnd-card:hover::after,
   .dnd-card-on::after {
-    opacity: 1;
+    background: var(--card-light);
   }
 
   .dnd-card:hover {
