@@ -44,7 +44,7 @@ const wire = vi.hoisted(() => {
 vi.mock('../api', () => ({}))
 
 import { userProfile } from '../stores/auth.store'
-import { availableThemes, getTheme, setTheme, sheetLayout } from './theme'
+import { availableThemes, getDisplay, getTheme, setDisplay, setTheme, sheetLayout } from './theme'
 
 const KEY = 'dnd_theme'
 
@@ -120,5 +120,30 @@ describe('the sheet layout a reader wears', () => {
     expect(get(sheetLayout)).toBe('tabs')
     userProfile.set(null)
     expect(get(sheetLayout)).toBe('tabs')
+  })
+})
+
+describe('the display a reader keeps on the device', () => {
+  beforeEach(() => {
+    delete wire.values['dnd_display']
+  })
+
+  it('reads normal text, motion and flourishes when nothing is kept', () => {
+    expect(getDisplay()).toEqual({ text: 'md', motion: true, flourish: true })
+  })
+
+  it('keeps the display and sets it on the root for the tokens to read', () => {
+    setDisplay({ text: 'lg', motion: false, flourish: false })
+
+    expect(getDisplay()).toEqual({ text: 'lg', motion: false, flourish: false })
+    expect(wire.attributes['data-text']).toBe('lg')
+    expect(wire.attributes['data-motion']).toBe('off')
+    expect(wire.attributes['data-flourish']).toBe('off')
+  })
+
+  it('falls back to the default for a kept value it does not know', () => {
+    wire.values['dnd_display'] = JSON.stringify({ text: 'huge', motion: 'yes' })
+
+    expect(getDisplay()).toEqual({ text: 'md', motion: true, flourish: true })
   })
 })

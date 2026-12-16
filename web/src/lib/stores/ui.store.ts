@@ -49,6 +49,7 @@ function createUIStore() {
       const chatOpen = !(state.chatOpen && state.chatView === 'aside');
       return { ...state, chatOpen, chatView: 'aside', menuOpen: !chatOpen && state.menuOpen };
     }),
+    openChat: () => update(state => ({ ...state, chatOpen: true, chatView: 'chat', menuOpen: false })),
 
     // General dialog state management
     setDialogState: (isOpen: boolean) => update(state => ({ ...state, anyDialogOpen: isOpen })),
