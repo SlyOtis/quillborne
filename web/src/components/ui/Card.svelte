@@ -15,6 +15,7 @@
     frame = 'thin',
     on = false,
     onclick,
+    acts,
     children
   }: {
     /** The name written on the card. */
@@ -39,6 +40,8 @@
     on?: boolean
     /** Runs when the card is pressed. */
     onclick?: (event: MouseEvent) => void
+    /** Controls behind the card's three dots, drawn at its lower right apart from the press. */
+    acts?: Snippet
     /** The stat row written under the sub line. */
     children?: Snippet
   } = $props()
@@ -46,13 +49,7 @@
   const initial = $derived(title.charAt(0).toUpperCase())
 </script>
 
-<button
-  type="button"
-  class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
-  class:dnd-card-on={on}
-  aria-current={on ? 'page' : undefined}
-  {onclick}
->
+{#snippet face()}
   {#if layout === 'square' && image}
     <span class="dnd-card-ground"><StoredImage src={image} alt="" /></span>
   {/if}
@@ -85,8 +82,25 @@
   {#if badge}
     <span class="dnd-card-badge">{badge}</span>
   {/if}
+{/snippet}
 
-</button>
+{#if acts}
+  <div class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} dnd-card-acted" class:dnd-card-on={on} role="group" aria-label={title}>
+    <button type="button" class="dnd-card-hit" aria-label={title} aria-current={on ? 'page' : undefined} {onclick}></button>
+    {@render face()}
+    <span class="dnd-card-acts">{@render acts()}</span>
+  </div>
+{:else}
+  <button
+    type="button"
+    class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
+    class:dnd-card-on={on}
+    aria-current={on ? 'page' : undefined}
+    {onclick}
+  >
+    {@render face()}
+  </button>
+{/if}
 
 <style>
   .dnd-card {
@@ -170,6 +184,39 @@
   .dnd-card:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted {
+    cursor: default;
+  }
+
+  .dnd-card-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .dnd-card-hit:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted > .dnd-card-body,
+  .dnd-card-acted > .dnd-card-medallion {
+    pointer-events: none;
+  }
+
+  .dnd-card-acts {
+    position: absolute;
+    right: var(--space-1);
+    bottom: var(--space-1);
+    z-index: 2;
+    display: flex;
   }
 
   .dnd-card-heavy,

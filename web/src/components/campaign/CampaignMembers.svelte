@@ -10,17 +10,26 @@
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
-  import Panel from '$components/ui/Panel.svelte'
+  import Glyph from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   let {
     campaign = $bindable(),
     characters,
+    npcs,
+    onnpc,
     onchange
   }: {
     /** The campaign the table is gathered around, rewritten as it is saved. */
     campaign: Campaign
     /** The character sheets brought to the campaign. */
     characters: Character[]
+    /** The NPC sheets the campaign keeps. */
+    npcs: Character[]
+    /** Starts a new NPC in the campaign. */
+    onnpc: () => void
     /** Runs after the roll of characters changed so the page reads it back. */
     onchange: () => Promise<void>
   } = $props()
@@ -46,9 +55,16 @@
   let busy = $state(false)
   let error = $state<string | null>(null)
   let dropOpen = $state(false)
+  let seating = $state(false)
+  let bringing = $state(false)
   let read = $state('')
 
   const isDm = $derived(Boolean($user && campaign.dm_id === $user.user_id))
+
+  function ownerOf(userId: string): string {
+    const found = players.find((one) => one.user_id === userId)
+    return found ? found.display_name || found.email : 'Another player'
+  }
   const free = $derived(mine.filter((entry) => !getCampaignId(entry, $userProfile)))
   const changed = $derived(
     name.trim() !== campaign.name ||
@@ -115,6 +131,7 @@
     void write(async () => {
       await postCampaignPlayer(campaign.id, wanted)
       invite = ''
+      seating = false
       await reread()
     })
   }
@@ -133,6 +150,7 @@
     void write(async () => {
       await postCampaignCharacter(campaign.id, id)
       bring = ''
+      bringing = false
       await reread()
       await fill()
       await onchange()
@@ -162,86 +180,97 @@
   }
 </script>
 
+{#snippet tile(entry: Character)}
+  {@const own = entry.user_id === $user?.user_id}
+  <Card
+    layout="tile"
+    frame={own ? 'heavy' : 'thin'}
+    title={entry.metadata.name}
+    sub="Level {entry.metadata.level} {entry.metadata.race} {entry.metadata.class}"
+    image={entry.character?.info?.imageUrl}
+    badge={String(entry.metadata.level)}
+    tone={own ? 'ember' : 'metal'}
+    onclick={() => navigate(`/main/character/${entry.id}`)}
+  >
+    {#if !own}<span class="table-owner">{ownerOf(entry.user_id)}</span>{/if}
+    <span>HP {entry.character?.info?.hp?.current ?? 0}/{entry.character?.info?.hp?.max ?? 0}</span>
+    <span>AC {entry.character?.info?.ac ?? 10}</span>
+    {#snippet acts()}
+      {#if isDm || own}
+        <Menu label="More for {entry.metadata.name}" glyph="more" groups={[{ title: entry.metadata.name, items: [{ value: 'out', label: 'Take out' }] }]} onpick={() => dropCharacter(entry.id)} />
+      {/if}
+    {/snippet}
+  </Card>
+{/snippet}
+
 <div class="table">
   {#if error}
     <p class="table-alarm" role="alert">{error}</p>
   {/if}
 
-  <Panel title="At the table">
-    <div class="table-body">
-      <div class="table-cards">
-        {#each players as player (player.user_id)}
-          <Card
-            title={player.display_name || player.email}
-            sub={player.user_id === campaign.dm_id ? 'Dungeon master' : 'Player'}
-            image={player.photo_url}
-            tone={player.user_id === campaign.dm_id ? 'verdigris' : 'metal'}
-          />
+  <Section title="Players" note="{players.length} at the table" count={players.length} seat="calc(var(--space-8) * 2)">
+    {#snippet actions()}
+      {#if isDm}
+        <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name="add" /></IconBtn>
+      {/if}
+    {/snippet}
+    <div class="table-tiles">
+      {#each players as player (player.user_id)}
+        {@const seated = player.user_id !== campaign.dm_id}
+        <Card
+          layout="tile"
+          frame={player.user_id === $user?.user_id ? 'heavy' : 'thin'}
+          title={player.display_name || player.email}
+          sub={seated ? 'Player' : 'Dungeon master'}
+          image={player.photo_url}
+        >
+          {#snippet acts()}
+            {#if isDm && seated}
+              <Menu label="More for {player.display_name || player.email}" glyph="more" groups={[{ title: player.display_name || player.email, items: [{ value: 'out', label: 'Remove from the table' }] }]} onpick={() => dropPlayer(player.user_id)} />
+            {/if}
+          {/snippet}
+        </Card>
+      {/each}
+    </div>
+  </Section>
+
+  <Section title="Characters" note="{characters.length} brought" count={characters.length} seat="calc(var(--space-8) * 2)">
+    {#snippet actions()}
+      {#if free.length > 0}
+        <IconBtn title="Bring a character" disabled={busy} onclick={() => (bringing = true)}><Glyph name="character" /></IconBtn>
+      {/if}
+      <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaign.id}`)}><Glyph name="add" /></IconBtn>
+    {/snippet}
+    {#if characters.length === 0}
+      <p class="table-note">No character has been brought to the campaign.</p>
+    {:else}
+      <div class="table-tiles">
+        {#each characters as entry (entry.id)}
+          {@render tile(entry)}
         {/each}
       </div>
+    {/if}
+  </Section>
 
+  <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
+    {#snippet actions()}
       {#if isDm}
-        <ul class="table-list">
-          {#each players.filter((entry) => entry.user_id !== campaign.dm_id) as player (player.user_id)}
-            <li class="table-row">
-              <span class="table-row-name">{player.display_name || player.email}</span>
-              <Button variant="ghost" size="sm" disabled={busy} onclick={() => dropPlayer(player.user_id)}>Remove</Button>
-            </li>
-          {/each}
-        </ul>
-
-        <div class="table-line">
-          <Field id="campaign-invite" label="Seat a player by email">
-            <input
-              id="campaign-invite"
-              type="email"
-              placeholder="them@example.com"
-              bind:value={invite}
-              disabled={busy}
-            />
-          </Field>
-          <Button variant="secondary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
-        </div>
+        <IconBtn title="Add an NPC" onclick={onnpc}><Glyph name="add" /></IconBtn>
       {/if}
-    </div>
-  </Panel>
-
-  <Panel title="Characters brought">
-    <div class="table-body">
-      {#if characters.length === 0}
-        <p class="table-note">No character has been brought to the campaign.</p>
-      {:else}
-        <ul class="table-list">
-          {#each characters as entry (entry.id)}
-            <li class="table-row">
-              <span class="table-row-name">{entry.metadata.name}, level {entry.metadata.level} {entry.metadata.class}</span>
-              {#if isDm || entry.user_id === $user?.user_id}
-                <Button variant="ghost" size="sm" disabled={busy} onclick={() => dropCharacter(entry.id)}>Take out</Button>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-
-      {#if free.length > 0}
-        <div class="table-line">
-          <Field id="campaign-bring" label="Bring a character" help="One of yours that is not in a campaign yet.">
-            <Dropdown
-              id="campaign-bring"
-              label="Bring a character"
-              bind:value={bring}
-              disabled={busy}
-              options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
-            />
-          </Field>
-          <Button variant="secondary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
-        </div>
-      {/if}
-    </div>
-  </Panel>
+    {/snippet}
+    {#if npcs.length === 0}
+      <p class="table-note">Nobody has been met yet.</p>
+    {:else}
+      <div class="table-tiles">
+        {#each npcs as entry (entry.id)}
+          {@render tile(entry)}
+        {/each}
+      </div>
+    {/if}
+  </Section>
 
   {#if isDm}
-    <Panel title="Settings">
+    <Section title="Settings">
       <div class="table-body">
         <Field id="campaign-name" label="Name">
           <input id="campaign-name" type="text" bind:value={name} disabled={busy} />
@@ -250,7 +279,6 @@
         <Field id="campaign-description" label="Description">
           <textarea id="campaign-description" rows="4" bind:value={description} disabled={busy}></textarea>
         </Field>
-
         <div class="table-grid">
           <Field id="campaign-editing" label="Players edit their sheets">
             <Dropdown
@@ -305,9 +333,41 @@
           <Button variant="primary" size="sm" disabled={busy || !changed || !name.trim()} onclick={save}>Save</Button>
         </div>
       </div>
-    </Panel>
+    </Section>
   {/if}
 </div>
+
+{#if seating}
+  <BaseDialog bind:isOpen={seating} title="Seat a player">
+    <div class="table-drop">
+      <Field id="campaign-invite" label="Their email">
+        <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
+      </Field>
+      <div class="table-acts">
+        <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
+      </div>
+    </div>
+  </BaseDialog>
+{/if}
+
+{#if bringing}
+  <BaseDialog bind:isOpen={bringing} title="Bring a character">
+    <div class="table-drop">
+      <Field id="campaign-bring" label="One of yours" help="One of yours that is not in a campaign yet.">
+        <Dropdown
+          id="campaign-bring"
+          label="Bring a character"
+          bind:value={bring}
+          disabled={busy}
+          options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+        />
+      </Field>
+      <div class="table-acts">
+        <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
+      </div>
+    </div>
+  </BaseDialog>
+{/if}
 
 {#if dropOpen}
   <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}">
@@ -337,12 +397,20 @@
     min-width: 0;
   }
 
-  .table-cards {
-    --table-card: calc(var(--space-8) * 2.5);
+  .table-tiles {
+    --table-tile: calc(var(--space-8) * 2);
+    --section-gap: var(--space-4);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--table-tile) + var(--space-4)), 1));
+    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--table-card), 100%), 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--table-tile), 100%), 1fr));
+    gap: var(--space-4);
     min-width: 0;
+  }
+
+  .table-owner {
+    flex-basis: 100%;
+    color: var(--ink-faint);
   }
 
   .table-grid {
@@ -352,51 +420,11 @@
     gap: var(--space-3);
   }
 
-  .table-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-3);
-  }
-
   .table-acts {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
-  }
-
-  .table-list {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .table-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: var(--space-7);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border: none;
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-    background: transparent;
-    transition: background-color var(--speed) var(--ease);
-  }
-
-  .table-row:hover {
-    background: var(--ground-veil);
-  }
-
-  .table-row-name {
-    min-width: 0;
-    font-size: var(--text-md);
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .table-note {
@@ -418,5 +446,12 @@
     background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     font-size: var(--text-sm);
     color: var(--ink);
+  }
+
+  @container page (max-width: 44rem) {
+    .table-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
   }
 </style>

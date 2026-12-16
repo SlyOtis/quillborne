@@ -13,12 +13,8 @@
     },
     {
       id: 'people',
-      label: 'Party',
-      under: [
-        { id: 'party', label: 'Characters' },
-        { id: 'npcs', label: 'NPCs' },
-        { id: 'members', label: 'Players' }
-      ]
+      label: 'Players',
+      under: [{ id: 'players', label: 'Players' }]
     },
     {
       id: 'gear',
@@ -55,7 +51,7 @@
   const under = $derived(SECTIONS.find((entry) => entry.id === section)?.under ?? [])
 </script>
 
-{#if under.length > 0}
+{#if under.length > 1}
 <nav class="camp-bar" aria-label="Campaign">
   {#each under as entry (entry.id)}
     <button
