@@ -90,7 +90,7 @@
     min-width: 0;
     padding: var(--space-2) var(--space-4);
     border: none;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);

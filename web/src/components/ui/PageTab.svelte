@@ -161,7 +161,7 @@
     position: relative;
     padding: var(--space-0) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
