@@ -829,13 +829,13 @@
         gap: var(--space-2) var(--space-3);
         min-width: 0;
         padding: var(--space-3) var(--space-2);
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
         border-radius: 0;
         transition: background-color var(--speed) var(--ease);
     }
 
     .spell:last-child {
-        border-block-end: none;
+        background: none;
     }
 
     .spell:hover {

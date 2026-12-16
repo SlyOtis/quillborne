@@ -27,7 +27,7 @@
   const left = $derived(getFeatLeft($feats, feat))
 </script>
 
-<li class="dnd-uses dnd-frame" use:counted={{part: 'feats', id: feat.id}}>
+<li class="dnd-uses dnd-frame dnd-frame-bracket" use:counted={{part: 'feats', id: feat.id}}>
     {#if own.length}
         <span class="dnd-uses-head">
             <span class="dnd-label">{feat.title}</span>

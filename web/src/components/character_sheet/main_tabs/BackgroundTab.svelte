@@ -180,11 +180,11 @@
         grid-template-columns: minmax(0, 0.3fr) minmax(0, 1fr);
         gap: var(--space-3);
         padding-block: var(--space-3);
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .dnd-story-trait:last-child {
-        border-block-end: none;
+        background: none;
     }
 
     .dnd-story-trait dt {

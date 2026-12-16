@@ -26,6 +26,7 @@
   value="{sign}{ability.modifier}"
   score={ability.score}
   tone="ember"
+  frame="corners"
   title="Roll {ability.title}"
   onclick={roll}
 />

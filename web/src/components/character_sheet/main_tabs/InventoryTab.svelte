@@ -1200,7 +1200,7 @@
         gap: var(--space-1) var(--space-2);
         grid-column: 1 / -1;
         padding: var(--space-5) var(--space-2) var(--space-2);
-        border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
         font-size: var(--text-xs);
         color: var(--ink-faint);
     }
@@ -1290,16 +1290,16 @@
         gap: var(--space-3);
         min-height: var(--space-7);
         padding: var(--space-2);
-        border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .bond:last-child {
-        border-bottom: none;
+        background: none;
     }
 
     .bond-on {
         border-radius: var(--radius-md);
-        background: var(--metal-wash);
+        background-color: var(--metal-wash);
     }
 
     .bond-waiting {

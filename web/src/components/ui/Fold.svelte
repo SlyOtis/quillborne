@@ -170,7 +170,7 @@
 
   .dnd-fold-row {
     gap: 0;
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
   }
 
   .dnd-fold-row .dnd-fold-head {

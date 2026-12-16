@@ -16,6 +16,7 @@
   label="Initiative"
   value="{sign}{initiative}"
   tone="verdigris"
+  frame="shield"
   title="Roll initiative"
   onclick={roll}
 />

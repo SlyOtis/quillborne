@@ -531,7 +531,7 @@
 {/snippet}
 
 {#snippet armorStat()}
-  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
+  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
 {/snippet}
 
 {#snippet paceStats()}
@@ -540,9 +540,9 @@
             prefix="+"
   />
   {#if speed}
-    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
+    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" frame="shield" />
   {:else}
-    <Stat over="Walking" value={$info.speed} label="Speed" />
+    <Stat over="Walking" value={$info.speed} label="Speed" frame="shield" />
   {/if}
 {/snippet}
 
@@ -596,7 +596,7 @@
 {/snippet}
 
 {#snippet nav()}
-  <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+  <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     {#if !carved}
       <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
     {/if}
@@ -1305,10 +1305,6 @@
     min-width: 0;
   }
 
-  .sheet-vitals > :global(.dnd-stat) {
-    background: var(--ground-raised);
-  }
-
   .sheet-stats {
     display: grid;
     grid-auto-flow: column;
@@ -1331,10 +1327,6 @@
       grid-template-columns: none;
       gap: var(--space-1);
     }
-  }
-
-  .sheet-stats :global(.dnd-stat) {
-    background: var(--ground-raised);
   }
 
   .sheet-columns {

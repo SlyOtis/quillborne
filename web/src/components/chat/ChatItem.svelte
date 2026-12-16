@@ -1,8 +1,8 @@
 <script lang="ts">
     import {format} from "date-fns";
     import {marked} from 'marked';
-    import {getRollMark, rollView, type LogItem} from "../../lib/chat";
-    import {getAuthor} from "$lib/engine";
+    import {getRollMark, type LogItem} from "../../lib/chat";
+    import {getAuthor, rollView} from "$lib/engine";
     let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
 
     const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
@@ -66,7 +66,7 @@
             </div>
         {/if}
 
-        <div class="roll-bubble">
+        <div class="roll-bubble dnd-frame dnd-frame-sm">
             <b class="roll-total" class:roll-crit={mark === 'crit'} class:roll-fail={mark === 'fail'}>{logItem.data.total}</b>
             <span class="roll-lines">
                 <h4>{logItem.data.text}</h4>

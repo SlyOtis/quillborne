@@ -7,6 +7,7 @@
     over,
     unit,
     tone = 'metal',
+    frame = 'none',
     lit = false,
     title,
     onclick
@@ -25,6 +26,8 @@
     unit?: string
     /** Colours the figure when the tile is lit. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane'
+    /** Draws the tile plain, with the corner flourish, or cut as a shield inside a gold line with the corner flourish. */
+    frame?: 'none' | 'corners' | 'shield'
     /** Lights the tile to mark it as spent or charged. */
     lit?: boolean
     /** Native tooltip text and the accessible name when the tile is pressable. */
@@ -36,7 +39,7 @@
   const worded = $derived(String(value).length > 4)
 </script>
 
-<div class="dnd-stat dnd-stat-{tone}" class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame !== 'none'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
   {#if onclick}
     <button type="button" class="dnd-stat-face" aria-label={title ?? label} title={title ?? label} {onclick}>
       {#if over}<span class="dnd-stat-over">{over}</span>{/if}
@@ -112,13 +115,50 @@
     border-radius: inherit;
   }
 
-  .dnd-stat:has(button.dnd-stat-face) {
+  .dnd-stat-none:has(button.dnd-stat-face) {
     outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 16%, transparent);
     outline-offset: calc(var(--space-1) * -1);
   }
 
-  .dnd-stat:has(button.dnd-stat-face:hover) {
+  .dnd-stat-none:has(button.dnd-stat-face:hover) {
     background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+
+  .dnd-stat-corners {
+    background: var(--ground-raised);
+  }
+
+  .dnd-stat-corners:has(button.dnd-stat-face:hover) {
+    background: var(--ground-lift);
+  }
+
+  .dnd-stat-shield {
+    padding-block: var(--space-4) var(--space-3);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+    clip-path: var(--shape-shield);
+  }
+
+  .dnd-stat-shield::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--border-hair) * 1.5);
+    z-index: -1;
+    background: var(--ground-raised);
+    clip-path: var(--shape-shield);
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-stat-shield:has(button.dnd-stat-face:hover)::before {
+    background: var(--ground-lift);
+  }
+
+  .dnd-stat-shield.dnd-stat-lit {
+    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+  }
+
+  .dnd-stat-shield.dnd-stat-lit::before {
+    background: var(--metal-wash), var(--ground-raised);
   }
 
   .dnd-stat:has(button.dnd-stat-face:hover) .dnd-stat-value {

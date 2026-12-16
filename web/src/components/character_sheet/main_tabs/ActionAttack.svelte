@@ -175,7 +175,7 @@
 
 <ul class="dnd-attacks">
     {#each rows as row (row.id)}
-        <li class="dnd-attack dnd-frame" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
+        <li class="dnd-attack dnd-frame dnd-frame-bracket" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
             <span class="dnd-attack-head">
                 {@render cell('title', row)}
                 {@render used(row)}
