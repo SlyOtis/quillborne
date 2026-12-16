@@ -111,12 +111,8 @@
 
     {#if heroCampaign}
       <section class="hall-feature" aria-label="Featured campaign">
-        <a class="hall-feature-picture dnd-map dnd-map-full" href="/main/campaign/{heroCampaign.id}" tabindex="-1" aria-hidden="true">
-          {#if heroPicture}
-            <Portrait src={heroPicture} alt="" frame="square" size="fill" />
-          {:else}
-            <span class="hall-feature-initial">{heroCampaign.name.charAt(0)}</span>
-          {/if}
+        <a class="hall-feature-picture" href="/main/campaign/{heroCampaign.id}" tabindex="-1" aria-hidden="true">
+          <Portrait src={heroPicture} alt="" frame="square" size="fill" map initial={heroCampaign.name.charAt(0).toUpperCase()} />
         </a>
         <div class="hall-feature-body">
           <p class="dnd-label">{heroCharacter ? 'Where you left off' : 'Your campaign'}</p>
@@ -238,19 +234,6 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--ground-lift);
-  }
-
-  .hall-feature-initial {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-3xl);
-    font-weight: 600;
-    color: var(--metal-bright);
   }
 
   .hall-feature-body {

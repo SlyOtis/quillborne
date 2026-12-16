@@ -192,7 +192,7 @@
   {@const expandable = kids.length > 0}
   {@const expanded = expandable && open.has(row.id)}
 
-  <li class="dnd-tree-twig">
+  <li class="dnd-tree-twig" style:--tree-depth={depth}>
     <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined} {@attach acts ? holdActs : undefined}>
       <div class="dnd-tree-node" role="cell">
         {#each guides as _, level (level)}
@@ -360,15 +360,28 @@
   }
 
   .dnd-tree-twig {
+    position: relative;
+    isolation: isolate;
     display: grid;
     min-width: 0;
+  }
+
+  .dnd-tree-twig::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--tree-depth, 0) * var(--space-0)) calc(var(--tree-depth, 0) * var(--space-0));
+    z-index: -1;
     border-radius: var(--radius-sm);
+    background: transparent;
     transition: background-color var(--speed) var(--ease);
+    pointer-events: none;
   }
 
   .dnd-tree-twig:has(> .dnd-tree-fold-open) {
     row-gap: var(--space-0);
-    border-radius: var(--radius-sm);
+  }
+
+  .dnd-tree-twig:has(> .dnd-tree-fold-open)::before {
     background: var(--ground-veil);
   }
 

@@ -238,7 +238,7 @@ A character sheet lays itself out one of two ways, the reader's `sheet_layout` p
 ### The Fantasy Touches
 Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fourteen are the whole of it.
 
-- **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture.
+- **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture, and behind the initial of any campaign without a banner, its card, its page and the hearth's feature, through the `map` of `Portrait` and `Card`.
 - **The lamp light**: a soft gold or ember radial at one corner of the sheet's crown, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
 - **The arch** (`--mask-arch`): the cut of a portrait and of a card's picture tile.
 - **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on the sheet's crown, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. Every corner sits on its surface's own edge, never inset.
@@ -298,6 +298,7 @@ A pill on `--ground-veil` with the word in Figtree and an optional leading glyph
 - **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
+- **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
 
 ### Section
 A titled divide inside a page: the name in Fraunces at `--text-lg`, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
