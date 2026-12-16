@@ -2,8 +2,15 @@
   import { onMount } from 'svelte';
   import BaseDialog from './BaseDialog.svelte';
   import Dropdown from '$components/ui/Dropdown.svelte';
+  import Glyph from '$components/ui/Glyph.svelte';
+  import IconBtn from '$components/ui/IconBtn.svelte';
   import Switch from '$components/ui/Switch.svelte';
-  import { TEXT_SIZES, availableThemes, getDisplay, getTheme, setDisplay, setTheme, type Display } from '$lib/dialogs/theme';
+  import ToggleGroup from '$components/ui/ToggleGroup.svelte';
+  import { putProfilePreferences } from '$lib/api';
+  import type { SheetLayout } from '$lib/api/types';
+  import { userProfile } from '$lib/stores/auth.store';
+  import { postNotice } from '$lib/stores/ui.store';
+  import { SHEET_LAYOUTS, TEXT_SIZES, availableThemes, getDisplay, getTheme, setDisplay, setTheme, sheetLayout, type Display } from '$lib/dialogs/theme';
 
   let { isOpen = $bindable(false) } = $props();
 
@@ -25,6 +32,11 @@
   function putDisplay(next: Partial<Display>) {
     display = { ...display, ...next };
     setDisplay(display);
+  }
+
+  async function putLayout(layout: SheetLayout) {
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, sheet_layout: layout } } : profile));
+    await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout }).catch((reason) => postNotice(reason instanceof Error ? reason.message : String(reason)));
   }
 </script>
 
@@ -77,6 +89,16 @@
       <div class="set-row">
         {@render row('Motion', 'Fades, slides and hover changes')}
         <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
+      </div>
+      <div class="set-row">
+        {@render row('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
+        <ToggleGroup label="Sheet layout">
+          {#each SHEET_LAYOUTS as one (one.id)}
+            <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+              <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
       </div>
     </section>
   </div>
