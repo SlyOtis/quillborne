@@ -1,0 +1,15 @@
+{
+  "title": "What is new",
+  "entries": [
+    {
+      "date": "2026-12-16",
+      "items": [
+        "The character sheet wears the George Gloomie look: leaf corners, shield stats, vine rails, a parchment grain and fading dividers.",
+        "The roll history keeps every roll with its stats, groups the rolls of one action and holds quick dice for a roll of your own.",
+        "The fight order sits in the roll history drawer, beside the dice styles you can pick for your rolls.",
+        "Cosmic Omen is read from its system on a long rest and held until it is spent.",
+        "Gear and items share one Items tab, with the figure and every item you carry."
+      ]
+    }
+  ]
+}

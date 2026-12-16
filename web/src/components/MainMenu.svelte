@@ -264,6 +264,9 @@
             <Tree rows={loose} on={scribeOpen} search={hunt} onopen={openPage} />
           </div>
         {/if}
+        <div class="dnd-menu-tree dnd-menu-entry">
+          <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
+        </div>
       </div>
     {/if}
   </div>
