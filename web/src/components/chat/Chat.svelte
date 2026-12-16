@@ -14,6 +14,7 @@
   import Stat from "$components/ui/Stat.svelte";
   import Field from "$components/ui/Field.svelte";
   import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
+  import Dropdown from "$components/ui/Dropdown.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
@@ -343,7 +344,7 @@
         {#if pane === 'stats'}
             <div class="pane pane-stats" role="tabpanel" id="chat-panel-stats" aria-labelledby="chat-tab-stats">
                 {#each figures as figure (figure.label)}
-                    <Stat label={figure.label} value={figure.value} />
+                    <Stat label={figure.label} value={figure.value} size="sm" />
                 {/each}
             </div>
         {:else if pane === 'order'}
@@ -436,11 +437,12 @@
                 <input id="chat-own-amount" type="number" min="1" max="20" bind:value={ownAmount} />
             </Field>
             <Field label="Die" id="chat-own-die">
-                <select id="chat-own-die" bind:value={ownDie}>
-                    {#each DICE as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="chat-own-die"
+                    label="Die"
+                    bind:value={() => String(ownDie), (value) => (ownDie = Number(value))}
+                    options={DICE.map((die) => ({value: String(die), label: `d${die}`}))}
+                />
             </Field>
             <Field label="Bonus" id="chat-own-bonus">
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
@@ -603,7 +605,11 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(2.75rem, 100%), 1fr));
+        gap: var(--space-1);
+        margin: 0;
+        padding: var(--space-2) var(--space-3);
+        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
     }
 
     .pane-order {

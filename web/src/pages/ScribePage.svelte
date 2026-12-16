@@ -460,9 +460,6 @@
       </IconBtn>
     </ToggleGroup>
   {/if}
-  <IconBtn title={open || inside ? `New page under ${(open ?? inside)?.title}` : 'New page'} onclick={() => postPage()}>
-    <Glyph name="add" size="md" />
-  </IconBtn>
 {/snippet}
 
 {#snippet center()}
@@ -475,19 +472,6 @@
     onsearch={seekPages}
     ontags={(next) => putQuery({ tags: next.join(',') || null })}
   />
-{/snippet}
-
-{#snippet shelves()}
-  {#if campaign}
-    <ToggleGroup label="Pages">
-      <IconBtn title={campaign.name} active={!own} onclick={() => putQuery({ owner: null, folder: null }, 'push')}>
-        <Glyph name="campaign" size="md" />
-      </IconBtn>
-      <IconBtn title="Your own" active={own} onclick={() => putQuery({ owner: 'mine', folder: null }, 'push')}>
-        <Glyph name="user" size="md" />
-      </IconBtn>
-    </ToggleGroup>
-  {/if}
 {/snippet}
 
 {#snippet views()}
@@ -542,7 +526,6 @@
       heading={open ? heading : undefined}
       {actions}
       center={open ? undefined : center}
-      tools={open ? undefined : shelves}
       view={open ? undefined : views}
       bottom={open && strip ? bottom : undefined}
       banner={open && picture ? cover : undefined}

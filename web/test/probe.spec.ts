@@ -13,8 +13,6 @@ const routes: any = {
   '/login': '/main',
   '/signup': '/main',
   '/main/create/character': { name: 'character-create', component: async () => ({}) },
-  '/main/create/character/class': { name: 'character-class', component: async () => ({}) },
-  '/main/create/character/race': { name: 'character-race', component: async () => ({}) },
   '/sources/:kind/:id': { name: 'source-view', component: async () => ({}) },
   '/main/create/campaign': { name: 'campaign-create', component: async () => ({}) },
   '/character/:id': { name: 'character-view', component: async () => ({}) },
@@ -27,8 +25,6 @@ describe('route resolution', () => {
     ['/main', 'main'],
     ['/character/GBrry3iBrlac8Pdb1n6e', 'character-view'],
     ['/main/create/character', 'character-create'],
-    ['/main/create/character/class', 'character-class'],
-    ['/main/create/character/race', 'character-race'],
     ['/sources/classes/fighter', 'source-view'],
     ['/user', 'user']
   ] as const) {

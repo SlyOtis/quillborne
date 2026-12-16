@@ -318,12 +318,30 @@
 
 <style>
   .dnd-table {
+    --table-rule: color-mix(in srgb, var(--ink) 6%, transparent);
     min-width: 0;
     width: 100%;
     max-width: 100%;
     container-type: inline-size;
     font-size: var(--text-sm);
     color: var(--ink);
+  }
+
+  .dnd-table-head > *,
+  .dnd-table-td {
+    position: relative;
+    align-self: stretch;
+  }
+
+  .dnd-table-head > :not(:last-child)::after,
+  .dnd-table-row > .dnd-table-td:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--space-4) / -2);
+    width: var(--border-hair);
+    background: var(--table-rule);
+    pointer-events: none;
   }
 
   .dnd-table-grid {
@@ -499,8 +517,8 @@
   }
 
   .dnd-table-tree {
-    --table-pad: calc(var(--space-2) + var(--space-0));
-    --table-step: 1.75em;
+    --table-pad: calc(var(--space-4) + var(--space-0));
+    --table-step: 2.25rem;
     --table-guide: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
@@ -517,9 +535,6 @@
 
   .dnd-table-th-tree > :global(.dnd-iconbtn) {
     margin-inline-start: auto;
-    inline-size: calc(1lh + var(--space-2));
-    block-size: calc(1lh + var(--space-2));
-    padding: var(--space-1);
   }
 
   .dnd-table-tree .dnd-table-row {
@@ -580,27 +595,20 @@
 
   .dnd-table-toggle {
     display: flex;
-    align-items: stretch;
+    align-items: center;
+    justify-content: center;
   }
 
   .dnd-table-toggle-open::after {
-    inset-block: calc(50% + 0.6em) calc(var(--border-hair) * -1);
+    inset-block: calc(50% + var(--table-step) / 2) calc(var(--border-hair) * -1);
   }
 
   .dnd-table-chevron {
     display: flex;
-    inline-size: 100%;
-  }
-
-  .dnd-table-chevron > :global(.dnd-iconbtn) {
-    inline-size: 100%;
-    block-size: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
+    align-self: center;
   }
 
   .dnd-table-chevron :global(svg) {
-    max-block-size: 1.1em;
     transition: transform var(--speed) var(--ease);
   }
 
@@ -680,6 +688,10 @@
 
     .dnd-table-head {
       display: none;
+    }
+
+    .dnd-table-row > .dnd-table-td:not(:last-child)::after {
+      content: none;
     }
 
     .dnd-table-row {

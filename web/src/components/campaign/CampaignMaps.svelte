@@ -7,6 +7,7 @@
   import { RESOURCES, type Place } from '$lib/resources'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import MapCanvas from './MapCanvas.svelte'
@@ -290,9 +291,13 @@
           {/if}
           {#if view === 'plan' && levels.length > 1}
             <Field label="Level" id="map-level">
-              <select id="map-level" value={level?.id} onchange={(e) => putQuery({ level: e.currentTarget.value }, 'push')}>
-                {#each levels as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-              </select>
+              <Dropdown
+                id="map-level"
+                label="Level"
+                value={level?.id}
+                options={levels.map((one) => ({ value: one.id, label: one.name }))}
+                onchange={(next) => putQuery({ level: next }, 'push')}
+              />
             </Field>
           {/if}
           {#if isDm}
@@ -365,9 +370,13 @@
           <textarea id="pin-description" rows="2" value={marker.description ?? ''} onchange={(e) => putMarker(marker.id, { description: e.currentTarget.value })}></textarea>
         </Field>
         <Field label="Icon" id="pin-kind">
-          <select id="pin-kind" value={marker.kind} onchange={(e) => putMarker(marker.id, { kind: e.currentTarget.value as MapMarkerKind })}>
-            {#each KINDS as kind}<option value={kind}>{kind}</option>{/each}
-          </select>
+          <Dropdown
+            id="pin-kind"
+            label="Icon"
+            value={marker.kind}
+            options={KINDS.map((kind) => ({ value: kind, label: kind }))}
+            onchange={(next) => putMarker(marker.id, { kind: next as MapMarkerKind })}
+          />
         </Field>
         <div class="dnd-maps-pair">
           <Field label="Appears from zoom" id="pin-min">
@@ -378,27 +387,32 @@
           </Field>
         </div>
         <Field label="Opens map" id="pin-link" help="Clicking the pin jumps to this map.">
-          <select id="pin-link" value={marker.link_map_id ?? ''} onchange={(e) => linkMap(marker.id, e.currentTarget.value)}>
-            <option value="">None</option>
-            {#each maps.filter((entry) => entry.id !== selected.id) as entry}<option value={entry.id}>{entry.title}</option>{/each}
-          </select>
+          <Dropdown
+            id="pin-link"
+            label="Opens map"
+            value={marker.link_map_id ?? ''}
+            options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]}
+            onchange={(next) => linkMap(marker.id, next)}
+          />
         </Field>
         <Field label="Stands for" id="pin-record" help="Points the pin at a place or an NPC so the text lives in one record.">
-          <select
+          <Dropdown
             id="pin-record"
+            label="Stands for"
             value={marker.record_kind && marker.record_id ? `${marker.record_kind}:${marker.record_id}` : ''}
-            onchange={(e) => {
-              const [kind, id] = e.currentTarget.value.split(':')
+            options={[
+              { value: '', label: 'Nothing' },
+              ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
+              ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
+            ]}
+            onchange={(next) => {
+              const [kind, id] = next.split(':')
               putMarker(marker.id, {
                 record_kind: id ? (kind as CampaignRecordKind) : undefined,
                 record_id: id || undefined
               })
             }}
-          >
-            <option value="">Nothing</option>
-            {#each locations as place}<option value="place:{place.id}">Place — {place.title}</option>{/each}
-            {#each npcs as npc}<option value="character:{npc.id}">NPC — {npc.metadata.name}</option>{/each}
-          </select>
+          />
         </Field>
         <div class="dnd-maps-row">
           <Button variant={marker.is_visible ? 'secondary' : 'primary'} onclick={() => putMarker(marker.id, { is_visible: !marker.is_visible })}>
