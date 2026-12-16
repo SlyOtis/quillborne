@@ -31,7 +31,6 @@
   import MediaDialog from '$components/MediaDialog.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte'
-  import { unfold } from '$lib/unfold'
   import BlockSidebar from '$components/ui/BlockSidebar.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -676,19 +675,21 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="page-gallery-fold" use:unfold={tabsOpen}>
-              <div class="page-gallery" aria-label="Pictures">
-                {#each one.images as address, index (address)}
-                  <button
-                    type="button"
-                    class="page-shot"
-                    class:page-shot-on={one.image === address}
-                    title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
-                    onclick={() => openGallery(address)}
-                  >
-                    <StoredImage src={address} alt="" />
-                  </button>
-                {/each}
+            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+              <div class="page-gallery-fold">
+                <div class="page-gallery" aria-label="Pictures">
+                  {#each one.images as address, index (address)}
+                    <button
+                      type="button"
+                      class="page-shot"
+                      class:page-shot-on={one.image === address}
+                      title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
+                      onclick={() => openGallery(address)}
+                    >
+                      <StoredImage src={address} alt="" />
+                    </button>
+                  {/each}
+                </div>
               </div>
             </div>
           {/if}
@@ -699,51 +700,53 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="page-head" use:unfold={tabsOpen}>
-          {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
-          {#if word}<p class="page-word">{word}</p>{/if}
+        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+          <div class="page-head">
+            {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
+            {#if word}<p class="page-word">{word}</p>{/if}
 
-          <section class="page-part" aria-label="What it is">
-            {#if writing}
-              <dl class="dnd-facts">
-                {@render form?.(one)}
-                <dt><label for="field-tags">Tags</label></dt>
-                <dd>
-                  <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
-                </dd>
-                {#each one.facts as fact, index (index)}
-                  <dt>
-                    <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
-                  </dt>
-                  <dd class="page-fact-line">
-                    <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
-                    <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
-                      <Glyph name="remove" size="sm" />
-                    </IconBtn>
+            <section class="page-part" aria-label="What it is">
+              {#if writing}
+                <dl class="dnd-facts">
+                  {@render form?.(one)}
+                  <dt><label for="field-tags">Tags</label></dt>
+                  <dd>
+                    <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
                   </dd>
-                {/each}
-              </dl>
-              <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
-                <Glyph name="add" size="sm" />
-              </IconBtn>
-            {:else}
-              <dl class="dnd-facts">
-                {@render facts?.(one)}
-                {#each one.facts as fact (fact)}
-                  {#if fact.label}
-                    <dt>{fact.label}</dt>
-                    <dd>{fact.value}</dd>
-                  {/if}
-                {/each}
-              </dl>
+                  {#each one.facts as fact, index (index)}
+                    <dt>
+                      <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
+                    </dt>
+                    <dd class="page-fact-line">
+                      <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
+                      <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
+                        <Glyph name="remove" size="sm" />
+                      </IconBtn>
+                    </dd>
+                  {/each}
+                </dl>
+                <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
+                  <Glyph name="add" size="sm" />
+                </IconBtn>
+              {:else}
+                <dl class="dnd-facts">
+                  {@render facts?.(one)}
+                  {#each one.facts as fact (fact)}
+                    {#if fact.label}
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    {/if}
+                  {/each}
+                </dl>
 
-              {#if one.tags.length > 0}
-                <div class="page-tags">
-                  {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
-                </div>
+                {#if one.tags.length > 0}
+                  <div class="page-tags">
+                    {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
+                  </div>
+                {/if}
               {/if}
-            {/if}
-          </section>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -759,12 +762,14 @@
       {/if}
 
       {#if kids.length > 0}
-        <div class="page-kids" use:unfold={asideOpen}>
-          {#each kids as kid (kid.id)}
-            <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
-              {kid.title}
-            </button>
-          {/each}
+        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen}>
+          <div class="page-kids">
+            {#each kids as kid (kid.id)}
+              <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
+                {kid.title}
+              </button>
+            {/each}
+          </div>
         </div>
       {/if}
 

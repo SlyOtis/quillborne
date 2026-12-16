@@ -68,7 +68,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { ACCESS_READ } from '$lib/api/generated_auth'
-  import { unfold } from '$lib/unfold'
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -518,32 +517,34 @@
         </span>
       </div>
 
-      <div class="access-fold" use:unfold={claimsOpen}>
-        <div class="access-list dnd-scroll">
-          {#if loading}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-          {:else if roots.length === 0}
-            <p class="access-empty">{claimsEmptyMessage}</p>
-          {:else}
-            <Tree rows={limbs} columns={claimColumns} search={claimQuery} onopen={pressClaim} cell={claimCell} />
+      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen}>
+        <div class="access-fold">
+          <div class="access-list dnd-scroll">
+            {#if loading}
+              <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+            {:else if roots.length === 0}
+              <p class="access-empty">{claimsEmptyMessage}</p>
+            {:else}
+              <Tree rows={limbs} columns={claimColumns} search={claimQuery} onopen={pressClaim} cell={claimCell} />
+            {/if}
+          </div>
+          {#if editing}
+            <div class="access-edit">
+              <div class="access-edit-head">
+                <span class="dnd-label">{changeAccessLabel}: {editing.label}</span>
+                <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" size="sm" /></IconBtn>
+              </div>
+              <AccessInput
+                value={accessOf(editing)}
+                options={accessOptions}
+                labels={accessLabels}
+                layout="inline"
+                disabled={busy}
+                onchange={(next) => (accessEdits = { ...accessEdits, [editing.id]: next })}
+              />
+            </div>
           {/if}
         </div>
-        {#if editing}
-          <div class="access-edit">
-            <div class="access-edit-head">
-              <span class="dnd-label">{changeAccessLabel}: {editing.label}</span>
-              <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" size="sm" /></IconBtn>
-            </div>
-            <AccessInput
-              value={accessOf(editing)}
-              options={accessOptions}
-              labels={accessLabels}
-              layout="inline"
-              disabled={busy}
-              onchange={(next) => (accessEdits = { ...accessEdits, [editing.id]: next })}
-            />
-          </div>
-        {/if}
       </div>
     </section>
 
@@ -571,9 +572,11 @@
         </span>
       </div>
 
-      <div class="access-fold" use:unfold={peopleOpen}>
-        <div class="access-list dnd-scroll">
-          <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+      <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen}>
+        <div class="access-fold">
+          <div class="access-list dnd-scroll">
+            <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+          </div>
         </div>
       </div>
     </section>

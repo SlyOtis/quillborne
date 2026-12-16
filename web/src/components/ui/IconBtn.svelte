@@ -62,8 +62,8 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
     padding: var(--space-2);
     border: none;
     border-radius: var(--radius-pill);
@@ -105,7 +105,10 @@
     transition: filter var(--speed) var(--ease);
   }
 
-  .dnd-iconbtn:hover:not(:disabled) > :global(svg),
+  .dnd-iconbtn:hover:not(:disabled) {
+    background: var(--ground-veil);
+  }
+
   .dnd-iconbtn-on > :global(svg) {
     filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
@@ -172,6 +175,7 @@
     .dnd-iconbtn {
       min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
+      padding: calc(var(--space-2) + var(--space-0));
     }
   }
 </style>

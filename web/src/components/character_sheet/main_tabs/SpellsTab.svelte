@@ -5,6 +5,7 @@
   import type {RulesState} from "$lib/rules/store";
   import type {CharacterSpell, Damage, SpellcastingClass} from "$lib/character.types";
   import {getAppliedItems, getChargesLeft} from "$lib/rules/sheet";
+  import {putQuery, query} from "$lib/navigation";
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
@@ -41,8 +42,8 @@
     {id: 'longer', title: 'Longer'}
   ]
 
-  let level = $state('')
-  let kind = $state('')
+  const level = $derived($query.get('spellLevel') ?? '')
+  const kind = $derived($query.get('spellKind') ?? '')
   let opened = $state<Record<string, boolean>>({})
 
   const isKind = (spell: CharacterSpell, id: string) =>
@@ -360,15 +361,15 @@
     <div class="book">
     <div class="filters">
         <span class="filter" role="group" aria-label="Show only the level">
-            <Chip on={level === ''} onclick={() => (level = '')}>All</Chip>
+            <Chip on={level === ''} onclick={() => putQuery({spellLevel: null})}>All</Chip>
             {#each held as one (one)}
-                <Chip on={level === String(one)} onclick={() => (level = level === String(one) ? '' : String(one))}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
+                <Chip on={level === String(one)} onclick={() => putQuery({spellLevel: level === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
             {/each}
         </span>
         <span class="filter" role="group" aria-label="Show only the kind">
-            <Chip on={kind === ''} onclick={() => (kind = '')}>Any</Chip>
+            <Chip on={kind === ''} onclick={() => putQuery({spellKind: null})}>Any</Chip>
             {#each kinds as one (one.id)}
-                <Chip on={kind === one.id} onclick={() => (kind = kind === one.id ? '' : one.id)}>{one.title}</Chip>
+                <Chip on={kind === one.id} onclick={() => putQuery({spellKind: kind === one.id ? null : one.id})}>{one.title}</Chip>
             {/each}
             <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
         </span>
