@@ -207,9 +207,9 @@ describe('the glyph buttons outside the bar', () => {
     expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'bane', frame: undefined })
   })
 
-  it('the chat send is the solid icon button', () => {
+  it('the chat send is a plain gold icon button', () => {
     const found = tagged(read('src/components/chat/Chat.svelte'), 'IconBtn').find((attrs) => attrs.title === 'Send')
     expect(found, 'Send is gone').toBeDefined()
-    expect(found?.frame).toBe('solid')
+    expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'metal', frame: undefined })
   })
 })

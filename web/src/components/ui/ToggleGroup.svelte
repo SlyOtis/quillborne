@@ -29,7 +29,6 @@
 
 <style>
   .dnd-togglegroup {
-    --togglegroup-row: 1.75em;
     display: flex;
     align-items: stretch;
     align-self: stretch;
@@ -65,28 +64,11 @@
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
-    inline-size: auto;
-    block-size: auto;
-    min-block-size: var(--togglegroup-row);
-    padding: var(--space-1) calc(var(--space-2) + var(--space-0));
     border-radius: 0;
   }
 
   .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
-    inline-size: var(--togglegroup-row);
-    block-size: var(--togglegroup-row);
-    padding: var(--space-1);
-  }
-
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg) {
-    inline-size: 1.125em;
-    block-size: 1.125em;
-  }
-
-  .dnd-togglegroup-acts > :global(.dnd-iconbtn > svg) {
-    inline-size: 0.875em;
-    block-size: 0.875em;
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover:not(:disabled)),

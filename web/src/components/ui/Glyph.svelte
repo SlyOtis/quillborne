@@ -181,8 +181,8 @@
     <path d="M9 11h6" opacity="0.7" />
 
   {:else if name === 'send'}
-    <path d="M4 12 20 6l-4 6 4 6Z" />
-    <path d="M4 12h9" opacity="0.75" />
+    <path d="M20 12 4 6l4 6-4 6Z" />
+    <path d="M20 12h-9" opacity="0.75" />
 
   {:else if name === 'export'}
     <path d="M12 4v10" />
