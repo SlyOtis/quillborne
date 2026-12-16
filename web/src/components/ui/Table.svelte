@@ -318,12 +318,30 @@
 
 <style>
   .dnd-table {
+    --table-rule: color-mix(in srgb, var(--ink) 6%, transparent);
     min-width: 0;
     width: 100%;
     max-width: 100%;
     container-type: inline-size;
     font-size: var(--text-sm);
     color: var(--ink);
+  }
+
+  .dnd-table-head > *,
+  .dnd-table-td {
+    position: relative;
+    align-self: stretch;
+  }
+
+  .dnd-table-head > :not(:last-child)::after,
+  .dnd-table-row > .dnd-table-td:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--space-4) / -2);
+    width: var(--border-hair);
+    background: var(--table-rule);
+    pointer-events: none;
   }
 
   .dnd-table-grid {
@@ -680,6 +698,10 @@
 
     .dnd-table-head {
       display: none;
+    }
+
+    .dnd-table-row > .dnd-table-td:not(:last-child)::after {
+      content: none;
     }
 
     .dnd-table-row {
