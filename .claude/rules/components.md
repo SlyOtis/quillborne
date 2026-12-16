@@ -60,7 +60,7 @@ A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped
 
 ## Controls
 
-Controls are compact: little vertical padding in a button, an input, a chip, a row or a tab, and no oval with extra side padding around a figure. Tabs are the tabs of the user's design, never a segmented switch or a fat padded pill. Parts that do different things are different buttons with their own highlight: a row and its fold chevron, a name and its figure. A page's own views sit with their words in the menu, never in an extra bar. Adding a thing is its own dialog, never inputs inline in a list page.
+Controls are compact: little vertical padding in a button, an input, a chip, a row or a tab, and no oval with extra side padding around a figure. Tabs are thin, on one border that runs the full width of their panel, and the chosen tab takes a background and an ink change; never a segmented switch or a fat padded pill. Parts that do different things are different buttons with their own highlight: a row and its fold chevron, a name and its figure. A page's own views sit with their words in the menu, never in an extra bar. Adding a thing is its own dialog, never inputs inline in a list page.
 
 ## Hover, frames and motion
 
