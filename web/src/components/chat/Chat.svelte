@@ -528,7 +528,7 @@
                 <Glyph name="dice" />
             </IconBtn>
             <span class="compose-send">
-                <IconBtn title="Send" tone="metal" disabled={!chatInput.trim().length} onclick={onSend}>
+                <IconBtn title="Send" tone="metal" onclick={onSend}>
                     <Glyph name="send" />
                 </IconBtn>
             </span>
@@ -657,10 +657,10 @@
         display: flex;
         flex: none;
         position: relative;
-        align-items: center;
-        font-size: var(--text-sm);
+        align-items: flex-end;
         gap: calc(var(--space-1) + var(--space-0));
         padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
+        font-size: calc(2.125rem / 1.75);
         background: var(--ground-veil);
     }
 
@@ -727,7 +727,7 @@
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: calc(var(--size-icon) * 4 / 3);
+        min-height: 2.375rem;
         max-height: 7.5rem;
         field-sizing: content;
         overflow-y: auto;
