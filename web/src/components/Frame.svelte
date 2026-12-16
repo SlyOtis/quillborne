@@ -1022,7 +1022,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (max-width: 400px) {
-    .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+    .dnd-shell-bar > :global(.dnd-presence) {
       display: none;
     }
   }
