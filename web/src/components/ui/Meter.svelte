@@ -71,9 +71,16 @@
     --meter-h: 1.5rem;
   }
 
-  .dnd-meter-life,
+  .dnd-meter-life {
+    --meter-fill: var(--state-good);
+  }
+
   .dnd-meter-ember {
     --meter-fill: var(--ember);
+  }
+
+  .dnd-meter-life .dnd-meter-track::after {
+    content: none;
   }
 
   .dnd-meter-mana,

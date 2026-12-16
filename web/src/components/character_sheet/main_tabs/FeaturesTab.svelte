@@ -2,31 +2,78 @@
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
+  import type {Feat} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getSkillId} from "$lib/rules/sheet";
   import {putQuery, query} from "$lib/navigation";
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
-  import {getFeatLeft, getStatisticLines} from "$lib/engine";
+  import FeatureUses from "./FeatureUses.svelte";
+  import {getFeatLeft, getStatisticLines, putFeatureBook} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
+  import Dropdown, {type DropdownOption} from "$components/ui/Dropdown.svelte";
+  import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import SearchInput from "$components/ui/SearchInput.svelte";
   import Section from "$components/ui/Section.svelte";
+  import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
 
   const TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
   const PASSIVE = 'passive'
   const LIMITED = 'limited'
+  const RECOVERS = [
+    {id: 'short', title: 'Short rest'},
+    {id: 'long', title: 'Long rest'},
+    {id: 'none', title: 'No recharge'}
+  ] as const
+  const GROUPINGS: DropdownOption[] = [
+    {value: '', label: 'Source'},
+    {value: 'action', label: 'Action type'},
+    {value: 'recovery', label: 'Recovery'}
+  ]
+  const ORDERS: DropdownOption[] = [
+    {value: '', label: 'Default'},
+    {value: 'name', label: 'A to Z'},
+    {value: 'used', label: 'Recently used'}
+  ]
+  const COLUMNS: TableColumn[] = [
+    {key: 'title', label: 'Name', width: 'minmax(10em, 3fr)', sortable: true},
+    {key: 'kind', label: 'Kind', width: 'minmax(6em, 1.2fr)', sortable: true},
+    {key: 'uses', label: 'Uses', width: 'minmax(5em, 1fr)', sortable: true},
+    {key: 'level', label: 'Level', width: 'minmax(3em, 0.6fr)', sortable: true},
+    {key: 'source', label: 'Source', width: 'minmax(6em, 1fr)', sortable: true},
+    {key: 'actions', label: ''}
+  ]
 
   const filter = $derived($query.get('featureKind') ?? '')
   const asked = $derived($query.get('featureSearch') ?? '')
+  const grouping = $derived($query.get('featureGroup') ?? '')
+  const order = $derived($query.get('featureSort') ?? '')
+  const recovers = $derived($query.get('featureRecovers') ?? '')
+  const table = $derived($query.get('layout') === 'table')
   let shut = $state<Record<string, boolean>>({})
+  let booking = $state('')
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  let orderFeats = $derived([...$feats].sort((a, b) => a.level - b.level));
+  const getTitled = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+  const getRecharge = (id: string) => $rules.system?.recharges?.find((one) => one.id === id)?.title ?? id
+  const getRecovery = (feat: Feat) => {
+    const rests = feat.uses ? $rules.system?.recharges?.find((one) => one.id === feat.uses?.recharge)?.rests ?? [] : []
+    return rests.includes('short') ? 'short' : rests.includes('long') ? 'long' : 'none'
+  }
+  const getKind = (feat: Feat) => feat.action ? TYPES[feat.action] : 'Passive'
+  const getUsed = (feat: Feat) => feat.last_used_at ? Date.parse(feat.last_used_at) : 0
+
+  const orderFeats = $derived([...$feats].sort((a, b) => {
+    if (order === 'name') return a.title.localeCompare(b.title)
+    if (order === 'used') return getUsed(b) - getUsed(a) || a.level - b.level
+    return a.level - b.level
+  }))
 
   const ranged = $derived(($rules.resolved?.senses ?? [])
     .filter((sense) => sense.unit && sense.value > 0)
@@ -42,36 +89,182 @@
     if (filter === PASSIVE && feat.action) return false
     if (filter === LIMITED && !feat.uses) return false
     if (filter && filter !== PASSIVE && filter !== LIMITED && feat.action !== filter) return false
+    if (recovers && getRecovery(feat) !== recovers) return false
     const wanted = asked.trim().toLowerCase()
-    return !wanted || [feat.title, feat.description, feat.source].some((text) => text?.toLowerCase().includes(wanted))
+    return !wanted || [feat.title, feat.description, feat.source, feat.book].some((text) => text?.toLowerCase().includes(wanted))
   }))
 
-  const groups = $derived([...new Set(shown.map((feat) => feat.source))].map((source) => ({
-    source,
-    title: source.charAt(0).toUpperCase() + source.slice(1),
-    feats: shown.filter((feat) => feat.source === source)
+  const getGroup = (feat: Feat) => {
+    if (grouping === 'action') return getKind(feat)
+    if (grouping === 'recovery') return RECOVERS.find((one) => one.id === getRecovery(feat))?.title ?? 'No recharge'
+    return getTitled(feat.source)
+  }
+
+  const groups = $derived([...new Set(shown.map(getGroup))].map((title) => ({
+    title,
+    feats: shown.filter((feat) => getGroup(feat) === title)
   })))
 
-  const getRecharge = (id: string) => $rules.system?.recharges?.find((one) => one.id === id)?.title ?? id
+  const recovery = $derived(RECOVERS.map((one) => ({
+    ...one,
+    lines: [
+      ...$feats.filter((feat) => feat.uses && feat.uses.max > 0 && !feat.uses.pool && getRecovery(feat) === one.id)
+        .map((feat) => `${feat.title}, ${feat.uses?.max} ${feat.uses?.max === 1 ? 'use' : 'uses'}${one.id === 'none' ? `, at ${getRecharge(feat.uses?.recharge ?? '')}` : ''}`),
+      ...($rules.resolved?.pools ?? []).filter((pool) => pool.max > 0 && (pool.regainedAt === one.id || (one.id === 'none' && pool.regainedAt === 'never')))
+        .map((pool) => `${pool.title}, ${pool.regain === pool.max ? 'all' : pool.regain} of ${pool.max}`)
+    ]
+  })).filter((one) => one.lines.length))
+
+  const kindOptions = $derived<DropdownOption[]>([{value: '', label: 'All'}, ...kinds.map((one) => ({value: one.id, label: one.title}))])
+  const held = $derived(new Map(shown.map((feat) => [feat.id, feat])))
+  const rows = $derived<TableRow[]>(shown.map((feat) => ({
+    id: feat.id,
+    title: feat.title,
+    kind: getKind(feat),
+    uses: feat.uses && feat.uses.max > 0 ? `${getFeatLeft($feats, feat)}/${feat.uses.max}` : '',
+    level: feat.level,
+    source: getTitled(feat.source)
+  })))
+  const opened = $derived(new Set(shown.filter((feat) => shut[feat.id] === false).map((feat) => feat.id)))
 
   function putShut(next: boolean) {
     shut = Object.fromEntries($feats.map((feat) => [feat.id, next]))
   }
+
+  function putOpened(id: string) {
+    shut = {...shut, [id]: shut[id] !== false ? false : true}
+  }
+
+  function putBook(feat: Feat, event: Event) {
+    putFeatureBook(feat.id, (event.target as HTMLInputElement).value)
+    booking = ''
+  }
+
+  function keyBook(event: KeyboardEvent) {
+    if (event.key === 'Enter') (event.target as HTMLInputElement).blur()
+    if (event.key === 'Escape') booking = ''
+  }
+
+  function focusBook(node: HTMLInputElement) {
+    node.focus()
+  }
 </script>
 
+{#snippet cell(key: string, row: TableRow)}
+  {@const feat = held.get(row.id)}
+  {#if feat}
+    {#if key === 'title'}
+      <span class="dnd-features-named">
+        <span class="dnd-features-title">{feat.title}</span>
+        {#if feat.uses}<span class="dnd-features-under">{getRecharge(feat.uses.recharge)}</span>{/if}
+      </span>
+    {:else}
+      {row[key]}
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet acts(row: TableRow)}
+  {@const feat = held.get(row.id)}
+  {#if feat}
+    {@const open = opened.has(row.id)}
+    <IconBtn
+      title={open ? `Close ${feat.title}` : `Open ${feat.title}`}
+      active={open}
+      expanded={open}
+      onclick={(event) => {
+        event.stopPropagation()
+        putOpened(row.id)
+      }}
+    >
+      <Glyph name={open ? 'minus' : 'add'} />
+    </IconBtn>
+  {/if}
+{/snippet}
+
+{#snippet body(feat: Feat)}
+  <div class="dnd-features-text">
+    <span class="dnd-features-tags">
+      <Chip still>{getKind(feat)}</Chip>
+      {#if feat.uses}<Chip still>{getRecharge(feat.uses.recharge)}</Chip>{/if}
+      <Chip still>Level {feat.level}</Chip>
+    </span>
+    <Marked content={feat.description} />
+    <span class="dnd-features-book">
+      {#if booking === feat.id}
+        <Field label="Book" id="feature-book-{feat.id}">
+          <input id="feature-book-{feat.id}" type="text" value={feat.book ?? ''} placeholder="The book it is printed in" onchange={(event) => putBook(feat, event)} onblur={() => (booking = '')} onkeydown={keyBook} use:focusBook />
+        </Field>
+      {:else}
+        <span>Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
+        <IconBtn title="Set the book {feat.title} is printed in" tone="ink" onclick={() => (booking = feat.id)}><Glyph name="edit" /></IconBtn>
+      {/if}
+    </span>
+    {#if feat.uses && feat.uses.max > 0}
+      <FeatureUses {feat} view="uses" />
+    {/if}
+    {#if getStatisticLines(feat).length}
+      <dl class="dnd-facts dnd-features-counts">
+        {#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
+      </dl>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet expanded(row: TableRow)}
+  {@const feat = held.get(row.id)}
+  {#if feat}
+    {@render body(feat)}
+  {/if}
+{/snippet}
+
 <div class="dnd-features">
+    {#if recovery.length}
+        <Fold title="When things recover" glyph="refresh" open={shut.recovery !== true} ontoggle={() => (shut = {...shut, recovery: shut.recovery !== true})}>
+            <div class="dnd-features-recover">
+                {#each recovery as one (one.id)}
+                    <div class="dnd-features-recover-part">
+                        <span class="dnd-label">{one.title}</span>
+                        <ul class="dnd-features-recover-list">
+                            {#each one.lines as line (line)}<li>{line}</li>{/each}
+                        </ul>
+                    </div>
+                {/each}
+            </div>
+        </Fold>
+    {/if}
     <div class="dnd-features-bar">
+        <span class="dnd-features-search">
+            <SearchInput value={asked} label="Feature name" placeholder="Search features" autofocus={Boolean(asked)} onsearch={(next) => putQuery({featureSearch: next || null})} />
+        </span>
+        <ToggleGroup label="View">
+            {#snippet actions()}
+                <Dropdown label="Kind" glyph="blocks" value={filter} options={kindOptions} onchange={(next) => putQuery({featureKind: next || null})} />
+                <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
+                <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
+                <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="unfold" /></IconBtn>
+                <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="fold" /></IconBtn>
+            {/snippet}
+            <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
+                <Glyph name="list" />
+            </IconBtn>
+            <IconBtn title="Table" active={table} onclick={() => putQuery({layout: 'table'}, 'push')}>
+                <Glyph name="table" />
+            </IconBtn>
+        </ToggleGroup>
         <span class="dnd-features-kinds" role="group" aria-label="Show only">
             <Chip on={!filter} onclick={() => putQuery({featureKind: null})}>All</Chip>
             {#each kinds as one (one.id)}
                 <Chip on={filter === one.id} onclick={() => putQuery({featureKind: filter === one.id ? null : one.id})}>{one.title}</Chip>
             {/each}
         </span>
-        <span class="dnd-features-search">
-            <SearchInput value={asked} placeholder="Search features" onsearch={(next) => putQuery({featureSearch: next || null})} />
+        <span class="dnd-features-kinds" role="group" aria-label="Recovers">
+            <span class="dnd-label dnd-features-word">Recovers</span>
+            <Chip on={!recovers} onclick={() => putQuery({featureRecovers: null})}>All</Chip>
+            {#each RECOVERS as one (one.id)}
+                <Chip on={recovers === one.id} onclick={() => putQuery({featureRecovers: recovers === one.id ? null : one.id})}>{one.title}</Chip>
+            {/each}
         </span>
-        <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="arrowdown" /></IconBtn>
-        <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="arrowup" /></IconBtn>
     </div>
     {#if $special.max > 0}
         <Special/>
@@ -87,29 +280,29 @@
             </div>
         </Section>
     {/if}
-    {#each groups as group (group.source)}
+    {#if table}
+        <Table
+            columns={COLUMNS}
+            {rows}
+            emptyMessage={$feats.length ? 'No features match.' : 'No features yet.'}
+            onrow={(row) => putOpened(row.id)}
+            {cell}
+            actions={acts}
+            expandedRowKeys={opened}
+            rowExpanded={expanded}
+        />
+    {:else}
+    {#each groups as group (group.title)}
         <Section title={group.title} note={String(group.feats.length)}>
             <div class="dnd-features-grid">
                 {#each group.feats as feat (feat.id)}
                     <Fold
                         title={feat.title}
-                        count={feat.uses && feat.uses.max > 0 ? `${getFeatLeft($feats, feat)}/${feat.uses.max}` : `Level ${feat.level}`}
+                        count={feat.uses && feat.uses.max > 0 ? `${getFeatLeft($feats, feat)} of ${feat.uses.max} left` : `Level ${feat.level}`}
                         open={shut[feat.id] !== true}
                         ontoggle={() => (shut = {...shut, [feat.id]: shut[feat.id] !== true})}
                     >
-                        <div class="dnd-features-text">
-                            <span class="dnd-features-tags">
-                                <Chip still>{feat.action ? TYPES[feat.action] : 'Passive'}</Chip>
-                                {#if feat.uses}<Chip still>{getRecharge(feat.uses.recharge)}</Chip>{/if}
-                                <Chip still>Level {feat.level}</Chip>
-                            </span>
-                            <Marked content={feat.description} />
-                            {#if getStatisticLines(feat).length}
-                                <dl class="dnd-facts dnd-features-counts">
-                                    {#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
-                                </dl>
-                            {/if}
-                        </div>
+                        {@render body(feat)}
                     </Fold>
                 {/each}
             </div>
@@ -117,6 +310,7 @@
     {:else}
         <p class="dnd-features-none">{$feats.length ? 'No features match.' : 'No features yet.'}</p>
     {/each}
+    {/if}
 </div>
 
 <style>
@@ -137,14 +331,38 @@
 
     .dnd-features-kinds {
         display: flex;
-        flex: 1 1 16rem;
+        flex: 1 1 100%;
         flex-wrap: wrap;
         gap: var(--space-2);
     }
 
     .dnd-features-search {
-        flex: 0 1 16rem;
+        display: flex;
+        flex: 1 1 calc(var(--space-8) * 2);
         min-width: 0;
+    }
+
+    .dnd-features-search > :global(*) {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .dnd-features-named {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-0);
+        min-width: 0;
+        padding-block: var(--space-1);
+    }
+
+    .dnd-features-title {
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .dnd-features-under {
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
     }
 
     .dnd-features-grid {
@@ -180,6 +398,45 @@
         font-family: var(--font-body);
         font-size: var(--text-xs);
         color: var(--ink-dim);
+    }
+
+    .dnd-features-word {
+        align-self: center;
+        margin-inline-end: var(--space-1);
+    }
+
+    .dnd-features-recover {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+        gap: var(--space-4);
+        padding: var(--space-1) var(--space-5) var(--space-5);
+    }
+
+    .dnd-features-recover-part {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .dnd-features-recover-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        margin: 0;
+        padding-inline-start: var(--space-4);
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .dnd-features-book {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-width: 0;
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
     }
 
     .dnd-features-none {

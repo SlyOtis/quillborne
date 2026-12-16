@@ -119,6 +119,10 @@
     border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
+  :global(.dnd-rail) .dnd-pagetab {
+    border-block-end: none;
+  }
+
   .dnd-pagetab-list {
     --pagetab-fade-start: 0rem;
     --pagetab-fade-end: 0rem;
@@ -159,7 +163,7 @@
     flex: 0 0 auto;
     min-width: 0;
     position: relative;
-    padding: var(--space-0) var(--space-3);
+    padding: var(--space-1) var(--space-3);
     border: none;
     border-radius: 0;
     background: transparent;
@@ -167,7 +171,7 @@
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
     font-weight: 600;
-    line-height: 1.8;
+    line-height: 1.5;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
@@ -177,7 +181,7 @@
   }
 
   .dnd-pagetab-item:hover {
-    background: var(--ground-veil);
+    background: var(--ground-lift);
     color: var(--ink);
   }
 
@@ -187,8 +191,21 @@
 
   .dnd-pagetab-item-on,
   .dnd-pagetab-item-on:hover {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
+    background: none;
+    color: var(--metal);
+  }
+
+  .dnd-pagetab-item-on::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--space-2);
+    inset-block-end: var(--border-hair);
+    block-size: 0.5rem;
+    background: var(--metal);
+    opacity: 0.85;
+    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
+    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
+    pointer-events: none;
   }
 
   .dnd-pagetab-item:focus-visible {

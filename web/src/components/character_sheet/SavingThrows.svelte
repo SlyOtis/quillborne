@@ -1,7 +1,8 @@
 <script lang="ts">
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
-  import {getAppliedItems, getSaveNotes} from "$lib/rules/sheet";
+  import {getAppliedItems, getRollBreakdown, getRollSentence, getSaveNotes} from "$lib/rules/sheet";
+  import Definition from "./Definition.svelte";
   import SavingThrow from './SavingThrow.svelte'
   import Glyph from "$components/ui/Glyph.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -10,6 +11,28 @@
 
   const {inventory} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
+
+  let opened = $state<string | null>(null)
+  let showing = $state(false)
+
+  const shown = $derived.by(() => {
+    const state = $rules.resolved
+    const save = state?.saves.find((one) => one.id === opened)
+    if (!state || !save) return null
+    const breakdown = getRollBreakdown('save', save.id, getAppliedItems($inventory, state.system), state)
+    const attribute = state.system.attributes.find((one) => one.id === save.attribute)
+    return {
+      title: `${save.title} save`,
+      kind: `Saving throw, ${attribute?.title ?? save.attribute}`,
+      text: attribute?.description,
+      sum: breakdown ? `${save.title} save: ${getRollSentence(breakdown)}` : undefined
+    }
+  })
+
+  function openSave(id: string) {
+    opened = id
+    showing = true
+  }
 
   const notes = $derived($rules.system ? getSaveNotes(getAppliedItems($inventory, $rules.system), $rules.system) : [])
 
@@ -30,7 +53,7 @@
   <Section title="Saving throws">
     <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}
-            <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient}/>
+            <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient} open={showing && opened === save.id} oninfo={() => openSave(save.id)}/>
         {/each}
     </div>
     {#if notes.length > 0}
@@ -50,6 +73,10 @@
     {/if}
   </Section>
 </div>
+
+{#if shown}
+  <Definition bind:open={showing} title={shown.title} kind={shown.kind} text={shown.text} sum={shown.sum} />
+{/if}
 
 <style>
     .root {

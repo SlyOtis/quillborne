@@ -10,12 +10,15 @@
     getUseLine,
     isActionReady,
     postCast,
+    postSaveCall,
     putActionUsed,
     putStatistics,
+    putSuperCrit,
     rollAttack,
     rollAttackWithAmmo,
     rollDamage,
     rollDamageWithAmmo,
+    superCrits,
     type CountedEntry
   } from "$lib/engine";
   import type {Statistics} from "$lib/character.types";
@@ -107,23 +110,33 @@
         free: feat ? {title: feat.title, left: getFeatLeft($feats, feat)} : undefined
       }
     }
-  }))
+  }).sort((a, b) => (b.counts?.last_used_at ?? '').localeCompare(a.counts?.last_used_at ?? '')))
 
   async function rollToHit(row: Attack) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(row.action.name, true)
     if (row.entry) putStatistics(row.entry, {use: 1})
-    if (row.ammoId) await rollAttackWithAmmo(row.action.name, row.toHit, row.ammoId, row.entry)
-    else await rollAttack(row.action.name, row.toHit, row.entry)
+    const natural = row.ammoId
+      ? await rollAttackWithAmmo(row.action.name, row.toHit, row.ammoId, row.entry)
+      : await rollAttack(row.action.name, row.toHit, row.entry)
+    putSuperCrit(row.action.name, natural === 20)
   }
 
   async function rollHurt(row: Attack, hurt: Hurt) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     putActionUsed(row.action.name, true)
     const {dice, amount, bonus} = hurt.damage
+    const crit = $superCrits.includes(row.action.name)
+    if (crit) putSuperCrit(row.action.name, false)
     if (row.entry && row.save) putStatistics(row.entry, {use: 1})
-    if (row.ammoId) await rollDamageWithAmmo(hurt.name, dice, amount, bonus, row.ammoId, row.entry)
-    else await rollDamage(hurt.name, dice, amount, bonus, row.entry)
+    if (row.ammoId) await rollDamageWithAmmo(hurt.name, dice, amount, bonus, row.ammoId, row.entry, crit)
+    else await rollDamage(hurt.name, dice, amount, bonus, row.entry, crit)
+  }
+
+  async function rollBoth(row: Attack) {
+    if (row.save) postSaveCall(row.action.name, row.save.dc, row.save.word)
+    else await rollToHit(row)
+    if (row.hurts[0]) await rollHurt(row, row.hurts[0])
   }
 
   async function cast(row: Attack, withFree: boolean) {
@@ -147,6 +160,7 @@
                 <span class="sub">{row.kind}</span>
             {/if}
             {#if row.action.atWill}<Chip still>At will</Chip>{/if}
+            {#if $superCrits.includes(row.action.name)}<Chip still on glyph="bolt">Super crit</Chip>{/if}
         </span>
     {:else if key === 'notes'}
         {#if row.notes || row.leveled}
@@ -197,6 +211,9 @@
                 {#each row.hurts as hurt, at (at)}
                     <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
                 {/each}
+                {#if row.hurts.length}
+                    <Button variant="primary" size="sm" disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}>Both</Button>
+                {/if}
             </span>
             {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
             {@render cell('notes', row)}

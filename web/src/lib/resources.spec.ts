@@ -309,6 +309,11 @@ describe('getCarriedSpell', () => {
     expect(getCarriedSpell(spell({ higher_levels: '' }), system)).toMatchObject({ concentration: false, higherLevel: [] })
   })
 
+  it('carries a ritual so it can be cast without a slot, and leaves the key off a spell that is none', () => {
+    expect(getCarriedSpell(spell({ is_ritual: true }), system).ritual).toBe(true)
+    expect(getCarriedSpell(spell({ is_ritual: false }), system)).not.toHaveProperty('ritual')
+  })
+
   it('carries a spell attack with its bonus and no save, and no damage when the effect names no dice', () => {
     expect(getCarriedSpell(spell({ attack_save: 'Ranged spell attack', damage_effect: '2d10 + 3 force' }), system)).toMatchObject({
       attack: true,

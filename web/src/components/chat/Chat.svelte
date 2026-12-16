@@ -343,7 +343,7 @@
         {#if pane === 'stats'}
             <div class="pane pane-stats" role="tabpanel" id="chat-panel-stats" aria-labelledby="chat-tab-stats">
                 {#each figures as figure (figure.label)}
-                    <Stat label={figure.label} value={figure.value} size="sm" />
+                    <Stat label={figure.label} value={figure.value} />
                 {/each}
             </div>
         {:else if pane === 'order'}
@@ -554,7 +554,7 @@
         {/if}
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Stat value="d{die}" label="" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)} />
+                <Stat value="d{die}" label="" title="Roll a d{die}" onclick={() => rollDie(die)} />
             {/each}
         </div>
         <div class="tray-own" role="group" aria-label="Your own dice">
@@ -798,7 +798,8 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(2.75rem, 100%), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+        font-size: var(--text-xs);
         gap: var(--space-1);
     }
 
@@ -1053,6 +1054,7 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-1);
+        font-size: var(--text-xs);
     }
 
     .tray-own {

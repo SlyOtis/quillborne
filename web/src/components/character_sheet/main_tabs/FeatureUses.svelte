@@ -9,9 +9,11 @@
   import Button from "$components/ui/Button.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
-  let {feat}: {
+  let {feat, view = 'card'}: {
     /** The feature whose uses the card spends. */
     feat: Feat
+    /** The design it is drawn in: a card with the uses, the text and the last use, or only the uses and their buttons, for a card that draws the rest itself. */
+    view?: 'card' | 'uses'
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -27,12 +29,14 @@
   const left = $derived(getFeatLeft($feats, feat))
 </script>
 
-<li class="dnd-uses dnd-frame dnd-frame-bracket" use:counted={{part: 'feats', id: feat.id}}>
+{#snippet spend()}
     {#if own.length}
-        <span class="dnd-uses-head">
-            <span class="dnd-label">{feat.title}</span>
-            <span class="dnd-uses-note">{note}</span>
-        </span>
+        {#if view === 'card'}
+            <span class="dnd-uses-head">
+                <span class="dnd-label">{feat.title}</span>
+                <span class="dnd-uses-note">{note}</span>
+            </span>
+        {/if}
         {#each own as option (option.id)}
             {@const optionLeft = getFeatLeft($feats, feat, option)}
             <div class="dnd-uses-row">
@@ -41,7 +45,7 @@
             </div>
         {/each}
     {:else}
-        <Pool title={feat.title} {note} max={uses.max} current={left} view="pips" onput={current => putFeatureSpent(feat.id, uses.max - current)} />
+        <Pool title={view === 'card' ? feat.title : 'Uses'} note={view === 'card' ? note : undefined} max={uses.max} current={left} view="pips" onput={current => putFeatureSpent(feat.id, uses.max - current)} />
         <div class="dnd-uses-acts">
             {#if shared.length}
                 {#each shared as option (option.id)}
@@ -52,11 +56,21 @@
             {/if}
         </div>
     {/if}
+{/snippet}
+
+{#if view === 'uses'}
+    <div class="dnd-uses-only" use:counted={{part: 'feats', id: feat.id}}>
+        {@render spend()}
+    </div>
+{:else}
+<li class="dnd-uses dnd-frame dnd-frame-bracket" use:counted={{part: 'feats', id: feat.id}}>
+    {@render spend()}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
     <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
 </li>
+{/if}
 
 <style>
     .dnd-uses {
@@ -68,6 +82,13 @@
         list-style: none;
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .dnd-uses-only {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
     }
 
     .dnd-uses-head {

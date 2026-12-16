@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Glyph, { type GlyphName } from './Glyph.svelte'
+
   const {
     label,
     value,
@@ -6,9 +8,9 @@
     sub,
     over,
     unit,
+    glyph,
     tone = 'metal',
     frame = 'none',
-    size = 'md',
     lit = false,
     title,
     onclick
@@ -25,12 +27,12 @@
     over?: string
     /** A small unit written beside the figure, on its baseline. */
     unit?: string
+    /** A mark drawn above the label, as a shield tile carries it. */
+    glyph?: GlyphName
     /** Colours the figure when the tile is lit. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane'
     /** Draws the tile plain, with the corner flourish, or cut as a shield inside a gold line with the corner flourish. */
     frame?: 'none' | 'corners' | 'shield'
-    /** Sets how large the tile, its figure and its label are drawn; `sm` is a compact tile for a dense row. */
-    size?: 'sm' | 'md'
     /** Lights the tile to mark it as spent or charged. */
     lit?: boolean
     /** Native tooltip text and the accessible name when the tile is pressable. */
@@ -42,7 +44,9 @@
   const worded = $derived(String(value).length > 4)
 </script>
 
-<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame} dnd-stat-{size}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame !== 'none'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame === 'corners'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+  {#if glyph}<span class="dnd-stat-glyph"><Glyph name={glyph} /></span>{/if}
+
   {#if onclick}
     <button type="button" class="dnd-stat-face" aria-label={title ?? label} title={title ?? label} {onclick}>
       {#if over}<span class="dnd-stat-over">{over}</span>{/if}
@@ -74,8 +78,8 @@
     justify-content: center;
     gap: var(--space-1);
     min-width: 0;
-    min-height: 5.5rem;
-    padding: var(--space-3) var(--space-2);
+    min-height: 5.5em;
+    padding: 0.75em 0.5em;
     border-radius: var(--radius-lg);
     background: var(--ground-veil);
     --stat-light: var(--metal);
@@ -136,9 +140,11 @@
   }
 
   .dnd-stat-shield {
-    padding-block: var(--space-4) var(--space-3);
+    gap: 0;
+    min-height: 0;
+    padding-block: var(--space-3) var(--space-4);
     border-radius: 0;
-    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+    background: color-mix(in srgb, var(--metal) 55%, var(--ground-raised));
     clip-path: var(--shape-shield);
   }
 
@@ -152,12 +158,32 @@
     transition: background-color var(--speed) var(--ease);
   }
 
+  .dnd-stat-shield::after {
+    inset: var(--space-1);
+    background: var(--metal);
+    opacity: 0.6;
+  }
+
+  .dnd-stat-glyph {
+    font-size: var(--text-xl);
+    display: flex;
+    order: -2;
+    color: var(--metal);
+  }
+
+  .dnd-stat-shield .dnd-stat-label {
+    order: -1;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    color: var(--ink-faint);
+  }
+
   .dnd-stat-shield:has(button.dnd-stat-face:hover)::before {
     background: var(--ground-lift);
   }
 
   .dnd-stat-shield.dnd-stat-lit {
-    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+    background: color-mix(in srgb, var(--metal) 55%, var(--ground-raised));
   }
 
   .dnd-stat-shield.dnd-stat-lit::before {
@@ -282,31 +308,5 @@
 
   .dnd-stat-lit .dnd-stat-value {
     color: var(--stat-light);
-  }
-
-  .dnd-stat-sm {
-    gap: 0;
-    min-height: 0;
-    padding: var(--space-1) var(--space-0);
-    border-radius: var(--radius-sm);
-  }
-
-  .dnd-stat-sm .dnd-stat-value {
-    font-size: min(var(--text-lg), 36cqi);
-    line-height: 1.15;
-  }
-
-  .dnd-stat-sm .dnd-stat-label {
-    font-size: min(var(--text-xs), 20cqi);
-    font-weight: 500;
-    letter-spacing: normal;
-    text-transform: none;
-    white-space: normal;
-    text-wrap: balance;
-    color: var(--ink-faint);
-  }
-
-  .dnd-stat-sm .dnd-stat-name {
-    min-width: 0;
   }
 </style>
