@@ -531,6 +531,8 @@
 
   .camp-tiles {
     --camp-tile: calc(var(--space-8) * 2);
+    --section-gap: var(--space-4);
+    --section-row: calc((100cqi + var(--space-4)) / round(down, (100cqi + var(--space-4)) / (var(--camp-tile) + var(--space-4)), 1) * 1.25 + var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
     gap: var(--space-4);
@@ -544,6 +546,8 @@
   .camp-cards,
   .camp-party {
     --camp-card: calc(var(--space-8) * 4);
+    --section-gap: var(--space-3);
+    --section-row: calc(var(--space-8) * 2.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
     gap: var(--space-3);

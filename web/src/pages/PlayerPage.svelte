@@ -247,6 +247,8 @@
   }
 
   .player-tiles {
+    --section-gap: var(--space-4);
+    --section-row: calc((100cqi + var(--space-4)) / round(down, (100cqi + var(--space-4)) / (9rem + var(--space-4)), 1) * 1.25 + var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-4);
