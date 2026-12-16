@@ -457,7 +457,7 @@ import Toast from '$components/ui/Toast.svelte'
     grid-area: topbar;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     height: var(--size-bar);
     padding: 0 var(--space-4);
     background: var(--ground-raised);
@@ -486,6 +486,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-handle-start > :global(.dnd-sigil),
   .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
+    --sigil-d: calc(var(--size-bar) * 0.75);
     background: none;
   }
 
@@ -1102,11 +1103,6 @@ import Toast from '$components/ui/Toast.svelte'
     .dnd-shell-chip {
       --chip-face: var(--size-face);
       --chip-tail: 0.7em;
-    }
-
-    .dnd-shell-handle-start > :global(.dnd-sigil),
-    .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
-      --sigil-d: 2rem;
     }
 
     .dnd-shell-handle > :global(.dnd-crest) {

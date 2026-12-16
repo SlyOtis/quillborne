@@ -301,7 +301,7 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
-  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? (views.length > 0 ? steps[2] ?? 'sheet' : steps[1]) : '')
+  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
@@ -352,7 +352,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
+          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
