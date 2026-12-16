@@ -142,7 +142,7 @@
 
   .dnd-pagehead-line,
   .dnd-pagehead-part,
-  .dnd-pagehead-bottom {
+  .dnd-pagehead-bottom > :global(*) {
     padding-inline: var(--pagehead-hold);
   }
 
