@@ -7,7 +7,7 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
-  import Tree, { type TreeColumn, type TreeRow } from '$components/ui/Tree.svelte'
+  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
@@ -75,12 +75,9 @@
   )
 
   let scribed = $state<Resource[]>([])
+  let kept = $state<Resource[]>([])
   const PINNED_KEY = 'quillborne.menu.pinned'
   const RECENT_KEY = 'quillborne.menu.recent'
-  const PIN_COLUMNS: TreeColumn[] = [
-    { key: 'title', label: '' },
-    { key: 'pin', label: '', width: 'max-content' }
-  ]
 
   function readIds(key: string): string[] {
     try {
@@ -110,6 +107,7 @@
 
   $effect(() => {
     const reader = $user
+    const room = campaignId
     let live = true
 
     if (!reader) {
@@ -123,9 +121,10 @@
 
     void (async () => {
       try {
-        const all = await getEntryRoom()
+        const [all, held] = await Promise.all([getEntryRoom(), room ? getEntryRoom(room) : null])
         if (!live) return
         scribed = all.filter((one) => !one.group)
+        kept = (held ?? all).filter((one) => !one.group)
       } catch (reason) {
         if (!live) return
         error = reason instanceof Error ? reason.message : String(reason)
@@ -155,7 +154,8 @@
     return getRoots(rows).map(limb)
   }
 
-  const pages = $derived<TreeRow[]>(twigs(scribed, 'entries', 'scroll'))
+  const pages = $derived<TreeRow[]>(twigs(kept, 'entries', 'scroll'))
+  const pagesTitle = $derived($userCampaigns.find((one) => one.id === campaignId)?.name ?? 'All you reach')
 
   $effect(() => {
     const id = scribeOpen
@@ -181,6 +181,15 @@
 
   function openPage(id: string) {
     navigate(`/main/scribe/${id}`)
+  }
+
+  function getPageActs(row: TreeRow) {
+    return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
+  }
+
+  function pickPageAct(value: string, row: TreeRow) {
+    if (value === 'pin') putPinned(row.id)
+    else openPage(row.id)
   }
 
   function openCharacter(characterId: string) {
@@ -257,7 +266,7 @@
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', 'Structure', scribed.length, pagesTree)}
+        {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
       <div class="dnd-menu-tree dnd-menu-entry">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
@@ -305,24 +314,16 @@
   </Fold>
 {/snippet}
 
-{#snippet pin(key: string, row: TreeRow)}
-  {#if key === 'pin'}
-    <IconBtn title={pinned.includes(row.id) ? `Unpin ${row.title}` : `Pin ${row.title}`} tone={pinned.includes(row.id) ? 'metal' : 'ink'} active={pinned.includes(row.id)} onclick={() => putPinned(row.id)}>
-      <Glyph name="bookmark" size="sm" />
-    </IconBtn>
-  {/if}
-{/snippet}
-
 {#snippet pinnedTree()}
-  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet recentTree()}
-  <Tree rows={recentRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={recentRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}

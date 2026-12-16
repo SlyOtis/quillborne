@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from './Button.svelte'
-  import Glyph from './Glyph.svelte'
+  import Glyph, { type GlyphName } from './Glyph.svelte'
+  import IconBtn from './IconBtn.svelte'
 
   export interface MenuGroup {
     title: string
@@ -10,13 +11,16 @@
   const {
     label,
     title,
+    glyph,
     groups,
     onpick
   }: {
-    /** The word on the button that opens the menu. */
+    /** The word on the button that opens the menu, or its accessible name when a glyph stands in for it. */
     label: string
     /** Native tooltip of the button. */
     title?: string
+    /** Opens the menu from a glyph button in place of the worded one. */
+    glyph?: GlyphName
     /** The choices, each group under a quiet heading of its own. */
     groups: MenuGroup[]
     /** Runs with the value of the choice picked, then the menu closes. */
@@ -80,9 +84,13 @@
 <svelte:window onpointerdown={onDown} />
 
 <span bind:this={anchor} class="dnd-menu">
-  <Button variant="secondary" size="sm" {title} onclick={show}>
-    {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} size="sm" />
-  </Button>
+  {#if glyph}
+    <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} size="sm" /></IconBtn>
+  {:else}
+    <Button variant="secondary" size="sm" {title} onclick={show}>
+      {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} size="sm" />
+    </Button>
+  {/if}
 </span>
 
 {#if open}
