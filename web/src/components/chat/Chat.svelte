@@ -419,7 +419,7 @@
                 <Glyph name="dice" size="sm" />
             </IconBtn>
             <Sigil title="Send" tone="metal" size="sm" disabled={!chatInput.length} onclick={onSend}>
-                <Glyph name="send" size="sm" />
+                <Glyph name="send" size="md" />
             </Sigil>
         </div>
     </div>
@@ -532,8 +532,8 @@
         display: flex;
         flex: none;
         align-items: flex-end;
-        gap: var(--space-0);
-        padding: var(--space-2) var(--space-2) var(--space-3) var(--space-3);
+        gap: calc(var(--space-1) + var(--space-0));
+        padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
         background: var(--ground-veil);
     }
 
@@ -541,12 +541,12 @@
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: 2.75rem;
+        min-height: 2.125rem;
         max-height: 30vh;
         field-sizing: content;
         overflow-y: auto;
         resize: none;
-        margin: 0 var(--space-1) 0 0;
+        margin: 0;
         padding: var(--space-2) 0;
         border: none;
         background: transparent;
