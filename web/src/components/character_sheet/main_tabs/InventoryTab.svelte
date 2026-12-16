@@ -8,6 +8,7 @@
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
   import {addCurrencies, counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
+  import {putQuery, query} from "$lib/navigation";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
@@ -51,12 +52,12 @@
   let inventoryValue = $derived(getInventoryValue($inventory))
 
   let totalValuables = $derived(addCurrencies(inventoryValue, $currency))
-  let searchInput = $state('')
+  let searchInput = $derived($query.get('itemSearch') ?? '')
 
   let asked = $derived(searchInput.trim().toLowerCase())
   let filteredItems = $derived($inventory.filter(isAsked))
   let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
-  let quick = $state('')
+  let quick = $derived($query.get('itemFilter') ?? '')
   let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
   let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
@@ -73,7 +74,7 @@
   let slots = $derived($rules.system?.items?.slots ?? [])
   let worn = $derived($rules.system ? getWornSlots($inventory, $rules.system) : [])
   let pins = $derived(getSlotPins(slots))
-  let chosen = $state(new URLSearchParams(location.search).get('slot') ?? '')
+  let chosen = $derived($query.get('slot') ?? '')
   let gearList = $state<HTMLElement>()
 
   function getSlot(item: InventoryItem): string {
@@ -89,12 +90,7 @@
   }
 
   function putChosen(id: string) {
-    chosen = id && id !== chosen ? id : ''
-    const next = new URLSearchParams(location.search)
-    if (chosen) next.set('slot', chosen)
-    else next.delete('slot')
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
+    putQuery({slot: id && id !== chosen ? id : null})
   }
 
   async function pickPin(id: string) {
@@ -220,7 +216,11 @@
   }
 
   function putFilter(id: string) {
-    quick = id === quick ? '' : id
+    putQuery({itemFilter: id === quick ? null : id})
+  }
+
+  function putSearch(text: string) {
+    putQuery({itemSearch: text || null})
   }
 
   let drawerOpen = $state(false)
@@ -276,7 +276,7 @@
   }
 
   const PARTY = 'party'
-  let side = $state('mine')
+  let side = $derived($currentCampaignId && $query.get('inventory') === PARTY ? PARTY : 'mine')
   let party = $state<Party | null>(null)
   let stash = $derived(party?.stash ?? null)
   let told = $derived(party?.told ?? '')
@@ -331,7 +331,6 @@
     const id = $currentCampaignId
     if (!id) {
       party = null
-      side = 'mine'
       return
     }
     const held = new Party(id)
@@ -408,7 +407,7 @@
 
 <div class="root">
     {#if $currentCampaignId}
-        <PillTabs bind:value={side} even name="inventory-side" options={[{value: 'mine', label: 'My inventory'}, {value: PARTY, label: 'Party inventory'}]} />
+        <PillTabs value={side} onchange={(next) => putQuery({inventory: next === PARTY ? PARTY : null}, 'push')} even name="inventory-side" options={[{value: 'mine', label: 'My inventory'}, {value: PARTY, label: 'Party inventory'}]} />
     {/if}
     {#if side === PARTY}
     <div class="header">
@@ -422,7 +421,7 @@
     </div>
     {#if told}<span class="picker-note" role="status">{told}</span>{/if}
     <div class="search">
-        <SearchInput bind:value={searchInput} placeholder="Search the party inventory..." label="Search the party inventory" />
+        <SearchInput value={searchInput} onsearch={putSearch} placeholder="Search the party inventory..." label="Search the party inventory" />
         <Button variant="secondary" size="sm" title="Add an item to the party inventory" onclick={() => openRoom()}>Add item</Button>
     </div>
     <div class="scroll">
@@ -494,7 +493,7 @@
         <span class="picker-note" role="alert">{identifyError}</span>
     {/if}
     <div class="search">
-        <SearchInput bind:value={searchInput} placeholder="Search the inventory..." label="Search the inventory" />
+        <SearchInput value={searchInput} onsearch={putSearch} placeholder="Search the inventory..." label="Search the inventory" />
         {#each calls as call (call.id)}
             <Button variant="ghost" size="sm" title="Regain the charges that come back at {call.title.toLowerCase()}" onclick={() => postRecharge([call.id])}>{call.title}</Button>
         {/each}

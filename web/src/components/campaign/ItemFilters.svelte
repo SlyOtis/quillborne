@@ -35,7 +35,7 @@
   )
 
   function toggle(rarity: Rarity) {
-    filter.rarities = filter.rarities.includes(rarity) ? filter.rarities.filter((one) => one !== rarity) : [...filter.rarities, rarity]
+    filter = { ...filter, rarities: filter.rarities.includes(rarity) ? filter.rarities.filter((one) => one !== rarity) : [...filter.rarities, rarity] }
   }
 
   function reset() {
@@ -48,7 +48,7 @@
     label="Filter by type"
     value={filter.type}
     options={[{ value: '', label: 'Every type' }, ...types.map((one) => ({ value: one.id, label: one.title }))]}
-    onchange={(value) => (filter.type = value)}
+    onchange={(value) => (filter = { ...filter, type: value })}
   />
 
   <span class="dnd-item-filters-rarities" role="group" aria-label="Filter by rarity">
@@ -65,7 +65,7 @@
       { value: 'required', label: 'Requires attunement' },
       { value: 'free', label: 'No attunement' }
     ]}
-    onchange={(value) => (filter.bond = value as ItemFilter['bond'])}
+    onchange={(value) => (filter = { ...filter, bond: value as ItemFilter['bond'] })}
   />
 
   {#if facets.includes('source')}
@@ -77,7 +77,7 @@
         { value: 'general', label: 'General' },
         { value: 'homebrew', label: 'Homebrew' }
       ]}
-      onchange={(value) => (filter.source = value as ItemFilter['source'])}
+      onchange={(value) => (filter = { ...filter, source: value as ItemFilter['source'] })}
     />
   {/if}
 
@@ -90,7 +90,7 @@
         { value: 'open', label: 'Unlocked' },
         { value: 'locked', label: 'Locked' }
       ]}
-      onchange={(value) => (filter.lock = value as ItemFilter['lock'])}
+      onchange={(value) => (filter = { ...filter, lock: value as ItemFilter['lock'] })}
     />
   {/if}
 
@@ -99,7 +99,7 @@
       label="Filter by campaign"
       value={filter.table}
       options={[{ value: '', label: 'Every campaign' }, ...$userCampaigns.map((one) => ({ value: one.id, label: one.name }))]}
-      onchange={(value) => (filter.table = value)}
+      onchange={(value) => (filter = { ...filter, table: value })}
     />
   {/if}
 

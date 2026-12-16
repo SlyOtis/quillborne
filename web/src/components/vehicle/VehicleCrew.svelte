@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Character, Vehicle, VehicleCrewman, VehicleFields } from '$lib/api/types'
   import { navigate } from 'sly-svelte-location-router'
+  import { getSlug } from '$lib/navigation'
   import type { Crewman, CrewPerk, Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
@@ -81,7 +82,7 @@
 <div class="vcrew">
   <section class="vcrew-part" aria-label="Crew">
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">Crew</h2>
+      <h2 class="vcrew-name" id="crew">Crew</h2>
       <span class="vcrew-note">{vehicle.crew.length} aboard</span>
     </header>
 
@@ -144,7 +145,7 @@
 
   <section class="vcrew-part" aria-label={system.crew.perks}>
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">{system.crew.perks}</h2>
+      <h2 class="vcrew-name" id={getSlug(system.crew.perks)}>{system.crew.perks}</h2>
       {#if crewman}<span class="vcrew-note">{crewman.name}</span>{/if}
     </header>
     {#if crewman}

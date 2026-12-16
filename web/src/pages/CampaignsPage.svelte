@@ -2,6 +2,7 @@
   import { getCampaigns } from '$lib/api'
   import { onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
@@ -17,7 +18,7 @@
   })
 
   let loading = $state(true)
-  let search = $state('')
+  const search = $derived($query.get('q') ?? '')
 
   onMount(async () => {
     setTheme(getTheme())
@@ -52,7 +53,8 @@
         class="dnd-search camps-search"
         placeholder="Search campaigns"
         aria-label="Search campaigns"
-        bind:value={search}
+        value={search}
+        oninput={(event) => putQuery({ q: event.currentTarget.value || null })}
       />
       <CampaignsPanel {loading} {search} />
     </section>

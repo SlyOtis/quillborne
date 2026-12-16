@@ -2,7 +2,8 @@
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
   import type { Campaign, CampaignMap, Character, Encounter, MapMarkerKind } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
-  import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { navigate } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { getAll, getItemLine, isResourceKind, type Item, type Place, type Session } from '$lib/resources'
   import { getAbilities, getEmptyCharacter } from '$lib/engine'
@@ -53,15 +54,16 @@
   let owners = $state<Record<string, string>>({})
   let loading = $state(true)
   let error = $state<string | null>(null)
-  const asked = $derived(new URLSearchParams($resolvedRoute.search))
-  let tab = $state<(typeof TABS)[number]['id']>('overview')
-  let mapId = $state<string | null>(null)
+  const tab = $derived(TABS.find((entry) => entry.id === $query.get('tab'))?.id ?? 'overview')
+  const mapId = $derived($query.get('map'))
 
-  $effect(() => {
-    const wanted = asked.get('tab')
-    tab = TABS.find((entry) => entry.id === wanted)?.id ?? 'overview'
-    mapId = asked.get('map')
-  })
+  function openTab(next: (typeof TABS)[number]['id'], map: string | null = mapId) {
+    putQuery({ tab: next === 'overview' ? null : next, map }, 'push')
+  }
+
+  function openMap(next: string | null) {
+    putQuery({ map: next }, 'push')
+  }
   let placing = $state<MapMarkerKind | null>(null)
   let editing = $state<string | null>(null)
 
@@ -95,7 +97,7 @@
       return
     }
     if (TABS.some((entry) => entry.id === where)) {
-      tab = where as (typeof TABS)[number]['id']
+      openTab(where as (typeof TABS)[number]['id'])
     }
   }
 
@@ -223,7 +225,7 @@
     type="button"
     class="camp-toc-row"
     class:camp-toc-row-on={mapId === entry.id}
-    onclick={() => (mapId = entry.id)}
+    onclick={() => openMap(entry.id)}
   >
     <span class="camp-toc-row-name">{entry.title}</span>
     <span class="camp-toc-row-meta">{entry.markers.length} pins</span>
@@ -258,10 +260,10 @@
       <div class="camp-hero-acts">
         <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" size="sm" /> New character</Button>
         {#if isDm}
-          <Button variant="secondary" onclick={() => (tab = 'encounter')}>Run an encounter</Button>
+          <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
-        <Button variant="ghost" onclick={() => (tab = 'maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
-        <Button variant="ghost" onclick={() => (tab = 'members')}><Glyph name="character" size="sm" /> Players</Button>
+        <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
+        <Button variant="ghost" onclick={() => openTab('members')}><Glyph name="character" size="sm" /> Players</Button>
       </div>
     </div>
   </header>
@@ -360,7 +362,7 @@
 
         <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length}>
           {#snippet actions()}
-            <Button variant="ghost" size="sm" onclick={() => (tab = 'maps')}>Open the maps</Button>
+            <Button variant="ghost" size="sm" onclick={() => openTab('maps')}>Open the maps</Button>
           {/snippet}
           {#if visibleMaps.length === 0}
             <p class="camp-note">No map has been charted.</p>
@@ -373,8 +375,7 @@
                   image={one.image_url || undefined}
                   tone="verdigris"
                   onclick={() => {
-                    mapId = one.id
-                    tab = 'maps'
+                    openTab('maps', one.id)
                   }}
                 />
               {/each}
@@ -385,7 +386,7 @@
         {#if isDm}
           <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length}>
             {#snippet actions()}
-              <Button variant="ghost" size="sm" onclick={() => (tab = 'encounter')}>Run one</Button>
+              <Button variant="ghost" size="sm" onclick={() => openTab('encounter')}>Run one</Button>
             {/snippet}
             {#if encounters.length === 0}
               <p class="camp-note">No encounter has been prepared.</p>
@@ -398,7 +399,7 @@
                     badge={one.is_active ? 'Live' : undefined}
                     tone="ember"
                     on={one.is_active}
-                    onclick={() => (tab = 'encounter')}
+                    onclick={() => openTab('encounter')}
                   />
                 {/each}
               </div>
@@ -462,7 +463,7 @@
           locations={places}
           {npcs}
           {maps}
-          bind:selectedId={mapId}
+          bind:selectedId={() => mapId, openMap}
           bind:placing
           bind:editing
         />
@@ -489,7 +490,7 @@
             locations={places}
             {npcs}
             {maps}
-            bind:selectedId={mapId}
+            bind:selectedId={() => mapId, openMap}
             bind:placing
             bind:editing
           />
