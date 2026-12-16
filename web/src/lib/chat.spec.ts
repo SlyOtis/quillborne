@@ -321,7 +321,8 @@ describe('the card payload another member reads off the shared log', () => {
         sentAt: new Date('2026-09-06T10:00:00.000Z'),
         returnedAt: new Date('2026-09-06T10:00:00.000Z'),
         hidden: false,
-        query: 'Dis: Lookup Item: longsword',
+        author: 'Dis',
+        query: 'Lookup Item: longsword',
         response: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         message: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         data: { type: 'item_card' }
@@ -614,10 +615,10 @@ const logged = (author: string | undefined, fields: Partial<RollLogItem> = {}): 
   data: { type: 'skill', text: 'A roll', formula: '1d20+3', roll: 14, total: 17, details: '14', rolledAt: '2026-12-16T10:00:00.000Z', author, ...fields }
 })
 
-const said = (query: string): ChatLog[number] => ({
+const said = (query: string, author?: string): ChatLog[number] => ({
   createdAt: new Date('2026-12-16T10:00:00.000Z'),
   type: 'chat',
-  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20' }
+  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20', author }
 })
 
 describe('the roll stats of one author', () => {
@@ -681,23 +682,27 @@ describe('the roll stats of one author', () => {
   })
 })
 
-describe('the roll groups of the log', () => {
-  it('folds consecutive rolls by one author into one group', () => {
-    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')], true)
+describe('the author runs of the log', () => {
+  it('gathers consecutive rolls by one author into one run', () => {
+    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')])
 
     expect(groups.map((group) => group.items.length)).toEqual([2, 1])
     expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars'])
   })
 
-  it('breaks a run of one author at a chat item', () => {
-    expect(getRollGroups([logged('Dis'), said('Hello'), logged('Dis')], true)).toHaveLength(3)
+  it('keeps a message in the run of its author, between their rolls', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Dis'), logged('Dis')])
+
+    expect(groups.map((group) => group.items.length)).toEqual([3])
   })
 
-  it('never folds a chat item, even beside another', () => {
-    expect(getRollGroups([said('Hello'), said('Again')], true)).toHaveLength(2)
+  it('gathers consecutive messages by one author into one run', () => {
+    expect(getRollGroups([said('Hello', 'Dis'), said('Again', 'Dis')])).toHaveLength(1)
   })
 
-  it('keeps every item its own group when grouping is off', () => {
-    expect(getRollGroups([logged('Dis'), logged('Dis'), logged('Dis')], false)).toHaveLength(3)
+  it('starts a new run at every change of author', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Lars'), logged('Dis')])
+
+    expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars', 'Dis'])
   })
 })
