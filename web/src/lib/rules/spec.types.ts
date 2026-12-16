@@ -246,6 +246,24 @@ export type PanelSpec = {
   fields: PanelField[]
 }
 
+/** One reading of an omen: `when` is `odd`, `even` or the least and the most it covers on the die. */
+export type OmenReading = {
+  when: 'odd' | 'even' | [number, number]
+  title: string
+  tone: 'good' | 'bad'
+  text: string
+}
+
+export type OmenSpec = {
+  id: string
+  title: string
+  /** The id of the feature on the sheet that makes the character roll it. */
+  feat: string
+  rest: Rest
+  die: number
+  readings: OmenReading[]
+}
+
 export type RuleSystem = {
   id: string
   title: string
@@ -277,6 +295,8 @@ export type RuleSystem = {
   concentration?: ConcentrationSpec
   /** The forms a feature can put a character in, and what each changes while held. */
   forms?: FormSpec[]
+  /** What rolls by itself on a rest and holds until the next, such as an omen, for a character with the feature it names. */
+  omens?: OmenSpec[]
   /** The coins, worth the most first. */
   coins?: CoinSpec[]
 }

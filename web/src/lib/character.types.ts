@@ -316,7 +316,11 @@ export interface CharacterHeld {
   /** The spell's id on the sheet, or the form's id in the rule system */
   id: string
   title: string
-  kind: 'concentration' | 'spell' | 'form'
+  kind: 'concentration' | 'spell' | 'form' | 'omen'
+  /** How an omen reads, good or bad */
+  tone?: 'good' | 'bad'
+  /** What an omen's reading does */
+  note?: string
   /** When it ends on its own, in milliseconds since the epoch */
   until?: number
   /** Damage taken while concentrating, waiting on its save */

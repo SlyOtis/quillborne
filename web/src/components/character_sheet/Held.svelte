@@ -20,8 +20,8 @@
   })
 
   const held = $derived(getHeld($info, now))
-  const KINDS = {concentration: 'Concentration', spell: 'Active', form: 'Form'} as const
-  const GLYPHS = {concentration: 'eye', spell: 'sparkles', form: 'star'} as const
+  const KINDS = {concentration: 'Concentration', spell: 'Active', form: 'Form', omen: 'Omen'} as const
+  const GLYPHS = {concentration: 'eye', spell: 'sparkles', form: 'star', omen: 'moon'} as const
 
   const left = (until: number) => Math.max(1, Math.round((until - now) / 60000))
 
@@ -35,6 +35,9 @@
         {#each held as one (one.id)}
             <span class="dnd-held-one">
                 <Chip still glyph={GLYPHS[one.kind]}>{KINDS[one.kind]}: {one.title}{one.until ? `, ${left(one.until)} min` : ''}</Chip>
+                {#if one.note}
+                    <span class="dnd-held-note" class:dnd-held-note-good={one.tone === 'good'} class:dnd-held-note-bad={one.tone === 'bad'}>{one.note}</span>
+                {/if}
                 {#if one.kind === 'concentration' && one.damage !== undefined && $rules.system}
                     <span class="dnd-held-save">Took {one.damage}, save DC {getConcentrationDc($rules.system, one.damage)}</span>
                     <Button variant="secondary" size="sm" disabled={!$rules.resolved} onclick={save}>Roll save</Button>
@@ -63,6 +66,19 @@
         gap: var(--space-2);
         min-width: 0;
         font-size: var(--text-sm);
+    }
+
+    .dnd-held-note {
+        font-size: var(--text-xs);
+        color: var(--ink-dim);
+    }
+
+    .dnd-held-note-good {
+        color: var(--state-good);
+    }
+
+    .dnd-held-note-bad {
+        color: var(--state-bad);
     }
 
     .dnd-held-save {
