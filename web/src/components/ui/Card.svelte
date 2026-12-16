@@ -15,6 +15,7 @@
     frame = 'thin',
     corner,
     on = false,
+    map = false,
     onclick,
     acts,
     children
@@ -41,6 +42,8 @@
     corner?: 'knot' | 'rune'
     /** Marks the card as the one being read. */
     on?: boolean
+    /** Draws the contour map behind the initial when the card has no picture, the mark of a campaign without a banner. */
+    map?: boolean
     /** Runs when the card is pressed. */
     onclick?: (event: MouseEvent) => void
     /** Controls behind the card's three dots, drawn at its lower right apart from the press. */
@@ -62,7 +65,7 @@
   {/if}
 
   {#if layout === 'row' || layout === 'tile' || (layout === 'face' && image)}
-    <span class="dnd-card-medallion">
+    <span class="dnd-card-medallion" class:dnd-map={layout === 'tile' || (map && !image)} class:dnd-map-full={layout === 'tile' || (map && !image)}>
       {#if image}
         <span class="dnd-card-portrait"><StoredImage src={image} alt="" /></span>
       {:else}
@@ -328,21 +331,6 @@
     height: 4.5rem;
     margin: 0 auto var(--space-3);
     border-radius: var(--radius-pill);
-  }
-
-  .dnd-card-tile .dnd-card-medallion::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: color-mix(in srgb, var(--metal) 18%, transparent);
-    -webkit-mask: var(--map-contours) center / cover no-repeat;
-    mask: var(--map-contours) center / cover no-repeat;
-    pointer-events: none;
-  }
-
-  .dnd-card-tile .dnd-card-portrait,
-  .dnd-card-tile .dnd-card-initial {
-    position: relative;
   }
 
   .dnd-card-tile .dnd-card-medallion {

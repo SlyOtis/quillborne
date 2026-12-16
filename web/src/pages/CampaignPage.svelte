@@ -199,10 +199,8 @@
 {/snippet}
 
 {#snippet head()}
-  <header class="camp-hero" class:camp-hero-covered={Boolean(picture)}>
-    {#if picture}
-      <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" /></span>
-    {/if}
+  <header class="camp-hero camp-hero-covered">
+    <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" map initial={(campaign?.name ?? '').charAt(0).toUpperCase()} /></span>
     <div class="camp-hero-words dnd-enter">
       <p class="dnd-label camp-hero-eyebrow">{isDm ? 'You run this table' : `Run by ${owners[campaign?.dm_id ?? ''] ?? 'the dungeon master'}`}</p>
       <h1 class="camp-hero-name">{campaign?.name}</h1>
