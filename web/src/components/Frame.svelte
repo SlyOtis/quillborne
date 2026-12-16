@@ -221,17 +221,17 @@ import Toast from '$components/ui/Toast.svelte'
     <span class="dnd-shell-handle dnd-shell-handle-start">
       {#if $shell.drawers}
         <Sigil title="Toggle the menu" size="sm" active={$menuOpen} onclick={uiStore.toggleMenu}>
-          <Glyph name="menu" size="xl" />
+          <Glyph name="menu" size="lg" />
         </Sigil>
       {/if}
       <button type="button" class="dnd-shell-handle dnd-shell-crest" class:dnd-shell-crest-on={atHome} title="Home" aria-current={atHome ? 'page' : undefined} onclick={() => navigate('/main')}>
         <Crest />
       </button>
       <Sigil title="Back" size="sm" disabled={!canBack} onclick={() => history.back()}>
-        <Glyph name="back" size="xl" />
+        <Glyph name="back" size="lg" />
       </Sigil>
       <Sigil title="Forward" size="sm" disabled={!canForward} onclick={() => history.forward()}>
-        <Glyph name="forward" size="xl" />
+        <Glyph name="forward" size="lg" />
       </Sigil>
     </span>
 
@@ -279,14 +279,14 @@ import Toast from '$components/ui/Toast.svelte'
 
     <span class="dnd-shell-handle">
       <Sigil title="Search {searchKey}" size="sm" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
-        <Glyph name="search" size="xl" />
+        <Glyph name="search" size="lg" />
       </Sigil>
     </span>
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
         <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
-          <Glyph name="chat" size="xl" />
+          <Glyph name="chat" size="lg" />
         </Sigil>
       </span>
     {/if}
@@ -430,6 +430,11 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-handle-start > :global(.dnd-sigil),
   .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
     background: none;
+  }
+
+  .dnd-shell-handle-start > :global(.dnd-sigil:hover:not(:disabled)),
+  .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil:hover:not(:disabled)) {
+    background: var(--ground-veil);
   }
 
   .dnd-shell-handle-start > :global(.dnd-sigil:not(.dnd-sigil-active)),
