@@ -8,6 +8,7 @@
   import { currentCampaignId, userCampaigns } from "$lib/stores/campaign.store";
   import { ACTIONS, actionBlocks, putShortcuts, shortcuts } from "$lib/actions";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Chip from "$components/ui/Chip.svelte";
   import { RESOURCES, getWorldItems, type Item, type ResourceKind } from "$lib/resources";
   import { deltaText, marDocumentFromJson } from "@nimling/marblocks/core";
 
@@ -421,18 +422,20 @@
   <div class="head">
     <span class="head-glyph"><Glyph name="search" size="sm" /></span>
     {#if scoped && campaign}
-      <span class="chip" title={campaign.name}>
-        <span class="chip-glyph"><Glyph name="campaign" size="sm" /></span>
-        <span class="chip-name">{campaign.name}</span>
-        <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" size="sm" /></IconBtn>
-      </span>
+      <Chip on glyph="campaign">
+        {campaign.name}
+        {#snippet action()}
+          <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" size="sm" /></IconBtn>
+        {/snippet}
+      </Chip>
     {/if}
     {#each chips as chip, at (chip)}
-      <span class="chip" title={chip}>
-        <span class="chip-glyph"><Glyph name="key" size="sm" /></span>
-        <span class="chip-name">{chip.slice(1)}</span>
-        <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" size="sm" /></IconBtn>
-      </span>
+      <Chip on glyph="key">
+        {chip.slice(1)}
+        {#snippet action()}
+          <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" size="sm" /></IconBtn>
+        {/snippet}
+      </Chip>
     {/each}
     <input
       class="field"
@@ -542,34 +545,6 @@
   .head-esc:hover {
     color: var(--ink);
     background: color-mix(in srgb, var(--ink) 10%, transparent);
-  }
-
-  .chip {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    max-width: 40%;
-    padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-  }
-
-  .chip-glyph {
-    display: flex;
-    flex: none;
-    color: var(--metal);
-  }
-
-  .chip-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 600;
   }
 
   .field {
