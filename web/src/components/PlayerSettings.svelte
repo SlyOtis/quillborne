@@ -246,6 +246,7 @@
       />
     </div>
     {@render switchRow('Animations', 'Dice and effects move on a roll', preferences.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
+    {@render switchRow('Close other groups', 'Opening a group in the menu closes the others beside it', preferences.fold_others === true, (next) => putPreferences({ fold_others: next }))}
     {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
   </section>
 

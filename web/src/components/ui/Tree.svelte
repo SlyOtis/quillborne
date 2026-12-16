@@ -47,7 +47,8 @@
     onsort,
     cell,
     acts,
-    onact
+    onact,
+    single = false
   }: {
     /** The rows drawn, each carrying its own kids under it. */
     rows: TreeRow[]
@@ -75,6 +76,8 @@
     acts?: (row: TreeRow) => MenuGroup[]
     /** Runs with the value of the action picked and its row. */
     onact?: (value: string, row: TreeRow) => void
+    /** Opening a group shuts the other open groups beside it. */
+    single?: boolean
   } = $props()
 
   let open = $state(new Set<string>())
@@ -143,10 +146,22 @@
     return () => node.removeEventListener('contextmenu', open)
   }
 
+  function getSiblings(held: TreeRow[], id: string): TreeRow[] {
+    if (held.some((row) => row.id === id)) return held
+    for (const row of held) {
+      const found = getSiblings(row.kids ?? [], id)
+      if (found.length > 0) return found
+    }
+    return []
+  }
+
   function toggle(id: string) {
     const next = new Set(open)
     if (next.has(id)) next.delete(id)
-    else next.add(id)
+    else {
+      if (single) for (const row of getSiblings(rows, id)) next.delete(row.id)
+      next.add(id)
+    }
     open = next
     ontoggle?.(id)
   }
@@ -347,10 +362,14 @@
   .dnd-tree-twig {
     display: grid;
     min-width: 0;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--speed) var(--ease);
   }
 
   .dnd-tree-twig:has(> .dnd-tree-fold-open) {
     row-gap: var(--space-0);
+    border-radius: var(--radius-sm);
+    background: var(--ground-veil);
   }
 
   .dnd-tree-columned .dnd-tree-row {
