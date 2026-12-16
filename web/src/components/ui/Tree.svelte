@@ -229,8 +229,8 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 2.25rem;
-    --tree-step: 1.25em;
+    --tree-row: 1.875rem;
+    --tree-step: 1.5em;
     display: grid;
     min-width: 0;
     font-size: var(--text-sm);
@@ -321,17 +321,6 @@
 
   .dnd-tree-row {
     min-height: var(--tree-row);
-    border-radius: var(--radius-md);
-    transition: background var(--speed) var(--ease);
-  }
-
-  .dnd-tree-row:hover {
-    background: var(--ground-veil);
-  }
-
-  .dnd-tree-row-on,
-  .dnd-tree-row-on:hover {
-    background: var(--metal-wash);
   }
 
   .dnd-tree-node {
@@ -352,16 +341,28 @@
     align-items: center;
     justify-content: center;
     width: var(--tree-step);
-    margin-inline-end: var(--space-1);
+    margin-inline-end: var(--space-0);
   }
 
   .dnd-tree-chevron {
     display: flex;
+    align-self: stretch;
+    inline-size: 100%;
     font-size: 0.8em;
+  }
+
+  .dnd-tree-chevron :global(svg) {
     transition: transform var(--speed) var(--ease);
   }
 
-  .dnd-tree-chevron-closed {
+  .dnd-tree-chevron > :global(.dnd-iconbtn) {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .dnd-tree-chevron-closed :global(svg) {
     transform: rotate(-90deg);
   }
 
@@ -375,17 +376,16 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: 0;
-    padding-inline-end: var(--space-2);
+    padding: 0 var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
     font-family: var(--font-body);
     font-size: inherit;
     text-align: start;
     color: var(--ink-dim);
     cursor: pointer;
-    transition: color var(--speed) var(--ease);
+    transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
 
   .dnd-tree-glyph {
@@ -402,12 +402,17 @@
     white-space: nowrap;
   }
 
-  .dnd-tree-row:hover .dnd-tree-stem {
+  .dnd-tree-stem:hover {
+    background: var(--ground-veil);
     color: var(--ink);
   }
 
   .dnd-tree-row-on .dnd-tree-stem,
-  .dnd-tree-row-on:hover .dnd-tree-stem,
+  .dnd-tree-row-on .dnd-tree-stem:hover {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
   .dnd-tree-row-on .dnd-tree-glyph {
     color: var(--metal-bright);
   }
@@ -465,7 +470,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .dnd-tree-fold,
-    .dnd-tree-chevron {
+    .dnd-tree-chevron :global(svg) {
       transition: none;
     }
   }
