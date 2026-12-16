@@ -527,14 +527,14 @@
       <FileBanner name={preview.name} type={preview.type ?? preview.mimeType} size={preview.size}>
         {#if before || after}
           <IconBtn title="Previous file" disabled={!before} onclick={() => before && onpreview?.(before)}>
-            <Glyph name="arrowleft" size="sm" />
+            <Glyph name="arrowleft" />
           </IconBtn>
           <IconBtn title="Next file" disabled={!after} onclick={() => after && onpreview?.(after)}>
-            <Glyph name="arrowright" size="sm" />
+            <Glyph name="arrowright" />
           </IconBtn>
         {/if}
         <IconBtn title="Close preview" onclick={() => onpreview?.(null)}>
-          <Glyph name="close" size="sm" />
+          <Glyph name="close" />
         </IconBtn>
       </FileBanner>
       <div class="dnd-fileexplorer-preview-body">
@@ -555,7 +555,7 @@
       <div class="dnd-fileexplorer-grid" class:dnd-fileexplorer-grid-add={showAdd && groups} role="list">
         {#if showAdd}
           <button type="button" class="dnd-fileexplorer-add" onclick={onadd}>
-            <span class="dnd-fileexplorer-add-area"><Glyph name={addGlyph} size="lg" /></span>
+            <span class="dnd-fileexplorer-add-area"><Glyph name={addGlyph} /></span>
             <span class="dnd-fileexplorer-add-label">{addLabel}</span>
           </button>
         {/if}
@@ -601,9 +601,9 @@
         <div class="dnd-fileexplorer-menu-panel">
           {#each menu.options as option (option.title)}
             <button type="button" class="dnd-fileexplorer-menu-row" class:dnd-fileexplorer-menu-row-bane={option.bane} role="menuitem" onclick={() => run(option)}>
-              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true">{#if option.glyph}<Glyph name={option.glyph} size="sm" />{/if}</span>
+              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true">{#if option.glyph}<Glyph name={option.glyph} />{/if}</span>
               <span class="dnd-fileexplorer-menu-title">{option.title}</span>
-              {#if option.submenu}<span class="dnd-fileexplorer-menu-trail"><Glyph name="chevronright" size="sm" /></span>{/if}
+              {#if option.submenu}<span class="dnd-fileexplorer-menu-trail"><Glyph name="chevronright" /></span>{/if}
             </button>
           {/each}
         </div>
@@ -611,7 +611,7 @@
           <input class="dnd-search dnd-fileexplorer-menu-input" type="text" placeholder={moveSearchPlaceholder} aria-label={moveSearchPlaceholder} bind:value={hunt} />
           {#each sought as target (target.id)}
             <button type="button" class="dnd-fileexplorer-menu-row" role="menuitem" onclick={() => moveTo(target)}>
-              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true"><Glyph name="folder" size="sm" /></span>
+              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true"><Glyph name="folder" /></span>
               <span class="dnd-fileexplorer-menu-text">
                 <span class="dnd-fileexplorer-menu-title">{target.label}</span>
                 {#if target.path}<span class="dnd-fileexplorer-menu-note">{target.path}</span>{/if}

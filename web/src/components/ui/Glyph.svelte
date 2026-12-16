@@ -1,12 +1,9 @@
 <script lang="ts">
   const {
-    name,
-    size = 'md'
+    name
   }: {
-    /** Picks which mark is drawn. */
+    /** Picks which mark is drawn; it is 1em of the place it sits in. */
     name: GlyphName
-    /** Scales the mark against the type scale. */
-    size?: 'sm' | 'md' | 'lg'
   } = $props()
 
   const drawn = $derived(icons.get(name))
@@ -131,7 +128,7 @@
 </script>
 
 <svg
-  class="dnd-glyph dnd-glyph-{size}"
+  class="dnd-glyph"
   {...attrs}
   aria-hidden="true"
   focusable="false"
@@ -469,20 +466,9 @@
 <style>
   .dnd-glyph {
     display: block;
-    width: var(--glyph-d);
-    height: var(--glyph-d);
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-sm {
-    --glyph-d: 0.9375rem;
-  }
-
-  .dnd-glyph-md {
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-lg {
-    --glyph-d: 1.625rem;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    max-block-size: 100%;
   }
 </style>

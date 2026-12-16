@@ -22,16 +22,18 @@
   import Bestiary from "$character-sheet/Bestiary.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
+  import AdditionalSlots from "$character-sheet/main_tabs/AdditionalSlots.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, getFeatLeft, getHeld, postLongRest, putFeatureSpent, putSheetReset, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
+  import Carried from "$character-sheet/Carried.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
   import { putQuery, query, sidebarStore } from "$lib/navigation";
-  import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
+  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
@@ -43,7 +45,7 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
-  import Chip from "$components/ui/Chip.svelte";
+  import Pool from "$components/ui/Pool.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
@@ -53,6 +55,7 @@
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
+  import GalleryDialog from "$components/GalleryDialog.svelte";
   import type { MarMediaAsset } from "@nimling/marblocks/core";
   import { postUIAction } from "$lib/chat";
   import { user, userProfile } from "$lib/stores/auth.store";
@@ -126,7 +129,7 @@
     setDialogState: uiStore.setDialogState
   });
 
-  const {info, inventory} = chStore;
+  const {info, inventory, feats, special} = chStore;
 
   let loaded = $state(false);
   let missing = $state("");
@@ -142,9 +145,13 @@
   const carved = $derived($sheetLayout === 'sheet');
   const paged = $derived(loaded && view === 'sheet' && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
+  const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
   const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
-  const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
+  const crowned = $derived(carved || leaf === PAGES[0].id);
+  const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const limited = $derived($feats.filter((feat) => feat.uses && !feat.uses.pool && feat.uses.max > 0));
+  const counters = $derived($rules.resolved?.pools.filter((pool) => !['hitPoints', 'hitDice', 'inspiration'].includes(pool.id) && pool.max > 0) ?? []);
 
 
   const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
@@ -368,7 +375,23 @@
   }
 
   let picking = $state(false)
+  let viewing = $state(false)
+  const portraits = $derived([...new Set([$info.imageUrl, ...($info.pictures ?? []).map((one) => one.url)].filter((one): one is string => Boolean(one)))])
   let shortResting = $state(false)
+
+  let resetting = $state(false)
+  let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+  function resetSheet() {
+    clearTimeout(resetTimer)
+    if (!resetting) {
+      resetting = true
+      resetTimer = setTimeout(() => (resetting = false), 3000)
+      return
+    }
+    resetting = false
+    putSheetReset()
+  }
 
   function longRest() {
     if (!$rules.resolved) return
@@ -477,6 +500,7 @@
   {#if id === 'overview'}
     <Held />
     <div class="sheet-vitals" style:--sheet-tiles={4 + slots.length}>{@render vitals()}</div>
+    <Carried />
     <div class="sheet-stats">
       <Abilities/>
     </div>
@@ -511,9 +535,9 @@
     type="button"
     class="sheet-face"
     class:sheet-face-crest={size === 'sm'}
-    title={owned ? 'Choose the portrait picture' : $info.name || 'Character'}
-    disabled={!owned}
-    onclick={() => (picking = true)}
+    title="View portrait"
+    disabled={portraits.length === 0}
+    onclick={() => (viewing = true)}
   >
     <Portrait
       src={$info.imageUrl}
@@ -539,40 +563,64 @@
   {:else}
     <h1 class="dnd-heading sheet-name">{$info.name || 'Unnamed Character'}</h1>
   {/if}
-  <IconBtn title="Change design" tone="ink" onclick={() => postUIAction('openThemeDialog')}>
-    <Glyph name="gear" size="sm" />
+  <IconBtn title="Change design" onclick={() => postUIAction('openThemeDialog')}>
+    <Glyph name="gear" />
   </IconBtn>
 {/snippet}
 
 {#snippet armorStat()}
-  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
+  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} glyph="shield" tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
 {/snippet}
 
 {#snippet paceStats()}
   <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus}
             title="Proficiency"
             prefix="+"
+            glyph="star"
   />
   {#if speed}
-    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" frame="shield" />
+    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" glyph="sportshoe" frame="shield" />
   {:else}
-    <Stat over="Walking" value={$info.speed} label="Speed" frame="shield" />
+    <Stat over="Walking" value={$info.speed} label="Speed" glyph="sportshoe" frame="shield" />
   {/if}
+{/snippet}
+
+{#snippet marks()}
+  <span class="sheet-marks" aria-label="Spell slots and limited use features">
+    {#each SLOT_LEVELS as level (level)}
+      <AdditionalSlots {level} view="dots" />
+    {/each}
+    <AdditionalSlots view="dots" />
+    <Inspiration />
+    {#each limited as feat (feat.id)}
+      {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
+      {#if own.length}
+        {#each own as option (option.id)}
+          <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={(current) => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
+        {/each}
+      {:else}
+        <Pool title={feat.title} max={feat.uses?.max ?? 0} current={getFeatLeft($feats, feat)} view="dots" onput={(current) => putFeatureSpent(feat.id, (feat.uses?.max ?? 0) - current)} />
+      {/if}
+    {/each}
+    {#if $special && $special.max > 0}
+      <Pool title={$special.name} note={$special.regain} max={$special.max} current={$special.current} view="dots" onput={(current) => special.update((held) => ({ ...held, current }))} />
+    {/if}
+    {#each counters as pool (pool.id)}
+      <Pool title={pool.title} note={pool.description} max={pool.max} current={pool.remaining} view="dots" />
+    {/each}
+  </span>
 {/snippet}
 
 {#snippet rests()}
   <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+    {@render marks()}
     <IconBtn title="Short rest" tone="ink" frame="corners" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
-      <Glyph name="bonfire" size="sm" />
+      <Glyph name="bonfire" />
     </IconBtn>
     <IconBtn title="Long rest" frame="corners" disabled={!$rules.resolved} onclick={longRest}>
-      <Glyph name="moon" size="sm" />
+      <Glyph name="moon" />
     </IconBtn>
   </span>
-  <IconBtn title="Roll history" tone="ink" frame="corners" active={$chatOpen} onclick={uiStore.toggleChat}>
-    <Glyph name="dice" size="sm" />
-  </IconBtn>
-  <Inspiration />
 {/snippet}
 
 {#snippet alarm()}
@@ -581,32 +629,32 @@
   {/if}
 {/snippet}
 
-{#snippet layoutToggle()}
-  <span class="sheet-layout"><ToggleGroup label="Sheet layout">
-    {#each SHEET_LAYOUTS as one (one.id)}
-      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
-      </IconBtn>
-    {/each}
-  </ToggleGroup></span>
-{/snippet}
-
 {#snippet nav()}
   <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages">
     {#if !carved}
       <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
     {/if}
-    <span class="sheet-pills">
-      {@render layoutToggle()}
-      <span class="sheet-pill">
-        <Chip still glyph="heart">{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</Chip>
-        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" /></span>
+    <span class="sheet-pills" aria-label="Hit points and armor class">
+      {#if !crowned}
+        <span class="sheet-pill sheet-pill-name">{$info.name || 'Unnamed Character'}</span>
+        <span class="sheet-pill-sep" aria-hidden="true"></span>
+      {/if}
+      <span class="sheet-pill" title="Hit points">
+        <Glyph name="heart" />
+        <span>{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</span>
+        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" label="Hit points" /></span>
       </span>
-      <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <Chip glyph="shield" onclick={() => (armorOpen = true)}>Armor {bespoke('armorClass') ?? $info.ac}</Chip>
-      </span>
+      <span class="sheet-pill-sep" aria-hidden="true"></span>
+      <button type="button" class="sheet-pill" title="Show armor class" onclick={() => (armorOpen = true)}>
+        <Glyph name="shield" />
+        <span>{bespoke('armorClass') ?? $info.ac}</span>
+      </button>
       {#if focus}
-        <Chip still glyph="eye">{focus.title}</Chip>
+        <span class="sheet-pill-sep" aria-hidden="true"></span>
+        <span class="sheet-pill sheet-pill-focus" title="Concentrating on {focus.title}">
+          <Glyph name="eye" />
+          <span>{focus.title}</span>
+        </span>
       {/if}
     </span>
   </nav>
@@ -623,79 +671,94 @@
   {#snippet tools()}
     {#if owned}
       <button type="button" class="sheet-tool" onclick={openName}>
-        <span class="sheet-tool-glyph"><Glyph name="edit" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="edit" /></span>
         <span class="sheet-tool-word">Rename this character</span>
       </button>
     {/if}
     {#if owned}
       <button type="button" class="sheet-tool" aria-pressed={$menuView === 'soundboard'} onclick={uiStore.openSoundboard}>
-        <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="sound" /></span>
         <span class="sheet-tool-word">Soundboard</span>
       </button>
     {/if}
     <button type="button" class="sheet-tool" onclick={() => postUIAction('exportCharacter')}>
-      <span class="sheet-tool-glyph"><Glyph name="export" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="export" /></span>
       <span class="sheet-tool-word">Export this character</span>
     </button>
     {#if owned}
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openLevelUpDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="levelup" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="levelup" /></span>
         <span class="sheet-tool-word">Level up</span>
       </button>
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openSourceImport')}>
-        <span class="sheet-tool-glyph"><Glyph name="sources" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="sources" /></span>
         <span class="sheet-tool-word">Import sources</span>
       </button>
       {#if carved}
       <button type="button" class="sheet-tool" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>
-        <span class="sheet-tool-glyph"><Glyph name="blocks" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="blocks" /></span>
         <span class="sheet-tool-word">Lay out the sheet</span>
       </button>
       {#if arranging}
         <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'fixed'} onclick={() => (gridMode = 'fixed')}>
-          <span class="sheet-tool-glyph"><Glyph name="rectangle" size="sm" /></span>
+          <span class="sheet-tool-glyph"><Glyph name="rectangle" /></span>
           <span class="sheet-tool-word">Fixed grid</span>
         </button>
         <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'flow'} onclick={() => (gridMode = 'flow')}>
-          <span class="sheet-tool-glyph"><Glyph name="lines" size="sm" /></span>
+          <span class="sheet-tool-glyph"><Glyph name="lines" /></span>
           <span class="sheet-tool-word">Flowing grid</span>
         </button>
       {/if}
       {/if}
+      <button type="button" class="sheet-tool" onclick={() => (picking = true)}>
+        <span class="sheet-tool-glyph"><Glyph name="picture" /></span>
+        <span class="sheet-tool-word">Choose the portrait picture</span>
+      </button>
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openFrameDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="gear" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="gear" /></span>
         <span class="sheet-tool-word">Choose the portrait frame</span>
       </button>
     {/if}
-    {#each SHEET_LAYOUTS as one (one.id)}
-      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
-        <span class="sheet-tool-word">{one.title} layout</span>
-      </button>
-    {/each}
+    <div class="sheet-tool sheet-tool-choice">
+      <span class="sheet-tool-glyph"><Glyph name={$sheetLayout === 'sheet' ? 'alignjustify' : 'blocks'} /></span>
+      <span class="sheet-tool-word">Layout</span>
+      <ToggleGroup label="Sheet layout">
+        {#each SHEET_LAYOUTS as one (one.id)}
+          <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
+            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+          </IconBtn>
+        {/each}
+      </ToggleGroup>
+    </div>
     <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="sound" /></span>
       <span class="sheet-tool-word">Sound</span>
     </button>
     <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sparkles" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="sparkles" /></span>
       <span class="sheet-tool-word">Animations</span>
     </button>
     <button type="button" class="sheet-tool" aria-pressed={$rollView.labels} onclick={() => rollView.update((held) => ({ ...held, labels: !held.labels }))}>
-      <span class="sheet-tool-glyph"><Glyph name="tag" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="tag" /></span>
       <span class="sheet-tool-word">Labels</span>
     </button>
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
-      <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="theme" /></span>
       <span class="sheet-tool-word">Change theme</span>
     </button>
     <button type="button" class="sheet-tool" disabled={working} onclick={postCopy}>
-      <span class="sheet-tool-glyph"><Glyph name="copy" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="copy" /></span>
       <span class="sheet-tool-word">Copy this character</span>
     </button>
     {#if owned}
+      <button type="button" class="sheet-tool" class:sheet-tool-warn={resetting} onclick={resetSheet}>
+        <span class="sheet-tool-glyph"><Glyph name="revert" /></span>
+        <span class="sheet-tool-word">{resetting ? 'Press again to reset' : 'Reset the whole sheet'}</span>
+      </button>
+    {/if}
+    {#if owned}
       <button type="button" class="sheet-tool" disabled={working} onclick={() => (deleting = true)}>
-        <span class="sheet-tool-glyph"><Glyph name="remove" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="remove" /></span>
         <span class="sheet-tool-word">Delete this character</span>
       </button>
     {/if}
@@ -720,6 +783,7 @@
       <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
+    {#if crowned}
     <div class="sheet-band">
       <header class="sheet-crown">
         {@render face('sm')}
@@ -728,7 +792,7 @@
             {@render named()}
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">Level {$info.level || 1} · {kin}</span>
+            <span class="sheet-kin">{kin}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -741,6 +805,7 @@
         </span>
       </header>
     </div>
+    {/if}
 
     <ShortRestDialog bind:isOpen={shortResting} />
 
@@ -750,6 +815,7 @@
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         <Held />
+        <Carried />
         <div class="sheet-stats">
           <Abilities/>
           {@render paceStats()}
@@ -805,6 +871,7 @@
       <div class="sheet-page">
         {#key leaf}
           <div class="sheet-leaf" in:fly={{ y: 8, duration: 180 }}>
+            {#if leaf !== PAGES[0].id && leaf !== 'items'}<Carried />{/if}
             {@render part(leaf)}
           </div>
         {/key}
@@ -813,6 +880,8 @@
     {/if}
   {/if}
 </Shell>
+
+<GalleryDialog bind:isOpen={viewing} images={portraits} main={$info.imageUrl} alt={$info.name || 'Character'} canWrite={owned} onmain={(address) => info.update((state) => ({...state, imageUrl: address}))} />
 
 {#if picking}
   <MediaDialog
@@ -927,6 +996,11 @@
     opacity: 0.5;
   }
 
+  .sheet-tool-warn .sheet-tool-word,
+  .sheet-tool-warn .sheet-tool-glyph {
+    color: var(--state-bad);
+  }
+
   .sheet-tool-glyph {
     display: flex;
     flex: none;
@@ -1028,7 +1102,7 @@
 
   .sheet-crown {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
@@ -1037,7 +1111,7 @@
 
   .sheet-lines {
     display: grid;
-    flex: 1 1 12rem;
+    flex: 0 1 auto;
     gap: var(--space-1);
     min-width: 0;
   }
@@ -1153,8 +1227,10 @@
 
   .sheet-head-tools {
     display: flex;
-    flex-wrap: wrap;
-    flex: none;
+    flex-wrap: nowrap;
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
     align-items: center;
     gap: var(--space-1);
     margin-inline-start: auto;
@@ -1178,12 +1254,39 @@
   }
 
   .sheet-pills {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
     margin-inline-start: auto;
+    padding: var(--space-1) var(--space-5);
+    background:
+      linear-gradient(color-mix(in srgb, var(--metal) 38%, transparent), color-mix(in srgb, var(--metal) 38%, transparent)) left var(--space-3) top 0 / calc(100% - 2 * var(--space-3)) var(--border-hair) no-repeat,
+      linear-gradient(color-mix(in srgb, var(--metal) 38%, transparent), color-mix(in srgb, var(--metal) 38%, transparent)) left var(--space-3) bottom 0 / calc(100% - 2 * var(--space-3)) var(--border-hair) no-repeat;
+  }
+
+  .sheet-pills::before,
+  .sheet-pills::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: var(--space-4);
+    background: var(--metal);
+    opacity: 0.6;
+    -webkit-mask: var(--mark-capsule) center / 100% 100% no-repeat;
+    mask: var(--mark-capsule) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .sheet-pills::before {
+    inset-inline-start: calc(-1 * var(--border-hair));
+  }
+
+  .sheet-pills::after {
+    inset-inline-end: calc(-1 * var(--border-hair));
+    transform: scaleX(-1);
   }
 
   .sheet-pill {
@@ -1191,10 +1294,104 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: var(--tracking-wide);
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .sheet-pill > :global(svg) {
+    flex: none;
+    color: var(--metal);
+  }
+
+  button.sheet-pill {
+    cursor: pointer;
+    transition: color var(--speed) var(--ease);
+  }
+
+  button.sheet-pill:hover {
+    color: var(--metal-bright);
+  }
+
+  button.sheet-pill:focus-visible {
+    outline: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--focus-ring);
+  }
+
+  .sheet-pill-name,
+  .sheet-pill-focus > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sheet-pill-name {
+    max-inline-size: 16rem;
+  }
+
+  .sheet-pill-focus {
+    max-inline-size: 14rem;
   }
 
   .sheet-pill-bar {
     inline-size: var(--space-7);
+  }
+
+  .sheet-pill-sep {
+    position: relative;
+    align-self: stretch;
+    flex: none;
+    inline-size: var(--space-1);
+    background: linear-gradient(color-mix(in srgb, var(--metal) 50%, transparent), color-mix(in srgb, var(--metal) 50%, transparent)) center / var(--border-hair) calc(100% - 2 * var(--space-2)) no-repeat;
+  }
+
+  .sheet-pill-sep::before,
+  .sheet-pill-sep::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inline-size: 0.2rem;
+    block-size: 0.2rem;
+    background: var(--metal);
+    opacity: 0.7;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .sheet-pill-sep::before {
+    inset-block-start: var(--space-1);
+  }
+
+  .sheet-pill-sep::after {
+    inset-block-end: var(--space-1);
+  }
+
+  .sheet-marks {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    max-inline-size: min(62vw, 47.5rem);
+    block-size: 1lh;
+    margin-inline-end: var(--space-2);
+    overflow: hidden;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .sheet-marks:empty {
+    display: none;
   }
 
   .sheet-page {
@@ -1208,7 +1405,7 @@
   .sheet-vitals {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-    align-items: stretch;
+    align-items: start;
     gap: var(--space-3);
     min-width: 0;
   }
@@ -1274,8 +1471,12 @@
     }
   }
 
-  .sheet-tool.sheet-tool-layout {
-    display: none;
+  .sheet-tool-choice {
+    cursor: default;
+  }
+
+  .sheet-tool-choice > :global(.dnd-togglegroup) {
+    margin-inline-start: auto;
   }
 
 
@@ -1293,17 +1494,33 @@
     }
 
     .sheet-pills {
-      flex-wrap: nowrap;
+      justify-self: stretch;
+      justify-content: space-between;
+      margin-inline-start: 0;
     }
 
-    .sheet-layout,
-    .sheet-pill-bar,
-    .sheet-pills > .sheet-still {
+    .sheet-pill-bar {
+      flex: 1 1 auto;
+      inline-size: auto;
+      min-inline-size: var(--space-6);
+    }
+
+    .sheet-pill:first-child {
+      flex: 1 1 auto;
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    .sheet-crown {
+      flex-wrap: wrap;
+    }
+
+    .sheet-lines {
+      flex: 1 1 12rem;
+    }
+
+    .sheet-marks {
       display: none;
-    }
-
-    .sheet-tool.sheet-tool-layout {
-      display: flex;
     }
   }
 </style>

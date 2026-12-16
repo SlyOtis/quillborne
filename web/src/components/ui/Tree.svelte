@@ -129,7 +129,7 @@
   }
 
   function getReach(held: TreeRow[]): number {
-    return held.reduce((sum, row) => sum + 1 + getReach(row.kids ?? []), 0)
+    return held.reduce((sum, row) => sum + 1 + (open.has(row.id) ? getReach(row.kids ?? []) : 0), 0)
   }
 
   function holdActs(node: HTMLElement) {
@@ -188,7 +188,7 @@
             {#if expandable}
               <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
                 <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
-                  <Glyph name="chevrondown" size="sm" />
+                  <Glyph name="chevrondown" />
                 </IconBtn>
               </span>
             {:else}
@@ -197,7 +197,7 @@
           </span>
         {/if}
         <button type="button" class="dnd-tree-stem" class:dnd-tree-stem-struck={row.struck} onclick={() => press(row, expandable)}>
-          <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} size="sm" /></span>
+          <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} /></span>
           <span class="dnd-tree-text">{row.title}</span>
           {#if row.mark}<span class="dnd-tree-meta">{row.mark}</span>{/if}
         </button>
@@ -244,7 +244,7 @@
           >
             <span class="dnd-tree-th-label">{column.label}</span>
             <span class="dnd-tree-th-sort" aria-hidden="true">
-              <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} size="sm" />
+              <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} />
             </span>
           </button>
         {:else}
@@ -513,7 +513,7 @@
 
   .dnd-tree-fold {
     --fold-open: 0;
-    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row) * 1.5);
+    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row));
     overflow: hidden;
     transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }

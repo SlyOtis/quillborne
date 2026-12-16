@@ -188,13 +188,13 @@
         </span>
       {/if}
       {#if !item.thumbnailUrl || !thumbLoaded}
-        <span class="dnd-filetile-glyph"><Glyph name={glyph} size="lg" /></span>
+        <span class="dnd-filetile-glyph"><Glyph name={glyph} /></span>
       {/if}
       {#if item.thumbnailUrl && !thumbLoaded && !thumbFailed}
         <span class="dnd-filetile-wait" aria-hidden="true"></span>
       {/if}
       {#if item.index}
-        <span class="dnd-filetile-index" title="Index"><Glyph name="sitemap" size="sm" /></span>
+        <span class="dnd-filetile-index" title="Index"><Glyph name="sitemap" /></span>
       {/if}
     </span>
     {#if !renaming}
@@ -227,7 +227,7 @@
         onpick?.(event)
       }}
     >
-      <Glyph name="check" size="sm" />
+      <Glyph name="check" />
     </button>
   {/if}
 
@@ -236,10 +236,10 @@
   {/if}
 
   {#if thumbFailed}
-    <span class="dnd-filetile-alert" title="The picture did not load"><Glyph name="trianglealert" size="sm" /></span>
+    <span class="dnd-filetile-alert" title="The picture did not load"><Glyph name="trianglealert" /></span>
   {/if}
   {#if item.reserved}
-    <span class="dnd-filetile-reserved" class:dnd-filetile-reserved-shifted={thumbFailed} title="Reserved"><Glyph name="lock" size="sm" /></span>
+    <span class="dnd-filetile-reserved" class:dnd-filetile-reserved-shifted={thumbFailed} title="Reserved"><Glyph name="lock" /></span>
   {/if}
 
   <span class="dnd-filetile-more">
@@ -250,7 +250,7 @@
         onmore?.(event)
       }}
     >
-      <Glyph name="morevert" size="sm" />
+      <Glyph name="morevert" />
     </IconBtn>
   </span>
 

@@ -95,14 +95,14 @@
                   <span class="dnd-item-details-cell"></span>
                 {/if}
                 <IconBtn title="Remove the score" onclick={() => (one.grants.attributes = one.grants.attributes.filter((_, at) => at !== index))}>
-                  <Glyph name="remove" size="sm" />
+                  <Glyph name="remove" />
                 </IconBtn>
               </span>
             {/each}
           </div>
         {/if}
         <Button variant="plain" size="sm" onclick={() => (one.grants.attributes = [...one.grants.attributes, { id: first(system?.attributes), mode: 'bonus', value: 1 }])}>
-          <Glyph name="add" size="sm" />Add a score
+          <Glyph name="add" />Add a score
         </Button>
       </dd>
 
@@ -113,12 +113,12 @@
             <Dropdown label="Bonus to" bind:value={bonus.id} options={(system.bonuses ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" aria-label="Bonus" bind:value={bonus.value} />
             <IconBtn title="Remove the bonus" onclick={() => (one.grants.bonuses = one.grants.bonuses.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.bonuses = [...one.grants.bonuses, { id: first(system?.bonuses), value: 1 }])}>
-          <Glyph name="add" size="sm" />Add a bonus
+          <Glyph name="add" />Add a bonus
         </Button>
       </dd>
 
@@ -132,7 +132,7 @@
             {/if}
             <Dropdown label="Tier" bind:value={proficiency.tier} options={system.proficiencyTiers.map((choice) => ({ value: choice.id, label: choice.title }))} />
             <IconBtn title="Remove the proficiency" onclick={() => (one.grants.proficiencies = one.grants.proficiencies.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
@@ -141,7 +141,7 @@
           size="sm"
           onclick={() => (one.grants.proficiencies = [...one.grants.proficiencies, { id: first(targets), name: '', tier: system?.proficiencyTiers.find((tier) => tier.multiplier === 1)?.id ?? '' }])}
         >
-          <Glyph name="add" size="sm" />Add a proficiency
+          <Glyph name="add" />Add a proficiency
         </Button>
       </dd>
 
@@ -155,12 +155,12 @@
             {/if}
             <input type="text" aria-label="When" placeholder="when moving silently" bind:value={advantage.note} />
             <IconBtn title="Remove the advantage" onclick={() => (one.grants.advantages = one.grants.advantages.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.advantages = [...one.grants.advantages, { id: first(targets), name: '', note: '' }])}>
-          <Glyph name="add" size="sm" />Add an advantage
+          <Glyph name="add" />Add an advantage
         </Button>
       </dd>
 
@@ -171,12 +171,12 @@
             <Dropdown label="Defence" bind:value={defence.id} options={(system.defences ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <Dropdown label="Against" bind:value={defence.damage} options={(system.damageTypes ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <IconBtn title="Remove the defence" onclick={() => (one.grants.defences = one.grants.defences.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.defences = [...one.grants.defences, { id: first(system?.defences), damage: first(system?.damageTypes) }])}>
-          <Glyph name="add" size="sm" />Add a defence
+          <Glyph name="add" />Add a defence
         </Button>
       </dd>
 
@@ -187,12 +187,12 @@
             <Dropdown label="Sense" bind:value={sense.id} options={ranged.map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" min="0" aria-label="Range" bind:value={sense.value} />
             <IconBtn title="Remove the sense" onclick={() => (one.grants.senses = one.grants.senses.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.senses = [...one.grants.senses, { id: first(ranged), value: 60 }])}>
-          <Glyph name="add" size="sm" />Add a sense
+          <Glyph name="add" />Add a sense
         </Button>
       </dd>
 
@@ -203,12 +203,12 @@
             <Dropdown label="Speed" bind:value={speed.id} options={(system.speeds ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" min="0" aria-label="Speed" bind:value={speed.value} />
             <IconBtn title="Remove the speed" onclick={() => (one.grants.speeds = one.grants.speeds.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.speeds = [...one.grants.speeds, { id: first(system?.speeds), value: 30 }])}>
-          <Glyph name="add" size="sm" />Add a speed
+          <Glyph name="add" />Add a speed
         </Button>
       </dd>
 
@@ -220,12 +220,12 @@
             <Dropdown label="Damage type" bind:value={damage.damage} options={[{ value: '', label: "The attack's own" }, ...(system.damageTypes ?? []).map((choice) => ({ value: choice.id, label: choice.title }))]} />
             <input type="text" aria-label="When" placeholder="per charge spent" bind:value={damage.note} />
             <IconBtn title="Remove the damage" onclick={() => (one.grants.damage = one.grants.damage.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.damage = [...one.grants.damage, { dice: '1d6', damage: first(system?.damageTypes), note: '' }])}>
-          <Glyph name="add" size="sm" />Add damage on a hit
+          <Glyph name="add" />Add damage on a hit
         </Button>
       </dd>
 
@@ -268,14 +268,14 @@
                   <input type="text" bind:value={spell.note} />
                 </label>
                 <IconBtn title="Remove the spell" onclick={() => (one.grants.spells = one.grants.spells.filter((_, at) => at !== index))}>
-                  <Glyph name="remove" size="sm" />
+                  <Glyph name="remove" />
                 </IconBtn>
               </span>
             {/each}
           </div>
         {/if}
         <Button variant="plain" size="sm" onclick={() => (one.grants.spells = [...one.grants.spells, { name: '', level: 1, charges: 1, note: '' }])}>
-          <Glyph name="add" size="sm" />Add a spell
+          <Glyph name="add" />Add a spell
         </Button>
       </dd>
 
@@ -286,12 +286,12 @@
             <input type="text" aria-label="Property" placeholder="Name" bind:value={feature.name} />
             <input type="text" aria-label="What it does" placeholder="What it does" bind:value={feature.text} />
             <IconBtn title="Remove the property" onclick={() => (one.grants.features = one.grants.features.filter((_, at) => at !== index))}>
-              <Glyph name="remove" size="sm" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/each}
         <Button variant="plain" size="sm" onclick={() => (one.grants.features = [...one.grants.features, { name: '', text: '' }])}>
-          <Glyph name="add" size="sm" />Add a property
+          <Glyph name="add" />Add a property
         </Button>
       </dd>
 

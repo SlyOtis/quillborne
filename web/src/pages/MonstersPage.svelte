@@ -357,7 +357,7 @@
 
 {#snippet actions()}
   <Button variant="primary" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New monster
+    <Glyph name="add" /> New monster
   </Button>
 {/snippet}
 
@@ -365,7 +365,7 @@
   {#if system}
     <div class="lair-kinds">
       <IconBtn title="Earlier types" onclick={() => slide(-1)}>
-        <Glyph name="chevronleft" size="sm" />
+        <Glyph name="chevronleft" />
       </IconBtn>
       <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
         <span class="lair-kind"><Chip glyph="blocks" on={!filter.type} onclick={() => putQuery({ type: null })}>All monsters</Chip></span>
@@ -375,7 +375,7 @@
         {/each}
       </div>
       <IconBtn title="Later types" onclick={() => slide(1)}>
-        <Glyph name="chevronright" size="sm" />
+        <Glyph name="chevronright" />
       </IconBtn>
     </div>
   {/if}
@@ -406,17 +406,17 @@
           <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
         {/each}
         <IconBtn title={advanced ? 'Hide advanced filters' : 'Show advanced filters'} active={advanced} expanded={advanced} count={picked > 0 ? picked : undefined} onclick={() => putQuery({ filters: advanced ? null : 'advanced' })}>
-          <Glyph name="slidersh" size="md" />
+          <Glyph name="slidersh" />
         </IconBtn>
         <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-          <Glyph name="revert" size="md" />
+          <Glyph name="revert" />
         </IconBtn>
       {/snippet}
       <IconBtn title="List" active={!tree} onclick={() => putQuery({ layout: null }, 'push')}>
-        <Glyph name="list" size="md" />
+        <Glyph name="list" />
       </IconBtn>
       <IconBtn title="Tree" active={tree} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
-        <Glyph name="tree" size="md" />
+        <Glyph name="tree" />
       </IconBtn>
     </ToggleGroup>
     <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
@@ -528,7 +528,7 @@
         inspect(row.id)
       }}
     >
-      <Glyph name={open ? 'minus' : 'add'} size="md" />
+      <Glyph name={open ? 'minus' : 'add'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -554,7 +554,7 @@
       <div class="dnd-loading" role="status" aria-label="Rousing the bestiary"><span class="dnd-spinner"></span></div>
     {:else if lines.length === 0}
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Ornament name="skull" size="sm" tone="metal" /></span>
+        <span class="dnd-empty-mark"><Ornament name="skull" tone="metal" /></span>
         <p class="lair-note">No monster stirs here yet. Make one: it stays your own homebrew until you share it.</p>
       </div>
     {:else if shown.length === 0}
@@ -816,6 +816,7 @@
   }
 
   .lair-face {
+    font-size: var(--text-lg);
     display: flex;
     flex: none;
     align-items: center;

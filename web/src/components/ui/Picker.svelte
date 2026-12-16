@@ -126,7 +126,7 @@
       <span class="dnd-picker-tag" class:dnd-picker-tag-group={tag.tone === 'group'} class:dnd-picker-tag-person={tag.tone === 'person'} class:dnd-picker-tag-thing={tag.tone === 'thing'}>
         <span class="dnd-picker-mark">{tag.word ?? tag.mark}</span>
         {tag.name}
-        <IconBtn title="Remove" tone="ink" {disabled} onclick={() => drop(tag)}><Glyph name="close" size="sm" /></IconBtn>
+        <IconBtn title="Remove" tone="ink" {disabled} onclick={() => drop(tag)}><Glyph name="close" /></IconBtn>
       </span>
     {/each}
     <input

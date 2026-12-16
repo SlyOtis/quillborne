@@ -142,7 +142,7 @@
 
 {#snippet actions()}
   <Button variant="primary" size="sm" onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New spell
+    <Glyph name="add" /> New spell
   </Button>
 {/snippet}
 
@@ -165,7 +165,7 @@
       <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => putQuery({ school: next || null })} />
       <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => putQuery({ class: next || null })} />
       <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-        <Glyph name="revert" size="md" />
+        <Glyph name="revert" />
       </IconBtn>
     {/snippet}
   </ToggleGroup>
@@ -204,7 +204,7 @@
         inspect(row.id)
       }}
     >
-      <Glyph name={open ? 'minus' : 'add'} size="md" />
+      <Glyph name={open ? 'minus' : 'add'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -237,7 +237,7 @@
       <div class="dnd-loading" role="status" aria-label="Opening the spellbook"><span class="dnd-spinner"></span></div>
     {:else if spells.length === 0}
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Ornament name="tome" size="sm" tone="metal" /></span>
+        <span class="dnd-empty-mark"><Ornament name="tome" tone="metal" /></span>
         <p class="tome-note">No spell is written here yet. Write one: keep it to yourself, give it to a table you run, or share it with every player.</p>
         <Button variant="ghost" size="sm" onclick={() => navigate(`${HOME}/new`)}>New spell</Button>
       </div>

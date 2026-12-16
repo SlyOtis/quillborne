@@ -181,7 +181,7 @@
     <div class="pick-settled">
       <span class="pick-niche">
         <span class="pick-niche-plate dnd-arch"></span>
-        <Ornament name="lancet" size="md" tone="metal" />
+        <Ornament name="lancet" tone="metal" />
       </span>
       <p class="dnd-label pick-settled-eyebrow">Read from your source material</p>
       <p class="pick-settled-name">{selectedClass}</p>
@@ -326,6 +326,7 @@
   }
 
   .pick-niche {
+    font-size: var(--text-2xl);
     position: relative;
     isolation: isolate;
     display: flex;

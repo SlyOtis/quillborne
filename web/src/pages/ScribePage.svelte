@@ -455,19 +455,19 @@
   {#if table.saving}<span class="dnd-spinner scribe-saving"></span>{/if}
   {#if open}
     <IconBtn title={picture ? 'Change banner' : 'Set banner'} onclick={() => (picking = true)}>
-      <Glyph name="image" size="md" />
+      <Glyph name="image" />
     </IconBtn>
     {#if picture}
       <IconBtn title="Clear banner" onclick={clearBanner}>
-        <Glyph name="cross" size="md" />
+        <Glyph name="cross" />
       </IconBtn>
     {/if}
     <ToggleGroup label="Mode">
       <IconBtn title="Edit" active={mode === 'edit'} onclick={() => show(open.id, 'edit')}>
-        <Glyph name="edit" size="md" />
+        <Glyph name="edit" />
       </IconBtn>
       <IconBtn title="Read" active={mode === 'read'} onclick={() => show(open.id, 'read')}>
-        <Glyph name="reveal" size="md" />
+        <Glyph name="reveal" />
       </IconBtn>
     </ToggleGroup>
   {/if}
@@ -491,7 +491,7 @@
       {#if view === 'grid'}
         <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({ sort: next === 'title' ? null : next })} />
         <IconBtn title={descending ? 'Descending' : 'Ascending'} onclick={() => putQuery({ direction: descending ? null : 'descending' })}>
-          <Glyph name={descending ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
+          <Glyph name={descending ? 'sortnumericdown' : 'sortnumericup'} />
         </IconBtn>
         <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => putQuery({ group: next === 'none' ? null : next })} />
       {/if}
@@ -506,13 +506,13 @@
       {/if}
     {/snippet}
     <IconBtn title="Files" active={view === 'grid'} onclick={() => putQuery({ layout: null }, 'push')}>
-      <Glyph name="file" size="md" />
+      <Glyph name="file" />
     </IconBtn>
     <IconBtn title="Tree" active={view === 'tree'} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
-      <Glyph name="tree" size="md" />
+      <Glyph name="tree" />
     </IconBtn>
     <IconBtn title="List" active={view === 'list'} onclick={() => putQuery({ layout: 'list' }, 'push')}>
-      <Glyph name="list" size="md" />
+      <Glyph name="list" />
     </IconBtn>
   </ToggleGroup>
 {/snippet}

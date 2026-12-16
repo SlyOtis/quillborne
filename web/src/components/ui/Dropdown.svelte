@@ -181,7 +181,7 @@
 </script>
 
 <span bind:this={root} class="dnd-dropdown" class:dnd-dropdown-disabled={disabled} class:dnd-dropdown-open={open} class:dnd-dropdown-marked={Boolean(glyph)}>
-  {#if glyph}<span class="dnd-dropdown-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
+  {#if glyph}<span class="dnd-dropdown-glyph"><Glyph name={glyph} /></span>{/if}
   <button
     bind:this={trigger}
     {id}
@@ -199,7 +199,7 @@
   >
     <span class="dnd-dropdown-shown" class:dnd-dropdown-empty={!many && !chosen}>{shown}</span>
   </button>
-  <span class="dnd-dropdown-chevron"><Glyph name="chevrondown" size="sm" /></span>
+  <span class="dnd-dropdown-chevron"><Glyph name="chevrondown" /></span>
   <div
     bind:this={panel}
     popover="manual"
@@ -212,7 +212,7 @@
     {#if open}
       {#if seeking}
         <label class="dnd-dropdown-seek">
-          <Glyph name="search" size="sm" />
+          <Glyph name="search" />
           <input
             bind:this={seek}
             type="text"
@@ -258,7 +258,7 @@
             onkeydown={onListKey}
           >
             <span class="dnd-dropdown-row-label">{option.label}</span>
-            <span class="dnd-dropdown-row-mark">{#if held(option)}<Glyph name="check" size="sm" />{/if}</span>
+            <span class="dnd-dropdown-row-mark">{#if held(option)}<Glyph name="check" />{/if}</span>
           </li>
         {:else}
           <li class="dnd-dropdown-none" role="presentation">Nothing matches</li>

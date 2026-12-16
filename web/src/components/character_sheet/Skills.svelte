@@ -2,12 +2,35 @@
     import type {RulesState} from "$lib/rules/store";
     import type {CharacterContext} from "$lib/types";
     import {getHeld, getLeast, rollSkill} from "$lib/engine";
+    import {getAppliedItems, getRollBreakdown, getRollSentence} from "$lib/rules/sheet";
+    import Definition from "./Definition.svelte";
     import {getContext} from "svelte";
     import type {Readable} from "svelte/store";
     import Section from "$components/ui/Section.svelte";
 
     const rules = getContext<Readable<RulesState>>('rules')
-    const {info} = getContext<CharacterContext>('character')
+    const {info, inventory} = getContext<CharacterContext>('character')
+
+    let opened = $state<string | null>(null)
+    let showing = $state(false)
+
+    const shown = $derived.by(() => {
+        const state = $rules.resolved
+        const skill = state?.skills.find((one) => one.id === opened)
+        if (!state || !skill) return null
+        const breakdown = getRollBreakdown('skill', skill.id, getAppliedItems($inventory, state.system), state)
+        return {
+            title: skill.title,
+            kind: `Skill, ${state.attributes.find((one) => one.id === skill.attribute)?.title ?? skill.attribute}`,
+            text: state.system.skills.find((one) => one.id === skill.id)?.description,
+            sum: breakdown ? `${skill.title}: ${getRollSentence(breakdown)}` : undefined
+        }
+    })
+
+    function openSkill(id: string) {
+        opened = id
+        showing = true
+    }
 
     const resolved = $derived.by(() => {
         const state = $rules.resolved
@@ -41,7 +64,7 @@
             {#each resolved as skill (skill.id)}
                 <div class="skill">
                     <span class="pip" class:pip-lit={skill.proficiency > 0}></span>
-                    <span class="name">{skill.name}</span>
+                    <button type="button" class="name" title="What {skill.name} is" aria-expanded={showing && opened === skill.id} onclick={() => openSkill(skill.id)}>{skill.name}</button>
                     <span class="ability">{skill.ability}</span>
                     <button
                         type="button"
@@ -55,6 +78,10 @@
         </div>
     </Section>
 </div>
+
+{#if shown}
+    <Definition bind:open={showing} title={shown.title} kind={shown.kind} text={shown.text} sum={shown.sum} />
+{/if}
 
 <style>
     .root {
@@ -96,9 +123,27 @@
 
     .name {
         overflow: hidden;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
         font-size: var(--text-sm);
+        text-align: start;
         white-space: nowrap;
         text-overflow: ellipsis;
+        color: inherit;
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .name:hover {
+        color: var(--metal-bright);
+    }
+
+    .name:focus-visible {
+        outline: none;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--focus-ring);
     }
 
     .ability {

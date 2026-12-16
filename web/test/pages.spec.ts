@@ -144,35 +144,35 @@ describe('no text character stands in for an icon', () => {
 
   it('draws the toast alarm as a skull and not a warning sign', () => {
     expect(component('src/components/ui/Toast.svelte').source).toMatch(
-      /<span class="dnd-toast-mark"><Ornament name="skull" size="sm" tone="ember" \/><\/span>/
+      /<span class="dnd-toast-mark"><Ornament name="skull" tone="ember" \/><\/span>/
     )
   })
 
   it('draws both empty portrait marks as an ornament and not a star', () => {
     expect(at('CharacterCreatePage').source).toMatch(
-      /<span class="dnd-empty-mark"><Ornament name="portrait" size="sm" tone="metal" \/><\/span>/
+      /<span class="dnd-empty-mark"><Ornament name="portrait" tone="metal" \/><\/span>/
     )
     expect(at('UserPage').source).toMatch(
-      /<span class="dnd-empty-mark"><Ornament name="quatrefoil" size="sm" tone="metal" \/><\/span>/
+      /<span class="dnd-empty-mark"><Ornament name="quatrefoil" tone="metal" \/><\/span>/
     )
   })
 
   it('draws the score drop as a glyph and not a multiplication sign', () => {
     const page = at('CharacterCreatePage').source
     expect(page).toContain('class="make-score-drop"')
-    expect(page).toMatch(/<Glyph name="close" size="sm" \/><\/button>/)
+    expect(page).toMatch(/<Glyph name="close" \/><\/button>/)
   })
 
   it('sets the user crest on a masked plate', () => {
     expect(at('UserPage').source).toMatch(
-      /<span class="user-plate dnd-shield"><\/span>\s*<Ornament name="rosette" size="sm" tone="metal" \/>/
+      /<span class="user-plate dnd-shield"><\/span>\s*<Ornament name="rosette" tone="metal" \/>/
     )
   })
 
   it('sets the settled pick in an arched niche', () => {
     for (const name of ['CharacterClassPage', 'CharacterRacePage'] as const) {
       expect(at(name).source, name).toMatch(
-        /<span class="pick-niche-plate dnd-arch"><\/span>\s*<Ornament name="lancet" size="md" tone="metal" \/>/
+        /<span class="pick-niche-plate dnd-arch"><\/span>\s*<Ornament name="lancet" tone="metal" \/>/
       )
     }
   })

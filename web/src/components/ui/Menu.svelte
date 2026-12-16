@@ -85,10 +85,10 @@
 
 <span bind:this={anchor} class="dnd-menu">
   {#if glyph}
-    <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} size="sm" /></IconBtn>
+    <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} /></IconBtn>
   {:else}
     <Button variant="secondary" size="sm" {title} onclick={show}>
-      {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} size="sm" />
+      {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} />
     </Button>
   {/if}
 </span>

@@ -477,15 +477,15 @@
         {#if isHeld(claim) && claim.editable}
           {@const gone = isGone(claim, holder)}
           <IconBtn title={gone ? keepLabel : removeHolderLabel} tone={gone ? 'metal' : 'ember'} disabled={busy || struck} onclick={() => revokeHolder(claim, holder)}>
-            <Glyph name={gone ? 'revert' : 'remove'} size="sm" />
+            <Glyph name={gone ? 'revert' : 'remove'} />
           </IconBtn>
         {/if}
       {:else if canEdit(claim)}
         <IconBtn title={changeAccessLabel} active={editingClaim === claim.id} disabled={busy || struck} onclick={() => (editingClaim = editingClaim === claim.id ? '' : claim.id)}>
-          <Glyph name="edit" size="sm" />
+          <Glyph name="edit" />
         </IconBtn>
         <IconBtn title={struck ? keepLabel : removeClaimLabel} tone={struck ? 'metal' : 'ember'} disabled={busy} onclick={() => revokeClaim(claim)}>
-          <Glyph name={struck ? 'revert' : 'remove'} size="sm" />
+          <Glyph name={struck ? 'revert' : 'remove'} />
         </IconBtn>
       {/if}
     </span>
@@ -528,12 +528,12 @@
         <span class="access-tools">
           {#if pickedClaims.length}<span class="access-count">{pickedClaims.length}</span>{/if}
           <IconBtn title={claimsOpen ? collapseLabel : expandLabel} active={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
-            <Glyph name={claimsOpen ? 'fold' : 'unfold'} size="sm" />
+            <Glyph name={claimsOpen ? 'fold' : 'unfold'} />
           </IconBtn>
         </span>
       </div>
 
-      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen}>
+      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen} style:--unfold-reach="calc(var(--space-8) * 5.5)">
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
@@ -548,7 +548,7 @@
             <div class="access-edit">
               <div class="access-edit-head">
                 <span class="dnd-label">{changeAccessLabel}: {editing.label}</span>
-                <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" size="sm" /></IconBtn>
+                <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" /></IconBtn>
               </div>
               <AccessInput
                 value={accessOf(editing)}
@@ -584,12 +584,12 @@
           <span class="access-tools">
             {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
             <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
-              <Glyph name={peopleOpen ? 'fold' : 'unfold'} size="sm" />
+              <Glyph name={peopleOpen ? 'fold' : 'unfold'} />
             </IconBtn>
           </span>
         </div>
 
-        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen} style:--unfold-reach="calc(var(--space-8) * 4 + var(--space-2))">
           <div class="access-fold">
             <div class="access-list dnd-scroll">
               <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />

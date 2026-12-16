@@ -198,11 +198,11 @@
                       {#if asset.mimeType.startsWith('image/')}
                         <img class="dnd-media-tile-image" src={asset.url} alt="" loading="lazy" />
                       {:else}
-                        <span class="dnd-media-tile-mark"><Glyph name={getMimeGlyph(asset.mimeType)} size="lg" /></span>
+                        <span class="dnd-media-tile-mark"><Glyph name={getMimeGlyph(asset.mimeType)} /></span>
                       {/if}
                       <span class="dnd-media-tile-name">{asset.name}</span>
                       {#if picked?.id === asset.id}
-                        <span class="dnd-media-tile-check" aria-hidden="true"><Glyph name="check" size="sm" /></span>
+                        <span class="dnd-media-tile-check" aria-hidden="true"><Glyph name="check" /></span>
                       {/if}
                     </button>
                   {/each}
@@ -236,7 +236,7 @@
             <img class="dnd-media-preview" src={preview} alt="{held?.name}, ready to upload" />
           {:else}
             <span class="dnd-media-drop-mark" aria-hidden="true">
-              {#if uploading}<span class="dnd-spinner"></span>{:else}<Glyph name={held ? getMimeGlyph(held.type) : 'upload'} size="lg" />{/if}
+              {#if uploading}<span class="dnd-spinner"></span>{:else}<Glyph name={held ? getMimeGlyph(held.type) : 'upload'} />{/if}
             </span>
           {/if}
           {#if held}
@@ -256,7 +256,7 @@
             </Button>
             {#if kind === 'image'}
               <IconBtn title="Take a photo" disabled={uploading} onclick={() => camera?.click()}>
-                <Glyph name="camera" size="sm" />
+                <Glyph name="camera" />
               </IconBtn>
             {/if}
           </span>
@@ -289,7 +289,7 @@
 
 {#snippet add()}
   <button type="button" class="dnd-media-tile dnd-media-add" onclick={() => input?.click()}>
-    <Glyph name="plus" size="lg" />
+    <span class="dnd-media-add-mark"><Glyph name="plus" /></span>
     <span>Upload</span>
   </button>
 {/snippet}
@@ -376,6 +376,7 @@
   }
 
   .dnd-media-tile-mark {
+    font-size: var(--text-xl);
     display: flex;
     color: var(--metal);
   }
@@ -420,6 +421,11 @@
     box-shadow: var(--focus-ring);
   }
 
+  .dnd-media-add-mark {
+    display: flex;
+    font-size: var(--text-xl);
+  }
+
   .dnd-media-add {
     flex-direction: column;
     gap: var(--space-1);
@@ -455,6 +461,7 @@
   }
 
   .dnd-media-drop-mark {
+    font-size: var(--text-xl);
     display: flex;
     color: var(--metal);
   }

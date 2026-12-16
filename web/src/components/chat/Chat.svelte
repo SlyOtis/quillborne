@@ -12,8 +12,8 @@
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import Field from "$components/ui/Field.svelte";
-  import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
+  import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, deleteRollView, getAuthor, getFormula, rollMode, rollHidden, rollView, type DiceThrow, type RollMode } from "$lib/engine";
@@ -336,14 +336,14 @@
             <PillTabs value={pane === 'rolls' ? '' : pane} options={tabs} name="chat" onchange={(next) => openPane(next as 'stats' | 'order')} />
             <span class="head-acts">
                 <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
-                    <Glyph name="settings" size="sm" />
+                    <Glyph name="settings" />
                 </IconBtn>
             </span>
         </div>
         {#if pane === 'stats'}
             <div class="pane pane-stats" role="tabpanel" id="chat-panel-stats" aria-labelledby="chat-tab-stats">
                 {#each figures as figure (figure.label)}
-                    <Stat label={figure.label} value={figure.value} size="sm" />
+                    <Stat label={figure.label} value={figure.value} />
                 {/each}
             </div>
         {:else if pane === 'order'}
@@ -355,10 +355,10 @@
                         {#if isDm}
                             <span class="order-acts">
                                 <IconBtn title="Next turn" tone="ink" disabled={order.length === 0} onclick={() => putTurn(fight)}>
-                                    <Glyph name="next" size="sm" />
+                                    <Glyph name="next" />
                                 </IconBtn>
                                 <IconBtn title="Clear the order" tone="bane" disabled={order.length === 0} onclick={() => putEncounter(fight, { combatants: [], turn: 0, round: 1, is_active: false })}>
-                                    <Glyph name="trash" size="sm" />
+                                    <Glyph name="trash" />
                                 </IconBtn>
                             </span>
                         {/if}
@@ -370,7 +370,7 @@
                                 <span class="order-name">{one.name}</span>
                                 {#if isDm}
                                     <IconBtn title="Take {one.name} out of the order" tone="ink" onclick={() => deleteCombatant(fight, one.id)}>
-                                        <Glyph name="close" size="sm" />
+                                        <Glyph name="close" />
                                     </IconBtn>
                                 {/if}
                             </li>
@@ -385,7 +385,7 @@
                                 <input id="chat-order-initiative" type="number" bind:value={joiningAt} />
                             </Field>
                             <IconBtn title="Add to the order" tone="ink" disabled={!joining.trim()} onclick={() => postCombatant(fight)}>
-                                <Glyph name="plus" size="sm" />
+                                <Glyph name="plus" />
                             </IconBtn>
                         </form>
                     {/if}
@@ -412,7 +412,7 @@
                         <ToggleGroup label="Every d20">
                             {#each NEXT as one (one.id)}
                                 <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putMode(one.id)}>
-                                    <Glyph name={one.glyph} size="sm" />
+                                    <Glyph name={one.glyph} />
                                 </IconBtn>
                             {/each}
                         </ToggleGroup>
@@ -422,10 +422,10 @@
                             <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint">{$rollHidden ? 'Hidden: they reach only you' : 'Open: the whole table sees them'}</span></span>
                             <ToggleGroup label="Who sees your rolls">
                                 <IconBtn title="Open to the table" active={!$rollHidden} onclick={() => rollHidden.set(false)}>
-                                    <Glyph name="reveal" size="sm" />
+                                    <Glyph name="reveal" />
                                 </IconBtn>
                                 <IconBtn title="Hidden from the table" active={$rollHidden} onclick={() => rollHidden.set(true)}>
-                                    <Glyph name="conceal" size="sm" />
+                                    <Glyph name="conceal" />
                                 </IconBtn>
                             </ToggleGroup>
                         </div>
@@ -449,7 +449,7 @@
                         <ToggleGroup label="Dice throw">
                             {#each THROWS as one (one.id)}
                                 <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
-                                    <Glyph name={one.glyph} size="sm" />
+                                    <Glyph name={one.glyph} />
                                 </IconBtn>
                             {/each}
                         </ToggleGroup>
@@ -457,7 +457,7 @@
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
                         <IconBtn title="Throw a test die" tone="ink" onclick={throwTest}>
-                            <Glyph name="dice" size="sm" />
+                            <Glyph name="dice" />
                         </IconBtn>
                     </div>
                 </section>
@@ -466,7 +466,7 @@
                     {@render switchRow('Sound', 'Sounds on a roll and a hit', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
                     <button type="button" class="set-row set-open" onclick={() => postUIAction('openThemeDialog')}>
                         <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
-                        <span class="set-value">{themeName}<Glyph name="chevronright" size="sm" /></span>
+                        <span class="set-value">{themeName}<Glyph name="chevronright" /></span>
                     </button>
                 </section>
                 <section class="set-part" aria-labelledby="chat-set-keep">
@@ -522,14 +522,14 @@
             {/if}
             <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
             <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" onclick={() => picture?.click()}>
-                <Glyph name="image" size="sm" />
+                <Glyph name="image" />
             </IconBtn>
             <IconBtn title="Pick dice" tone="ink" expanded={trayOpen} onclick={() => trayOpen = true}>
-                <Glyph name="dice" size="sm" />
+                <Glyph name="dice" />
             </IconBtn>
             <span class="compose-send">
                 <IconBtn title="Send" tone="metal" disabled={!chatInput.trim().length} onclick={onSend}>
-                    <Glyph name="send" size="sm" />
+                    <Glyph name="send" />
                 </IconBtn>
             </span>
             <input bind:this={picture} class="compose-pick" type="file" accept="image/*" aria-label="Choose an image for the chat" onchange={postPicture} />
@@ -554,7 +554,7 @@
         {/if}
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Stat value="d{die}" label="" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)} />
+                <Stat value="d{die}" label="" title="Roll a d{die}" onclick={() => rollDie(die)} />
             {/each}
         </div>
         <div class="tray-own" role="group" aria-label="Your own dice">
@@ -577,12 +577,12 @@
             <ToggleGroup label="Roll your own dice">
                 {#snippet actions()}
                     <IconBtn title="Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}" tone="metal" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>
-                        <Glyph name="dice" size="sm" />
+                        <Glyph name="dice" />
                     </IconBtn>
                 {/snippet}
                 {#each MODES as mode (mode.id)}
                     <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                        <Glyph name={mode.glyph} size="sm" />
+                        <Glyph name={mode.glyph} />
                     </IconBtn>
                 {/each}
             </ToggleGroup>
@@ -798,7 +798,8 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(2.75rem, 100%), 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        font-size: var(--text-xs);
         gap: var(--space-1);
     }
 
@@ -1053,6 +1054,7 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-1);
+        font-size: var(--text-xs);
     }
 
     .tray-own {

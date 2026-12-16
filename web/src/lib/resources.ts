@@ -618,7 +618,8 @@ export function getCarriedSpell(one: Spell, system: Pick<RuleSystem, 'attributes
       ? [{ amount: Number(dice[1]), dice: Number(dice[2]), bonus: Number(dice[3] ?? 0), type: named(one.damage_effect, system.damageTypes ?? []) }]
       : [],
     concentration: one.is_concentration,
-    higherLevel: higher ? [{ amount: Number(higher[1]), dice: Number(higher[2]), bonus: 0, type: '' }] : []
+    ...(one.is_ritual ? { ritual: true } : {}),
+    higherLevel: higher ?[{ amount: Number(higher[1]), dice: Number(higher[2]), bonus: 0, type: '' }] : []
   }
 }
 

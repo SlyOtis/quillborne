@@ -275,18 +275,18 @@
       {#snippet actions()}
         {#if arranging}
           <IconBtn title="New group" disabled={busy} onclick={() => (naming = true)}>
-            <Glyph name="group" size="md" />
+            <Glyph name="group" />
           </IconBtn>
           <IconBtn title="Done arranging" tone="verdigris" active onclick={() => (arranging = false)}>
-            <Glyph name="save" size="md" />
+            <Glyph name="save" />
           </IconBtn>
         {:else}
           <IconBtn title="Add {shape.word}" onclick={() => navigate(`${under}/create`)}>
-            <Glyph name="add" size="md" />
+            <Glyph name="add" />
           </IconBtn>
           {#if canArrange}
             <IconBtn title="Arrange into groups" onclick={() => (arranging = true)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
           {/if}
         {/if}
@@ -342,11 +342,11 @@
           <span class="roll-peek-run"></span>
           {#if opening}
             <IconBtn title="Open" onclick={() => opening && navigate(opening)}>
-              <Glyph name="forward" size="sm" />
+              <Glyph name="forward" />
             </IconBtn>
           {/if}
           <IconBtn title="Close" onclick={() => (peeked = null)}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         </header>
 
@@ -404,14 +404,14 @@
 
               {#if arranging}
                 <IconBtn title="Rename the group" disabled={busy} onclick={() => (renaming = limb.group.id)}>
-                  <Glyph name="edit" size="sm" />
+                  <Glyph name="edit" />
                 </IconBtn>
                 <IconBtn title="Dissolve the group" tone="ember" disabled={busy} onclick={() => dropGroup(limb.group)}>
-                  <Glyph name="remove" size="sm" />
+                  <Glyph name="remove" />
                 </IconBtn>
               {/if}
               <IconBtn title={open ? `Fold ${limb.group.title}` : `Unfold ${limb.group.title}`} expanded={open} onclick={() => (shut = { ...shut, [limb.group.id]: open })}>
-                <Glyph name={open ? 'fold' : 'unfold'} size="sm" />
+                <Glyph name={open ? 'fold' : 'unfold'} />
               </IconBtn>
             </header>
 

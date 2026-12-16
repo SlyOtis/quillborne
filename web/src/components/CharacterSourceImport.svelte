@@ -730,12 +730,12 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       <div class="actions">
         <Button variant="primary" onclick={openImportDialog}>
-          <Glyph name="sources" size="sm" />
+          <Glyph name="sources" />
           Import a source
         </Button>
         <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild the database</Button>
         <Button variant="secondary" onclick={exportStructuredData}>
-          <Glyph name="export" size="sm" />
+          <Glyph name="export" />
           Export the database
         </Button>
       </div>
@@ -768,7 +768,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
               </div>
 
               <Button variant="danger" size="sm" title="Remove source" onclick={() => removeSource(index)}>
-                <Glyph name="close" size="sm" />
+                <Glyph name="close" />
               </Button>
             </li>
           {/each}
@@ -813,14 +813,14 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       {#if errorMessage}
         <div class="message message-bad" role="alert">
-          <span class="message-mark"><Glyph name="close" size="sm" /></span>
+          <span class="message-mark"><Glyph name="close" /></span>
           <p class="message-text">{errorMessage}</p>
         </div>
       {/if}
 
       {#if successMessage}
         <div class="message message-good" role="status">
-          <span class="message-mark"><Glyph name="check" size="sm" /></span>
+          <span class="message-mark"><Glyph name="check" /></span>
           <p class="message-text">{successMessage}</p>
           <Button variant="secondary" size="sm" onclick={closeImportDialog}>Done</Button>
         </div>

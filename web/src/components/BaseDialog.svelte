@@ -108,7 +108,7 @@
         {/if}
         {#if showCloseButton}
           <IconBtn title="Close dialog" tone="bane" onclick={closeDialog}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         {/if}
       </div>

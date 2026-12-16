@@ -88,6 +88,7 @@
     table: [
       { id: 'campaigns', title: 'Campaigns' },
       { id: 'characters', title: 'Characters' },
+      { id: 'roll', title: 'All characters' },
       { id: 'monsters', title: 'Monsters' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
@@ -342,14 +343,18 @@
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
+      {#if mine.length > 1}
+        {@render section('characters', 'Characters', shownMine.length, roster)}
+      {/if}
+      <p class="dnd-label dnd-menu-divide">Content</p>
+      {#if !hidden.includes('roll')}
+        <Fold title="Characters" glyph="character" variant="row" ontoggle={() => navigate('/main#characters')} />
+      {/if}
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
       {/if}
       {#if !hidden.includes('spells')}
         <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
-      {/if}
-      {#if mine.length > 1}
-        {@render section('characters', 'Characters', shownMine.length, roster)}
       {/if}
       {#if !hidden.includes('items')}
         <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
@@ -382,13 +387,13 @@
           disabled={Boolean($actionBlocks[action.id])}
           onclick={action.run}
         >
-          <Glyph name={action.glyph} size="sm" />
+          <Glyph name={action.glyph} />
           <span class="dnd-menu-foot-word">{action.title}</span>
         </Button>
       {/if}
     {/each}
     <Button variant="plain" size="sm" title="Pin an action" onclick={() => uiStore.openSearchDialog()}>
-      <Glyph name="add" size="sm" />
+      <Glyph name="add" />
       <span class="dnd-menu-foot-word">Pin</span>
     </Button>
   </footer>
@@ -401,7 +406,7 @@
         <span class="dnd-menu-user-mail">{$user?.email ?? ''}</span>
       </span>
     </a>
-    <span class="dnd-menu-user-bell"><Glyph name="bell" size="sm" /></span>
+    <span class="dnd-menu-user-bell"><Glyph name="bell" /></span>
   </div>
 </nav>
 
@@ -482,11 +487,27 @@
 
   .dnd-menu-body {
     display: flex;
+    --fold-item: 1.75em;
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
     padding-inline: var(--space-2);
+  }
+
+  .dnd-menu-divide {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-1);
+    padding-inline-start: var(--space-2);
+  }
+
+  .dnd-menu-divide::after {
+    content: '';
+    flex: 1;
+    block-size: var(--border-hair);
+    background: color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
   .dnd-menu-tree {

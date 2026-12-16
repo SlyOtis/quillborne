@@ -45,11 +45,11 @@
 
     <div class="dnd-shortrest-dice">
       <IconBtn title="One fewer hit die" disabled={dice <= 0} onclick={() => (dice -= 1)}>
-        <Glyph name="minus" size="lg" />
+        <Glyph name="minus" />
       </IconBtn>
       <Stat label="Hit dice to spend" value={dice} sub="d{die}" tone="ember" lit={dice > 0} title="Hit dice to spend" />
       <IconBtn title="One more hit die" disabled={dice >= remaining} onclick={() => (dice += 1)}>
-        <Glyph name="add" size="lg" />
+        <Glyph name="add" />
       </IconBtn>
     </div>
     <p class="dnd-shortrest-help">Zero rests without rolling a die.</p>

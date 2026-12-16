@@ -125,7 +125,7 @@
 </script>
 
 <div class="dnd-searchinput dnd-searchinput-{variant}" class:dnd-searchinput-off={disabled} class:dnd-searchinput-tagged={tags.length > 0}>
-  <span class="dnd-searchinput-glyph"><Glyph name={glyph} size="sm" /></span>
+  <span class="dnd-searchinput-glyph"><Glyph name={glyph} /></span>
   {#each tags as tag (tag)}
     <Chip glyph="tag" on onclick={() => removeTag(tag)}>#{tag}</Chip>
   {/each}
@@ -146,7 +146,7 @@
   />
   {#if value || tags.length > 0}
     <IconBtn title="Clear" tone="ink" {disabled} onclick={clear}>
-      <Glyph name="close" size="sm" />
+      <Glyph name="close" />
     </IconBtn>
   {/if}
   {#if offered.length > 0}
@@ -162,7 +162,7 @@
             onmousedown={(event) => event.preventDefault()}
             onclick={() => addTag(one)}
           >
-            <Glyph name="tag" size="sm" />
+            <Glyph name="tag" />
             #{one}
           </button>
         </li>

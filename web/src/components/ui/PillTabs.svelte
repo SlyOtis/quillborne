@@ -63,7 +63,7 @@
       onclick={() => pick(one.value)}
       onkeydown={step}
     >
-      {#if one.glyph}<Glyph name={one.glyph} size="sm" />{/if}
+      {#if one.glyph}<Glyph name={one.glyph} />{/if}
       {one.label}
     </button>
   {/each}

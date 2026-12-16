@@ -494,7 +494,7 @@
                   <span class="fray-row-acts">
                     {#if beast}
                       <IconBtn title="Add {beast.name} to the bestiary" disabled={busy} onclick={() => bestow(entry)}>
-                        <Glyph name="book" size="md" />
+                        <Glyph name="book" />
                       </IconBtn>
                     {/if}
                     <Button variant="ghost" size="sm" disabled={busy} onclick={() => remove(entry.id)}>Remove</Button>

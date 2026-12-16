@@ -72,7 +72,7 @@
       {@render acts?.()}
       {#if onopen}
         <IconBtn title="Open" onclick={onopen}>
-          <Glyph name="forward" size="sm" />
+          <Glyph name="forward" />
         </IconBtn>
       {/if}
     </span>

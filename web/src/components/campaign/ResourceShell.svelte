@@ -578,48 +578,48 @@
 {#snippet actions()}
   {#if writing}
     <IconBtn title="Back" disabled={past.length === 0} onclick={stepBack}>
-      <Glyph name="back" size="md" />
+      <Glyph name="back" />
     </IconBtn>
     <IconBtn title="Forward" disabled={ahead.length === 0} onclick={stepForward}>
-      <Glyph name="forward" size="md" />
+      <Glyph name="forward" />
     </IconBtn>
     <IconBtn title="Revert" disabled={!changed} onclick={revert}>
-      <Glyph name="revert" size="md" />
+      <Glyph name="revert" />
     </IconBtn>
     <IconBtn title="Save" tone="verdigris" disabled={busy || !named} onclick={save}>
-      <Glyph name="save" size="md" />
+      <Glyph name="save" />
     </IconBtn>
     {#if fresh}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
     {/if}
   {:else}
     {#if !fixed}
       <IconBtn title={picture ? 'Change banner' : 'Set banner'} disabled={!canWrite} onclick={() => (picking = true)}>
-        <Glyph name="image" size="md" />
+        <Glyph name="image" />
       </IconBtn>
       {#if picture}
         <IconBtn title="Clear banner" disabled={!canWrite} onclick={clearBanner}>
-          <Glyph name="cross" size="md" />
+          <Glyph name="cross" />
         </IconBtn>
       {/if}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={!canWrite || busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
       <IconBtn title={canWrite ? 'Edit' : 'Only the owner may edit this'} disabled={!canWrite} onclick={openWriting}>
-        <Glyph name="edit" size="md" />
+        <Glyph name="edit" />
       </IconBtn>
       <IconBtn title="Choose the frame" disabled={!canWrite || !one.image} onclick={openFrame}>
-        <Glyph name="gear" size="md" />
+        <Glyph name="gear" />
       </IconBtn>
       <IconBtn title={canWrite ? `Delete this ${shape.word}` : 'Only the owner may delete this'} disabled={!canWrite || busy} onclick={() => (dropOpen = true)}>
-        <Glyph name="remove" size="md" />
+        <Glyph name="remove" />
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
     <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? 'fold' : 'unfold'} size="md" />
+      <Glyph name={tabsOpen ? 'fold' : 'unfold'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -671,7 +671,7 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-7) + var(--space-4))">
               <div class="page-gallery-fold">
                 <div class="page-gallery" aria-label="Pictures">
                   {#each one.images as address, index (address)}
@@ -696,7 +696,7 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-8) * 10)">
           <div class="page-head">
             {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
             {#if word}<p class="page-word">{word}</p>{/if}
@@ -716,13 +716,13 @@
                     <dd class="page-fact-line">
                       <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
                       <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
-                        <Glyph name="remove" size="sm" />
+                        <Glyph name="remove" />
                       </IconBtn>
                     </dd>
                   {/each}
                 </dl>
                 <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
-                  <Glyph name="add" size="sm" />
+                  <Glyph name="add" />
                 </IconBtn>
               {:else}
                 <dl class="dnd-facts">
@@ -752,13 +752,13 @@
         <header class="page-divide">
           <span class="page-divide-run"></span>
           <IconBtn title={asideOpen ? 'Hide the pages' : 'Show the pages'} active={asideOpen} onclick={() => (asideOpen = !asideOpen)}>
-            <Glyph name="sources" size="sm" />
+            <Glyph name="sources" />
           </IconBtn>
         </header>
       {/if}
 
       {#if kids.length > 0}
-        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen} style:--unfold-reach="calc(var(--space-8) * 2)">
           <div class="page-kids">
             {#each kids as kid (kid.id)}
               <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>

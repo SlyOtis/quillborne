@@ -88,7 +88,7 @@
           aria-selected={picked === action.id}
           onclick={() => pick(action.id)}
         >
-          <span class="dnd-shortcut-mark"><Glyph name={action.glyph} size="sm" /></span>
+          <span class="dnd-shortcut-mark"><Glyph name={action.glyph} /></span>
           <span class="dnd-shortcut-name">{action.title}</span>
           {#if pinned.has(action.id)}
             <kbd class="dnd-shortcut-key">{pinned.get(action.id) || 'Pinned'}</kbd>
