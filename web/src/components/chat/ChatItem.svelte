@@ -19,16 +19,18 @@
 </script>
 
 {#snippet asked(query: string, at: Date)}
-    <div class="chat-title">
-        <span class="date">{format(at, 'MMM d h:mm')}</span>
-    </div>
+    {#if $rollView.times}
+        <div class="chat-title">
+            <span class="date">{format(at, 'MMM d h:mm')}</span>
+        </div>
+    {/if}
     <span class="query">{query}</span>
 {/snippet}
 
 {#snippet answered(at: Date)}
     <div class="chat-title">
         <span>Answer</span>
-        <span class="date">{format(at, 'MMM d h:mm')}</span>
+        {#if $rollView.times}<span class="date">{format(at, 'MMM d h:mm')}</span>{/if}
     </div>
 {/snippet}
 
@@ -75,7 +77,7 @@
                     </span>
                 {/if}
             </span>
-            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span> {format(logItem.data.rolledAt, 'h:mm')}</span>
+            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span>{#if $rollView.times} {format(logItem.data.rolledAt, 'h:mm')}{/if}</span>
         </div>
     </li>
 {/if}

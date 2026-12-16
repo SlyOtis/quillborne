@@ -40,6 +40,7 @@ function createUIStore() {
     }),
     openMenu: () => update(state => ({ ...state, menuOpen: true, menuView: 'menu', chatOpen: false })),
     toggleChat: () => update(state => ({ ...state, chatOpen: !state.chatOpen, menuOpen: state.chatOpen && state.menuOpen })),
+    openChat: () => update(state => ({ ...state, chatOpen: true, menuOpen: false })),
 
     // General dialog state management
     setDialogState: (isOpen: boolean) => update(state => ({ ...state, anyDialogOpen: isOpen })),
