@@ -3,7 +3,7 @@
   import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
+  import {type ChatLog, type LogItem, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollMark, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -16,7 +16,7 @@
   import Dropdown from "$components/ui/Dropdown.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
-  import { DICE_STYLES, deleteRollView, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
+  import { DICE_STYLES, deleteRollView, getAuthor, getFormula, rollMode, rollHidden, rollView, type DiceThrow, type RollMode } from "$lib/engine";
   import { chatOpen, chatView, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
@@ -131,9 +131,20 @@
   let dmOf = $state<string | null>(null)
 
   const MODES: { id: RollMode, title: string, glyph: 'arrowup' | 'arrowdown' }[] = [
-    { id: "advantage", title: "Roll the next d20 with advantage", glyph: "arrowup" },
-    { id: "disadvantage", title: "Roll the next d20 with disadvantage", glyph: "arrowdown" }
+    { id: "advantage", title: "Every d20 with advantage, until changed", glyph: "arrowup" },
+    { id: "disadvantage", title: "Every d20 with disadvantage, until changed", glyph: "arrowdown" }
   ]
+
+  const THROWS: { id: DiceThrow, title: string, glyph: 'cube' | 'square' | 'close' }[] = [
+    { id: "3d", title: "Thrown in 3D", glyph: "cube" },
+    { id: "simple", title: "A simple die", glyph: "square" },
+    { id: "off", title: "No throw", glyph: "close" }
+  ]
+
+  function putMode(next: RollMode) {
+    rollView.update((view) => ({ ...view, mode: next }))
+    rollMode.set(next)
+  }
 
   const NEXT: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
     { id: "normal", title: "Straight", glyph: "minus" },
@@ -168,11 +179,36 @@
   let seen = Date.now()
 
   $effect(() => {
-    const latest = chatLog.reduce((last, item) => Math.max(last, item.createdAt.getTime()), 0)
-    if (latest <= seen) return
-    seen = latest
+    const fresh = chatLog.filter((item) => item.createdAt.getTime() > seen)
+    if (!fresh.length) return
+    seen = Math.max(...fresh.map((item) => item.createdAt.getTime()))
     if ($rollView.follow && !($chatOpen && $chatView === 'chat')) uiStore.openChat()
+    if (!$rollView.others) return
+    const me = getAuthor().author_name
+    fresh.forEach((item) => {
+      if (item.type === 'roll' && !isOwnRoll(item.data, me)) postOtherThrow(item.data)
+    })
   })
+
+  function postOtherThrow(roll: Extract<LogItem, { type: 'roll' }>['data']) {
+    const values = (roll.details ?? '').split(',').map(Number).filter((value) => Number.isFinite(value) && value > 0)
+    const dice = getFormula(roll.formula ?? '')?.terms.flatMap((term) => ('die' in term ? [term] : [])) ?? []
+    let at = 0
+    const groups = dice.map((term) => {
+      const rolls = values.slice(at, at + term.amount)
+      at += term.amount
+      return { die: term.die, rolls }
+    })
+    if (!groups.length) return
+    void import('$lib/dice').then(({ postThrow }) => postThrow(groups, $rollView.dice, $rollView.throwing, `${roll.author}: ${roll.text}, ${roll.total}`))
+  }
+
+  const lastRoll = $derived([...chatLog].reverse().find((item) => item.type === 'roll' && isOwnRoll(item.data, getAuthor().author_name)))
+
+  function throwTest() {
+    void import('$lib/dice').then(({ postThrow }) => postThrow([{ die: 20, rolls: [Math.ceil(Math.random() * 20)] }], $rollView.dice, $rollView.throwing, 'A test die'))
+  }
+
 
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -302,7 +338,7 @@
                         <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
                         <ToggleGroup label="Every d20">
                             {#each NEXT as one (one.id)}
-                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => { rollView.update((view) => ({ ...view, mode: one.id })); rollMode.set(one.id) }}>
+                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putMode(one.id)}>
                                     <Glyph name={one.glyph} size="sm" />
                                 </IconBtn>
                             {/each}
@@ -335,6 +371,22 @@
                         </ToggleGroup>
                     </div>
                     {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
+                        <ToggleGroup label="Dice throw">
+                            {#each THROWS as one (one.id)}
+                                <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
+                                    <Glyph name={one.glyph} size="sm" />
+                                </IconBtn>
+                            {/each}
+                        </ToggleGroup>
+                    </div>
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
+                        <IconBtn title="Throw a test die" tone="ink" frame="tile" onclick={throwTest}>
+                            <Glyph name="dice" size="sm" />
+                        </IconBtn>
+                    </div>
                 </section>
                 <section class="set-part" aria-labelledby="chat-set-table">
                     <h3 class="pane-head" id="chat-set-table">Table</h3>
@@ -410,6 +462,12 @@
 
 <BaseDialog bind:isOpen={trayOpen} title="Pick dice" width="min(24rem, 92vw)">
     <div class="tray">
+        {#if lastRoll?.type === 'roll'}
+            <p class="tray-last">
+                <span>Your last roll, {lastRoll.data.text}</span>
+                <b class:tray-crit={getRollMark(lastRoll.data) === 'crit'} class:tray-fail={getRollMark(lastRoll.data) === 'fail'}>{lastRoll.data.total}</b>
+            </p>
+        {/if}
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
                 <Stat value="d{die}" label="" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)} />
@@ -439,7 +497,7 @@
                     </IconBtn>
                 {/snippet}
                 {#each MODES as mode (mode.id)}
-                    <IconBtn title={mode.title} tone="ink" active={$rollMode === mode.id} onclick={() => rollMode.set($rollMode === mode.id ? 'normal' : mode.id)}>
+                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
                         <Glyph name={mode.glyph} size="sm" />
                     </IconBtn>
                 {/each}
@@ -815,6 +873,39 @@
         flex-direction: column;
         gap: var(--space-3);
         padding: var(--space-2) var(--space-5) var(--space-5);
+    }
+
+    .tray-last {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .tray-last span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tray-last b {
+        font-family: var(--font-figures);
+        font-size: var(--text-2xl);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ink);
+    }
+
+    .tray-last b.tray-crit {
+        color: var(--state-good);
+    }
+
+    .tray-last b.tray-fail {
+        color: var(--state-bad);
     }
 
     .tray-dice {

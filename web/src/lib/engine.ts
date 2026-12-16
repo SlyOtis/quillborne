@@ -51,6 +51,8 @@ export const DICE_STYLES = [
 
 export type DiceStyle = typeof DICE_STYLES[number]['id']
 
+export type DiceThrow = '3d' | 'simple' | 'off'
+
 export interface RollView {
   detail: 'full' | 'compact'
   grouped: boolean
@@ -60,9 +62,10 @@ export interface RollView {
   mode: RollMode
   times: boolean
   follow: boolean
+  throwing: DiceThrow
 }
 
-const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal', labels: true, mode: 'normal', times: true, follow: false }
+const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal', labels: true, mode: 'normal', times: true, follow: false, throwing: '3d' }
 
 export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localStorage.getItem('roll_view') || '{}') })
 
@@ -100,7 +103,7 @@ export async function rollDice(groups: { die: number, amount: number }[]): Promi
   const rolled = await Promise.all(groups.map(group => getRolls(group.die, group.amount)))
 
   const { postThrow } = await import('./dice')
-  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })), get(rollView).dice)
+  await postThrow(groups.map((group, index) => ({ die: group.die, rolls: rolled[index] })), get(rollView).dice, get(rollView).throwing)
 
   return rolled
 }
