@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, postFile, putProfilePreferences } from '$lib/api'
-  import type { Encounter, UserPreferences } from '$lib/api/types'
+  import { getCampaign, getCampaignEncountersStream, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
+  import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
   import {type ChatLog, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
@@ -66,6 +66,37 @@
     if (pane !== 'order' || !campaignId) return
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
   })
+
+  let joining = $state('')
+  let joiningAt = $state(10)
+
+  function putEncounter(held: Encounter, changes: Partial<Encounter>) {
+    const campaignId = $currentCampaignId
+    if (!campaignId) return
+    putCampaignEncounter(campaignId, held.id, changes)
+      .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
+  }
+
+  function putTurn(held: Encounter) {
+    if (turn < 0) return putEncounter(held, { turn: 0, is_active: true })
+    const next = turn + 1 >= order.length ? 0 : turn + 1
+    putEncounter(held, next === 0 ? { turn: 0, round: held.round + 1, is_active: true } : { turn: next, is_active: true })
+  }
+
+  function deleteCombatant(held: Encounter, id: string) {
+    const at = order.findIndex((one) => one.id === id)
+    const left = order.filter((one) => one.id !== id)
+    const moved = at < turn ? turn - 1 : turn
+    putEncounter(held, { combatants: left, turn: left.length === 0 || moved >= left.length ? 0 : Math.max(0, moved) })
+  }
+
+  function postCombatant(held: Encounter) {
+    const name = joining.trim()
+    if (!name) return
+    const one: EncounterCombatant = { id: crypto.randomUUID(), name, kind: 'npc', modifier: 0, initiative: Number(joiningAt) || 0, hit_points: 0, max_hit_points: 0, conditions: [], is_hit_points_known: false }
+    putEncounter(held, { combatants: getCombatantOrder([...held.combatants, one]) })
+    joining = ''
+  }
 
   function openPane(next: (typeof PANES)[number]) {
     putQuery({ chatPane: pane === next ? null : next }, 'push')
@@ -209,15 +240,46 @@
         {:else if pane === 'order'}
             <div class="pane pane-order" role="tabpanel" id="chat-panel-order" aria-labelledby="chat-tab-order">
                 {#if fight}
-                    <p class="order-head"><b>{fight.title}</b> <span>Round {fight.round}</span></p>
+                    <div class="order-head">
+                        <b>{fight.title}</b>
+                        <span>Round {fight.round}</span>
+                        {#if isDm}
+                            <span class="order-acts">
+                                <IconBtn title="Next turn" tone="ink" disabled={order.length === 0} onclick={() => putTurn(fight)}>
+                                    <Glyph name="next" size="sm" />
+                                </IconBtn>
+                                <IconBtn title="Clear the order" tone="bane" disabled={order.length === 0} onclick={() => putEncounter(fight, { combatants: [], turn: 0, round: 1, is_active: false })}>
+                                    <Glyph name="trash" size="sm" />
+                                </IconBtn>
+                            </span>
+                        {/if}
+                    </div>
                     <ol class="order">
                         {#each order as one, at (one.id)}
                             <li class="order-row" class:order-row-on={at === turn} aria-current={at === turn ? 'step' : undefined}>
                                 <b class="order-figure">{one.initiative}</b>
                                 <span class="order-name">{one.name}</span>
+                                {#if isDm}
+                                    <IconBtn title="Take {one.name} out of the order" tone="ink" onclick={() => deleteCombatant(fight, one.id)}>
+                                        <Glyph name="close" size="sm" />
+                                    </IconBtn>
+                                {/if}
                             </li>
                         {/each}
                     </ol>
+                    {#if isDm}
+                        <form class="order-add" onsubmit={(event) => { event.preventDefault(); postCombatant(fight) }}>
+                            <Field label="Name" id="chat-order-name">
+                                <input id="chat-order-name" type="text" maxlength="30" bind:value={joining} placeholder="Name" />
+                            </Field>
+                            <Field label="Initiative" id="chat-order-initiative">
+                                <input id="chat-order-initiative" type="number" bind:value={joiningAt} />
+                            </Field>
+                            <IconBtn title="Add to the order" frame="tile" disabled={!joining.trim()} onclick={() => postCombatant(fight)}>
+                                <Glyph name="plus" size="sm" />
+                            </IconBtn>
+                        </form>
+                    {/if}
                 {:else}
                     <p class="order-none">{$currentCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
                 {/if}
@@ -651,6 +713,24 @@
         color: var(--ink);
     }
 
+    .order-head {
+        align-items: center;
+    }
+
+    .order-acts {
+        display: flex;
+        gap: var(--space-0);
+        margin-inline-start: auto;
+    }
+
+    .order-add {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 6rem) auto;
+        align-items: end;
+        gap: var(--space-2);
+        margin: 0;
+    }
+
     .order {
         display: flex;
         flex-direction: column;
@@ -686,6 +766,7 @@
     }
 
     .order-name {
+        flex: 1;
         min-width: 0;
         overflow: hidden;
         font-size: var(--text-sm);
