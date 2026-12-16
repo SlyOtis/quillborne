@@ -245,7 +245,7 @@
 {/snippet}
 
 {#snippet head()}
-  <header class="camp-hero dnd-map dnd-frame dnd-rose" class:camp-hero-covered={Boolean(picture)}>
+  <header class="camp-hero" class:camp-hero-covered={Boolean(picture)}>
     {#if picture}
       <span class="camp-hero-cover"><Portrait src={picture} alt="" frame="square" size="fill" /></span>
     {/if}
@@ -256,12 +256,12 @@
         <p class="camp-hero-lede">{campaign.description}</p>
       {/if}
       <div class="camp-hero-acts">
-        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}>New character</Button>
+        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" size="sm" /> New character</Button>
         {#if isDm}
           <Button variant="secondary" onclick={() => (tab = 'encounter')}>Run an encounter</Button>
         {/if}
-        <Button variant="ghost" onclick={() => (tab = 'maps')}>Open the maps</Button>
-        <Button variant="ghost" onclick={() => (tab = 'members')}>Players</Button>
+        <Button variant="ghost" onclick={() => (tab = 'maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
+        <Button variant="ghost" onclick={() => (tab = 'members')}><Glyph name="character" size="sm" /> Players</Button>
       </div>
     </div>
   </header>
@@ -505,11 +505,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-6);
+    gap: var(--space-5);
     min-width: 0;
-    padding: clamp(var(--space-5), 4cqi, var(--space-7));
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 80% 90% at 85% 10%, var(--metal-wash), transparent 70%), var(--ground-raised);
+    padding-block-end: var(--space-5);
+    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
   }
 
   .camp-hero-covered {

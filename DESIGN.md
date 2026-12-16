@@ -236,14 +236,13 @@ The app frame is a grid: the bar on top, the menu drawer on the start edge, the 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Items and Story in one tabbed panel; Items holds the gear figure, the equipped gear and every other item. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab never touches the address, so nothing reloads and the scroll holds; a sheet always opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fourteen are the whole of it.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These thirteen are the whole of it.
 
 - **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind a hero, fading out behind the words, and inside a card's picture tile.
 - **The lamp light**: a soft gold or ember radial at one corner of a hero, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
 - **The arch** (`--mask-arch`): the cut of a portrait and of a card's picture tile.
 - **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on hero heads, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. A card inks its corners in on hover and when chosen.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
-- **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen page tab hangs a diamond on a hairline under it; a pill tab draws a short gold line.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
