@@ -78,6 +78,7 @@
   .dnd-fold {
     --fold-step: 1.5em;
     --fold-row: 1.75em;
+    --fold-pad: var(--space-2);
     display: grid;
     gap: var(--space-1);
     min-width: 0;
@@ -113,16 +114,19 @@
   }
 
   .dnd-fold-more {
+    --more-open: 0;
     display: flex;
     flex: none;
-    opacity: 0;
-    transition: opacity var(--speed) var(--ease);
+    max-width: calc(var(--more-open) * 1.5em);
+    overflow: hidden;
+    opacity: var(--more-open);
+    transition: max-width var(--speed) var(--ease), opacity var(--speed) var(--ease);
   }
 
   .dnd-fold-bar:hover .dnd-fold-more,
   .dnd-fold-bar:focus-within .dnd-fold-more,
   .dnd-fold-more:has(:global([aria-expanded='true'])) {
-    opacity: 1;
+    --more-open: 1;
   }
 
   .dnd-fold-head {
@@ -132,7 +136,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: var(--fold-row);
-    padding: 0 var(--space-2) 0 0;
+    padding: 0 var(--space-2) 0 var(--fold-pad);
     border: none;
     border-radius: var(--radius-sm);
     background: none;
@@ -222,7 +226,7 @@
   }
 
   .dnd-fold-row .dnd-fold-inner {
-    padding-inline-start: var(--fold-step);
+    padding-inline-start: calc(var(--fold-step) + var(--fold-pad));
   }
 
   .dnd-fold-body {

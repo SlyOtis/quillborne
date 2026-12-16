@@ -263,6 +263,7 @@
 <style>
   .dnd-tree {
     --tree-row: 1.75em;
+    --tree-pad: var(--space-2);
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
@@ -365,7 +366,7 @@
 
   .dnd-tree-guide {
     flex: none;
-    width: var(--tree-step);
+    width: calc(var(--tree-step) + var(--tree-pad));
   }
 
   .dnd-tree-toggle {
@@ -406,7 +407,7 @@
     align-items: center;
     gap: var(--space-1);
     min-width: 0;
-    padding: 0 var(--space-2) 0 0;
+    padding: 0 var(--space-2) 0 var(--tree-pad);
     border: none;
     border-radius: var(--radius-sm);
     background: none;
@@ -484,16 +485,20 @@
   }
 
   .dnd-tree-more {
+    --more-open: 0;
     display: flex;
     align-items: center;
-    opacity: 0;
-    transition: opacity var(--speed) var(--ease);
+    max-width: calc(var(--more-open) * 1.5em);
+    margin-inline-start: calc(var(--space-3) * (var(--more-open) - 1));
+    overflow: hidden;
+    opacity: var(--more-open);
+    transition: max-width var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease);
   }
 
   .dnd-tree-row:hover .dnd-tree-more,
   .dnd-tree-row:focus-within .dnd-tree-more,
   .dnd-tree-more:has(:global([aria-expanded='true'])) {
-    opacity: 1;
+    --more-open: 1;
   }
 
   .dnd-tree-cell {

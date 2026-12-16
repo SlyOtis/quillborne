@@ -267,6 +267,9 @@ import Toast from '$components/ui/Toast.svelte'
           <span class="dnd-shell-crumb-mark" aria-hidden="true">/</span>
         {/each}
         <span class="dnd-shell-crumb dnd-shell-crumb-here" aria-current="page">{$shell.title}</span>
+        {#if $shell.onshare}
+          <IconBtn title="Share" onclick={() => $shell.onshare?.()}><Glyph name="share" size="sm" /></IconBtn>
+        {/if}
       </nav>
     {/if}
 

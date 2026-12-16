@@ -76,6 +76,7 @@ export interface ShellParts {
   tools?: Snippet;
   crumbs?: Crumb[];
   oncrumb?: (id: string) => void;
+  onshare?: () => void;
 }
 
 export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: false, drawers: false });

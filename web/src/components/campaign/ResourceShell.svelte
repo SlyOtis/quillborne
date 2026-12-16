@@ -612,9 +612,6 @@
       <IconBtn title={canWrite ? 'Edit' : 'Only the owner may edit this'} disabled={!canWrite} onclick={openWriting}>
         <Glyph name="edit" size="md" />
       </IconBtn>
-      <IconBtn title="Access" disabled={!canWrite} onclick={() => (accessOpen = true)}>
-        <Glyph name="key" size="md" />
-      </IconBtn>
       <IconBtn title="Choose the frame" disabled={!canWrite || !one.image} onclick={openFrame}>
         <Glyph name="gear" size="md" />
       </IconBtn>
@@ -644,6 +641,7 @@
   backdrop={ground}
   {crumbs}
   oncrumb={navigate}
+  onshare={canWrite ? () => (accessOpen = true) : undefined}
 >
   {#snippet crown()}
     <PageHead

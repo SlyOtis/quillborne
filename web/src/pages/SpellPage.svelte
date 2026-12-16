@@ -6,6 +6,7 @@
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM, type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -29,6 +30,7 @@
   let missing = $state('')
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
   let deleting = $state(false)
 
   onMount(() => setTheme(getTheme()))
@@ -66,12 +68,13 @@
     table ? `Kept by ${table.name}` : owned ? (spell?.is_public ? 'Yours, shared with every player' : 'Yours alone') : 'Shared with every player'
   )
 
-  async function share() {
+  async function share(grant: AccessGrant) {
     if (!spell) return
     busy = true
     error = null
     try {
-      spell = await putSpell(spell.id, { is_public: !spell.is_public })
+      spell = await putSpell(spell.id, { is_public: grant.claims.includes(PUBLIC_CLAIM) })
+      sharing = false
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
     } finally {
@@ -93,7 +96,7 @@
   }
 </script>
 
-<Shell drawers title={spell?.name ?? 'Spell'} width="wide">
+<Shell drawers title={spell?.name ?? 'Spell'} width="wide" onshare={owned && spell && !table && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="rune-alarm" role="alert">{missing}</p>
   {:else if !spell}
@@ -113,16 +116,6 @@
         </span>
         {#if owned}
           <span class="dnd-band-acts">
-            {#if !table}
-              <IconBtn
-                title={spell.is_public ? 'Keep it to yourself' : 'Share it with every player'}
-                active={spell.is_public}
-                disabled={busy}
-                onclick={share}
-              >
-                <Glyph name={spell.is_public ? 'reveal' : 'conceal'} size="md" />
-              </IconBtn>
-            {/if}
             <IconBtn title="Edit this spell" disabled={busy} onclick={() => navigate(`/main/spells/${spell?.id}/build`)}>
               <Glyph name="edit" size="md" />
             </IconBtn>
@@ -141,6 +134,24 @@
     <SpellBlock {spell} />
   {/if}
 </Shell>
+
+{#if sharing && spell}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this spell. Say who reads it."
+    claims={[getPublicClaim(spell.is_public)]}
+    selectedClaims={spell.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a spell shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={share}
+  />
+{/if}
 
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" width="32rem">
   <div class="rune-doom">

@@ -6,6 +6,9 @@
   import { putQuery, query } from '$lib/navigation'
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
   import { RESOURCES, type Entry, type Item, type Place, type Resource, type Session } from '$lib/resources'
+  import { ACCESS_READ } from '$lib/api/generated_auth'
+  import { userCampaigns } from '$lib/stores/campaign.store'
+  import AccessDialog, { type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -70,6 +73,8 @@
 
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
+  const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
   let title = $state('')
   let adding = $state(false)
   let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
@@ -140,6 +145,19 @@
 
   onDestroy(() => clearTimeout(saving))
   const marker = $derived(selected?.markers.find((entry) => entry.id === editing) ?? null)
+
+  async function putVisible(grant: AccessGrant) {
+    if (!selected) return
+    busy = true
+    try {
+      await putCampaignMap(campaignId, selected.id, { is_visible: grant.claims.includes(campaignId) })
+      sharing = false
+    } catch (reason) {
+      report(reason)
+    } finally {
+      busy = false
+    }
+  }
 
   function report(reason: unknown) {
     error = reason instanceof Error ? reason.message : String(reason)
@@ -409,9 +427,9 @@
           <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
             <div class="dnd-maps-acts">
               <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" size="sm" /> Draw the plan</Button>
-              <Button variant="plain" size="sm" onclick={() => putCampaignMap(campaignId, selected.id, { is_visible: !selected.is_visible }).catch(report)}>
-                <Glyph name={selected.is_visible ? 'conceal' : 'reveal'} size="sm" />
-                {selected.is_visible ? 'Hide from the players' : 'Reveal to the players'}
+              <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
+                <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} size="sm" />
+                Access
               </Button>
               <span class="dnd-maps-acts-end">
                 <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
@@ -557,6 +575,33 @@
     </dialog>
   {/if}
 </section>
+
+{#if sharing && selected}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="Your table sees this map once it is shared with it."
+    claims={[
+      {
+        id: campaignId,
+        label: table?.name ?? 'This table',
+        glyph: 'campaign',
+        word: 'campaign',
+        meta: 'The dungeon master and every seated player',
+        access: selected.is_visible ? ACCESS_READ : undefined
+      }
+    ]}
+    selectedClaims={[campaignId]}
+    accessOptions={['read']}
+    claimsLabel="Tables"
+    claimsDescription="Each table named here sees this map and its pins."
+    claimPlaceholder="Type a campaign"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={putVisible}
+  />
+{/if}
 
 <style>
   .dnd-maps {
