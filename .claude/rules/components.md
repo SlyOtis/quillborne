@@ -56,7 +56,15 @@ One dialog shell, `web/src/components/BaseDialog.svelte`. A full screen stage, t
 
 ## Layout
 
-A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped with `min-*`, `max-*` or `clamp()`. Never a measured pixel size. The row decides how large a glyph control is, and a primitive that takes a size takes one the design system names, `buttons.md`.
+A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped with `min-*`, `max-*` or `clamp()`. Never a measured pixel size. The row decides how large a glyph control is, and a primitive that takes a size takes one the design system names, `buttons.md`. Blocks fill their row so columns end level and no gap is left. A list has no padding around it; a row carries what it needs inside itself, and it rarely needs any. A grouping opens on its first row and keeps the rest behind its fold.
+
+## Controls
+
+Controls are compact: little vertical padding in a button, an input, a chip, a row or a tab, and no oval with extra side padding around a figure. Tabs are the tabs of the user's design, never a segmented switch or a fat padded pill. Parts that do different things are different buttons with their own highlight: a row and its fold chevron, a name and its figure. A page's own views sit with their words in the menu, never in an extra bar. Adding a thing is its own dialog, never inputs inline in a list page.
+
+## Hover, frames and motion
+
+Hover and selection follow the shape of what they mark: a glyph glows along its own outline, a row highlights as a row; never a forced round veil or one selection disc for everything. A frame or border sits flush on the component's own edge and is always drawn, never inset behind padding and never only on hover. Nothing in a grid moves on hover; hover is tone or ink. Expand and collapse are pure CSS, a `max-height` or `max-width` transition like the side panels, never a script-driven animation.
 
 ## Good and bad
 
