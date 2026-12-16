@@ -33,6 +33,14 @@ export const INTEGRATIONS: Integration[] = [
     keyUrl: 'https://replicate.com/account/api-tokens'
   },
   {
+    id: 'claude',
+    title: 'Claude',
+    purpose: 'Reads source material and works the table with your own Claude Code or Claude Desktop, through the tools the service serves over MCP.',
+    status: 'live',
+    note: 'Connect Claude to this address with /mcp after it. It signs in as you through Samna Auth and reaches only what your claims bind. Nothing to enter here.',
+    siteUrl: 'https://claude.ai/'
+  },
+  {
     id: 'github',
     title: 'GitHub',
     purpose: 'Reads the changelog shown in the app.',

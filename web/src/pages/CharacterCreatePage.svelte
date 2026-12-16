@@ -8,8 +8,10 @@
   import type { AttributeSpec, RuleSystem, RuleSystemOverlay } from "$lib/rules/spec.types";
   import { aiService, hasReplicateKey } from "$lib/ai";
   import { getSource, SOURCE_ACCEPT, type Source } from "$lib/sources";
+  import { postNotice } from "$lib/stores/ui.store";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
+  import Dropdown from "$components/ui/Dropdown.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
@@ -17,6 +19,8 @@
   import Shell from "$components/ui/Shell.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
+  import CharacterClassPage from "./CharacterClassPage.svelte";
+  import CharacterRacePage from "./CharacterRacePage.svelte";
 
   interface CharacterCreationData {
     name: string;
@@ -40,15 +44,52 @@
     image: 'Image'
   };
 
+  const mcpUrl = `${location.origin}/mcp`;
+  const claudeCommand = `claude mcp add --transport http quillborne ${mcpUrl}`;
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      postNotice('Copied', 'good');
+    } catch (reason) {
+      postNotice(reason instanceof Error ? reason.message : String(reason));
+    }
+  }
+
+  type Step = 'character' | 'class' | 'race';
+
+  const arrived = new URLSearchParams(location.search);
+  let query = $derived(new URLSearchParams($resolvedRoute.search));
+  const step = $derived<Step>(query.get('step') === 'class' ? 'class' : query.get('step') === 'race' ? 'race' : 'character');
+
+  function getAddress(changes: Record<string, string | null>): string {
+    const next = new URLSearchParams(location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    const search = next.toString();
+    return `${location.pathname}${search ? `?${search}` : ''}`;
+  }
+
+  function putQuery(changes: Record<string, string | null>) {
+    history.replaceState(history.state, '', getAddress(changes));
+    query = new URLSearchParams(location.search);
+  }
+
+  function putStep(next: Step, changes: Record<string, string | null> = {}) {
+    navigate(getAddress({ ...changes, step: next === 'character' ? null : next }));
+  }
+
   let creationData = $state<CharacterCreationData>({
-    name: '',
-    level: 1,
+    name: arrived.get('name') ?? '',
+    level: Number(arrived.get('level')) || 1,
     abilityScores: {},
     attributes: [],
     sources: [],
     systems: [],
     overlay: null,
-    campaignId: new URLSearchParams($resolvedRoute.search).get('campaign') ?? undefined
+    campaignId: arrived.get('campaign') ?? undefined
   });
 
   let adding = $state(false);
@@ -65,7 +106,7 @@
       return;
     }
 
-    if (systems[0]) putSystem(systems[0].id);
+    putSystem(systems.find((entry) => entry.id === arrived.get('system'))?.id ?? systems[0]?.id ?? '');
   });
 
   function getOwnAttributes(): AttributeSpec[] {
@@ -84,6 +125,7 @@
       creationData.attributes.map((spec) => [spec.id, scores[spec.id] ?? spec.default])
     );
     chosen = next;
+    putQuery({ system: next.id });
   }
 
   function postAttribute(spec: AttributeSpec) {
@@ -280,10 +322,30 @@
       : null;
 
     if (!putCreationData(creationData)) return;
-    navigate('/main/create/character/class');
+    putStep('class');
   }
 </script>
 
+{#if step === 'class'}
+  <CharacterClassPage
+    chosen={query.get('class') ?? ''}
+    picking={query.has('pick')}
+    onchoose={(name) => putQuery({ class: name })}
+    onpicking={() => putStep('class', { pick: 'list' })}
+    onback={() => putStep('character', { pick: null })}
+    onnext={() => putStep('race', { pick: null })}
+    onlost={() => putQuery({ step: null, pick: null })}
+  />
+{:else if step === 'race'}
+  <CharacterRacePage
+    chosen={query.get('race') ?? ''}
+    picking={query.has('pick')}
+    onchoose={(name) => putQuery({ race: name })}
+    onpicking={() => putStep('race', { pick: 'list' })}
+    onback={() => putStep('class', { pick: null })}
+    onlost={() => putQuery({ step: null, pick: null })}
+  />
+{:else}
 <Shell drawers title="New Character" width="narrow">
   <header class="make-crown">
     <ol class="make-steps" aria-label="Steps">
@@ -316,39 +378,62 @@
 
       <div class="make-lines">
         <Field label="Character name" id="character-name" required>
-          <input id="character-name" type="text" bind:value={creationData.name} placeholder="Enter character name" />
+          <input id="character-name" type="text" bind:value={creationData.name} placeholder="Enter character name" oninput={() => putQuery({ name: creationData.name.trim() || null })} />
         </Field>
 
         <Field label="Starting level" id="character-level">
-          <input id="character-level" type="number" min="1" max="20" bind:value={creationData.level} />
+          <input id="character-level" type="number" min="1" max="20" bind:value={creationData.level} oninput={() => putQuery({ level: creationData.level > 1 ? String(creationData.level) : null })} />
         </Field>
 
         <Field label="Rule system" id="character-system" help={chosen?.description}>
-          <select
+          <Dropdown
             id="character-system"
+            label="Rule system"
             value={chosen?.id}
             disabled={systems.length === 0}
-            onchange={(event) => putSystem(event.currentTarget.value)}
-          >
-            {#each systems as system (system.id)}
-              <option value={system.id}>{system.title}</option>
-            {/each}
-          </select>
+            options={systems.map((system) => ({ value: system.id, label: system.title }))}
+            onchange={putSystem}
+          />
         </Field>
       </div>
     </div>
   </Panel>
 
   <Panel title="Source material">
-    {#if !$hasReplicateKey}
-      <div class="make-gate">
-        <p class="make-gate-text">
-          Reading source material runs on Replicate, and your account carries no key yet. Add one on your profile
-          and it stays on your own user document.
+    <div class="make-ways">
+      {#if !$hasReplicateKey}
+        <div class="make-gate">
+          <p class="make-gate-text">
+            Reading source material runs on Replicate, and your account carries no key yet. Add one on your profile
+            and it stays on your own user document.
+          </p>
+          <Button variant="secondary" size="sm" onclick={() => navigate('/main/user')}>Add a Replicate key</Button>
+        </div>
+      {/if}
+
+      <div class="make-claude">
+        <p class="make-claude-text">
+          Read it with your own Claude instead. Connect Claude Code or Claude Desktop to Quillborne over MCP, hand it the
+          material, and it makes the character through the same tools as you, with your claims.
         </p>
-        <Button variant="secondary" size="sm" onclick={() => navigate('/main/user')}>Add a Replicate key</Button>
+
+        <Field label="Claude Code" id="claude-code">
+          <input id="claude-code" class="make-claude-line" type="text" readonly value={claudeCommand} />
+          {#snippet action()}
+            <IconBtn title="Copy the command" tone="ink" onclick={() => copy(claudeCommand)}><Glyph name="copy" size="sm" /></IconBtn>
+          {/snippet}
+        </Field>
+
+        <Field label="Claude Desktop, custom connector" id="claude-desktop" help="Settings, Connectors, Add custom connector, then this URL.">
+          <input id="claude-desktop" class="make-claude-line" type="text" readonly value={mcpUrl} />
+          {#snippet action()}
+            <IconBtn title="Copy the URL" tone="ink" onclick={() => copy(mcpUrl)}><Glyph name="copy" size="sm" /></IconBtn>
+          {/snippet}
+        </Field>
       </div>
-    {:else}
+    </div>
+
+    {#if $hasReplicateKey}
       <div
         class="make-drop make-band"
         class:make-drop-live={dragActive}
@@ -479,6 +564,7 @@
     <Button variant="primary" loading={busy} disabled={!canContinue} onclick={continueToClass}>Continue</Button>
   </div>
 </Shell>
+{/if}
 
 {#if portraitOpen}
   <MediaDialog
@@ -505,7 +591,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3) var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -516,9 +602,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-1) 0;
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
+    line-height: var(--space-5);
     font-weight: 600;
     color: var(--ink-faint);
     counter-increment: make-step;
@@ -529,8 +616,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    flex: none;
+    width: calc(var(--space-5) + var(--space-2) * 2);
+    height: calc(var(--space-5) + var(--space-2) * 2);
+    margin-block: calc(var(--space-2) * -1);
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     font-family: var(--font-figures);
@@ -657,6 +746,37 @@
 
   .make-drop-input:disabled {
     cursor: progress;
+  }
+
+  .make-ways {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .make-ways > * {
+    flex: 1 1 clamp(16rem, 40%, 100%);
+    min-width: 0;
+  }
+
+  .make-claude {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+  }
+
+  .make-claude-text {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink-dim);
+  }
+
+  .make-claude .make-claude-line {
+    font-family: var(--font-mono);
   }
 
   .make-gate {

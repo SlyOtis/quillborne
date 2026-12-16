@@ -9,6 +9,7 @@
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
 
   const {
     vehicle,
@@ -253,16 +254,20 @@
       </ul>
     {/if}
       <Field id="vp-base" label="Forge one, starting from">
-        <select id="vp-base" bind:value={forgeBase} disabled={busy}>
-          <option value="">Choose a component</option>
-          {#each system.categories as category (category.key)}
-            <optgroup label={category.name}>
-              {#each system.components.filter((entry) => entry.category === category.key) as entry (entry.key)}
-                <option value={entry.key}>{entry.name}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
+        <Dropdown
+          id="vp-base"
+          label="Forge one, starting from"
+          bind:value={forgeBase}
+          disabled={busy}
+          options={[
+            { value: '', label: 'Choose a component' },
+            ...system.categories.flatMap((category) =>
+              system.components
+                .filter((entry) => entry.category === category.key)
+                .map((entry) => ({ value: entry.key, label: entry.name, group: category.name }))
+            )
+          ]}
+        />
       </Field>
       {#if base}
         <div class="vp-forge">
@@ -270,11 +275,7 @@
             <input id="vp-forge-name" type="text" maxlength="80" bind:value={forge.name} />
           </Field>
           <Field id="vp-forge-size" label="Size">
-            <select id="vp-forge-size" bind:value={forge.size}>
-              {#each system.sizes as size (size)}
-                <option value={size}>{size}</option>
-              {/each}
-            </select>
+            <Dropdown id="vp-forge-size" label="Size" bind:value={forge.size} options={system.sizes.map((size) => ({ value: size, label: size }))} />
           </Field>
           {#each ['ac', 'dt', 'hp', 'it', 'con'] as key (key)}
             <Field id="vp-forge-{key}" label={key.toUpperCase()}>

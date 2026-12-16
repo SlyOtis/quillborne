@@ -8,6 +8,7 @@
     unit,
     tone = 'metal',
     frame = 'none',
+    size = 'md',
     lit = false,
     title,
     onclick
@@ -28,6 +29,8 @@
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane'
     /** Draws the tile plain, with the corner flourish, or cut as a shield inside a gold line with the corner flourish. */
     frame?: 'none' | 'corners' | 'shield'
+    /** Sets how large the tile, its figure and its label are drawn; `sm` is a compact tile for a dense row. */
+    size?: 'sm' | 'md'
     /** Lights the tile to mark it as spent or charged. */
     lit?: boolean
     /** Native tooltip text and the accessible name when the tile is pressable. */
@@ -39,7 +42,7 @@
   const worded = $derived(String(value).length > 4)
 </script>
 
-<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame !== 'none'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame} dnd-stat-{size}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame !== 'none'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
   {#if onclick}
     <button type="button" class="dnd-stat-face" aria-label={title ?? label} title={title ?? label} {onclick}>
       {#if over}<span class="dnd-stat-over">{over}</span>{/if}
@@ -279,5 +282,31 @@
 
   .dnd-stat-lit .dnd-stat-value {
     color: var(--stat-light);
+  }
+
+  .dnd-stat-sm {
+    gap: 0;
+    min-height: 0;
+    padding: var(--space-1) var(--space-0);
+    border-radius: var(--radius-sm);
+  }
+
+  .dnd-stat-sm .dnd-stat-value {
+    font-size: min(var(--text-lg), 36cqi);
+    line-height: 1.15;
+  }
+
+  .dnd-stat-sm .dnd-stat-label {
+    font-size: min(var(--text-xs), 20cqi);
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+    text-wrap: balance;
+    color: var(--ink-faint);
+  }
+
+  .dnd-stat-sm .dnd-stat-name {
+    min-width: 0;
   }
 </style>

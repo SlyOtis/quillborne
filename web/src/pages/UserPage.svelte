@@ -9,6 +9,7 @@
   import { getAction, putShortcuts, shortcuts } from '$lib/actions'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Panel from '$components/ui/Panel.svelte'
@@ -25,6 +26,10 @@
   let error = $state<string | null>(null)
   let saved = $state<string | null>(null)
   let dragging = $state(false)
+  const TOGGLES: DropdownOption[] = [
+    { value: 'on', label: 'On' },
+    { value: 'off', label: 'Off' }
+  ]
   let soundOn = $state('on')
   let volume = $state(0.7)
   let animationsOn = $state('on')
@@ -282,10 +287,7 @@
     </fieldset>
 
     <Field label="Sound" id="user-sound" help="Dice, crits, spells and the rest of the table noise">
-      <select id="user-sound" bind:value={soundOn}>
-        <option value="on">On</option>
-        <option value="off">Off</option>
-      </select>
+      <Dropdown id="user-sound" label="Sound" bind:value={soundOn} options={TOGGLES} />
     </Field>
 
     <Field label="Volume {Math.round(volume * 100)}%" id="user-volume">
@@ -293,10 +295,7 @@
     </Field>
 
     <Field label="Animations" id="user-animations" help="Off keeps the dice from tumbling across the screen">
-      <select id="user-animations" bind:value={animationsOn}>
-        <option value="on">On</option>
-        <option value="off">Off</option>
-      </select>
+      <Dropdown id="user-animations" label="Animations" bind:value={animationsOn} options={TOGGLES} />
     </Field>
 
     {#snippet actions()}

@@ -9,6 +9,7 @@
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Panel from '$components/ui/Panel.svelte'
 
   let {
@@ -25,6 +26,10 @@
   } = $props()
 
   const EXPERIENCE: CampaignSettings['experience_mode'][] = ['milestone', 'individual', 'shared']
+  const ANSWERS = [
+    { value: 'true', label: 'Yes' },
+    { value: 'false', label: 'No' }
+  ]
 
   let players = $state<Profile[]>([])
   let mine = $state<Character[]>([])
@@ -221,12 +226,13 @@
       {#if free.length > 0}
         <div class="table-line">
           <Field id="campaign-bring" label="Bring a character" help="One of yours that is not in a campaign yet.">
-            <select id="campaign-bring" bind:value={bring} disabled={busy}>
-              <option value="">Choose one of yours</option>
-              {#each free as entry (entry.id)}
-                <option value={entry.id}>{entry.metadata.name}</option>
-              {/each}
-            </select>
+            <Dropdown
+              id="campaign-bring"
+              label="Bring a character"
+              bind:value={bring}
+              disabled={busy}
+              options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+            />
           </Field>
           <Button variant="secondary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
         </div>
@@ -247,32 +253,47 @@
 
         <div class="table-grid">
           <Field id="campaign-editing" label="Players edit their sheets">
-            <select id="campaign-editing" bind:value={settings.allow_character_editing} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-editing"
+              label="Players edit their sheets"
+              value={String(settings.allow_character_editing)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.allow_character_editing = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-sheets" label="Sheets are shared at the table">
-            <select id="campaign-sheets" bind:value={settings.share_character_sheets} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-sheets"
+              label="Sheets are shared at the table"
+              value={String(settings.share_character_sheets)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.share_character_sheets = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-notes" label="Players keep private notes">
-            <select id="campaign-notes" bind:value={settings.private_notes} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-notes"
+              label="Players keep private notes"
+              value={String(settings.private_notes)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.private_notes = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-experience" label="Experience">
-            <select id="campaign-experience" bind:value={settings.experience_mode} disabled={busy}>
-              {#each EXPERIENCE as mode (mode)}
-                <option value={mode}>{mode}</option>
-              {/each}
-            </select>
+            <Dropdown
+              id="campaign-experience"
+              label="Experience"
+              value={settings.experience_mode}
+              disabled={busy}
+              options={EXPERIENCE.map((mode) => ({ value: mode, label: mode }))}
+              onchange={(next) => (settings.experience_mode = next as CampaignSettings['experience_mode'])}
+            />
           </Field>
         </div>
 

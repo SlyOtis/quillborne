@@ -14,6 +14,7 @@
   import type { ComponentState, Condition, Crewman, Placed, Tone, VehicleContext } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
 
   const {
@@ -120,16 +121,12 @@
       <span class="vc-of">/ {max}</span>
     </div>
     {#if editable}
-      <select
-        class="vc-condition vc-tone-{tone}"
-        aria-label="Condition"
+      <Dropdown
+        label="Condition"
         value={condition}
-        onchange={(event) => setCondition(event.currentTarget.value)}
-      >
-        {#each CONDITIONS as option (option.id)}
-          <option value={option.id}>{option.label}</option>
-        {/each}
-      </select>
+        options={CONDITIONS.map((option) => ({ value: option.id, label: option.label }))}
+        onchange={setCondition}
+      />
     {:else}
       <span class="vc-condition-read vc-tone-{tone}">{CONDITIONS.find((option) => option.id === condition)?.label}</span>
     {/if}
@@ -337,17 +334,6 @@
   .vc-of {
     font-family: var(--font-figures);
     color: var(--ink-dim);
-  }
-
-  .vc-condition {
-    padding: var(--space-1) var(--space-3);
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
   }
 
   .vc-condition-read {

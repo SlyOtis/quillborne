@@ -14,6 +14,7 @@
   import { createPoll, slashCommands } from '$lib/blocks'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
@@ -194,9 +195,15 @@
             </Field>
             <div class="quire-fields">
               <Field id="quire-level" label="Level">
-                <select id="quire-level" bind:value={draft.level}>
-                  {#each LEVELS as level (level)}<option value={level}>{getSpellLevel(level)}</option>{/each}
-                </select>
+                <Dropdown
+                  id="quire-level"
+                  label="Level"
+                  value={String(draft.level)}
+                  options={LEVELS.map((level) => ({ value: String(level), label: getSpellLevel(level) }))}
+                  onchange={(next) => {
+                    if (draft) draft.level = Number(next)
+                  }}
+                />
               </Field>
               <Field id="quire-school" label="School">
                 <input id="quire-school" type="text" list="quire-schools" bind:value={draft.school} />
@@ -316,13 +323,17 @@
                 ? 'Yours, or shared with every player to read.'
                 : 'Yours alone, a campaign you run, or every player to read.'}
           >
-            <select id="quire-keep" bind:value={draft.keep} disabled={kept}>
-              <option value="">Yourself</option>
-              <option value={PUBLIC}>Every player</option>
-              {#if !spell || kept}
-                {#each runs as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-              {/if}
-            </select>
+            <Dropdown
+              id="quire-keep"
+              label="Kept by"
+              bind:value={draft.keep}
+              disabled={kept}
+              options={[
+                { value: '', label: 'Yourself' },
+                { value: PUBLIC, label: 'Every player' },
+                ...(!spell || kept ? runs.map((one) => ({ value: one.id, label: one.name })) : [])
+              ]}
+            />
           </Field>
         </Section>
 

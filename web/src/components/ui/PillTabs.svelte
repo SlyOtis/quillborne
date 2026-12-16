@@ -49,7 +49,7 @@
 </script>
 
 <div bind:this={root} class="dnd-pilltabs" class:dnd-pilltabs-even={even} role="tablist">
-  {#each options as one (one.value)}
+  {#each options as one, at (one.value)}
     <button
       type="button"
       role="tab"
@@ -58,7 +58,7 @@
       id={name ? `${name}-tab-${one.value}` : undefined}
       aria-selected={value === one.value}
       aria-controls={name ? `${name}-panel-${one.value}` : undefined}
-      tabindex={value === one.value ? 0 : -1}
+      tabindex={value === one.value || (at === 0 && !options.some((each) => each.value === value)) ? 0 : -1}
       data-value={one.value}
       onclick={() => pick(one.value)}
       onkeydown={step}
@@ -86,16 +86,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: calc(var(--space-1) + var(--space-0));
     min-width: 0;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) calc(var(--space-2) + var(--space-0));
     border: none;
     border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
@@ -116,7 +116,7 @@
 
   .dnd-pilltabs-tab-on {
     background: var(--metal-wash);
-    color: var(--metal-bright);
+    color: var(--metal);
   }
 
   .dnd-pilltabs-tab:focus-visible {
