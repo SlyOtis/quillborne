@@ -5,7 +5,7 @@
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
-  import { getAll, getItemLine, isResourceKind, type Item, type Place, type Session } from '$lib/resources'
+  import { getAll, getItemLine, isResourceKind, type Entry, type Item, type Place, type Session } from '$lib/resources'
   import { getAbilities, getEmptyCharacter } from '$lib/engine'
   import { getSystemStack } from '$lib/rules/system'
   import { user } from '$lib/stores/auth.store'
@@ -48,6 +48,7 @@
   let places = $state<Place[]>([])
   let sessions = $state<Session[]>([])
   let items = $state<Item[]>([])
+  let entries = $state<Entry[]>([])
   let encounters = $state<Encounter[]>([])
   let owners = $state<Record<string, string>>({})
   let loading = $state(true)
@@ -150,12 +151,13 @@
 
   async function reload() {
     const kept = { at: 'campaign' as const, id: campaignId }
-    const [held, board, world, played, carried, fought, seen] = await Promise.all([
+    const [held, board, world, played, carried, written, fought, seen] = await Promise.all([
       getCampaignCharacters(campaignId),
       getCampaignMaps(campaignId),
       getAll(kept, 'places') as Promise<Place[]>,
       getAll(kept, 'sessions') as Promise<Session[]>,
       getAll(kept, 'items') as Promise<Item[]>,
+      getAll(kept, 'entries') as Promise<Entry[]>,
       getCampaignEncounters(campaignId).catch(() => [] as Encounter[]),
       getProfiles(campaign ? [campaign.dm_id, ...campaign.player_ids] : [])
     ])
@@ -165,6 +167,7 @@
     places = world
     sessions = played.sort((a, b) => b.number - a.number)
     items = carried
+    entries = written
     encounters = fought
     owners = Object.fromEntries(seen.map((one) => [one.user_id, one.display_name || one.email]))
   }
@@ -428,6 +431,7 @@
           {maps}
           {sessions}
           {items}
+          {entries}
           bind:selectedId={() => mapId, openMap}
           bind:editing={() => pinId, openPin}
         />

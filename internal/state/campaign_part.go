@@ -26,6 +26,7 @@ var markerGroups = map[string]string{
 	"place":     GroupResource,
 	"item":      GroupResource,
 	"session":   GroupResource,
+	"entry":     GroupResource,
 	"character": GroupCharacter,
 }
 
