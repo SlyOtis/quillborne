@@ -645,7 +645,7 @@
   }
 
   .dnd-maps-tools {
-    --tools-body: 0fr;
+    --tools-reach: 0;
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
@@ -662,14 +662,16 @@
   }
 
   .dnd-maps-tools-open {
-    --tools-body: 1fr;
+    --tools-reach: 100vh;
   }
 
   .dnd-maps-fold {
-    display: grid;
-    grid-template-rows: var(--tools-body);
+    display: flex;
+    flex-direction: column;
     min-height: 0;
-    transition: grid-template-rows var(--speed) var(--ease);
+    max-height: var(--tools-reach);
+    overflow: hidden;
+    transition: max-height var(--speed) var(--ease);
   }
 
   @media (prefers-reduced-motion: reduce) {

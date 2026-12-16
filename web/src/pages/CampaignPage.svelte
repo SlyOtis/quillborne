@@ -263,7 +263,7 @@
 
     {#if tab === 'overview'}
       <div class="camp-grid">
-        <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length}>
+        <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
             <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="add" size="sm" /></IconBtn>
           {/snippet}
@@ -278,7 +278,7 @@
           {/if}
         </Section>
 
-        <Section title="NPCs" note="{npcs.length} met" count={npcs.length}>
+        <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
             <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name="add" size="sm" /></IconBtn>
           {/snippet}
@@ -293,7 +293,7 @@
           {/if}
         </Section>
 
-        <Section title="Places" note="{places.length} known" count={places.length}>
+        <Section title="Places" note="{places.length} known" count={places.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             {@render more('places', places.length, 6)}
             <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name="add" size="sm" /></IconBtn>
@@ -309,7 +309,7 @@
           {/if}
         </Section>
 
-        <Section title="Sessions" note="{sessions.length} played" count={sessions.length}>
+        <Section title="Sessions" note="{sessions.length} played" count={sessions.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             {@render more('sessions', sessions.length, 4)}
             <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name="add" size="sm" /></IconBtn>
@@ -327,7 +327,7 @@
           {/if}
         </Section>
 
-        <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length}>
+        <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             <Button variant="ghost" size="sm" onclick={() => openTab('maps')}>Open the maps</Button>
           {/snippet}
@@ -351,7 +351,7 @@
         </Section>
 
         {#if isDm}
-          <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length}>
+          <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length} seat="calc(var(--space-8) * 4)">
             {#snippet actions()}
               <Button variant="ghost" size="sm" onclick={() => openTab('encounter')}>Run one</Button>
             {/snippet}
@@ -374,7 +374,7 @@
           </Section>
         {/if}
 
-        <Section title="Items" note="{items.length} kept" count={items.length}>
+        <Section title="Items" note="{items.length} kept" count={items.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             {@render more('items', items.length, 6)}
           {/snippet}
@@ -522,7 +522,8 @@
   .camp-tiles {
     --camp-tile: calc(var(--space-8) * 2);
     --section-gap: var(--space-4);
-    --section-row: calc((100cqi + var(--space-4)) / round(down, (100cqi + var(--space-4)) / (var(--camp-tile) + var(--space-4)), 1) * 1.25 + var(--space-8) * 1.5);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--camp-tile) + var(--space-4)), 1));
+    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
     gap: var(--space-4);
@@ -537,7 +538,8 @@
   .camp-party {
     --camp-card: calc(var(--space-8) * 4);
     --section-gap: var(--space-3);
-    --section-row: calc(var(--space-8) * 2.5);
+    --section-cols: max(1, round(down, (100cqi + var(--space-3)) / (var(--camp-card) + var(--space-3)), 1));
+    --section-row: calc(var(--space-8) * 2);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
     gap: var(--space-3);

@@ -124,7 +124,7 @@
       </div>
     </section>
 
-    <Section title="Characters" note="{characters.length} on the roll" count={characters.length}>
+    <Section title="Characters" note="{characters.length} on the roll" count={characters.length} seat="calc(var(--space-8) * 2)">
       {#if loading}
         <div class="dnd-loading"><span class="dnd-spinner"></span></div>
       {:else if characters.length === 0}
@@ -248,7 +248,8 @@
 
   .player-tiles {
     --section-gap: var(--space-4);
-    --section-row: calc((100cqi + var(--space-4)) / round(down, (100cqi + var(--space-4)) / (9rem + var(--space-4)), 1) * 1.25 + var(--space-8) * 1.5);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (9rem + var(--space-4)), 1));
+    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-4);
