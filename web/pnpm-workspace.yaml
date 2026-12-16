@@ -1,1 +1,3 @@
 autoInstallPeers: false
+minimumReleaseAgeExclude:
+  - sly-svelte-location-router@3.4.0

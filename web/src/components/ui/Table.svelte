@@ -388,17 +388,17 @@
     width: 70%;
     height: 0.75em;
     border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    animation: dnd-table-pulse 1.4s var(--ease) infinite;
+    background: linear-gradient(90deg, var(--ground-raised) 0%, var(--ground-lift) 50%, var(--ground-raised) 100%) 0 0 / 200% 100%;
+    animation: dnd-table-shimmer 1.4s ease-in-out infinite;
   }
 
   .dnd-table-row-skeleton:nth-child(even) .dnd-table-bone {
     width: 50%;
   }
 
-  @keyframes dnd-table-pulse {
-    50% {
-      opacity: 0.4;
+  @keyframes dnd-table-shimmer {
+    to {
+      background-position: -200% 0;
     }
   }
 
