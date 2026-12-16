@@ -98,8 +98,8 @@
 
   .dnd-iconbtn > :global(svg) {
     display: block;
-    inline-size: 53%;
-    block-size: 53%;
+    inline-size: 70%;
+    block-size: 70%;
     margin: 0;
   }
 
