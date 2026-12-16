@@ -169,8 +169,7 @@
   const rows = $derived(roots.map(limb))
 
   const crumbs = $derived<Crumb[]>([
-    { id: '', title: campaign && !own ? campaign.name : 'Your own' },
-    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }] : []),
+    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }, { id: '', title: campaign && !own ? campaign.name : 'Your own' }] : []),
     ...(open ? trail : inside ? getTrail(table.pages, inside.id) : []).map((step) => ({ id: step.id, title: step.title }))
   ])
 

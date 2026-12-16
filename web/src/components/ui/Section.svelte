@@ -153,7 +153,7 @@
   .dnd-section-folds .dnd-section-fold > :global(:first-child) {
     --section-step: calc(var(--section-row, 18rem) + var(--section-gap, var(--space-4)));
     --section-peek: calc(var(--section-row, 18rem) * 1.2 + var(--section-gap, var(--space-4)));
-    --section-reach: calc(var(--section-step) * var(--section-count));
+    --section-reach: calc(var(--section-step) * (round(up, var(--section-count) / var(--section-cols, 1), 1) + 0.5));
     max-height: calc(var(--section-peek) + max(var(--section-open), 1 - var(--section-more)) * max(var(--section-reach) - var(--section-peek), 0px));
     margin: calc(var(--section-bleed) * -1) calc(var(--section-bleed) * -1) 0;
     padding: var(--section-bleed) var(--section-bleed) 0;

@@ -12,8 +12,8 @@
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import Field from "$components/ui/Field.svelte";
-  import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
+  import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, deleteRollView, getAuthor, getFormula, rollMode, rollHidden, rollView, type DiceThrow, type RollMode } from "$lib/engine";
@@ -798,7 +798,7 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         font-size: var(--text-xs);
         gap: var(--space-1);
     }

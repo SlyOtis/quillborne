@@ -146,8 +146,6 @@
   const trail = $derived(fresh ? [] : getTrail(all, recordId))
   const twigs = $derived(getRoots(all).map(limb))
   const crumbs = $derived<Crumb[]>([
-    { id: campaignId ? `/main/campaign/${campaignId}` : '/main', title: campaign ? campaign.name : 'Your own' },
-    { id: under, title: shape.many },
     ...trail.filter((step) => step.id !== recordId).map((step) => ({ id: `${under}/${step.id}`, title: step.title }))
   ])
   const names = $derived<MarBlockMention[]>(all.map((entry) => ({ id: entry.id, label: entry.title, href: entry.id, image: entry.image || undefined })))
@@ -673,7 +671,7 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-7) + var(--space-4))">
               <div class="page-gallery-fold">
                 <div class="page-gallery" aria-label="Pictures">
                   {#each one.images as address, index (address)}
@@ -698,7 +696,7 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-8) * 10)">
           <div class="page-head">
             {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
             {#if word}<p class="page-word">{word}</p>{/if}
@@ -760,7 +758,7 @@
       {/if}
 
       {#if kids.length > 0}
-        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen} style:--unfold-reach="calc(var(--space-8) * 2)">
           <div class="page-kids">
             {#each kids as kid (kid.id)}
               <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>

@@ -68,7 +68,7 @@
   </div>
 
   {#if !leaf}
-    <div class="dnd-fold-body" inert={!open} style:--fold-reach={typeof count === 'number' ? `max(${count + 1} * var(--fold-row) * 1.5, var(--space-8) * 16)` : undefined}>
+    <div class="dnd-fold-body" inert={!open} style:--fold-reach={variant === 'row' && typeof count === 'number' ? `calc(${count} * var(--fold-item, var(--space-7)) + var(--space-3))` : undefined}>
       <div class="dnd-fold-inner">{@render children?.()}</div>
     </div>
   {/if}
@@ -147,6 +147,10 @@
     text-align: start;
     cursor: pointer;
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+  }
+
+  .dnd-fold-head:not(:has(.dnd-fold-glyph)) {
+    padding-inline-start: calc(var(--fold-pad) + (var(--fold-step) - 0.875em) / 2);
   }
 
   .dnd-fold-glyph {
@@ -245,21 +249,21 @@
     display: grid;
     gap: var(--space-2);
     min-width: 0;
+    padding-block: var(--space-1);
     opacity: 0;
     transition: opacity 0.3s var(--ease);
   }
 
   .dnd-fold-open .dnd-fold-inner {
     opacity: 1;
-    padding-block: var(--space-1);
   }
 
   .dnd-fold-row {
     gap: 0;
   }
 
-  .dnd-fold-row.dnd-fold-open .dnd-fold-inner {
-    padding-block: 0 var(--space-3);
+  .dnd-fold-row .dnd-fold-inner {
+    padding-block: 0 var(--space-1);
   }
 
   @media (prefers-reduced-motion: reduce) {

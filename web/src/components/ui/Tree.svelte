@@ -129,7 +129,7 @@
   }
 
   function getReach(held: TreeRow[]): number {
-    return held.reduce((sum, row) => sum + 1 + getReach(row.kids ?? []), 0)
+    return held.reduce((sum, row) => sum + 1 + (open.has(row.id) ? getReach(row.kids ?? []) : 0), 0)
   }
 
   function holdActs(node: HTMLElement) {
@@ -513,7 +513,7 @@
 
   .dnd-tree-fold {
     --fold-open: 0;
-    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row) * 1.5);
+    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row));
     overflow: hidden;
     transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }

@@ -7,6 +7,7 @@ import { user, userProfile } from '$lib/stores/auth.store'
 import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
+  import { getRouteCrumbs } from '$lib/navigation'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -43,6 +44,12 @@ import Toast from '$components/ui/Toast.svelte'
   const campaign = $derived($userCampaigns.find((one) => one.id === ($currentCampaignId ?? character?.owner_id)) ?? $userCampaigns[0] ?? null)
   const onSheet = $derived(Boolean(character) && $resolvedRoute.path === `/main/character/${character?.id}`)
   const atHome = $derived($resolvedRoute.path === '/main')
+  const trail = $derived([
+    ...getRouteCrumbs($resolvedRoute.path, $userCampaigns).map((one) => ({ key: `route:${one.id}:${one.title}`, title: one.title, go: one.id ? () => navigate(one.id) : undefined })),
+    ...($shell.crumbs ?? [])
+      .filter((one) => one.title.trim())
+      .map((one) => ({ key: `page:${one.id}:${one.title}`, title: one.title, go: $shell.oncrumb ? () => $shell.oncrumb?.(one.id) : undefined }))
+  ])
   const searchKey = navigator.userAgent.includes('Mac') ? 'Cmd K' : 'Ctrl K'
   const seats = $derived(campaign ? [campaign.dm_id, ...campaign.player_ids.filter((id) => id !== campaign.dm_id)] : [])
   let profiles = $state<Record<string, Profile>>({})
@@ -258,9 +265,9 @@ import Toast from '$components/ui/Toast.svelte'
 
     {#if $shell.title}
       <nav class="dnd-shell-trail" aria-label="Where you are">
-        {#each ($shell.crumbs ?? []).filter((one) => one.title.trim()) as step (step.id)}
-          {#if $shell.oncrumb}
-            <button type="button" class="dnd-shell-crumb" title={step.title} onclick={() => $shell.oncrumb?.(step.id)}>{step.title}</button>
+        {#each trail as step (step.key)}
+          {#if step.go}
+            <button type="button" class="dnd-shell-crumb" title={step.title} onclick={step.go}>{step.title}</button>
           {:else}
             <span class="dnd-shell-crumb">{step.title}</span>
           {/if}

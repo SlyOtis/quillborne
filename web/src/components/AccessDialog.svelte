@@ -533,7 +533,7 @@
         </span>
       </div>
 
-      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen}>
+      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen} style:--unfold-reach="calc(var(--space-8) * 5.5)">
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
@@ -589,7 +589,7 @@
           </span>
         </div>
 
-        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen}>
+        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen} style:--unfold-reach="calc(var(--space-8) * 4 + var(--space-2))">
           <div class="access-fold">
             <div class="access-list dnd-scroll">
               <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
