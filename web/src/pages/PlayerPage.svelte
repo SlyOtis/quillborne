@@ -155,7 +155,7 @@
 {/snippet}
 
 {#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void)}
-  <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 1.25)">
+  <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 3.5)">
     {#if loading}
       <div class="dnd-loading"><span class="dnd-spinner"></span></div>
     {:else if rows.length === 0}
@@ -258,7 +258,7 @@
         {/if}
       </Section>
 
-      <Section title="Campaigns" note="{runs.length} run, {plays.length} played" count={campaigns.length} seat="calc(var(--space-8) * 1.25)">
+      <Section title="Campaigns" note="{runs.length} run, {plays.length} played" count={campaigns.length} seat="calc(var(--space-8) * 3.5)">
         {#if campaigns.length === 0}
           <p class="player-note">No table of theirs is open to you.</p>
         {:else}
@@ -274,7 +274,7 @@
       {@render resources('Maps', charts, 'No map of theirs is open to you.')}
       {@render resources('Items', items, 'No item of theirs is open to you.')}
 
-      <Section title="Spells" note={count(spells.length, 'spell', 'spells')} count={spells.length} seat="calc(var(--space-8) * 1.25)">
+      <Section title="Spells" note={count(spells.length, 'spell', 'spells')} count={spells.length} seat="calc(var(--space-8) * 3.5)">
         {#if loading}
           <div class="dnd-loading"><span class="dnd-spinner"></span></div>
         {:else if spells.length === 0}
@@ -437,8 +437,12 @@
   }
 
   .player-rows {
+    --player-seat: calc(var(--space-8) * 3.5);
+    --section-gap: var(--space-2);
+    --section-cols: max(1, round(down, (100cqi + var(--space-2)) / (var(--player-seat) + var(--space-2)), 1));
+    --section-row: calc(var(--space-8) * 1.5);
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--player-seat), 100%), 1fr));
     gap: var(--space-2);
     min-width: 0;
   }
