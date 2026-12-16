@@ -26,7 +26,6 @@
   import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Fold from '$components/ui/Fold.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
@@ -111,7 +110,6 @@
   let campaigns = $state<Campaign[]>(kept.campaigns)
   let loading = $state(kept.key === '')
   let error = $state<string | null>(null)
-  let unfolded = $state(new Set<string>())
   let advanced = $state(false)
   let strip = $state<HTMLElement>()
 
@@ -259,17 +257,20 @@
       .filter((one) => one.key !== 'actions')
       .map((one) => ({ value: one.key, label: one.label, disabled: one.key === 'name' }))
   )
-  const groups = $derived<{ id: string; title: string; glyph: GlyphName; rows: TableRow[] }[]>([
+  const groups = $derived<TableRow[]>([
     ...systems.flatMap((one) =>
       one.types.flatMap((type) => {
         const kids = shown.filter((line) => line.system.id === one.id && line.monster.type === type.id)
         if (kids.length === 0) return []
-        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, rows: kids.map((line) => ({ id: line.id })) }]
+        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, kids: kids.map(getLeaf) }]
       })
-    )
+    ),
+    ...shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map(getLeaf)
   ])
 
-  const strays = $derived<TableRow[]>(shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map((line) => ({ id: line.id })))
+  function getLeaf(line: Line): TableRow {
+    return { id: line.id, glyph: line.monster.image ? undefined : line.glyph }
+  }
 
   const listed = $derived<TableRow[]>(shown.map((line) => ({ id: line.id })))
 
@@ -340,13 +341,6 @@
 
   function inspect(id: string) {
     putQuery({ inspect: (inspected.has(id) ? [...inspected].filter((one) => one !== id) : [...inspected, id]).join(',') || null })
-  }
-
-  function unfold(id: string) {
-    const next = new Set(unfolded)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    unfolded = next
   }
 
   function slide(way: number) {
@@ -464,7 +458,13 @@
 {#snippet cell(key: string, row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
-    {#if key === 'name'}
+    {#if key === 'name' && tree}
+      <span class="lair-line">
+        {#if line.monster.image}<span class="lair-thumb"><StoredImage src={line.monster.image} alt="" /></span>{/if}
+        <a class="lair-title" href="{HOME}/{line.id}">{line.monster.name}</a>
+        <span class="lair-under" class:lair-under-lit={line.homebrew}>{line.under}</span>
+      </span>
+    {:else if key === 'name'}
       <span class="lair-named">
         <span class="lair-face">
           {#if line.monster.image}
@@ -541,14 +541,7 @@
         <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
       </div>
     {:else if tree}
-      {#each groups as group (group.id)}
-        <Fold title={group.title} glyph={group.glyph} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
-          {@render listing(group.rows)}
-        </Fold>
-      {/each}
-      {#if strays.length > 0}
-        {@render listing(strays)}
-      {/if}
+      {@render listing(groups)}
     {:else}
       {@render listing(listed)}
     {/if}
@@ -678,6 +671,41 @@
     flex-direction: column;
     gap: var(--space-0);
     min-width: 0;
+  }
+
+  .lair-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .lair-line .lair-title {
+    flex: none;
+    font-size: inherit;
+  }
+
+  .lair-line .lair-under {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lair-thumb {
+    display: flex;
+    flex: none;
+    block-size: 1lh;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+  }
+
+  .lair-thumb :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .lair-fold {
