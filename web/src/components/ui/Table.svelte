@@ -110,6 +110,14 @@
     return held.flatMap((row) => ((row.kids ?? []).length > 0 ? [row.id, ...branchesOf(row.kids ?? [])] : []))
   }
 
+  function countOf(held: TableRow[]): number {
+    return held.reduce((sum, row) => sum + 1 + countOf(row.kids ?? []), 0)
+  }
+
+  function heldOf(held: TableRow[]): number {
+    return held.reduce((sum, row) => sum + (expandedRowKeys.has(row.id) ? 1 : 0) + heldOf(row.kids ?? []), 0)
+  }
+
   function toggle(id: string) {
     const next = new Set(opened)
     if (next.has(id)) next.delete(id)
@@ -251,7 +259,7 @@
     {/each}
   </div>
   {#if rowExpanded && !branch}
-    <div class="dnd-table-unfold" class:dnd-table-unfold-open={expandedRowKeys.has(row.id)} role="row" inert={!expandedRowKeys.has(row.id)}>
+    <div class="dnd-table-unfold dnd-table-unfold-panel" class:dnd-table-unfold-open={expandedRowKeys.has(row.id)} role="row" inert={!expandedRowKeys.has(row.id)}>
       <div class="dnd-table-expanded" role="cell">
         {#if seen.has(row.id)}
           <div class="dnd-table-expanded-cell">{@render rowExpanded(row)}</div>
@@ -267,7 +275,7 @@
   {@const open = branch && opened.has(row.id)}
   {@render line(row, guides, branch, open)}
   {#if branch}
-    <div class="dnd-table-unfold" class:dnd-table-unfold-open={open} inert={!open}>
+    <div class="dnd-table-unfold" class:dnd-table-unfold-open={open} inert={!open} style:--table-held={countOf(kids)} style:--table-panels={heldOf(kids)}>
       <div class="dnd-table-nest" role="rowgroup">
         {#each kids as kid, at (kid.id)}
           {@render limb(kid, [...guides, at < kids.length - 1])}
@@ -277,7 +285,7 @@
   {/if}
 {/snippet}
 
-<div class="dnd-table" class:dnd-table-tree={tree} style:--table-columns={template}>
+<div class="dnd-table" class:dnd-table-tree={tree} style:--table-columns={template} style:--table-span={columns.length}>
   <div class="dnd-table-grid" role="table">
     <div class="dnd-table-head" role="row">
       {#each columns as column, at (column.key)}
@@ -477,17 +485,24 @@
   }
 
   .dnd-table-unfold {
-    --table-unfold: 0fr;
+    --table-unfold: 0px;
+    --table-row-most: calc(1lh + var(--table-pad, var(--space-2)) * 2 + var(--space-2));
+    --table-panel-most: 300vh;
     display: grid;
     grid-template-columns: subgrid;
-    grid-template-rows: var(--table-unfold);
     grid-column: 1 / -1;
     min-width: 0;
-    transition: grid-template-rows 0.26s var(--ease);
+    max-height: var(--table-unfold);
+    overflow: hidden;
+    transition: max-height 0.3s var(--ease);
   }
 
   .dnd-table-unfold-open {
-    --table-unfold: 1fr;
+    --table-unfold: calc(var(--table-held, 0) * var(--table-row-most) + var(--table-panels, 0) * var(--table-panel-most));
+  }
+
+  .dnd-table-unfold-panel.dnd-table-unfold-open {
+    --table-unfold: var(--table-panel-most);
   }
 
   .dnd-table-nest {
@@ -741,6 +756,10 @@
 
     .dnd-table-tree .dnd-table-row {
       padding-block: 0 var(--space-1);
+    }
+
+    .dnd-table-unfold {
+      --table-row-most: calc(var(--table-span) * 1.5lh + var(--space-3));
     }
 
     .dnd-table-tree .dnd-table-td {
