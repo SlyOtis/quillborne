@@ -20,6 +20,8 @@
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
+  import Switch from "$components/ui/Switch.svelte";
+  import { availableThemes, getTheme } from "$lib/dialogs/theme";
 
   const {unsubscribeChat, chatStore} = getChatLog()
 
@@ -101,6 +103,16 @@
     { id: "advantage", title: "Roll the next d20 with advantage", glyph: "arrowup" },
     { id: "disadvantage", title: "Roll the next d20 with disadvantage", glyph: "arrowdown" }
   ]
+
+  const NEXT: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
+    { id: "normal", title: "Roll the next d20 straight", glyph: "minus" },
+    ...MODES
+  ]
+
+  const themeName = $derived.by(() => {
+    if (pane !== 'rolls' || isDialogOpen) return ''
+    return availableThemes.find((one) => one.id === getTheme())?.name ?? ''
+  })
 
   $effect(() => {
     const campaignId = $currentCampaignId
@@ -371,33 +383,60 @@
             </div>
         {:else if pane === 'rolls'}
             <div class="pane pane-rolls" role="group" aria-label="How rolls are shown">
-                <section class="pane-part" aria-labelledby="chat-set-rolls">
+                <section class="set-part" aria-labelledby="chat-set-rolls">
                     <h3 class="pane-head" id="chat-set-rolls">Rolls</h3>
-                    <div class="pane-chips">
-                        <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
-                        <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
-                        <Chip on={$rollView.others} onclick={() => rollView.update((view) => ({ ...view, others: !view.others }))}>Dice from others</Chip>
-                        <Chip on={$rollView.labels} onclick={() => rollView.update((view) => ({ ...view, labels: !view.labels }))}>Labels</Chip>
-                    </div>
+                    {@render switchRow('Formula and dice', 'The formula and each die under a roll', $rollView.detail === 'full', (next) => rollView.update((view) => ({ ...view, detail: next ? 'full' : 'compact' })))}
+                    {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
+                    {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
+                    {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
                 </section>
-                <section class="pane-part" aria-labelledby="chat-set-dice">
+                <section class="set-part" aria-labelledby="chat-set-throw">
+                    <h3 class="pane-head" id="chat-set-throw">Rolling</h3>
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">Next d20</span><span class="set-hint">Straight, with advantage or with disadvantage</span></span>
+                        <ToggleGroup label="Next d20">
+                            {#each NEXT as one (one.id)}
+                                <IconBtn title={one.title} active={$rollMode === one.id} onclick={() => rollMode.set(one.id)}>
+                                    <Glyph name={one.glyph} size="sm" />
+                                </IconBtn>
+                            {/each}
+                        </ToggleGroup>
+                    </div>
+                    {#if isDm}
+                        <div class="set-row">
+                            <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint">{$rollHidden ? 'Hidden: they reach only you' : 'Open: the whole table sees them'}</span></span>
+                            <ToggleGroup label="Who sees your rolls">
+                                <IconBtn title="Open to the table" active={!$rollHidden} onclick={() => rollHidden.set(false)}>
+                                    <Glyph name="reveal" size="sm" />
+                                </IconBtn>
+                                <IconBtn title="Hidden from the table" active={$rollHidden} onclick={() => rollHidden.set(true)}>
+                                    <Glyph name="conceal" size="sm" />
+                                </IconBtn>
+                            </ToggleGroup>
+                        </div>
+                    {/if}
+                </section>
+                <section class="set-part" aria-labelledby="chat-set-dice">
                     <h3 class="pane-head" id="chat-set-dice">Dice</h3>
-                    <div class="pane-chips">
-                        {#each DICE_STYLES as one (one.id)}
-                            <Chip on={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>{one.title}</Chip>
-                        {/each}
-                        <Chip on={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>Animations</Chip>
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{DICE_STYLES.find((one) => one.id === $rollView.dice)?.title}</span></span>
+                        <ToggleGroup label="Dice style">
+                            {#each DICE_STYLES as one (one.id)}
+                                <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
+                                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-width="2" style:fill="var(--dice-{one.id}-body)" style:stroke="var(--dice-{one.id}-trim)" /></svg>
+                                </IconBtn>
+                            {/each}
+                        </ToggleGroup>
                     </div>
+                    {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
                 </section>
-                <section class="pane-part" aria-labelledby="chat-set-table">
+                <section class="set-part" aria-labelledby="chat-set-table">
                     <h3 class="pane-head" id="chat-set-table">Table</h3>
-                    <div class="pane-chips">
-                        <Chip on={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>Sound</Chip>
-                        {#if isDm}
-                            <Chip on={$rollHidden} onclick={() => rollHidden.update((hidden) => !hidden)}>Hidden rolls</Chip>
-                        {/if}
-                        <Button variant="plain" size="sm" onclick={() => postUIAction('openThemeDialog')}>Change theme</Button>
-                    </div>
+                    {@render switchRow('Sound', 'Sounds on a roll and a hit', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
+                    <button type="button" class="set-row set-open" onclick={() => postUIAction('openThemeDialog')}>
+                        <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
+                        <span class="set-value">{themeName}<Glyph name="chevronright" size="sm" /></span>
+                    </button>
                 </section>
             </div>
         {/if}
@@ -457,6 +496,13 @@
         </div>
     </div>
 </div>
+
+{#snippet switchRow(label: string, hint: string, on: boolean, change: (next: boolean) => void)}
+    <div class="set-row">
+        <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
+        <Switch {label} {on} onchange={change} />
+    </div>
+{/snippet}
 
 <BaseDialog bind:isOpen={trayOpen} title="Pick dice" width="min(24rem, 92vw)">
     <div class="tray">
@@ -647,18 +693,24 @@
     .pane-rolls {
         flex-direction: column;
         flex-wrap: nowrap;
-        gap: var(--space-2);
+        gap: 0;
+        max-height: 55%;
+        padding-block: 0;
     }
 
-    .pane-part {
+    .set-part {
         display: flex;
         flex-direction: column;
-        gap: var(--space-1);
         min-width: 0;
+        padding-block: var(--space-2);
+    }
+
+    .set-part + .set-part {
+        border-block-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     }
 
     .pane-head {
-        margin: 0;
+        margin: 0 0 var(--space-1);
         font-family: var(--font-display);
         font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
@@ -668,11 +720,62 @@
         color: var(--ink-faint);
     }
 
-    .pane-chips {
+    .set-row {
         display: flex;
-        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        min-width: 0;
+        padding-block: var(--space-1);
+    }
+
+    .set-words {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .set-label {
+        font-size: var(--text-sm);
+        color: var(--ink);
+    }
+
+    .set-hint {
+        overflow: hidden;
+        font-size: var(--text-xs);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink-faint);
+    }
+
+    .set-open {
+        width: 100%;
+        margin: 0;
+        padding-inline: 0;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        text-align: start;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .set-open:hover .set-label {
+        color: var(--metal-bright);
+    }
+
+    .set-open:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .set-value {
+        display: inline-flex;
+        flex: none;
         align-items: center;
         gap: var(--space-1);
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
     }
 
     .pane-order {
