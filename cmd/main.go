@@ -88,7 +88,7 @@ func main() {
 	if _, err := sdb.Init(e.Logger); err != nil {
 		log.Fatalf("samna auth db init: %v", err)
 	}
-	if err := broker.Init(context.Background(), db.Instance().DB); err != nil {
+	if err := broker.Init(context.Background(), db.Instance().DB, handler.GetVerdicts); err != nil {
 		log.Fatalf("init broker: %v", err)
 	}
 	if err := storage.Init(context.Background()); err != nil {

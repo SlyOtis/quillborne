@@ -432,17 +432,17 @@ describe('who is online at the table', () => {
   it('folds the presence events heard since the stream opened into the members online', async () => {
     const seen: unknown[] = []
     wire.heard = [
-      { kind: 'presence', op: 'create', id: 'testy' },
-      { kind: 'presence', op: 'create', id: 'pip' },
-      { kind: 'presence', op: 'create', id: 'brann' },
-      { kind: 'presence', op: 'delete', id: 'pip' }
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'testy' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'pip' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'brann' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'delete', id: 'pip' }
     ]
 
     getCampaignPresenceStream('camp-1', (userIds) => seen.push(userIds))
     await settle()
 
     expect(seen).toEqual([['brann', 'testy']])
-    expect(wire.polls[0]).toMatchObject({ path: '/campaign/camp-1/stream', kind: 'presence' })
+    expect(wire.polls[0]).toMatchObject({ path: '/campaign:camp-1', kind: 'presence' })
     expect(wire.calls).toEqual([])
   })
 })
@@ -457,7 +457,7 @@ describe('the campaign chat the table reads', () => {
 
     expect(wire.calls).toEqual([{ method: 'GET', path: '/campaign/camp-1/chat', body: undefined }])
     expect(seen).toEqual([[{ id: 'one' }]])
-    expect(wire.polls[0]).toMatchObject({ path: '/campaign/camp-1/stream', kind: 'chat' })
+    expect(wire.polls[0]).toMatchObject({ path: '/campaign:camp-1', kind: 'chat' })
   })
 
   it('stops reading once stopped', () => {
