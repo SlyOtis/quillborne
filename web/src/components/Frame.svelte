@@ -258,7 +258,7 @@ import Toast from '$components/ui/Toast.svelte'
         </span>
         <span class="dnd-shell-chip-lines">
           <span class="dnd-shell-chip-name">{character?.metadata.name ?? 'No character chosen'}</span>
-          <span class="dnd-shell-chip-mail">{character ? `Level ${character.metadata.level} ${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
+          <span class="dnd-shell-chip-mail">{character ? `Lvl ${character.metadata.level} ${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
         </span>
       </button>
       <button type="button" class="dnd-shell-chip" title={campaign ? `Open ${campaign.name}` : 'Raise a campaign'} onclick={() => navigate(campaign ? `/main/campaign/${campaign.id}` : '/main/create/campaign')}>
