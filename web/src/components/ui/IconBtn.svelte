@@ -105,7 +105,10 @@
     transition: filter var(--speed) var(--ease);
   }
 
-  .dnd-iconbtn:hover:not(:disabled) > :global(svg),
+  .dnd-iconbtn:hover:not(:disabled) {
+    background: var(--ground-veil);
+  }
+
   .dnd-iconbtn-on > :global(svg) {
     filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
