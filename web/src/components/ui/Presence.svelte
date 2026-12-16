@@ -161,18 +161,4 @@
     object-fit: cover;
   }
 
-  @media (max-width: 40rem) {
-    .dnd-presence-item {
-      inline-size: 2.75rem;
-      block-size: 2.75rem;
-    }
-
-    .dnd-presence-item ~ .dnd-presence-item {
-      margin-inline-start: var(--space-2);
-    }
-
-    .dnd-presence-item {
-      font-size: var(--text-md);
-    }
-  }
 </style>
