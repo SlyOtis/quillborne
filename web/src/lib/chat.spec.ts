@@ -23,7 +23,8 @@ const wire = vi.hoisted(() => {
   return {
     posted: [] as Array<{ campaignId: string, entry: Record<string, unknown> }>,
     listeners: [] as Array<{ campaignId: string, onChange: (entries: ChatEntry[]) => void }>,
-    stopped: [] as string[]
+    stopped: [] as string[],
+    deleted: [] as string[]
   }
 })
 
@@ -44,7 +45,12 @@ vi.mock('./api', async (original) => ({
   },
   getCharacter: () => Promise.resolve({ owner_id: 'home' }),
   getVehicle: (id: string) => Promise.resolve(id === 'ship-1' ? { owner_id: 'camp-9' } : null),
-  getCsrfHeaders: () => ({})
+  getCsrfHeaders: () => ({}),
+  getCampaignChat: () => Promise.resolve([{ id: 'mine', author_id: 'lars' }, { id: 'theirs', author_id: 'dis' }]),
+  deleteCampaignChat: (campaignId: string, entryId: string) => {
+    wire.deleted.push(`${campaignId}/${entryId}`)
+    return Promise.resolve()
+  }
 }))
 
 import { deleteChatLog, getCalc, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
@@ -307,6 +313,18 @@ describe('the roll log outside a campaign', () => {
 
     expect(wire.posted).toEqual([])
     expect(wire.listeners).toEqual([])
+  })
+
+  it('clears only your own entries at a campaign table', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+    wire.deleted.length = 0
+
+    currentCampaignId.set('camp-1')
+    await deleteChatLog()
+
+    expect(wire.deleted).toEqual(['camp-1/mine'])
   })
 
   it('clears the rolls kept on the device', () => {

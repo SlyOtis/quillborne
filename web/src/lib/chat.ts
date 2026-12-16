@@ -1,4 +1,4 @@
-import { getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
+import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
@@ -189,9 +189,14 @@ function postCampaignScope(): Unsubscriber {
   })
 }
 
-export function deleteChatLog() {
+export async function deleteChatLog() {
   replicateStore.set([]);
   deleteRollLog();
+  const campaignId = get(currentCampaignId);
+  const me = getAuthor().author_id;
+  if (!campaignId || !me) return;
+  const entries = await getCampaignChat(campaignId);
+  await Promise.all(entries.filter(entry => entry.author_id === me).map(entry => deleteCampaignChat(campaignId, entry.id)));
 }
 
 export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: Unsubscriber } {

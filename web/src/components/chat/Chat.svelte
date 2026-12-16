@@ -399,8 +399,8 @@
                 <section class="set-part" aria-labelledby="chat-set-keep">
                     <h3 class="pane-head" id="chat-set-keep">On this device</h3>
                     <div class="set-row">
-                        <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages kept here, outside a campaign</span></span>
-                        <Button variant="danger" size="sm" onclick={deleteChatLog}>Clear</Button>
+                        <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages you wrote, here and at this table</span></span>
+                        <Button variant="danger" size="sm" onclick={() => deleteChatLog().catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))}>Clear</Button>
                     </div>
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">These settings</span><span class="set-hint">Back to how the drawer started</span></span>
