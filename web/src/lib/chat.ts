@@ -3,7 +3,7 @@ import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
 import type {RollLog, RollLogItem} from "./types";
-import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
+import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, deleteRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
 import type {Character} from "./character.types";
 import { ChangeActions, undoLastChange, redoLastChange } from "./changelog";
 import { userDetails, userProfile } from "./stores/auth.store";
@@ -187,6 +187,11 @@ function postCampaignScope(): Unsubscriber {
 
     currentCampaignId.set(null);
   })
+}
+
+export function deleteChatLog() {
+  replicateStore.set([]);
+  deleteRollLog();
 }
 
 export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: Unsubscriber } {

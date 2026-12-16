@@ -3,7 +3,7 @@
   import type { Encounter, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postUIAction, rollFormula} from "$lib/chat";
+  import {type ChatLog, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postUIAction, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userDetails, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -17,7 +17,8 @@
   import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
-  import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
+  import { DICE_STYLES, deleteRollView, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
+  import { chatOpen, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
   import Switch from "$components/ui/Switch.svelte";
@@ -83,7 +84,7 @@
 
   function rollDie(die: number, amount = 1, bonus = 0) {
     const mode = die === 20 && amount === 1 ? $rollMode : 'normal'
-    if (die === 20 && amount === 1) rollMode.set('normal')
+    if (die === 20 && amount === 1) rollMode.set($rollView.mode)
     rollFormula(`${amount}d${die}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ''}${mode === 'advantage' ? 'adv' : mode === 'disadvantage' ? 'dis' : ''}`)
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
   }
@@ -105,8 +106,9 @@
   ]
 
   const NEXT: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
-    { id: "normal", title: "Roll the next d20 straight", glyph: "minus" },
-    ...MODES
+    { id: "normal", title: "Straight", glyph: "minus" },
+    { id: "advantage", title: "With advantage", glyph: "arrowup" },
+    { id: "disadvantage", title: "With disadvantage", glyph: "arrowdown" }
   ]
 
   const themeName = $derived.by(() => {
@@ -135,6 +137,15 @@
   $effect(() => {
     chatLog.length || stateThinking?.length || stateError?.length || showHidden;
     scroller?.scrollTo(0, scroller.scrollHeight)
+  })
+
+  let seen = Date.now()
+
+  $effect(() => {
+    const latest = chatLog.reduce((last, item) => Math.max(last, item.createdAt.getTime()), 0)
+    if (latest <= seen) return
+    seen = latest
+    if ($rollView.follow && !$chatOpen) uiStore.openChat()
   })
 
   function onKeyDown(e: KeyboardEvent) {
@@ -389,14 +400,16 @@
                     {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
                     {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
                     {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
+                    {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
+                    {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
                 </section>
                 <section class="set-part" aria-labelledby="chat-set-throw">
                     <h3 class="pane-head" id="chat-set-throw">Rolling</h3>
                     <div class="set-row">
-                        <span class="set-words"><span class="set-label">Next d20</span><span class="set-hint">Straight, with advantage or with disadvantage</span></span>
-                        <ToggleGroup label="Next d20">
+                        <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
+                        <ToggleGroup label="Every d20">
                             {#each NEXT as one (one.id)}
-                                <IconBtn title={one.title} active={$rollMode === one.id} onclick={() => rollMode.set(one.id)}>
+                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => { rollView.update((view) => ({ ...view, mode: one.id })); rollMode.set(one.id) }}>
                                     <Glyph name={one.glyph} size="sm" />
                                 </IconBtn>
                             {/each}
@@ -437,6 +450,17 @@
                         <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
                         <span class="set-value">{themeName}<Glyph name="chevronright" size="sm" /></span>
                     </button>
+                </section>
+                <section class="set-part" aria-labelledby="chat-set-keep">
+                    <h3 class="pane-head" id="chat-set-keep">On this device</h3>
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages kept here, outside a campaign</span></span>
+                        <Button variant="danger" size="sm" onclick={deleteChatLog}>Clear</Button>
+                    </div>
+                    <div class="set-row">
+                        <span class="set-words"><span class="set-label">These settings</span><span class="set-hint">Back to how the drawer started</span></span>
+                        <Button variant="ghost" size="sm" onclick={deleteRollView}>Reset</Button>
+                    </div>
                 </section>
             </div>
         {/if}

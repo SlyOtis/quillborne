@@ -351,6 +351,23 @@ html {
   font-size: 100%;
 }
 
+:root[data-text='sm'] {
+  font-size: 93.75%;
+}
+
+:root[data-text='lg'] {
+  font-size: 112.5%;
+}
+
+:root[data-motion='off'] {
+  --speed: 0s;
+}
+
+:root[data-flourish='off'] .dnd-frame::after,
+:root[data-flourish='off'] .dnd-rail::after {
+  display: none;
+}
+
 html,
 body,
 #app {

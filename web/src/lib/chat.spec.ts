@@ -47,7 +47,7 @@ vi.mock('./api', async (original) => ({
   getCsrfHeaders: () => ({})
 }))
 
-import { getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -285,6 +285,16 @@ describe('the roll log outside a campaign', () => {
 
     expect(wire.posted).toEqual([])
     expect(wire.listeners).toEqual([])
+  })
+
+  it('clears the rolls kept on the device', () => {
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    rollStore.set([rolled('2026-09-06T10:03:00.000Z', 'Lars rolls alone')])
+    deleteChatLog()
+
+    expect(get(log.chatStore)).toEqual([])
   })
 
   it('keeps showing the local roll log', () => {
