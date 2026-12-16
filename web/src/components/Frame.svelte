@@ -1019,6 +1019,11 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (max-width: 860px) {
+    .dnd-shell-crumb:not(.dnd-shell-crumb-here),
+    .dnd-shell-crumb-mark {
+      display: none;
+    }
+
     .dnd-shell-player-lines {
       display: none;
     }
@@ -1095,28 +1100,28 @@ import Toast from '$components/ui/Toast.svelte'
     }
 
     .dnd-shell-chip {
-      min-height: 2.75rem;
-      padding: 0;
-      background: none;
+      --chip-face: var(--size-face);
+      --chip-tail: 0.7em;
     }
 
-    .dnd-shell-chip::before,
-    .dnd-shell-chip::after {
-      display: none;
+    .dnd-shell-handle-start > :global(.dnd-sigil),
+    .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
+      --sigil-d: 2rem;
     }
 
-    .dnd-shell-stack > .dnd-shell-chip-round {
-      margin-inline-end: 0;
-      padding-inline-end: 0;
+    .dnd-shell-handle > :global(.dnd-crest) {
+      block-size: 1.35rem;
     }
 
-    .dnd-shell-stack > .dnd-shell-chip:last-child {
-      filter: none;
+    button.dnd-shell-handle {
+      inline-size: 2rem;
+      block-size: 2rem;
+      margin-inline: 0;
     }
 
-    .dnd-shell-chip-face {
-      width: 2.75rem;
-      height: 2.75rem;
+    .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
     }
   }
 
