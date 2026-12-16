@@ -200,3 +200,94 @@ func TestAPublicSpellIsReadByEveryPlayerAndWrittenByItsWriterAlone(t *testing.T)
 		t.Fatalf("the writer could not delete their spell: %d", status)
 	}
 }
+
+func TestASpellMadeByHandAnswersItsHomebrewMarkOnTheNextRead(t *testing.T) {
+	requireStack(t)
+	spellID := postSpell(t, dungeonMaster, `{"name":"Tallow Bolt","level":1,"is_homebrew":true}`)
+	importedID := postSpell(t, dungeonMaster, `{"name":"Magic Missile","level":1,"source":"Basic Rules"}`)
+	params := map[string]string{"id": spellID}
+	read := func(params map[string]string) bool {
+		t.Helper()
+		status, answer := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetSpell)
+		if status != http.StatusOK {
+			t.Fatalf("GetSpell: %d %+v", status, answer.Error)
+		}
+		var view struct {
+			IsHomebrew *bool `json:"is_homebrew"`
+		}
+		if err := json.Unmarshal(answer.Data, &view); err != nil || view.IsHomebrew == nil {
+			t.Fatalf("a spell answered without is_homebrew: %s", string(answer.Data))
+		}
+		return *view.IsHomebrew
+	}
+	if !read(params) {
+		t.Fatalf("a spell written with is_homebrew did not answer it on the next read")
+	}
+	if read(map[string]string{"id": importedID}) {
+		t.Fatalf("a spell written without is_homebrew answered it set")
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Tallow Bolt, Banked"}`, params, handler.PutSpell); status != http.StatusOK {
+		t.Fatalf("PutSpell: %d %+v", status, answer.Error)
+	}
+	if !read(params) {
+		t.Fatalf("a change without is_homebrew cleared the mark")
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"is_homebrew":false}`, params, handler.PutSpell); status != http.StatusOK {
+		t.Fatalf("PutSpell: %d %+v", status, answer.Error)
+	}
+	if read(params) {
+		t.Fatalf("a spell changed to is_homebrew false still answered it set")
+	}
+}
+
+func TestTheHomebrewFilterListsOnlyTheSpellsAPlayerMadeByHand(t *testing.T) {
+	requireStack(t)
+	homebrewID := postSpell(t, dungeonMaster, `{"name":"Wick Ward","is_homebrew":true}`)
+	importedID := postSpell(t, dungeonMaster, `{"name":"Shield","source":"Basic Rules"}`)
+
+	status, homebrew := call(t, dungeonMaster, http.MethodGet, "/api/spell?homebrew=true", "", nil, handler.GetSpells)
+	if status != http.StatusOK {
+		t.Fatalf("GetSpells?homebrew=true: %d %+v", status, homebrew.Error)
+	}
+	if !listed(t, homebrew, homebrewID) {
+		t.Fatalf("the homebrew list lacks a spell made by hand")
+	}
+	if listed(t, homebrew, importedID) {
+		t.Fatalf("the homebrew list holds an imported spell")
+	}
+	var rows []struct {
+		IsHomebrew bool `json:"is_homebrew"`
+	}
+	if err := json.Unmarshal(homebrew.Data, &rows); err != nil {
+		t.Fatalf("not a list of spells: %s", string(homebrew.Data))
+	}
+	for _, row := range rows {
+		if !row.IsHomebrew {
+			t.Fatalf("the homebrew list holds a spell without the mark: %s", string(homebrew.Data))
+		}
+	}
+	if _, all := call(t, dungeonMaster, http.MethodGet, "/api/spell", "", nil, handler.GetSpells); !listed(t, all, homebrewID) || !listed(t, all, importedID) {
+		t.Fatalf("the list without the filter lacks one of the two spells")
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/api/spell?homebrew=maybe", "", nil, handler.GetSpells); status != http.StatusBadRequest {
+		t.Fatalf("a bad homebrew answered %d, want 400", status)
+	}
+}
+
+func TestAnotherPlayerFindsAPublicHomebrewSpellThroughTheFilterButNeverAPrivateOne(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	publicID := postSpell(t, dungeonMaster, `{"name":"Lantern Oath","is_homebrew":true,"is_public":true}`)
+	privateID := postSpell(t, dungeonMaster, `{"name":"Cellar Hush","is_homebrew":true}`)
+
+	status, theirs := call(t, player, http.MethodGet, "/api/spell?user_id="+dungeonMaster.String()+"&homebrew=true", "", nil, handler.GetSpells)
+	if status != http.StatusOK {
+		t.Fatalf("a player was refused another's homebrew list: %d %+v", status, theirs.Error)
+	}
+	if !listed(t, theirs, publicID) {
+		t.Fatalf("another player's homebrew list lacks a public homebrew spell")
+	}
+	if listed(t, theirs, privateID) {
+		t.Fatalf("another player's homebrew list holds a private homebrew spell")
+	}
+}

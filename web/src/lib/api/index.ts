@@ -345,7 +345,7 @@ export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<
 
 export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
 
-export const getSpells = (filter: { owner_id?: string; user_id?: string } = {}) => apiGet<Spell[]>(path('spell', filter))
+export const getSpells = (filter: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) => apiGet<Spell[]>(path('spell', filter))
 
 export const getSpell = (spellId: string) =>
   apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
