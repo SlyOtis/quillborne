@@ -141,7 +141,7 @@
   }
 
   .dnd-fold-on .dnd-fold-head {
-    background: var(--ground-veil);
+    background: var(--metal-wash);
     color: var(--metal-bright);
   }
 

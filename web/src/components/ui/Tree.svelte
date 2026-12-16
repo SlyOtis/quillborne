@@ -262,7 +262,7 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 1.875rem;
+    --tree-row: 2.5rem;
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
@@ -416,7 +416,8 @@
     font-family: var(--font-body);
     font-size: inherit;
     text-align: start;
-    color: var(--ink-dim);
+    font-weight: 600;
+    color: var(--ink);
     cursor: pointer;
     transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
@@ -424,7 +425,7 @@
   .dnd-tree-glyph {
     display: flex;
     flex: none;
-    color: var(--ink-faint);
+    color: var(--metal);
   }
 
   .dnd-tree-text {
@@ -448,10 +449,6 @@
 
   .dnd-tree-row-on .dnd-tree-glyph {
     color: var(--metal-bright);
-  }
-
-  .dnd-tree-row-on .dnd-tree-text {
-    font-weight: 600;
   }
 
   .dnd-tree-stem:focus-visible {
