@@ -172,7 +172,7 @@ components:
 
 **Creative North Star: "A Book in a Lamplit Room"**
 
-Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space; the frames, rails and grain The Fantasy Touches names are the only marks on them.
+Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is a forest night green, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space; the frames, rails and grain The Fantasy Touches names are the only marks on them.
 
 The fantasy is a light touch: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
 
@@ -206,7 +206,7 @@ The hearth theme is the default and lives in `:root` in `web/src/app.css`; every
 ## Typography
 
 **Display and figures:** Fraunces, with `font-variation-settings: var(--font-display-axes)`, `'SOFT' 60, 'WONK' 0`, which rounds its serifs a little and keeps its letterforms calm.
-**Body and UI:** Figtree, for every control, label, tab, button and line of interface text.
+**Body and UI:** Figtree, for every control, label, button and line of interface text. A tab is the one control in the display face: small caps, tracked.
 **Prose:** Literata, for long reading text only: lore pages, descriptions, the block reader.
 **Mono:** IBM Plex Mono.
 
@@ -223,7 +223,7 @@ The fonts load from Google Fonts in `web/index.html`.
 Sizes run `--text-xs` to `--text-3xl` as fluid clamps; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
 
 ### Named Rules
-**The Sentence Case Rule.** Headings, buttons, tabs and dialog titles are sentence case. Only the small label is uppercase, and never in the display face.
+**The Sentence Case Rule.** Headings, buttons and dialog titles are sentence case. The small label is uppercase in Figtree, and a tab is uppercase in the display face.
 
 **The Figures Rule.** A number that matters is set in `--font-figures` with tabular lining numerals.
 
@@ -245,11 +245,11 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
 - **The graticule**: the backdrop carries a faint map grid in gold.
-- **The marked tab**: the chosen page tab hangs a diamond on a hairline under it; a pill tab draws a short gold line.
+- **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
 - **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
 - **The neatline**: a plain pressable stat carries a faint gold line inside its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
-- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs and over the chat composer.
+- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
 
@@ -268,16 +268,16 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no glow, no studs and no rivets. The one texture is the parchment grain and the one clip-path frame is the shield stat. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
-The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs and wells `md`; dialogs and the drawers' inner top corners `xl`; buttons, tabs, chips and glyph controls are pills. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
+The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs and wells `md`; dialogs and the drawers' inner top corners `xl`; buttons, chips and glyph controls are pills, a button with an image `md`, a tab `sm`. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
 
 ## Components
 
 ### Buttons
-A button carries a word. A pill, Figtree 600 at `--text-sm`, sentence case; sizes sm 2rem, md 2.25rem, lg 2.85rem high.
+A button carries a word. A pill, Figtree 600 at `--text-sm`, sentence case; sizes sm 1.75rem, md 2rem, lg 2.5rem high, its hit area held at 2.25rem by a transparent `::before`. An `image` draws a round picture before the word with no ground behind it, at `--radius-md`, with a tight start inset and gap.
 - **Primary:** a `--metal` fill with `--ink-on` text.
 - **Secondary:** a `--ground-veil` fill with `--ink` text.
 - **Ghost:** no fill, `--ink-dim` text that takes a veil and `--ink` on hover.
@@ -286,8 +286,8 @@ A button carries a word. A pill, Figtree 600 at `--text-sm`, sentence case; size
 - **States:** hover steps the fill one tone; press scales to 0.98; focus is `--focus-ring`; loading shows a spinner in place of the label.
 
 ### Icon Buttons and Sigils
-- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--metal` or the tone it is given (`ember`, `verdigris`, `bane`, `ink`). Hover lays a round `--ground-veil` behind it; a count sits in the lower right on a gold pill.
-- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Active takes `--metal-wash`; a charge count sits on its lower right. It holds the bar's handles.
+- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--metal` or the tone it is given (`ember`, `verdigris`, `bane`, `ink`). Hover and chosen tint the glyph and glow along it, with no veil behind; a count sits in the lower right on a gold pill.
+- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Hover and active tint the glyph and glow along it; a charge count sits on its lower right. It holds the bar's handles, which draw no fill.
 - **Framed button:** `FrameBtn` is a `Sigil` by another name, for a glyph control that is a landmark of its surface.
 
 ### Chips
@@ -305,14 +305,14 @@ A titled divide inside a page: the name in Fraunces at `--text-lg`, a note besid
 ### Inputs / Fields
 A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
 
-### Pill Tabs and Page Tabs
-Pill tabs are a pill track on `--ground-veil`; the chosen tab rises to `--ground-lift` in `--ink`. Page tabs run along the bottom of a page head; the open tab is `--metal-wash` with `--metal-bright` text.
+### Tabs
+Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
 A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is a `--ground-veil` track whose chosen toggle rises to `--ground-lift`.
 
 ### Navigation
-The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil, the crest, which goes home, and the back and forward sigils; the page's own nav; the open campaign's members; the character and campaign chips; the chat sigil.
+The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil, the crest, which goes home, and the back and forward sigils; the page's own nav; the open campaign's members; the character and campaign chips, linked banners on `--ground-raised` whose `--chip-tail` points into the next with the round face half outside the plate; the search sigil; the chat sigil.
 
 ### Drawers
 The menu and chat drawers are `Sidebar`s: raised `--ground-raised` panels with an `--radius-xl` inner top corner, set apart from the page by tone alone. They slide in over 250ms and lay their content out at the full run width whatever they are squeezed to.
@@ -327,7 +327,7 @@ One shell: a `--ground-raised` surface at `--radius-xl` under `--shadow-lg`, ove
 A toast is a `--ground-lift` surface under `--shadow-lg` at the bottom end corner. The one tooltip is drawn top most by the Frame: a `--ground-lift` plate at `--radius-sm` under `--shadow-md`, Figtree at `--text-xs`, sentence case on one line.
 
 ### Tree and Table
-Rows on hairline dividers. Hover is a veil, the current row `--metal-wash`. Table headers are small labels.
+A tree row is compact and carries its padding inside; nothing pads around a list. The row and its fold chevron are two targets with their own hover, the row a veil and the current row `--metal-wash`. A table has hairline dividers and small-label headers.
 
 ### Crest
 The app's mark on the bar: a shield in `--ground-lift` stroked in `--metal` around the favicon.
@@ -348,11 +348,11 @@ The small diamond, a quiet section marker. Used sparingly.
 
 `web/src/app.css` holds five themes, applied as `data-theme` on the root by `web/src/lib/dialogs/theme.ts`:
 
-- **Hearth** (default): walnut dark, candle gold and a warm ember.
+- **Hearth** (default): forest night, candle gold and a warm ember.
 - **Ember:** banked coals, rosewood and copper.
 - **Dusk:** plum twilight over lamplit gold.
-- **Grove:** deep moss, gold leaf and sage.
-- **Vellum** (light): warm parchment, sepia ink and rust; `color-scheme: light`, with lighter shades.
+- **Grove:** deep forest, gold leaf and sage.
+- **Vellum** (light): warm parchment, sepia ink and wine; `color-scheme: light`, with lighter shades.
 
 A theme re-declares the colour tokens and nothing else; no component knows which one is active.
 
@@ -364,7 +364,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Do** separate surfaces by tone and space, stepping one tone for a nested surface.
 - **Do** set names and headings in Fraunces, sentence case, and every control in Figtree.
 - **Do** set the numbers that matter in `--font-figures` with tabular numerals.
-- **Do** make every button, tab, chip and glyph control a pill.
+- **Do** make every button, chip and glyph control a pill.
 - **Do** mark selection with `--metal-wash` and `--metal-bright`, or a small gold dot.
 - **Do** keep one accent per view, and the fantasy touch sparing.
 - **Do** colour canvas and 3D surfaces from the live tokens.
@@ -375,7 +375,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Don't** draw a border around a surface, or a gold line or a gradient that The Fantasy Touches does not name.
 - **Don't** cast a shadow from anything that does not float.
 - **Don't** use a text shadow, a glow, a stud or a rivet; texture and clip-path only as The Fantasy Touches name them.
-- **Don't** set a heading, a button or a tab in uppercase display caps.
+- **Don't** set a heading or a button in uppercase display caps.
 - **Don't** put a border and a background around a glyph by hand; a round glyph button is `Sigil`.
 - **Don't** wrap a primitive to move or size it, or restyle it from outside.
 - **Don't** draw a tooltip inside the surface its control sits in; the Frame draws the one tooltip.
