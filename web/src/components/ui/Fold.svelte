@@ -73,7 +73,7 @@
     gap: var(--space-2);
     width: 100%;
     min-height: var(--fold-row);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
     border: none;
     border-radius: var(--radius-md);
     background: none;
@@ -207,12 +207,7 @@
   }
 
   .dnd-fold-row .dnd-fold-head {
-    padding: 0 var(--space-3);
     border-radius: 0;
-  }
-
-  .dnd-fold-row .dnd-fold-inner {
-    padding-inline: var(--space-4);
   }
 
   .dnd-fold-row.dnd-fold-open .dnd-fold-inner {
