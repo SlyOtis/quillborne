@@ -75,12 +75,11 @@
     grid-auto-flow: column;
     grid-auto-columns: max-content;
     justify-content: start;
-    gap: var(--space-1);
     width: 100%;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 35%, transparent);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-pilltabs-tab {
@@ -89,7 +88,7 @@
     justify-content: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-0) var(--space-3);
+    padding: var(--space-2) var(--space-4);
     border: none;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
     background: transparent;
@@ -97,7 +96,7 @@
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
     font-weight: 600;
-    line-height: 1.8;
+    line-height: 1.4;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
