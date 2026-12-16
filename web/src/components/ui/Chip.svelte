@@ -128,9 +128,7 @@
   }
 
   .dnd-chip > :global(.dnd-iconbtn) {
-    inline-size: 1lh;
     block-size: 1lh;
-    padding: var(--space-0);
   }
 
   .dnd-chip-rarity,
@@ -153,10 +151,6 @@
     .dnd-chip {
       min-height: 2.75rem;
       padding-inline: var(--space-4);
-    }
-
-    .dnd-chip > :global(.dnd-iconbtn) {
-      padding: var(--space-3);
     }
   }
 </style>
