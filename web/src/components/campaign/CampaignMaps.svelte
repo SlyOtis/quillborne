@@ -6,6 +6,9 @@
   import { putQuery, query } from '$lib/navigation'
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
   import { RESOURCES, type Entry, type Item, type Place, type Resource, type Session } from '$lib/resources'
+  import { ACCESS_READ } from '$lib/api/generated_auth'
+  import { userCampaigns } from '$lib/stores/campaign.store'
+  import AccessDialog, { type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -70,6 +73,8 @@
 
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
+  const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
   let title = $state('')
   let adding = $state(false)
   let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
@@ -78,48 +83,21 @@
 
   let placing = $state<MapMarkerKind | null>(null)
   let seed = $state<Source | null>(null)
-  let tooling = $state(false)
-  let anchor = $state<HTMLElement>()
-  let panel = $state<HTMLElement>()
-  let spot = $state({ top: 0, right: 0 })
   const hunt = $derived($query.get('pinSearch') ?? '')
+  const tooling = $derived($query.get('tools') === 'open')
 
-  function openTools() {
-    const box = anchor?.getBoundingClientRect()
-    spot = { top: (box?.bottom ?? 0) + 6, right: window.innerWidth - (box?.right ?? 0) }
-    tooling = true
-  }
-
-  function toggleTools() {
-    if (tooling) tooling = false
-    else openTools()
-  }
-
-  function raise(node: HTMLElement) {
-    node.showPopover()
-  }
-
-  function onDown(event: PointerEvent) {
-    if (!tooling || adding || drawing) return
-    const target = event.target as Node
-    if (anchor?.contains(target) || panel?.contains(target)) return
-    tooling = false
-  }
-
-  function onKey(event: KeyboardEvent) {
-    if (event.key === 'Escape' && tooling && !adding && !drawing) tooling = false
+  function putTools(open: boolean) {
+    putQuery({ tools: open ? 'open' : null })
   }
 
   function pickKind(kind: MapMarkerKind) {
     seed = null
     placing = placing === kind ? null : kind
-    if (placing) tooling = false
   }
 
   function pickSource(source: Source) {
     seed = source
     placing = source.kind
-    tooling = false
   }
 
   function toggle(id: string) {
@@ -167,6 +145,19 @@
 
   onDestroy(() => clearTimeout(saving))
   const marker = $derived(selected?.markers.find((entry) => entry.id === editing) ?? null)
+
+  async function putVisible(grant: AccessGrant) {
+    if (!selected) return
+    busy = true
+    try {
+      await putCampaignMap(campaignId, selected.id, { is_visible: grant.claims.includes(campaignId) })
+      sharing = false
+    } catch (reason) {
+      report(reason)
+    } finally {
+      busy = false
+    }
+  }
 
   function report(reason: unknown) {
     error = reason instanceof Error ? reason.message : String(reason)
@@ -358,7 +349,7 @@
     }
     if (!isDm) return
     editing = pin.id
-    if (!tooling) openTools()
+    putTools(true)
   }
 
   function pickLayer(action: string, layerId: string) {
@@ -386,16 +377,7 @@
   {#if view === 'plan' && levels.length > 1}
     <Dropdown label="Level" glyph="floorplan" value={level?.id} options={levels.map((one) => ({ value: one.id, label: one.name }))} onchange={(next) => putQuery({ level: next }, 'push')} />
   {/if}
-  {#if isDm}
-    <span class="dnd-maps-anchor" bind:this={anchor}>
-      <IconBtn title="Map tools" active={tooling} expanded={tooling} onclick={toggleTools}>
-        <Glyph name="wrench" size="sm" />
-      </IconBtn>
-    </span>
-  {/if}
 {/snippet}
-
-<svelte:window onpointerdown={onDown} onkeydown={onKey} />
 
 <section class="dnd-maps">
   {#if error}
@@ -405,11 +387,6 @@
   {#if !selected}
     <div class="dnd-maps-empty">
       <p class="dnd-maps-note">No map has been shared yet.</p>
-      {#if isDm}
-        <span class="dnd-maps-anchor" bind:this={anchor}>
-          <Button variant="secondary" size="sm" onclick={toggleTools}><Glyph name="wrench" size="sm" /> Map tools</Button>
-        </span>
-      {/if}
     </div>
   {:else if view === 'plan' && level}
     <div class="dnd-maps-scene">
@@ -431,141 +408,141 @@
     />
   {/if}
 
-  {#if tooling && isDm}
-  <div bind:this={panel} class="dnd-maps-tools" popover="manual" role="dialog" aria-label="Map tools" style:top="{spot.top}px" style:right="{spot.right}px" {@attach raise}>
+  {#if isDm}
+  <div class="dnd-maps-tools" class:dnd-maps-tools-open={tooling} role="region" aria-label="Map tools">
     <header class="dnd-maps-head">
       <Glyph name="wrench" size="sm" />
-      <span class="dnd-maps-head-title">{selected?.title ?? 'Maps'}</span>
+      <span class="dnd-maps-head-title">Map tools</span>
       <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" size="sm" /></IconBtn>
-      <IconBtn title="Close the tools" onclick={() => (tooling = false)}><Glyph name="close" size="sm" /></IconBtn>
+      <IconBtn title={tooling ? 'Collapse the tools' : 'Expand the tools'} expanded={tooling} onclick={() => putTools(!tooling)}>
+        <Glyph name={tooling ? 'chevronup' : 'chevrondown'} size="sm" />
+      </IconBtn>
     </header>
 
-    <div class="dnd-scroll dnd-maps-body">
-      {#if error}
-        <p class="dnd-maps-error">{error}</p>
-      {/if}
-
-      {#if !selected}
-        <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
-      {:else}
-        <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
-          <div class="dnd-maps-acts">
-            <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" size="sm" /> Draw the plan</Button>
-            <Button variant="plain" size="sm" onclick={() => putCampaignMap(campaignId, selected.id, { is_visible: !selected.is_visible }).catch(report)}>
-              <Glyph name={selected.is_visible ? 'conceal' : 'reveal'} size="sm" />
-              {selected.is_visible ? 'Hide from the players' : 'Reveal to the players'}
-            </Button>
-            <span class="dnd-maps-acts-end">
-              <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
-            </span>
-          </div>
-        </Fold>
-
-        <Fold title="Drop a pin" glyph="mappin" variant="row" count={selected.markers.length} open={shown.pins} ontoggle={() => toggle('pins')}>
-          {#each FAMILIES as family (family.name)}
-            <p class="dnd-maps-title">{family.name}</p>
-            <div class="dnd-maps-kinds">
-              {#each family.kinds as kind (kind)}
-                <IconBtn title="Place a {kind} pin" active={placing === kind && !seed} onclick={() => pickKind(kind)}>
-                  <MapIcon {kind} size={18} />
-                </IconBtn>
-              {/each}
-            </div>
-          {/each}
-          {#if placing}
-            <p class="dnd-maps-note">Click the map to drop a {placing} pin at the current zoom.</p>
-          {/if}
-        </Fold>
-
-        <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
-          <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
-          {#if found.length > 0}
-            <Tree rows={found.map((one) => ({ id: one.key, title: one.title, mark: one.word, glyph: one.glyph }))} on={seed?.key ?? ''} onopen={pickFound} />
-          {:else}
-            <p class="dnd-maps-note">Nothing in the campaign matches.</p>
-          {/if}
-        </Fold>
-
-        {#if marker}
-          <Fold title={marker.title} glyph="edit" variant="row" count={marker.kind} open ontoggle={() => (editing = null)}>
-            <div class="dnd-maps-form">
-              <Field label="Title" id="pin-title">
-                <input id="pin-title" value={marker.title} onchange={(e) => putMarker(marker.id, { title: e.currentTarget.value })} />
-              </Field>
-              <Field label="Description" id="pin-description">
-                <textarea id="pin-description" rows="2" value={marker.description ?? ''} onchange={(e) => putMarker(marker.id, { description: e.currentTarget.value })}></textarea>
-              </Field>
-              <div class="dnd-maps-pair">
-                <Field label="Icon" id="pin-kind">
-                  <Dropdown id="pin-kind" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => putMarker(marker.id, { kind: next as MapMarkerKind })} />
-                </Field>
-                <Field label="Opens map" id="pin-link">
-                  <Dropdown id="pin-link" label="Opens map" glyph="link" value={marker.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(marker.id, next)} />
-                </Field>
-              </div>
-              <Field label="Stands for" id="pin-record">
-                <Dropdown
-                  id="pin-record"
-                  label="Stands for"
-                  value={marker.record_kind && marker.record_id ? `${marker.record_kind}:${marker.record_id}` : ''}
-                  options={[
-                    { value: '', label: 'Nothing' },
-                    ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
-                    ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
-                  ]}
-                  onchange={(next) => {
-                    const [kind, id] = next.split(':')
-                    putMarker(marker.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
-                  }}
-                />
-              </Field>
-              <div class="dnd-maps-pair">
-                <Field label="Appears from zoom" id="pin-min">
-                  <input id="pin-min" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={marker.min_zoom} onchange={(e) => putMarker(marker.id, { min_zoom: Number(e.currentTarget.value) })} />
-                </Field>
-                <Field label="Gone past zoom" id="pin-max">
-                  <input id="pin-max" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={marker.max_zoom} onchange={(e) => putMarker(marker.id, { max_zoom: Number(e.currentTarget.value) })} />
-                </Field>
-              </div>
-              <div class="dnd-maps-acts">
-                <Button variant="plain" size="sm" onclick={() => putMarker(marker.id, { is_visible: !marker.is_visible })}>
-                  <Glyph name={marker.is_visible ? 'conceal' : 'reveal'} size="sm" />
-                  {marker.is_visible ? 'Hide from the players' : 'Reveal to the players'}
-                </Button>
-                <span class="dnd-maps-acts-end">
-                  <Menu label="More for {marker.title}" glyph="more" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={(action) => pickPin(action, marker.id)} />
-                </span>
-              </div>
+    <div class="dnd-maps-fold">
+      <div class="dnd-scroll dnd-maps-body" inert={!tooling}>
+        {#if !selected}
+          <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
+        {:else}
+          <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
+            <div class="dnd-maps-acts">
+              <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" size="sm" /> Draw the plan</Button>
+              <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
+                <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} size="sm" />
+                Access
+              </Button>
+              <span class="dnd-maps-acts-end">
+                <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
+              </span>
             </div>
           </Fold>
+  
+          <Fold title="Drop a pin" glyph="mappin" variant="row" count={selected.markers.length} open={shown.pins} ontoggle={() => toggle('pins')}>
+            {#each FAMILIES as family (family.name)}
+              <p class="dnd-maps-title">{family.name}</p>
+              <div class="dnd-maps-kinds">
+                {#each family.kinds as kind (kind)}
+                  <IconBtn title="Place a {kind} pin" active={placing === kind && !seed} onclick={() => pickKind(kind)}>
+                    <MapIcon {kind} size={18} />
+                  </IconBtn>
+                {/each}
+              </div>
+            {/each}
+            {#if placing}
+              <p class="dnd-maps-note">Click the map to drop a {placing} pin at the current zoom.</p>
+            {/if}
+          </Fold>
+  
+          <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
+            <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
+            {#if found.length > 0}
+              <Tree rows={found.map((one) => ({ id: one.key, title: one.title, mark: one.word, glyph: one.glyph }))} on={seed?.key ?? ''} onopen={pickFound} />
+            {:else}
+              <p class="dnd-maps-note">Nothing in the campaign matches.</p>
+            {/if}
+          </Fold>
+  
+          {#if marker}
+            <Fold title={marker.title} glyph="edit" variant="row" count={marker.kind} open ontoggle={() => (editing = null)}>
+              <div class="dnd-maps-form">
+                <Field label="Title" id="pin-title">
+                  <input id="pin-title" value={marker.title} onchange={(e) => putMarker(marker.id, { title: e.currentTarget.value })} />
+                </Field>
+                <Field label="Description" id="pin-description">
+                  <textarea id="pin-description" rows="2" value={marker.description ?? ''} onchange={(e) => putMarker(marker.id, { description: e.currentTarget.value })}></textarea>
+                </Field>
+                <div class="dnd-maps-pair">
+                  <Field label="Icon" id="pin-kind">
+                    <Dropdown id="pin-kind" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => putMarker(marker.id, { kind: next as MapMarkerKind })} />
+                  </Field>
+                  <Field label="Opens map" id="pin-link">
+                    <Dropdown id="pin-link" label="Opens map" glyph="link" value={marker.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(marker.id, next)} />
+                  </Field>
+                </div>
+                <Field label="Stands for" id="pin-record">
+                  <Dropdown
+                    id="pin-record"
+                    label="Stands for"
+                    value={marker.record_kind && marker.record_id ? `${marker.record_kind}:${marker.record_id}` : ''}
+                    options={[
+                      { value: '', label: 'Nothing' },
+                      ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
+                      ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
+                    ]}
+                    onchange={(next) => {
+                      const [kind, id] = next.split(':')
+                      putMarker(marker.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
+                    }}
+                  />
+                </Field>
+                <div class="dnd-maps-pair">
+                  <Field label="Appears from zoom" id="pin-min">
+                    <input id="pin-min" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={marker.min_zoom} onchange={(e) => putMarker(marker.id, { min_zoom: Number(e.currentTarget.value) })} />
+                  </Field>
+                  <Field label="Gone past zoom" id="pin-max">
+                    <input id="pin-max" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={marker.max_zoom} onchange={(e) => putMarker(marker.id, { max_zoom: Number(e.currentTarget.value) })} />
+                  </Field>
+                </div>
+                <div class="dnd-maps-acts">
+                  <Button variant="plain" size="sm" onclick={() => putMarker(marker.id, { is_visible: !marker.is_visible })}>
+                    <Glyph name={marker.is_visible ? 'conceal' : 'reveal'} size="sm" />
+                    {marker.is_visible ? 'Hide from the players' : 'Reveal to the players'}
+                  </Button>
+                  <span class="dnd-maps-acts-end">
+                    <Menu label="More for {marker.title}" glyph="more" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={(action) => pickPin(action, marker.id)} />
+                  </span>
+                </div>
+              </div>
+            </Fold>
+          {/if}
+  
+          <Fold title="Detail layers" glyph="images" variant="row" count={selected.layers.length} open={shown.layers} ontoggle={() => toggle('layers')}>
+            <p class="dnd-maps-note">A layer replaces the picture once the zoom passes its threshold.</p>
+            {#each selected.layers as entry (entry.id)}
+              <div class="dnd-maps-layer">
+                <div class="dnd-maps-row">
+                  <input class="dnd-maps-input" aria-label="Layer name" value={entry.title} onchange={(e) => putLayer(entry.id, { title: e.currentTarget.value })} />
+                  <Menu label="More for {entry.title}" glyph="more" groups={[{ title: entry.title, items: [{ value: 'remove', label: 'Remove the layer' }] }]} onpick={(action) => pickLayer(action, entry.id)} />
+                </div>
+                <div class="dnd-maps-row">
+                  <label class="dnd-maps-inline">from <input class="dnd-maps-number" type="number" step="0.1" value={entry.min_zoom} onchange={(e) => putLayer(entry.id, { min_zoom: Number(e.currentTarget.value) })} /></label>
+                  <label class="dnd-maps-inline">to <input class="dnd-maps-number" type="number" step="0.1" value={entry.max_zoom} onchange={(e) => putLayer(entry.id, { max_zoom: Number(e.currentTarget.value) })} /></label>
+                </div>
+                <div class="dnd-maps-row">
+                  <label class="dnd-maps-inline">x <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.x ?? 0} onchange={(e) => putLayer(entry.id, { x: Number(e.currentTarget.value) })} /></label>
+                  <label class="dnd-maps-inline">y <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.y ?? 0} onchange={(e) => putLayer(entry.id, { y: Number(e.currentTarget.value) })} /></label>
+                  <label class="dnd-maps-inline">w <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.width ?? ''} placeholder="whole" onchange={(e) => putLayer(entry.id, { width: e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value) })} /></label>
+                  <label class="dnd-maps-inline">h <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.height ?? ''} placeholder="whole" onchange={(e) => putLayer(entry.id, { height: e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value) })} /></label>
+                </div>
+              </div>
+            {/each}
+            <label class="dnd-maps-upload">
+              <span class="dnd-maps-upload-word"><Glyph name="add" size="sm" /> Add a detail layer</span>
+              <input type="file" accept="image/*" disabled={busy} onchange={addLayer} />
+            </label>
+          </Fold>
         {/if}
-
-        <Fold title="Detail layers" glyph="images" variant="row" count={selected.layers.length} open={shown.layers} ontoggle={() => toggle('layers')}>
-          <p class="dnd-maps-note">A layer replaces the picture once the zoom passes its threshold.</p>
-          {#each selected.layers as entry (entry.id)}
-            <div class="dnd-maps-layer">
-              <div class="dnd-maps-row">
-                <input class="dnd-maps-input" aria-label="Layer name" value={entry.title} onchange={(e) => putLayer(entry.id, { title: e.currentTarget.value })} />
-                <Menu label="More for {entry.title}" glyph="more" groups={[{ title: entry.title, items: [{ value: 'remove', label: 'Remove the layer' }] }]} onpick={(action) => pickLayer(action, entry.id)} />
-              </div>
-              <div class="dnd-maps-row">
-                <label class="dnd-maps-inline">from <input class="dnd-maps-number" type="number" step="0.1" value={entry.min_zoom} onchange={(e) => putLayer(entry.id, { min_zoom: Number(e.currentTarget.value) })} /></label>
-                <label class="dnd-maps-inline">to <input class="dnd-maps-number" type="number" step="0.1" value={entry.max_zoom} onchange={(e) => putLayer(entry.id, { max_zoom: Number(e.currentTarget.value) })} /></label>
-              </div>
-              <div class="dnd-maps-row">
-                <label class="dnd-maps-inline">x <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.x ?? 0} onchange={(e) => putLayer(entry.id, { x: Number(e.currentTarget.value) })} /></label>
-                <label class="dnd-maps-inline">y <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.y ?? 0} onchange={(e) => putLayer(entry.id, { y: Number(e.currentTarget.value) })} /></label>
-                <label class="dnd-maps-inline">w <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.width ?? ''} placeholder="whole" onchange={(e) => putLayer(entry.id, { width: e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value) })} /></label>
-                <label class="dnd-maps-inline">h <input class="dnd-maps-number" type="number" step="0.01" min="0" max="1" value={entry.height ?? ''} placeholder="whole" onchange={(e) => putLayer(entry.id, { height: e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value) })} /></label>
-              </div>
-            </div>
-          {/each}
-          <label class="dnd-maps-upload">
-            <span class="dnd-maps-upload-word"><Glyph name="add" size="sm" /> Add a detail layer</span>
-            <input type="file" accept="image/*" disabled={busy} onchange={addLayer} />
-          </label>
-        </Fold>
-      {/if}
+      </div>
     </div>
   </div>
   {/if}
@@ -599,6 +576,33 @@
   {/if}
 </section>
 
+{#if sharing && selected}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="Your table sees this map once it is shared with it."
+    claims={[
+      {
+        id: campaignId,
+        label: table?.name ?? 'This table',
+        glyph: 'campaign',
+        word: 'campaign',
+        meta: 'The dungeon master and every seated player',
+        access: selected.is_visible ? ACCESS_READ : undefined
+      }
+    ]}
+    selectedClaims={[campaignId]}
+    accessOptions={['read']}
+    claimsLabel="Tables"
+    claimsDescription="Each table named here sees this map and its pins."
+    claimPlaceholder="Type a campaign"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={putVisible}
+  />
+{/if}
+
 <style>
   .dnd-maps {
     position: relative;
@@ -628,7 +632,7 @@
   .dnd-maps-bar {
     position: absolute;
     right: var(--space-3);
-    top: var(--space-3);
+    bottom: var(--space-3);
     z-index: 3;
     display: flex;
     align-items: center;
@@ -641,17 +645,15 @@
   }
 
   .dnd-maps-tools {
-    position: fixed;
-    inset: auto;
-    left: auto;
-    bottom: auto;
-    margin: 0;
+    --tools-body: 0fr;
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 6;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    inline-size: min(var(--size-chat-max), calc(100vw - var(--space-5) * 2));
-    max-block-size: 75vh;
-    padding: 0;
-    border: none;
+    inline-size: min(var(--size-chat-max), calc(100% - var(--space-6)));
+    max-block-size: calc(100% - var(--space-6));
     border-radius: var(--radius-lg);
     background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
@@ -659,8 +661,21 @@
     overflow: hidden;
   }
 
-  .dnd-maps-anchor {
-    display: inline-flex;
+  .dnd-maps-tools-open {
+    --tools-body: 1fr;
+  }
+
+  .dnd-maps-fold {
+    display: grid;
+    grid-template-rows: var(--tools-body);
+    min-height: 0;
+    transition: grid-template-rows var(--speed) var(--ease);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-maps-fold {
+      transition: none;
+    }
   }
 
   .dnd-maps-head {

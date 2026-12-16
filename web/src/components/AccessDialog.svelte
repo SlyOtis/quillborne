@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { GlyphName } from '$components/ui/Glyph.svelte'
+  import { ACCESS_READ as READ } from '$lib/api/generated_auth'
 
   export type AccessPerson = {
     /** Identity carried for a chosen person. */
@@ -62,6 +63,20 @@
     access: AccessChange[]
     /** Claims taken off the object, and people taken off a held claim. */
     revoked: AccessRevoke[]
+  }
+
+  export const PUBLIC_CLAIM = 'public'
+
+  /** The one claim every signed in player holds, as a row that reads it while it is public. */
+  export function getPublicClaim(isPublic: boolean): AccessClaim {
+    return {
+      id: PUBLIC_CLAIM,
+      label: 'Every player',
+      glyph: 'users',
+      word: 'everyone',
+      meta: 'Everyone who signs in to Quillborne',
+      access: isPublic ? READ : undefined
+    }
   }
 </script>
 
@@ -232,7 +247,8 @@
   })
 
   const everyone = $derived([...people, ...known])
-  const pickable = $derived(selectedClaims.filter((id) => claims.some((claim) => claim.id === id && !claim.readonly)))
+  const heldIds = $derived(claims.filter((claim) => isHeld(claim) && !claim.readonly).map((claim) => claim.id))
+  const peopled = $derived(people.length > 0 || Boolean(getPerson))
   const hasVia = $derived(claims.some((claim) => Boolean(claim.via)))
   const roots = $derived(claims.filter((claim) => !claim.parentId || !claims.some((other) => other.id === claim.parentId)))
 
@@ -269,7 +285,7 @@
     pending ||
       accessChanges.length > 0 ||
       revokes.length > 0 ||
-      !same(pickedClaims, pickable) ||
+      !same(pickedClaims, heldIds) ||
       !same(pickedPeople.map((person) => person.id), selected)
   )
   const editing = $derived(claims.find((claim) => claim.id === editingClaim) ?? null)
@@ -548,38 +564,40 @@
       </div>
     </section>
 
-    <section class="access-part">
-      <div class="access-head">
-        <Picker
-          id="access-people"
-          label={peopleLabel}
-          note={peopleDescription}
-          picked={peopleChips}
-          options={peopleOptions}
-          onchange={setPeople}
-          onquery={(asked) => (peopleQuery = asked)}
-          more={unlisted}
-          onmore={address}
-          moreWord={addressLabel}
-          placeholder={searchPlaceholder}
-          disabled={busy || looking}
-        />
-        <span class="access-tools">
-          {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
-          <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
-            <Glyph name={peopleOpen ? 'fold' : 'unfold'} size="sm" />
-          </IconBtn>
-        </span>
-      </div>
+    {#if peopled}
+      <section class="access-part">
+        <div class="access-head">
+          <Picker
+            id="access-people"
+            label={peopleLabel}
+            note={peopleDescription}
+            picked={peopleChips}
+            options={peopleOptions}
+            onchange={setPeople}
+            onquery={(asked) => (peopleQuery = asked)}
+            more={unlisted}
+            onmore={address}
+            moreWord={addressLabel}
+            placeholder={searchPlaceholder}
+            disabled={busy || looking}
+          />
+          <span class="access-tools">
+            {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
+            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
+              <Glyph name={peopleOpen ? 'fold' : 'unfold'} size="sm" />
+            </IconBtn>
+          </span>
+        </div>
 
-      <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen}>
-        <div class="access-fold">
-          <div class="access-list dnd-scroll">
-            <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen}>
+          <div class="access-fold">
+            <div class="access-list dnd-scroll">
+              <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    {/if}
 
     {#if children}
       <section class="access-part">
@@ -597,7 +615,7 @@
 <style>
   .access {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-4);
     padding: var(--space-5);
   }
 
@@ -609,14 +627,14 @@
 
   .access-part {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-1);
   }
 
   .access-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: start;
-    gap: var(--space-3);
+    align-items: end;
+    gap: var(--space-2);
   }
 
   .access-tools {
@@ -641,14 +659,13 @@
 
   .access-fold {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .access-list {
     --table-ground: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground-raised);
     max-height: calc(var(--space-8) * 4);
-    padding: var(--space-2);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--ground-veil);
     overflow-y: auto;
   }

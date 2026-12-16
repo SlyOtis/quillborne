@@ -8,6 +8,7 @@
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM, type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
@@ -42,6 +43,7 @@
   let error = $state<string | null>(null)
   let added = $state('')
   let busy = $state(false)
+  let sharing = $state(false)
   let deleting = $state(false)
   let choosing = $state(false)
 
@@ -150,12 +152,13 @@
     }
   }
 
-  async function share() {
+  async function share(grant: AccessGrant) {
     if (!monster) return
     busy = true
     error = null
     try {
-      monster = await putMonster(monster.id, { is_public: !monster.is_public })
+      monster = await putMonster(monster.id, { is_public: grant.claims.includes(PUBLIC_CLAIM) })
+      sharing = false
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
     } finally {
@@ -211,10 +214,10 @@
           {#if owned && monster}
             {#if !getCampaignId(monster, $userProfile)}
               <IconBtn
-                title={monster.is_public ? 'Keep it to yourself' : 'Share it with every player'}
+                title="Access"
                 active={monster.is_public}
                 disabled={busy}
-                onclick={share}
+                onclick={() => (sharing = true)}
               >
                 <Glyph name={monster.is_public ? 'reveal' : 'conceal'} size="md" />
               </IconBtn>
@@ -274,6 +277,24 @@
     {/if}
   {/if}
 </Shell>
+
+{#if sharing && monster}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this monster. Say who reads it."
+    claims={[getPublicClaim(monster.is_public)]}
+    selectedClaims={monster.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a monster shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={share}
+  />
+{/if}
 
 <BaseDialog isOpen={choosing} onClose={() => (choosing = false)} title="Add {read?.name ?? 'this monster'} to a bestiary" width="32rem">
   <div class="beast-doom">

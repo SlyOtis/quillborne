@@ -14,6 +14,7 @@
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import { MarBlockEditor } from '@nimling/marblocks/svelte'
   import { createPoll, slashCommands } from '$lib/blocks'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM } from '$components/AccessDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -65,6 +66,7 @@
   let missing = $state('')
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
   let tried = $state(false)
   let picking = $state(false)
   let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
@@ -677,10 +679,10 @@
               </span>
             </div>
             {#if !monster || !getCampaignId(monster, $userProfile)}
-              <label class="forge-check">
-                <input type="checkbox" bind:checked={draft.is_public} />
-                <span>Share it with every player</span>
-              </label>
+              <Button variant="secondary" size="sm" onclick={() => (sharing = true)}>
+                <Glyph name={draft.is_public ? 'reveal' : 'conceal'} size="sm" />
+                {draft.is_public ? 'Every player reads it' : 'Only you read it'}
+              </Button>
             {/if}
           </div>
         </Section>
@@ -708,6 +710,25 @@
     </div>
   {/if}
 </Shell>
+
+{#if sharing && draft}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this monster. Say who reads it once it is saved."
+    claims={[getPublicClaim(Boolean(monster?.is_public))]}
+    selectedClaims={draft.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a monster shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Keep"
+    onconfirm={(grant) => {
+      if (draft) draft.is_public = grant.claims.includes(PUBLIC_CLAIM)
+      sharing = false
+    }}
+  />
+{/if}
 
 {#if picking}
   <MediaDialog
