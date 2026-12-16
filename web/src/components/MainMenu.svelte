@@ -5,9 +5,9 @@
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
   import { user, userDetails, userProfile } from '$lib/stores/auth.store'
   import { userCampaigns } from '$lib/stores/campaign.store'
-  import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
+  import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
-  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
+  import Tree, { type TreeColumn, type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
@@ -19,7 +19,7 @@
   let loading = $state(false)
   let error = $state<string | null>(null)
   const arrived = new URLSearchParams(location.search)
-  let open = $state(arrived.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns'])
+  let open = $state(arrived.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
   let reached = $state('')
   let hunt = $state('')
 
@@ -85,6 +85,30 @@
   )
 
   let scribed = $state<Resource[]>([])
+  const PINNED_KEY = 'quillborne.menu.pinned'
+  const RECENT_KEY = 'quillborne.menu.recent'
+  const PIN_COLUMNS: TreeColumn[] = [
+    { key: 'title', label: '' },
+    { key: 'pin', label: '', width: 'max-content' }
+  ]
+
+  function readIds(key: string): string[] {
+    try {
+      const held: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+      return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : []
+    } catch {
+      return []
+    }
+  }
+
+  function putIds(key: string, ids: string[]) {
+    try {
+      localStorage.setItem(key, JSON.stringify(ids))
+    } catch {}
+  }
+
+  let pinned = $state(readIds(PINNED_KEY))
+  let recent = $state(readIds(RECENT_KEY))
 
   const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
@@ -142,6 +166,28 @@
   }
 
   const pages = $derived<TreeRow[]>(twigs(scribed, 'entries', 'scroll'))
+
+  $effect(() => {
+    const id = scribeOpen
+    if (!id || recent[0] === id) return
+    recent = getRecentCharacters(recent, id)
+    putIds(RECENT_KEY, recent)
+  })
+
+  function putPinned(id: string) {
+    pinned = pinned.includes(id) ? pinned.filter((held) => held !== id) : [id, ...pinned]
+    putIds(PINNED_KEY, pinned)
+  }
+
+  function leaves(ids: string[]): TreeRow[] {
+    return ids.flatMap((id) => {
+      const row = scribed.find((one) => one.id === id)
+      return row ? [{ id: row.id, title: row.title, mark: RESOURCES.entries.mark(row), glyph: 'scroll' as const, kids: [] }] : []
+    })
+  }
+
+  const pinnedRows = $derived(leaves(pinned))
+  const recentRows = $derived(leaves(recent))
 
   function openPage(id: string) {
     navigate(`/main/scribe/${id}`)
@@ -216,13 +262,13 @@
       </div>
     {:else}
       <SearchInput bind:value={hunt} placeholder="Search the pages..." variant="band" />
-      <div class="dnd-menu-pages">
-        {#if loading}
-          <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-        {:else}
-          <Tree rows={pages} on={scribeOpen} search={hunt} onopen={openPage} />
-        {/if}
-      </div>
+      {#if loading}
+        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+      {:else}
+        {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
+        {@render section('recent', 'Most recent', recentRows.length, recentTree)}
+        {@render section('pages', 'Structure', scribed.length, pagesTree)}
+      {/if}
     {/if}
   </div>
 
@@ -264,6 +310,26 @@
   <Fold {title} {count} variant="row" open={open.includes(id)} ontoggle={() => toggle(id)}>
     {@render body()}
   </Fold>
+{/snippet}
+
+{#snippet pin(key: string, row: TreeRow)}
+  {#if key === 'pin'}
+    <IconBtn title={pinned.includes(row.id) ? `Unpin ${row.title}` : `Pin ${row.title}`} tone={pinned.includes(row.id) ? 'metal' : 'ink'} active={pinned.includes(row.id)} onclick={() => putPinned(row.id)}>
+      <Glyph name="bookmark" size="sm" />
+    </IconBtn>
+  {/if}
+{/snippet}
+
+{#snippet pinnedTree()}
+  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+{/snippet}
+
+{#snippet recentTree()}
+  <Tree rows={recentRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+{/snippet}
+
+{#snippet pagesTree()}
+  <Tree rows={pages} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
@@ -325,14 +391,6 @@
   .dnd-menu-tree {
     max-height: calc(var(--menu-row) * var(--menu-rows));
     overflow-y: auto;
-  }
-
-  .dnd-menu-pages {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-height: 0;
   }
 
   .dnd-menu-note {

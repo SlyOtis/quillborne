@@ -52,7 +52,7 @@
     on?: string
     /** Case insensitive substring filter on row titles; a match is drawn flat, wherever it sits in the tree. */
     search?: string
-    /** The columns after the tree column, each with a header; none draws the tree alone with no header. */
+    /** The columns after the tree column; the header row is drawn when one of them has a label, and none draws the tree alone. */
     columns?: TreeColumn[]
     /** Hands sorting to the caller: siblings keep the given order and a header press only runs onsort. */
     manualSort?: boolean
@@ -196,8 +196,8 @@
   </li>
 {/snippet}
 
-<div class="dnd-tree" class:dnd-tree-columned={columns.length > 0} role="table" style:--tree-columns={template}>
-  {#if columns.length > 0}
+<div class="dnd-tree" class:dnd-tree-columned={columns.some((column) => column.label)} role="table" style:--tree-columns={template}>
+  {#if columns.some((column) => column.label)}
     <div class="dnd-tree-head" role="row">
       {#each columns as column (column.key)}
         {#if column.sortable}
@@ -451,6 +451,12 @@
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-dim);
+  }
+
+  .dnd-tree-cell > :global(.dnd-iconbtn) {
+    inline-size: var(--tree-row);
+    block-size: var(--tree-row);
+    padding: var(--space-1);
   }
 
   .dnd-tree-fold {
