@@ -741,6 +741,7 @@
     .compose-field > textarea,
     .compose-field::after {
         grid-area: 1 / 1 / 2 / 2;
+        box-sizing: border-box;
         min-width: 0;
         min-height: 2.375rem;
         max-height: 7.5rem;
