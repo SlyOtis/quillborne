@@ -33,7 +33,7 @@
     align-items: stretch;
     align-self: stretch;
     min-width: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--ground-veil);
     font-size: var(--text-sm);
   }
@@ -55,7 +55,6 @@
     align-items: stretch;
     overflow: hidden;
     border-radius: inherit;
-    background: var(--ground-veil);
   }
 
   .dnd-togglegroup-end .dnd-togglegroup-acts {

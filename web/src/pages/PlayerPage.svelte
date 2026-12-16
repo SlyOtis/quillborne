@@ -4,10 +4,11 @@
   import { ACCESS_OWNER, ACCESS_WRITE } from '$lib/api/generated_auth'
   import { onDestroy, tick } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
-  import { getChatLog, getRollStats } from '$lib/chat'
-  import { getDateText } from '$lib/dates'
+  import { getChatLog, getRollMark, getRollStats, isOwnRoll } from '$lib/chat'
+  import { getDateText, getWeeklyCounts } from '$lib/dates'
   import { putQuery, query } from '$lib/navigation'
-  import { getAll, type Resource } from '$lib/resources'
+  import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
+  import { getAll, getSpellLevel, type Resource } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { postNotice } from '$lib/stores/ui.store'
@@ -21,6 +22,7 @@
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
+  import Spark from '$components/ui/Spark.svelte'
 
   const { route }: { route?: { params?: Record<string, string> } } = $props()
 
@@ -47,18 +49,24 @@
   const writable = $derived(Boolean((profile?.access?.access ?? 0) & (ACCESS_WRITE | ACCESS_OWNER)))
   const tab = $derived(writable && $query.get('tab') === 'settings' ? 'settings' : 'content')
   const rolls = $derived(getRollStats($chatStore, name))
-  const stats = $derived([
-    { label: 'Characters', value: characters.length },
-    { label: 'Campaigns played', value: plays.length },
-    { label: 'Campaigns run', value: runs.length },
-    { label: 'Pages written', value: pages.length },
-    { label: 'Maps', value: charts.length },
-    { label: 'Items made', value: items.length },
-    { label: 'Spells made', value: spells.length },
-    { label: 'Rolls', value: rolls.entries },
-    { label: 'Natural 20s', value: rolls.crits },
-    { label: 'Friends', value: profile?.friends?.length ?? 0 }
+  const thrown = $derived($chatStore.flatMap((item) => (item.type === 'roll' && isOwnRoll(item.data, name) ? [item] : [])))
+  const stats = $derived<{ label: string; value: number; tone: 'metal' | 'ember' | 'verdigris' | 'bane'; moments?: (string | Date)[] }[]>([
+    { label: 'Characters', value: characters.length, tone: 'ember', moments: characters.map((one) => one.metadata.created_at) },
+    { label: 'Campaigns played', value: plays.length, tone: 'verdigris', moments: plays.map((one) => one.created_at) },
+    { label: 'Campaigns run', value: runs.length, tone: 'verdigris', moments: runs.map((one) => one.created_at) },
+    { label: 'Pages written', value: pages.length, tone: 'metal', moments: pages.flatMap((one) => (one.created_at ? [one.created_at] : [])) },
+    { label: 'Maps', value: charts.length, tone: 'verdigris', moments: charts.flatMap((one) => (one.created_at ? [one.created_at] : [])) },
+    { label: 'Items made', value: items.length, tone: 'ember', moments: items.flatMap((one) => (one.created_at ? [one.created_at] : [])) },
+    { label: 'Spells made', value: spells.length, tone: 'metal', moments: spells.map((one) => one.created_at) },
+    { label: 'Rolls', value: rolls.entries, tone: 'metal', moments: thrown.map((one) => one.createdAt) },
+    { label: 'Natural 20s', value: rolls.crits, tone: 'ember', moments: thrown.filter((one) => one.type === 'roll' && getRollMark(one.data) === 'crit').map((one) => one.createdAt) },
+    { label: 'Friends', value: profile?.friends?.length ?? 0, tone: 'verdigris' }
   ])
+
+  function getSpellLine(spell: Spell): string {
+    const text = spell.description ? marDocumentToMarkdown(marDocumentFromJson(spell.description)) : ''
+    return text.replace(/[#*_>`]/g, '').split('\n').map((line) => line.trim()).find(Boolean) ?? ''
+  }
 
   function count(amount: number, one: string, many: string): string {
     return `${amount} ${amount === 1 ? one : many}`
@@ -154,8 +162,18 @@
   />
 {/snippet}
 
-{#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void)}
+{#snippet kindActs(kind: string, made?: string, list?: string)}
+  {#if made && writable}
+    <IconBtn title="Make a new {kind}" onclick={() => navigate(made)}><Glyph name="add" /></IconBtn>
+  {/if}
+  {#if list}
+    <IconBtn title="Open the {kind} list" onclick={() => navigate(list)}><Glyph name="forward" /></IconBtn>
+  {/if}
+{/snippet}
+
+{#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void, list?: string, corner?: 'knot')}
   <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 3.5)">
+    {#snippet actions()}{ kindActs(title.toLowerCase(), undefined, list)}{/snippet}
     {#if loading}
       <div class="dnd-loading"><span class="dnd-spinner"></span></div>
     {:else if rows.length === 0}
@@ -163,7 +181,7 @@
     {:else}
       <div class="player-rows">
         {#each rows as one (one.id)}
-          <Card title={one.title} sub={one.description} image={one.image || undefined} tone="metal" onclick={open ? () => open(one) : undefined} />
+          <Card title={one.title} sub={one.description} image={one.image || undefined} tone={corner ? 'ember' : 'metal'} {corner} onclick={open ? () => open(one) : undefined} />
         {/each}
       </div>
     {/if}
@@ -172,7 +190,7 @@
 
 <Shell drawers title={name} width="wide">
   <div class="player-grid">
-    <section class="player-hero" aria-label="Player">
+    <section class="player-hero dnd-map" aria-label="Player">
       <div class="player-hero-word">
         <div class="player-hero-line">
           <p class="dnd-label player-hero-eyebrow">Player</p>
@@ -204,7 +222,9 @@
         </p>
         <div class="player-stats" aria-label="What they have done">
           {#each stats as one (one.label)}
-            <Stat label={one.label} value={one.value} />
+            <Stat label={one.label} value={one.value} tone={one.tone} lit>
+              {#if one.moments}<Spark values={getWeeklyCounts(one.moments, 12)} label="{one.label} over the last twelve weeks" />{/if}
+            </Stat>
           {/each}
         </div>
       </div>
@@ -232,6 +252,7 @@
       <PlayerSettings />
     {:else}
       <Section title="Characters" note="{characters.length} on the roll" count={characters.length} seat="calc(var(--space-8) * 2)">
+        {#snippet actions()}{@render kindActs('character', '/main/create/character')}{/snippet}
         {#if loading}
           <div class="dnd-loading"><span class="dnd-spinner"></span></div>
         {:else if characters.length === 0}
@@ -259,6 +280,7 @@
       </Section>
 
       <Section title="Campaigns" note="{runs.length} run, {plays.length} played" count={campaigns.length} seat="calc(var(--space-8) * 3.5)">
+        {#snippet actions()}{@render kindActs('campaign', '/main/create/campaign', '/main/campaigns')}{/snippet}
         {#if campaigns.length === 0}
           <p class="player-note">No table of theirs is open to you.</p>
         {:else}
@@ -270,19 +292,33 @@
         {/if}
       </Section>
 
-      {@render resources('Scribe pages', pages, 'No page of theirs is open to you.', (one) => navigate(`/main/scribe/${one.id}`))}
+      {@render resources('Scribe pages', pages, 'No page of theirs is open to you.', (one) => navigate(`/main/scribe/${one.id}`), '/main/scribe')}
       {@render resources('Maps', charts, 'No map of theirs is open to you.')}
-      {@render resources('Items', items, 'No item of theirs is open to you.')}
+      {@render resources('Items', items, 'No item of theirs is open to you.', undefined, undefined, 'knot')}
 
-      <Section title="Spells" note={count(spells.length, 'spell', 'spells')} count={spells.length} seat="calc(var(--space-8) * 3.5)">
+      <Section title="Spells" note={count(spells.length, 'spell made', 'spells made')} count={spells.length} seat="calc(var(--space-8) * 4)">
+        {#snippet actions()}{@render kindActs('spell', '/main/spells/new', '/main/spells')}{/snippet}
         {#if loading}
           <div class="dnd-loading"><span class="dnd-spinner"></span></div>
         {:else if spells.length === 0}
-          <p class="player-note">No spell of theirs is open to you.</p>
+          <p class="player-note">No spell of their own making is open to you.</p>
         {:else}
-          <div class="player-rows">
+          <div class="player-rows player-spells">
             {#each spells as one (one.id)}
-              <Card title={one.name} tone="metal" onclick={() => navigate(`/main/spells/${one.id}`)} />
+              <Card
+                title={one.name}
+                sub="{getSpellLevel(one.level)}{one.school ? `, ${one.school}` : ''}"
+                tone="metal"
+                corner="rune"
+                onclick={() => navigate(`/main/spells/${one.id}`)}
+              >
+                <span>{one.casting_time}, {one.range_area}</span>
+                <span>{[one.components.join(', '), one.duration].filter(Boolean).join(', ')}</span>
+                {#if one.is_concentration || one.is_ritual}
+                  <span>{[one.is_concentration ? 'Concentration' : '', one.is_ritual ? 'Ritual' : ''].filter(Boolean).join(', ')}</span>
+                {/if}
+                {#if getSpellLine(one)}<span class="player-spell-line">{getSpellLine(one)}</span>{/if}
+              </Card>
             {/each}
           </div>
         {/if}
@@ -415,8 +451,8 @@
   }
 
   .player-stats {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
     gap: var(--space-2);
     margin-block-start: var(--space-2);
     font-size: var(--text-xs);
@@ -429,11 +465,16 @@
     border: none;
     background: none;
     cursor: pointer;
+    transition: filter var(--speed) var(--ease);
+  }
+
+  .player-hero-picture:hover,
+  .player-hero-picture:focus-visible {
+    filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, var(--metal) 70%, transparent)) drop-shadow(0 0 var(--space-2) color-mix(in srgb, var(--metal) 35%, transparent));
   }
 
   .player-hero-picture:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
   }
 
   .player-rows {
@@ -445,6 +486,19 @@
     grid-template-columns: repeat(auto-fill, minmax(min(var(--player-seat), 100%), 1fr));
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  .player-spells {
+    --section-row: calc(var(--space-8) * 2.25);
+  }
+
+  .player-spell-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--ink-faint);
   }
 
   .player-hero-note {

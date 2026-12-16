@@ -18,6 +18,7 @@
   import ShortcutDialog from '$components/ShortcutDialog.svelte'
 
   const SAMPLE = new Date(2026, 11, 16, 14, 5)
+  const STATE_GLYPHS = { live: 'circlecheck', waiting: 'key', planned: 'clock', blocked: 'circleerror' } as const
   const DATE_OPTIONS = DATE_FORMATS.map((one) => ({ value: one.value, label: `${one.label} (${getDateText(SAMPLE, one.value)})` }))
   const TIME_OPTIONS = TIME_FORMATS.map((one) => ({ value: one.value, label: `${one.label} (${getTimeText(SAMPLE, one.value)})` }))
 
@@ -326,8 +327,12 @@
       {#each INTEGRATIONS as entry (entry.id)}
         <li class="user-service">
           <div class="user-service-head">
+            <span class="user-state user-state-{statusState(entry)}" role="img" aria-label={statusLabel(entry)} title={statusLabel(entry)}><Glyph name={STATE_GLYPHS[statusState(entry)]} /></span>
             <h4 class="user-service-name">{entry.title}</h4>
-            <span class="user-state user-state-{statusState(entry)}">{statusLabel(entry)}</span>
+            <a class="user-link" href={entry.siteUrl} target="_blank" rel="noopener noreferrer" aria-label="Open {entry.title}" title="Open {entry.title}"><Glyph name="opennew" /></a>
+            {#if entry.keyUrl}
+              <a class="user-link" href={entry.keyUrl} target="_blank" rel="noopener noreferrer" aria-label="Get a {entry.title} key" title="Get a {entry.title} key"><Glyph name="key" /></a>
+            {/if}
           </div>
           <p class="user-purpose">{entry.purpose}</p>
           <p class="user-note">{entry.note}</p>
@@ -339,12 +344,6 @@
               <Button size="sm" variant="ghost" onclick={() => entry.keyField && deleteKey(entry.keyField)} loading={busy}>Remove key</Button>
             {/if}
           {/if}
-          <div class="user-links">
-            <a href={entry.siteUrl} target="_blank" rel="noopener noreferrer">Open {entry.title}</a>
-            {#if entry.keyUrl}
-              <a href={entry.keyUrl} target="_blank" rel="noopener noreferrer">Get a key</a>
-            {/if}
-          </div>
         </li>
       {/each}
     </ul>
@@ -374,9 +373,16 @@
 
 <style>
   .user-settings {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+    align-items: start;
+    column-gap: var(--space-6);
     min-width: 0;
+  }
+
+  .user-alarm,
+  .user-word {
+    grid-column: 1 / -1;
   }
 
   .set-part {
@@ -386,7 +392,7 @@
     padding-block: var(--space-3);
   }
 
-  .set-part + .set-part {
+  .set-part {
     border-block-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
@@ -402,18 +408,31 @@
   }
 
   .set-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    column-gap: var(--space-3);
     min-width: 0;
     padding-block: var(--space-1);
   }
 
   .set-words {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+    display: contents;
+  }
+
+  .set-row > .set-words > .set-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .set-row > .set-words > .set-hint {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .set-row > :global(:not(.set-words)) {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .set-label {
@@ -556,8 +575,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
   }
 
@@ -574,28 +592,42 @@
   }
 
   .user-state {
+    display: flex;
     flex: none;
-    padding: var(--space-0) var(--space-3);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink);
+    font-size: var(--text-md);
   }
 
   .user-state-live {
-    background: color-mix(in srgb, var(--state-good) 18%, transparent);
+    color: var(--state-good);
   }
 
   .user-state-waiting {
-    background: var(--metal-wash);
+    color: var(--state-warn);
   }
 
   .user-state-planned {
-    background: color-mix(in srgb, var(--state-warn) 18%, transparent);
+    color: var(--metal);
   }
 
   .user-state-blocked {
-    background: color-mix(in srgb, var(--state-bad) 18%, transparent);
+    color: var(--state-bad);
+  }
+
+  .user-link {
+    display: flex;
+    padding: var(--space-0);
+    border-radius: var(--radius-sm);
+    color: var(--ink-faint);
+    transition: color var(--speed) var(--ease);
+  }
+
+  .user-link:hover {
+    color: var(--metal-bright);
+  }
+
+  .user-link:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .user-purpose {
@@ -608,13 +640,6 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--ink-dim);
-  }
-
-  .user-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    font-size: var(--text-sm);
   }
 
   .user-word,
