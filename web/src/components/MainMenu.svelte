@@ -389,6 +389,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    padding-inline-end: var(--space-3);
     border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
