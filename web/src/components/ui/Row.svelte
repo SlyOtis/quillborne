@@ -87,7 +87,7 @@
     gap: 0;
     width: 100%;
     min-width: 0;
-    min-block-size: var(--space-7);
+    min-block-size: var(--space-6);
     border: none;
     border-radius: 0;
     background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
@@ -117,7 +117,7 @@
     gap: var(--space-3);
     flex: 1;
     min-width: 0;
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: var(--radius-md);
     background: none;
