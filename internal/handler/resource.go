@@ -341,6 +341,7 @@ func PostResource(ctx *echo.Context) error {
 		}
 		ownerID = &campaign.ID
 	}
+	inherited := db.Share{}
 	if raw, ok := body["parent_id"].(string); ok && raw != "" {
 		parentID, err := uuid.Parse(raw)
 		if err != nil {
@@ -359,9 +360,21 @@ func PostResource(ctx *echo.Context) error {
 		}
 		resource.ParentID = parent.ID
 		resource.RootID = parent.RootID
+		inherited.ShareUsers = parent.ShareUsers
+		inherited.ShareCampaigns = parent.ShareCampaigns
 	}
 	if _, err := putResourceRecord(&resource, body); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	for _, userID := range inherited.ShareUsers {
+		if !slices.Contains(resource.ShareUsers, userID) {
+			resource.ShareUsers = append(resource.ShareUsers, userID)
+		}
+	}
+	for _, campaignID := range inherited.ShareCampaigns {
+		if !slices.Contains(resource.ShareCampaigns, campaignID) {
+			resource.ShareCampaigns = append(resource.ShareCampaigns, campaignID)
+		}
 	}
 	putShareBody(&resource.Share, BodyShare{})
 	w, err := postWriter(rctx, actorID, ownerID)
