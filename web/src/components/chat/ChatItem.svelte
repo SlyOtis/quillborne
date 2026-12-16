@@ -1,11 +1,12 @@
 <script lang="ts">
     import {format} from "date-fns";
     import {marked} from 'marked';
-    import type {LogItem} from "../../lib/chat";
+    import {getRollMark, rollView, type LogItem} from "../../lib/chat";
     import {getAuthor} from "$lib/engine";
     let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
 
     const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
+    const mark = $derived(logItem.type === 'roll' ? getRollMark(logItem.data) : '')
 
     marked.setOptions({
         breaks: true,
@@ -59,29 +60,28 @@
     {/if}
 {:else }
     <li class="roll" class:roll-own={own}>
-        <div class="chat-title">
-            {#if logItem.data.author}
+        {#if logItem.data.author}
+            <div class="chat-title">
                 <span class="roll-author">{logItem.data.author}</span>
-            {/if}
-            <span class="date">{format(logItem.data.rolledAt, 'MMM d h:mm')}</span>
-        </div>
+            </div>
+        {/if}
 
         <div class="roll-bubble">
-            <h4>{logItem.data.text}</h4>
-
-            <div class="roll-by">
-                {#if logItem.data.formula}
-                    <span class="roll-formula">{logItem.data.formula}</span>
+            <b class="roll-total" class:roll-crit={mark === 'crit'} class:roll-fail={mark === 'fail'}>{logItem.data.total}</b>
+            <span class="roll-lines">
+                <h4>{logItem.data.text}</h4>
+                {#if $rollView.detail === 'full'}
+                    <span class="roll-by">
+                        {#if logItem.data.formula}
+                            <span class="roll-formula">{logItem.data.formula}</span>
+                        {/if}
+                        {#if logItem.data.details}
+                            <span class="roll-dice">{logItem.data.details}</span>
+                        {/if}
+                    </span>
                 {/if}
-                {#if logItem.data.details}
-                    <span class="roll-dice">{logItem.data.details}</span>
-                {/if}
-            </div>
-
-            <div class="result">
-                <span>On the die <b>{logItem.data.roll}</b></span>
-                <span>Total <b>{logItem.data.total}</b></span>
-            </div>
+            </span>
+            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span> {format(logItem.data.rolledAt, 'h:mm')}</span>
         </div>
     </li>
 {/if}
@@ -183,7 +183,9 @@
 
     .roll-bubble {
         display: grid;
-        gap: var(--space-1);
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-3);
         min-width: min(14rem, 100%);
         max-width: 92%;
         padding: var(--space-3);
@@ -227,28 +229,42 @@
         color: var(--ink-faint);
     }
 
-    .result {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: var(--space-3);
-        margin-top: var(--space-1);
+    .roll-total {
+        min-width: 2ch;
+        font-family: var(--font-figures);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-xl);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums lining-nums;
+        line-height: 1;
+        text-align: center;
+        color: var(--ink);
+    }
+
+    .roll-crit {
+        color: var(--state-good);
+    }
+
+    .roll-fail {
+        color: var(--state-bad);
+    }
+
+    .roll-lines {
+        display: grid;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .roll-when {
+        align-self: start;
         font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums lining-nums;
+        white-space: nowrap;
         color: var(--ink-faint);
     }
 
-    .result b {
-        font-family: var(--font-figures);
-        font-variation-settings: var(--font-display-axes);
-        font-weight: 600;
-        font-variant-numeric: tabular-nums lining-nums;
-        color: var(--ink-dim);
-    }
-
-    .result > *:last-child b {
-        font-size: var(--text-xl);
-        color: var(--ink);
-        vertical-align: middle;
+    .roll-kind {
+        text-transform: capitalize;
     }
 
     .formatted-content {

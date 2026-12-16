@@ -2,14 +2,17 @@
   import { getCampaign, getCsrfHeaders, getProfiles } from '$lib/api'
   import type { Profile } from '$lib/api/types'
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, detectAction, getChatLog} from "$lib/chat";
+  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, rollFormula, rollView} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userDetails, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
+  import Button from "$components/ui/Button.svelte";
+  import Chip from "$components/ui/Chip.svelte";
+  import Stat from "$components/ui/Stat.svelte";
   import FriendsPanel from "$pages/main/FriendsPanel.svelte";
-  import { rollMode, rollHidden, type RollMode } from "$lib/engine";
+  import { getAuthor, rollMode, rollHidden, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
 
   const {unsubscribeChat, chatStore} = getChatLog()
@@ -22,6 +25,38 @@
   })
 
   let chatLog: ChatLog = $derived($chatStore)
+
+  const DICE = [4, 6, 8, 10, 12, 20, 100]
+
+  let pane = $state<'' | 'stats' | 'view'>('')
+  let opened = $state<string[]>([])
+  const shown = $derived($rollView.others ? chatLog : chatLog.filter((item) => item.type !== 'roll' || isOwnRoll(item.data, getAuthor().author_name)))
+  const groups = $derived(getRollGroups(shown, $rollView.grouped))
+  const stats = $derived(getRollStats(chatLog, getAuthor().author_name))
+  const figures = $derived([
+    { label: 'Entries', value: stats.entries },
+    { label: 'd20s', value: stats.d20s },
+    { label: 'Average', value: stats.average },
+    { label: 'Natural 20', value: stats.crits },
+    { label: 'Natural 1', value: stats.fails },
+    { label: 'Dealt', value: stats.dealt },
+    { label: 'Healed', value: stats.healed }
+  ])
+
+  function openPane(next: 'stats' | 'view') {
+    pane = pane === next ? '' : next
+  }
+
+  function putOpened(key: string) {
+    opened = opened.includes(key) ? opened.filter((one) => one !== key) : [...opened, key]
+  }
+
+  function rollDie(die: number) {
+    const mode = die === 20 ? $rollMode : 'normal'
+    if (die === 20) rollMode.set('normal')
+    rollFormula(`1d${die}${mode === 'advantage' ? 'adv' : mode === 'disadvantage' ? 'dis' : ''}`)
+      .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
+  }
 
   let chatInput: string = $state("")
   let stateThinking = $state<string | undefined>(undefined)
@@ -291,10 +326,39 @@
         {#if view === 'party'}
         <div class="party"><FriendsPanel loading={friendsLoading} bind:friends /></div>
         {:else}
+        <div class="heads">
+            <IconBtn title="Your roll statistics" tone="ink" active={pane === 'stats'} expanded={pane === 'stats'} onclick={() => openPane('stats')}>
+                <Glyph name="chartbar" size="sm" />
+            </IconBtn>
+            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
+                <Glyph name="settings" size="sm" />
+            </IconBtn>
+        </div>
+        {#if pane === 'stats'}
+            <div class="pane pane-stats" aria-label="Your roll statistics">
+                {#each figures as figure (figure.label)}
+                    <Stat label={figure.label} value={figure.value} />
+                {/each}
+            </div>
+        {:else if pane === 'view'}
+            <div class="pane" role="group" aria-label="How rolls are shown">
+                <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
+                <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
+                <Chip on={$rollView.others} onclick={() => rollView.update((view) => ({ ...view, others: !view.others }))}>Dice from others</Chip>
+            </div>
+        {/if}
         <div class="scroll" bind:this={scroller}>
             <ul>
-                {#each chatLog as logItem}
-                    <ChatItem {logItem} {showHidden} />
+                {#each groups as group (group.key)}
+                    {@const open = opened.includes(group.key)}
+                    {#if group.items.length > 1}
+                        <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
+                            <Button variant="plain" size="sm" onclick={() => putOpened(group.key)}>{open ? 'Show the latest only' : `${group.items.length - 1} earlier`}</Button>
+                        </li>
+                    {/if}
+                    {#each open ? group.items : group.items.slice(-1) as logItem}
+                        <ChatItem {logItem} {showHidden} />
+                    {/each}
                 {/each}
             </ul>
         </div>
@@ -324,6 +388,11 @@
                     onclick={() => rollHidden.update((hidden) => !hidden)}
                 >{$rollHidden ? 'Hidden' : 'Open'}</button>
             {/if}
+        </div>
+        <div class="dice" role="group" aria-label="Roll a die">
+            {#each DICE as die (die)}
+                <Button variant="secondary" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
+            {/each}
         </div>
         <div class="input" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
             <textarea bind:value={chatInput} onkeydown={onKeyDown} placeholder="Ask, roll or say something" aria-label="Message"></textarea>
@@ -534,6 +603,44 @@
         margin-inline-start: var(--space-1);
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--ink-faint);
+    }
+
+    .heads {
+        display: flex;
+        flex: none;
+        justify-content: flex-end;
+        gap: var(--space-0);
+        margin: 0 var(--space-3);
+    }
+
+    .pane {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        max-height: 40%;
+        margin: 0 var(--space-3) var(--space-2);
+        overflow-y: auto;
+    }
+
+    .pane-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+    }
+
+    .earlier {
+        display: flex;
+        justify-content: center;
+        list-style: none;
+    }
+
+    .dice {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-1);
+        flex: none;
+        margin: 0 var(--space-3) var(--space-2);
     }
 
     .party {
