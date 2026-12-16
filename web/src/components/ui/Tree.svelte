@@ -390,9 +390,7 @@
   .dnd-tree-chevron > :global(.dnd-iconbtn),
   .dnd-tree-more :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-faint);
-    inline-size: 1.5em;
     block-size: 1.5em;
-    padding: 0.3125em;
   }
 
   .dnd-tree-chevron-closed :global(svg) {
@@ -510,9 +508,7 @@
   }
 
   .dnd-tree-cell > :global(.dnd-iconbtn) {
-    inline-size: var(--tree-row);
     block-size: var(--tree-row);
-    padding: var(--space-1);
   }
 
   .dnd-tree-fold {

@@ -244,9 +244,7 @@
   }
 
   .dnd-picker-tag > :global(.dnd-iconbtn) {
-    inline-size: 1.75rem;
     block-size: 1.75rem;
-    padding: var(--space-1);
   }
 
   .dnd-picker-tag-group {
