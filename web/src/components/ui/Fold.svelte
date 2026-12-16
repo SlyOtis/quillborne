@@ -26,7 +26,7 @@
     empty?: boolean
     /** Marks the head as the page being read. */
     on?: boolean
-    /** `band` is a header row, `row` a flush line in a list with a hairline under it. */
+    /** `band` is a header row, `row` a flush line in a list. */
     variant?: 'band' | 'row'
     /** `lg` is the taller header that heads a whole group of rows. */
     size?: 'md' | 'lg'
@@ -204,7 +204,6 @@
 
   .dnd-fold-row {
     gap: 0;
-    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
   }
 
   .dnd-fold-row .dnd-fold-head {

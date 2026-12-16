@@ -1079,7 +1079,7 @@
     grid-template-columns: minmax(0, 1fr) var(--page-blocks);
     align-items: stretch;
     min-width: 0;
-    transition: grid-template-columns 250ms var(--ease);
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .page-write-blocks {

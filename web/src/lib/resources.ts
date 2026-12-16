@@ -145,9 +145,9 @@ export async function getEntries(owner: Owner): Promise<Entry[]> {
   return stored.map((one) => ({ ...getShared(one) }))
 }
 
-/** Every page the reader reaches, wherever it is kept, by its name. */
-export async function getEntryRoom(): Promise<Entry[]> {
-  const reached = await getReachedResources<Stored>('entries')
+/** The pages a campaign keeps, or with no campaign every page the reader reaches, wherever it is kept, by their name. */
+export async function getEntryRoom(campaignId = ''): Promise<Entry[]> {
+  const reached = campaignId ? await getResources<Stored>({ at: 'campaign', id: campaignId }, 'entries') : await getReachedResources<Stored>('entries')
   return reached.map((one) => ({ ...getShared(one) })).sort((a, b) => a.title.localeCompare(b.title))
 }
 

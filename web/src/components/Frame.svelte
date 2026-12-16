@@ -406,7 +406,7 @@ import Toast from '$components/ui/Toast.svelte'
       'topbar topbar topbar'
       'menu content chat';
     overflow: hidden;
-    transition: grid-template-columns 250ms var(--ease);
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     background: var(--ground);
     --shell-menu: 0rem;
     --shell-chat: 0rem;
@@ -856,6 +856,10 @@ import Toast from '$components/ui/Toast.svelte'
     .dnd-shell-drop {
       animation: none;
     }
+
+    .dnd-shell {
+      transition: none;
+    }
   }
 
   .dnd-shell-scroll-flush {
@@ -949,6 +953,7 @@ import Toast from '$components/ui/Toast.svelte'
       inset-block: var(--size-bar) 0;
       z-index: 20;
       box-shadow: var(--shadow-lg);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .dnd-shell > :global(.dnd-sidebar-start) {
@@ -963,6 +968,14 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell > :global(.dnd-sidebar:not(.dnd-sidebar-open)) {
       box-shadow: none;
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-start:not(.dnd-sidebar-open)) {
+      transform: translateX(-100%);
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-end:not(.dnd-sidebar-open)) {
+      transform: translateX(100%);
     }
   }
 
