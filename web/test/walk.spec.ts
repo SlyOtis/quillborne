@@ -75,12 +75,12 @@ describe('the walk measures the sideways run', () => {
     for (const route of [
       '/main',
       '/main/create/character',
-      '/main/create/character/class',
-      '/main/create/character/race',
+      '/main/create/character?step=class',
+      '/main/create/character?step=race',
       '/main/create/campaign',
       '/main/user'
     ]) {
-      expect(walk, route).toContain(`visit ${route} "`)
+      expect(walk, route).toContain(route.includes('?') ? `visit "${route}" "` : `visit ${route} "`)
     }
 
     expect(walk).toContain("location.pathname.startsWith('/main/campaign/')")

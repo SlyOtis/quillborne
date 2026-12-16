@@ -372,22 +372,29 @@
                 <textarea id="pin-description" rows="2" value={marker.description ?? ''} onchange={(e) => putMarker(marker.id, { description: e.currentTarget.value })}></textarea>
               </Field>
               <div class="dnd-maps-pair">
-                <Dropdown label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => putMarker(marker.id, { kind: next as MapMarkerKind })} />
-                <Dropdown label="Opens map" glyph="link" value={marker.link_map_id ?? ''} options={[{ value: '', label: 'Opens no map' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(marker.id, next)} />
+                <Field label="Icon" id="pin-kind">
+                  <Dropdown id="pin-kind" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => putMarker(marker.id, { kind: next as MapMarkerKind })} />
+                </Field>
+                <Field label="Opens map" id="pin-link">
+                  <Dropdown id="pin-link" label="Opens map" glyph="link" value={marker.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(marker.id, next)} />
+                </Field>
               </div>
-              <Dropdown
-                label="Stands for"
-                value={marker.record_kind && marker.record_id ? `${marker.record_kind}:${marker.record_id}` : ''}
-                options={[
-                  { value: '', label: 'Stands for nothing' },
-                  ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place, ${place.title}` })),
-                  ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC, ${npc.metadata.name}` }))
-                ]}
-                onchange={(next) => {
-                  const [kind, id] = next.split(':')
-                  putMarker(marker.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
-                }}
-              />
+              <Field label="Stands for" id="pin-record">
+                <Dropdown
+                  id="pin-record"
+                  label="Stands for"
+                  value={marker.record_kind && marker.record_id ? `${marker.record_kind}:${marker.record_id}` : ''}
+                  options={[
+                    { value: '', label: 'Nothing' },
+                    ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
+                    ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
+                  ]}
+                  onchange={(next) => {
+                    const [kind, id] = next.split(':')
+                    putMarker(marker.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
+                  }}
+                />
+              </Field>
               <div class="dnd-maps-pair">
                 <Field label="Appears from zoom" id="pin-min">
                   <input id="pin-min" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={marker.min_zoom} onchange={(e) => putMarker(marker.id, { min_zoom: Number(e.currentTarget.value) })} />

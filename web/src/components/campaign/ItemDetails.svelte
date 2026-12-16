@@ -5,6 +5,7 @@
   import type { RuleSystem } from '$lib/rules/spec.types'
   import { user } from '$lib/stores/auth.store'
   import Button from '$components/ui/Button.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
 
@@ -75,16 +76,11 @@
               <span class="dnd-item-details-entry">
                 <label class="dnd-item-details-cell dnd-item-details-lead">
                   <span class="dnd-item-details-caption">Score</span>
-                  <select bind:value={attribute.id}>
-                    {#each system.attributes as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-                  </select>
+                  <Dropdown label="Score" bind:value={attribute.id} options={system.attributes.map((choice) => ({ value: choice.id, label: choice.title }))} />
                 </label>
                 <label class="dnd-item-details-cell">
                   <span class="dnd-item-details-caption">How</span>
-                  <select bind:value={attribute.mode}>
-                    <option value="set">Becomes</option>
-                    <option value="bonus">Adds</option>
-                  </select>
+                  <Dropdown label="How" bind:value={attribute.mode} options={[{ value: 'set', label: 'Becomes' }, { value: 'bonus', label: 'Adds' }]} />
                 </label>
                 <label class="dnd-item-details-cell">
                   <span class="dnd-item-details-caption">Value</span>
@@ -114,9 +110,7 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.bonuses as bonus, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Bonus to" bind:value={bonus.id}>
-              {#each system.bonuses ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Bonus to" bind:value={bonus.id} options={(system.bonuses ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" aria-label="Bonus" bind:value={bonus.value} />
             <IconBtn title="Remove the bonus" onclick={() => (one.grants.bonuses = one.grants.bonuses.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
@@ -132,16 +126,11 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.proficiencies as proficiency, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Proficient in" bind:value={proficiency.id}>
-              {#each targets as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-              <option value="">By name</option>
-            </select>
+            <Dropdown label="Proficient in" bind:value={proficiency.id} options={[...targets.map((choice) => ({ value: choice.id, label: choice.title })), { value: '', label: 'By name' }]} />
             {#if !proficiency.id}
               <input type="text" aria-label="Name" placeholder="longbow" bind:value={proficiency.name} />
             {/if}
-            <select aria-label="Tier" bind:value={proficiency.tier}>
-              {#each system.proficiencyTiers as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Tier" bind:value={proficiency.tier} options={system.proficiencyTiers.map((choice) => ({ value: choice.id, label: choice.title }))} />
             <IconBtn title="Remove the proficiency" onclick={() => (one.grants.proficiencies = one.grants.proficiencies.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
             </IconBtn>
@@ -160,10 +149,7 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.advantages as advantage, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Advantage on" bind:value={advantage.id}>
-              {#each targets as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-              <option value="">By name</option>
-            </select>
+            <Dropdown label="Advantage on" bind:value={advantage.id} options={[...targets.map((choice) => ({ value: choice.id, label: choice.title })), { value: '', label: 'By name' }]} />
             {#if !advantage.id}
               <input type="text" aria-label="Name" placeholder="initiative" bind:value={advantage.name} />
             {/if}
@@ -182,12 +168,8 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.defences as defence, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Defence" bind:value={defence.id}>
-              {#each system.defences ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
-            <select aria-label="Against" bind:value={defence.damage}>
-              {#each system.damageTypes ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Defence" bind:value={defence.id} options={(system.defences ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
+            <Dropdown label="Against" bind:value={defence.damage} options={(system.damageTypes ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <IconBtn title="Remove the defence" onclick={() => (one.grants.defences = one.grants.defences.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
             </IconBtn>
@@ -202,9 +184,7 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.senses as sense, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Sense" bind:value={sense.id}>
-              {#each ranged as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Sense" bind:value={sense.id} options={ranged.map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" min="0" aria-label="Range" bind:value={sense.value} />
             <IconBtn title="Remove the sense" onclick={() => (one.grants.senses = one.grants.senses.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
@@ -220,9 +200,7 @@
       <dd class="dnd-item-details-kind">
         {#each one.grants.speeds as speed, index (index)}
           <span class="dnd-item-details-line">
-            <select aria-label="Speed" bind:value={speed.id}>
-              {#each system.speeds ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Speed" bind:value={speed.id} options={(system.speeds ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
             <input type="number" min="0" aria-label="Speed" bind:value={speed.value} />
             <IconBtn title="Remove the speed" onclick={() => (one.grants.speeds = one.grants.speeds.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
@@ -239,10 +217,7 @@
         {#each one.grants.damage as damage, index (index)}
           <span class="dnd-item-details-line">
             <input type="text" aria-label="Dice" placeholder="1d6" bind:value={damage.dice} />
-            <select aria-label="Damage type" bind:value={damage.damage}>
-              <option value="">The attack's own</option>
-              {#each system.damageTypes ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown label="Damage type" bind:value={damage.damage} options={[{ value: '', label: "The attack's own" }, ...(system.damageTypes ?? []).map((choice) => ({ value: choice.id, label: choice.title }))]} />
             <input type="text" aria-label="When" placeholder="per charge spent" bind:value={damage.note} />
             <IconBtn title="Remove the damage" onclick={() => (one.grants.damage = one.grants.damage.filter((_, at) => at !== index))}>
               <Glyph name="remove" size="sm" />
@@ -343,9 +318,7 @@
               </label>
               <label class="dnd-item-details-cell">
                 <span class="dnd-item-details-caption">At</span>
-                <select bind:value={one.grants.charges.at}>
-                  {#each system.recharges ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-                </select>
+                <Dropdown label="At" bind:value={one.grants.charges.at} options={(system.recharges ?? []).map((choice) => ({ value: choice.id, label: choice.title }))} />
               </label>
               <label class="dnd-item-details-cell dnd-item-details-lead">
                 <span class="dnd-item-details-caption">On the last charge</span>
@@ -409,7 +382,7 @@
   }
 
   .dnd-item-details-line > input,
-  .dnd-item-details-line > select {
+  .dnd-item-details-line > :global(.dnd-dropdown) {
     flex: 3 1 0;
   }
 

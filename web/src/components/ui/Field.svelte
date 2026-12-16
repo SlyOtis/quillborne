@@ -67,6 +67,7 @@
     flex-direction: column;
     gap: var(--space-2);
     --field-light: transparent;
+    --field-end: var(--space-4);
   }
 
   .dnd-field-inline {
@@ -118,7 +119,7 @@
   .dnd-field-mark {
     position: absolute;
     top: 50%;
-    right: var(--space-3);
+    inset-inline-end: var(--space-3);
     width: 0.5rem;
     height: 0.5rem;
     transform: translateY(-50%);
@@ -126,6 +127,11 @@
     background: var(--field-light);
     pointer-events: none;
     transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-field-well:has(> :global(.dnd-dropdown)) > .dnd-field-mark,
+  .dnd-field-well:has(> :global(input[type="number"])) > .dnd-field-mark {
+    inset-inline-end: calc(var(--field-end) + var(--space-5));
   }
 
   .dnd-field-message {
@@ -147,8 +153,7 @@
   }
 
   .dnd-field :global(input),
-  .dnd-field :global(textarea),
-  .dnd-field :global(select) {
+  .dnd-field :global(textarea) {
     width: 100%;
     min-height: 2.25rem;
     padding: var(--space-1) var(--space-3);
@@ -160,6 +165,34 @@
     font-family: var(--font-body);
     font-size: var(--text-sm);
     transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  }
+
+  .dnd-field :global(.dnd-dropdown) {
+    flex: 1;
+    width: 100%;
+    min-height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  .dnd-field :global(.dnd-dropdown:hover) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  .dnd-field :global(.dnd-dropdown-pick) {
+    min-height: 2.25rem;
+    padding: var(--space-1) calc(var(--field-end) + var(--space-5) + var(--space-3)) var(--space-1) var(--space-3);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .dnd-field :global(.dnd-dropdown-chevron) {
+    inset-inline-end: var(--field-end);
+  }
+
+  .dnd-field :global(input[type="number"]) {
+    padding-inline-end: var(--field-end);
   }
 
   .dnd-field :global(textarea) {
@@ -174,23 +207,21 @@
   }
 
   .dnd-field :global(input:hover),
-  .dnd-field :global(textarea:hover),
-  .dnd-field :global(select:hover) {
+  .dnd-field :global(textarea:hover) {
     background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-field-valid :global(input),
   .dnd-field-valid :global(textarea),
-  .dnd-field-valid :global(select),
+  .dnd-field-valid :global(.dnd-dropdown),
   .dnd-field-invalid :global(input),
   .dnd-field-invalid :global(textarea),
-  .dnd-field-invalid :global(select) {
+  .dnd-field-invalid :global(.dnd-dropdown) {
     box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--field-light) 60%, transparent);
   }
 
   .dnd-field :global(input:focus),
-  .dnd-field :global(textarea:focus),
-  .dnd-field :global(select:focus) {
+  .dnd-field :global(textarea:focus) {
     outline: none;
     box-shadow: var(--focus-ring);
   }

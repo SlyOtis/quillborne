@@ -3,6 +3,7 @@
   import type { ComponentDef, InstalledComponent, Rulings, Slot, StatDiff, VehicleContext } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import { putQuery, query } from '$lib/navigation'
 
   const {
@@ -103,13 +104,17 @@
         <input id="cb-search" type="search" placeholder="Cannon, mast, hull…" value={search} oninput={(event) => putQuery({ componentSearch: event.currentTarget.value || null })} />
       </Field>
       <Field id="cb-category" label="Category">
-        <select id="cb-category" value={shown} onchange={(event) => putQuery({ componentCategory: event.currentTarget.value })}>
-          {#if slot}<option value="fit">Fits this slot</option>{/if}
-          <option value="all">All categories</option>
-          {#each system.categories as entry (entry.key)}
-            <option value={entry.key}>{entry.name}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="cb-category"
+          label="Category"
+          value={shown}
+          options={[
+            ...(slot ? [{ value: 'fit', label: 'Fits this slot' }] : []),
+            { value: 'all', label: 'All categories' },
+            ...system.categories.map((entry) => ({ value: entry.key, label: entry.name }))
+          ]}
+          onchange={(next) => putQuery({ componentCategory: next })}
+        />
       </Field>
       {#if slot}
         <label class="cb-loose">
