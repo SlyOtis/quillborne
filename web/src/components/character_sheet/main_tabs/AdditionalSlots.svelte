@@ -29,7 +29,6 @@
         <span class="dnd-slots-pips">
             {#each Array.from({length: max}, (_, i) => i) as index (index)}
                 <Sigil
-                    size="sm"
                     tone="arcane"
                     active={index < left}
                     title="{index < left ? 'Spend' : 'Restore'} {title} slot {index + 1}"

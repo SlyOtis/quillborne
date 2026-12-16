@@ -533,7 +533,6 @@
                     {@const row = rows.get(spell.spell_id ?? '')}
                     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
                         <Sigil
-                            size="sm"
                             tone="arcane"
                             active={spell.prepared || spell.alwaysPrepared}
                             disabled={spell.alwaysPrepared}

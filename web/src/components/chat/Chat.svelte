@@ -384,7 +384,7 @@
                             <Field label="Initiative" id="chat-order-initiative">
                                 <input id="chat-order-initiative" type="number" bind:value={joiningAt} />
                             </Field>
-                            <IconBtn title="Add to the order" frame="tile" disabled={!joining.trim()} onclick={() => postCombatant(fight)}>
+                            <IconBtn title="Add to the order" tone="ink" disabled={!joining.trim()} onclick={() => postCombatant(fight)}>
                                 <Glyph name="plus" size="sm" />
                             </IconBtn>
                         </form>
@@ -456,7 +456,7 @@
                     </div>
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
-                        <IconBtn title="Throw a test die" tone="ink" frame="tile" onclick={throwTest}>
+                        <IconBtn title="Throw a test die" tone="ink" onclick={throwTest}>
                             <Glyph name="dice" size="sm" />
                         </IconBtn>
                     </div>
@@ -521,15 +521,17 @@
                 </div>
             {/if}
             <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
-            <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" frame="tile" onclick={() => picture?.click()}>
+            <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" onclick={() => picture?.click()}>
                 <Glyph name="image" size="sm" />
             </IconBtn>
-            <IconBtn title="Pick dice" tone="ink" frame="tile" expanded={trayOpen} onclick={() => trayOpen = true}>
+            <IconBtn title="Pick dice" tone="ink" expanded={trayOpen} onclick={() => trayOpen = true}>
                 <Glyph name="dice" size="sm" />
             </IconBtn>
-            <IconBtn title="Send" frame="solid" disabled={!chatInput.trim().length} onclick={onSend}>
-                <Glyph name="send" size="sm" />
-            </IconBtn>
+            <span class="compose-send">
+                <IconBtn title="Send" tone="metal" disabled={!chatInput.trim().length} onclick={onSend}>
+                    <Glyph name="send" size="sm" />
+                </IconBtn>
+            </span>
             <input bind:this={picture} class="compose-pick" type="file" accept="image/*" aria-label="Choose an image for the chat" onchange={postPicture} />
         </div>
     </div>
@@ -654,14 +656,17 @@
     .compose {
         display: flex;
         flex: none;
-        align-items: flex-end;
+        position: relative;
+        align-items: center;
+        font-size: var(--text-sm);
         gap: calc(var(--space-1) + var(--space-0));
         padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
         background: var(--ground-veil);
     }
 
-    .compose {
-        position: relative;
+    .compose-send {
+        display: flex;
+        font-size: calc(1em * 4 / 3);
     }
 
     .compose-offers {
@@ -722,7 +727,7 @@
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: 2.375rem;
+        min-height: calc(var(--size-icon) * 4 / 3);
         max-height: 7.5rem;
         field-sizing: content;
         overflow-y: auto;

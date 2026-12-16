@@ -126,10 +126,9 @@ describe('no bar call site decides the sigil design', () => {
       expect(found.filter((attrs) => 'tone' in attrs)).toEqual([])
     })
 
-    it(`${where} carry nothing but the title, the size, the pressed state and the handler`, () => {
+    it(`${where} carry nothing but the title, the pressed state and the handler`, () => {
       for (const attrs of found) {
-        expect(Object.keys(attrs).filter((name) => !['title', 'size', 'active', 'disabled', 'onclick'].includes(name))).toEqual([])
-        expect(attrs.size).toBe('sm')
+        expect(Object.keys(attrs).filter((name) => !['title', 'active', 'disabled', 'onclick'].includes(name))).toEqual([])
         expect(attrs.title).toBeTruthy()
       }
     })
@@ -141,7 +140,7 @@ describe('no bar call site decides the sigil design', () => {
     })
   }
 
-  it('leaves every bar sigil the one tone and size', () => {
+  it('leaves every bar sigil the one tone, its size taken from the bar', () => {
     const drawn = bar.flatMap(([, source]) => tagged(source, 'Sigil')).map((attrs) => ({
       tone: attrs.tone ?? fallback('tone'),
       size: attrs.size
@@ -149,7 +148,7 @@ describe('no bar call site decides the sigil design', () => {
 
     expect(drawn.length).toBe(5)
     expect([...new Set(drawn.map((one) => JSON.stringify(one)))]).toEqual([
-      JSON.stringify({ tone: 'metal', size: 'sm' })
+      JSON.stringify({ tone: 'metal' })
     ])
   })
 
@@ -163,7 +162,7 @@ describe('the sigil is the round glyph button', () => {
   it('defaults to metal, so the design is decided in the component', () => {
     expect(fallback('tone')).toBe('metal')
     expect(tones).toContain('metal')
-    expect(sizes).toEqual(['sm', 'md', 'lg'])
+    expect(sizes).toEqual([])
   })
 
   it('styles no class the markup cannot carry', () => {
@@ -207,9 +206,9 @@ describe('the glyph buttons outside the bar', () => {
     expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'bane', frame: undefined })
   })
 
-  it('the chat send is the solid icon button', () => {
+  it('the chat send is a plain gold icon button', () => {
     const found = tagged(read('src/components/chat/Chat.svelte'), 'IconBtn').find((attrs) => attrs.title === 'Send')
     expect(found, 'Send is gone').toBeDefined()
-    expect(found?.frame).toBe('solid')
+    expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'metal', frame: undefined })
   })
 })

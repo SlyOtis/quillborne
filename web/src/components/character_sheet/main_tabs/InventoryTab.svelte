@@ -445,7 +445,7 @@
                     <li class="item">
                         <div class="equippable center">
                             {#if isUsed(item)}
-                                <Sigil size="sm" tone="verdigris" title="Take {item.title} and use it" disabled={moving} onclick={() => useParty(item)}>
+                                <Sigil tone="verdigris" title="Take {item.title} and use it" disabled={moving} onclick={() => useParty(item)}>
                                     <Glyph name={getEquipIcon(item.type)} size="sm" />
                                 </Sigil>
                             {:else if item.equippable}
@@ -777,7 +777,6 @@
         <div class="equippable center">
             {#if isUsed(item)}
                 <Sigil
-                    size="sm"
                     tone="verdigris"
                     title="Use {item.title}"
                     onclick={() => useItem(item)}

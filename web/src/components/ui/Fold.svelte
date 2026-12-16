@@ -103,7 +103,6 @@
   .dnd-fold-chevron :global(.dnd-iconbtn),
   .dnd-fold-more :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-faint);
-    block-size: 1.5em;
   }
 
   .dnd-fold-chevron :global(svg) {

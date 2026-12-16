@@ -17,8 +17,8 @@
     title: string
     /** Colours the glyph. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane' | 'ink'
-    /** Draws the button plain, with a corner flourish at its top right and bottom left, as a bordered square tile, or as a solid gold tile, for the one main action of a row. */
-    frame?: 'none' | 'corners' | 'tile' | 'solid'
+    /** Draws the button plain, or with a corner flourish at its top right and bottom left. */
+    frame?: 'none' | 'corners'
     /** Lights the glyph to mark it as chosen. */
     active?: boolean
     /** Says whether what the button opens is open, for a button that shows and hides a region. */
@@ -64,7 +64,8 @@
     flex: none;
     aspect-ratio: 1;
     inline-size: auto;
-    block-size: 2.125rem;
+    block-size: var(--size-icon);
+    max-block-size: 100%;
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
@@ -97,8 +98,8 @@
 
   .dnd-iconbtn > :global(svg) {
     display: block;
-    inline-size: 75%;
-    block-size: 75%;
+    inline-size: 64%;
+    block-size: 64%;
     margin: 0;
   }
 
@@ -160,38 +161,6 @@
       var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
       var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
     pointer-events: none;
-  }
-
-  .dnd-iconbtn-tile,
-  .dnd-iconbtn-solid {
-    border: var(--border-hair) solid var(--stone);
-    border-radius: var(--radius-sm);
-    background: var(--ground-lift);
-  }
-
-  .dnd-iconbtn-tile:hover:not(:disabled) {
-    border-color: var(--metal);
-    background: var(--ground-lift);
-    color: var(--metal);
-  }
-
-  .dnd-iconbtn-solid {
-    border-color: var(--metal);
-    background: var(--metal);
-    color: var(--ink-on);
-  }
-
-  .dnd-iconbtn-solid:hover:not(:disabled) {
-    background: var(--metal);
-    color: var(--ink-on);
-    filter: brightness(1.08);
-  }
-
-  .dnd-iconbtn-tile > :global(svg),
-  .dnd-iconbtn-solid > :global(svg),
-  .dnd-iconbtn-tile:hover > :global(svg),
-  .dnd-iconbtn-solid:hover > :global(svg) {
-    filter: none;
   }
 
   .dnd-iconbtn:disabled {

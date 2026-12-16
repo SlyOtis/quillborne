@@ -182,18 +182,20 @@
         <IconBtn title={$shuffle ? 'Shuffle on' : 'Shuffle off'} active={$shuffle} onclick={toggleShuffle}>
           <Glyph name="shuffle" size="sm" />
         </IconBtn>
-        <FrameBtn title="Previous" size="sm" disabled={!$track} onclick={() => void playPrev()}>
+        <FrameBtn title="Previous" disabled={!$track} onclick={() => void playPrev()}>
           <Glyph name="prev" size="md" />
         </FrameBtn>
-        <FrameBtn
-          title={$playing ? 'Pause' : 'Play'}
-          tone="ember"
-          disabled={!$track && $queue.length === 0}
-          onclick={toggleSong}
-        >
-          <Glyph name={$playing ? 'pause' : 'play'} size="md" />
-        </FrameBtn>
-        <FrameBtn title="Next" size="sm" disabled={$queue.length === 0 && $repeat !== 'all'} onclick={() => void playNext()}>
+        <span class="dnd-playlist-play">
+          <FrameBtn
+            title={$playing ? 'Pause' : 'Play'}
+            tone="ember"
+            disabled={!$track && $queue.length === 0}
+            onclick={toggleSong}
+          >
+            <Glyph name={$playing ? 'pause' : 'play'} size="md" />
+          </FrameBtn>
+        </span>
+        <FrameBtn title="Next" disabled={$queue.length === 0 && $repeat !== 'all'} onclick={() => void playNext()}>
           <Glyph name="next" size="md" />
         </FrameBtn>
         <IconBtn
@@ -366,5 +368,10 @@
     height: auto;
     gap: 0;
     min-width: 0;
+  }
+
+  .dnd-playlist-play {
+    display: flex;
+    font-size: calc(1em * 4 / 3);
   }
 </style>
