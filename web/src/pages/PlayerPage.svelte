@@ -119,7 +119,7 @@
       <div class="player-hero-face">
         <Portrait src={profile?.photo_url} alt={name} frame="shield" size="fill" initial={name.charAt(0)} />
         {#if writable}
-          <IconBtn title="Change your picture" tone="ink" onclick={() => (picking = true)}><Glyph name="image" size="sm" /></IconBtn>
+          <IconBtn title="Change your picture" tone="ink" onclick={() => (picking = true)}><Glyph name="picture" size="sm" /></IconBtn>
         {/if}
       </div>
     </section>
