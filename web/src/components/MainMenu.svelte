@@ -248,7 +248,7 @@
 
     {#if tab === 'table'}
       {#if current}
-        <div class="dnd-menu-tree dnd-menu-entry">
+        <div class="dnd-menu-tree">
           <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
         </div>
       {/if}
@@ -268,7 +268,7 @@
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
         {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
-      <div class="dnd-menu-tree dnd-menu-entry">
+      <div class="dnd-menu-tree">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
       </div>
     {/if}
@@ -380,6 +380,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
+    padding-inline: var(--space-2);
   }
 
   .dnd-menu-tree {
@@ -387,12 +388,8 @@
     overflow-y: auto;
   }
 
-  .dnd-menu-entry {
-    padding-inline-start: var(--space-2);
-  }
-
   .dnd-menu-kids {
-    padding-inline-start: calc(var(--space-2) + var(--space-0));
+    padding-inline-start: calc(var(--space-4) + var(--space-0));
   }
 
   .dnd-menu-note {
