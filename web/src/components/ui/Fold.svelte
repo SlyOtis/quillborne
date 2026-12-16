@@ -150,6 +150,10 @@
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
+  .dnd-fold-head:not(:has(.dnd-fold-glyph)) {
+    padding-inline-start: calc(var(--fold-pad) + (var(--fold-step) - 0.875em) / 2);
+  }
+
   .dnd-fold-glyph {
     display: flex;
     flex: none;
