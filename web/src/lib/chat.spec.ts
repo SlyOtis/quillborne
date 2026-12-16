@@ -23,7 +23,8 @@ const wire = vi.hoisted(() => {
   return {
     posted: [] as Array<{ campaignId: string, entry: Record<string, unknown> }>,
     listeners: [] as Array<{ campaignId: string, onChange: (entries: ChatEntry[]) => void }>,
-    stopped: [] as string[]
+    stopped: [] as string[],
+    deleted: [] as string[]
   }
 })
 
@@ -44,10 +45,15 @@ vi.mock('./api', async (original) => ({
   },
   getCharacter: () => Promise.resolve({ owner_id: 'home' }),
   getVehicle: (id: string) => Promise.resolve(id === 'ship-1' ? { owner_id: 'camp-9' } : null),
-  getCsrfHeaders: () => ({})
+  getCsrfHeaders: () => ({}),
+  getCampaignChat: () => Promise.resolve([{ id: 'mine', author_id: 'lars' }, { id: 'theirs', author_id: 'dis' }]),
+  deleteCampaignChat: (campaignId: string, entryId: string) => {
+    wire.deleted.push(`${campaignId}/${entryId}`)
+    return Promise.resolve()
+  }
 }))
 
-import { deleteChatLog, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getCalc, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -234,6 +240,28 @@ describe('the shared roll log inside a campaign', () => {
     })
   })
 
+  it('sends a plain line to the table as a message, never to the AI', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('Ready when you are')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.query, one.entry.body])).toEqual([['message', 'Ready when you are', '']])
+  })
+
+  it('writes a /calc sum to the table as a calc entry', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('/c 2 * (3 + 4)')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.roll_kind, one.entry.total])).toEqual([['roll', 'calc', 14]])
+  })
+
   it('publishes a roll once and shows it through the stream, never twice', () => {
     signedIn('lars', 'Lars')
     const log = getChatLog()
@@ -285,6 +313,18 @@ describe('the roll log outside a campaign', () => {
 
     expect(wire.posted).toEqual([])
     expect(wire.listeners).toEqual([])
+  })
+
+  it('clears only your own entries at a campaign table', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+    wire.deleted.length = 0
+
+    currentCampaignId.set('camp-1')
+    await deleteChatLog()
+
+    expect(wire.deleted).toEqual(['camp-1/mine'])
   })
 
   it('clears the rolls kept on the device', () => {
@@ -714,5 +754,20 @@ describe('the author runs of the log', () => {
     const groups = getRollGroups([logged('Dis'), said('Hello', 'Lars'), logged('Dis')])
 
     expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars', 'Dis'])
+  })
+})
+
+describe('the calculator of the chat', () => {
+  it('reads a sum with brackets, powers and the order a player expects', () => {
+    expect(getCalc('2 + 3 * (4 - 1)')).toBe(11)
+    expect(getCalc('2^3^2')).toBe(512)
+    expect(getCalc('-7 % 3 + 10 / 4')).toBe(1.5)
+  })
+
+  it('reads nothing that is not a sum', () => {
+    expect(getCalc('2 + x')).toBeNull()
+    expect(getCalc('(2 + 3')).toBeNull()
+    expect(getCalc('1 / 0')).toBeNull()
+    expect(getCalc('')).toBeNull()
   })
 })

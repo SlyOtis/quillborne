@@ -1,4 +1,4 @@
-import { getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
+import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
@@ -189,9 +189,14 @@ function postCampaignScope(): Unsubscriber {
   })
 }
 
-export function deleteChatLog() {
+export async function deleteChatLog() {
   replicateStore.set([]);
   deleteRollLog();
+  const campaignId = get(currentCampaignId);
+  const me = getAuthor().author_id;
+  if (!campaignId || !me) return;
+  const entries = await getCampaignChat(campaignId);
+  await Promise.all(entries.filter(entry => entry.author_id === me).map(entry => deleteCampaignChat(campaignId, entry.id)));
 }
 
 export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: Unsubscriber } {
@@ -504,9 +509,90 @@ export async function rollFormula(formula: string): Promise<ActionResponse | und
   } as ActionResponse;
 }
 
+export function getCalc(expression: string): number | null {
+  const text = expression.replace(/\s+/g, "");
+  if (!text || text.length > 80 || /[^0-9+\-*\/^%().]/.test(text)) return null;
+  let at = 0;
+  const figure = (): number => {
+    const found = /^\d+(\.\d+)?/.exec(text.slice(at));
+    if (!found) throw new Error("figure");
+    at += found[0].length;
+    return parseFloat(found[0]);
+  };
+  const atom = (): number => {
+    if (text[at] === "(") {
+      at++;
+      const inner = sum();
+      if (text[at] !== ")") throw new Error("bracket");
+      at++;
+      return inner;
+    }
+    if (text[at] === "-") {
+      at++;
+      return -atom();
+    }
+    if (text[at] === "+") {
+      at++;
+      return atom();
+    }
+    return figure();
+  };
+  const power = (): number => {
+    const base = atom();
+    if (text[at] !== "^") return base;
+    at++;
+    return Math.pow(base, power());
+  };
+  const product = (): number => {
+    let value = power();
+    while (text[at] === "*" || text[at] === "/" || text[at] === "%") {
+      const sign = text[at++];
+      const next = power();
+      value = sign === "*" ? value * next : sign === "/" ? value / next : value % next;
+    }
+    return value;
+  };
+  const sum = (): number => {
+    let value = product();
+    while (text[at] === "+" || text[at] === "-") {
+      const sign = text[at++];
+      const next = product();
+      value = sign === "+" ? value + next : value - next;
+    }
+    return value;
+  };
+  try {
+    const value = sum();
+    if (at !== text.length || !Number.isFinite(value)) return null;
+    return Math.round(value * 1000) / 1000;
+  } catch {
+    return null;
+  }
+}
+
+export function postChatMessage(query: string, message?: string) {
+  replicateStore.update(state => ([...state, { query, message, sentAt: new Date(), returnedAt: new Date(), hidden: false }]));
+}
+
 export async function detectAction(query: string, modelId?: string) {
   // Simple pattern matching for only the most basic commands, everything else goes to AI
   const lowercaseQuery = query.toLowerCase().trim();
+  const command = /^\/(r|roll|c|calc|ask)\s+(.+)$/is.exec(query.trim());
+
+  if (command && (command[1].toLowerCase() === "c" || command[1].toLowerCase() === "calc")) {
+    const value = getCalc(command[2]);
+    if (value === null) throw new Error(`${command[2].trim()} is not a sum the calculator reads`);
+    writeRollLog("calc", "Calc", command[2].trim(), value, value, `${command[2].trim()} = ${value}`);
+    return;
+  }
+
+  if (command && (command[1].toLowerCase() === "r" || command[1].toLowerCase() === "roll")) {
+    const rolled = await rollFormula(command[2]);
+    if (rolled) return rolled;
+    throw new Error(`${command[2].trim()} is not a roll, try /r 2d6+3`);
+  }
+
+  if (command && command[1].toLowerCase() === "ask") query = command[2].trim();
 
   // Only keep the most direct commands, send everything else to AI for interpretation
   if (lowercaseQuery === 'level up' || lowercaseQuery === 'levelup') {
@@ -514,13 +600,9 @@ export async function detectAction(query: string, modelId?: string) {
     return await aiLevelUp({ explanation: 'Direct level up command', sources: [], func: 'levelUp', args: {} });
   }
 
-  // Direct /roll command bypass (doesn't go through AI)
-  if (query.startsWith('/roll ')) {
-    const rolled = await rollFormula(query.substring(6));
-    if (rolled) return rolled;
-
-    // If /roll command is malformed, still process through AI
-    console.log('Malformed /roll command, sending to AI');
+  if (!command && get(currentCampaignId) && !query.trim().startsWith('/')) {
+    postChatMessage(query.trim());
+    return;
   }
   
   // Check for nonsensical input before sending to AI
