@@ -43,7 +43,7 @@
                     <Button variant="secondary" size="sm" disabled={!$rules.resolved} onclick={save}>Roll save</Button>
                 {/if}
                 <IconBtn title="Drop {one.title}" tone="ink" onclick={() => deleteHeld(one.id)}>
-                    <Glyph name="close" size="sm" />
+                    <Glyph name="close" />
                 </IconBtn>
             </span>
         {/each}

@@ -130,19 +130,19 @@
 
     <span class="gallery-close">
       <IconBtn title="Close" onclick={close}>
-        <Glyph name="close" size="md" />
+        <Glyph name="close" />
       </IconBtn>
     </span>
 
     {#if count > 1}
       <span class="gallery-turn gallery-turn-back">
         <IconBtn title="Previous picture" onclick={() => turn(-1)}>
-          <Glyph name="back" size="lg" />
+          <Glyph name="back" />
         </IconBtn>
       </span>
       <span class="gallery-turn gallery-turn-forward">
         <IconBtn title="Next picture" onclick={() => turn(1)}>
-          <Glyph name="forward" size="lg" />
+          <Glyph name="forward" />
         </IconBtn>
       </span>
     {/if}
@@ -150,14 +150,14 @@
     <div class="gallery-tools">
       <span class="gallery-count">{count > 0 ? `${at + 1} of ${count}` : 'No pictures'}</span>
       <IconBtn title="Zoom out" disabled={scale <= SCALE_MIN} onclick={() => zoom(1 / SCALE_STEP)}>
-        <Glyph name="zoomout" size="md" />
+        <Glyph name="zoomout" />
       </IconBtn>
       <span class="gallery-scale">{Math.round(scale * 100)}%</span>
       <IconBtn title="Zoom in" disabled={scale >= SCALE_MAX} onclick={() => zoom(SCALE_STEP)}>
-        <Glyph name="zoomin" size="md" />
+        <Glyph name="zoomin" />
       </IconBtn>
       <IconBtn title="Fit" disabled={scale === SCALE_MIN} onclick={reset}>
-        <Glyph name="revert" size="md" />
+        <Glyph name="revert" />
       </IconBtn>
       {#if canWrite && shown}
         <IconBtn
@@ -167,7 +167,7 @@
           disabled={shown === main}
           onclick={() => onmain?.(shown)}
         >
-          <Glyph name="picture" size="md" />
+          <Glyph name="picture" />
         </IconBtn>
       {/if}
     </div>

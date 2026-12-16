@@ -37,7 +37,7 @@
 {:else}
   {#if friends.length === 0}
     <div class="friends-empty">
-      <span class="dnd-empty-mark"><Glyph name="character" size="md" /></span>
+      <span class="dnd-empty-mark"><Glyph name="character" /></span>
       <span>No friend has answered the call yet. Add one by their email to seat them at your table.</span>
     </div>
   {:else}

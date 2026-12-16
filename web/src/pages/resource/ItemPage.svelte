@@ -116,7 +116,7 @@
   <ResourceShell kind="items" {fixed}>
     {#snippet bar(one, owner)}
       <IconBtn title={copying ? 'Copying' : 'Make a copy of your own'} disabled={copying || !$user} onclick={() => copy(one, owner)}>
-        <Glyph name="copy" size="md" />
+        <Glyph name="copy" />
       </IconBtn>
     {/snippet}
 

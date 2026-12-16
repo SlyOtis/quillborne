@@ -95,11 +95,11 @@
 
     <div class="vitals-acts">
       <span class="vitals-step" role="group" aria-label="Damage and healing">
-        <IconBtn title="Take {amount} damage, temporary hit points first" tone="ember" onclick={damage}><Glyph name="minus" size="sm" /></IconBtn>
+        <IconBtn title="Take {amount} damage, temporary hit points first" tone="ember" onclick={damage}><Glyph name="minus" /></IconBtn>
         <span class="vitals-cell" title="How many hit points the damage or healing is">
           <input class="dnd-num vitals-amount" type="number" min="1" bind:value={amount} aria-label="Hit point amount" />
         </span>
-        <IconBtn title="Heal {amount}, up to the maximum" tone="verdigris" onclick={heal}><Glyph name="add" size="sm" /></IconBtn>
+        <IconBtn title="Heal {amount}, up to the maximum" tone="verdigris" onclick={heal}><Glyph name="add" /></IconBtn>
       </span>
     </div>
   </div>
@@ -109,7 +109,7 @@
   <div class="vitals-dice">
     <span class="dnd-label">Hit dice</span>
     <span class="vitals-dice-figure">{hitDice?.remaining ?? 0} / {hitDice?.max ?? 0} d{die}</span>
-    <IconBtn title="Roll hit dice" tone="ink" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
+    <IconBtn title="Roll hit dice" tone="ink" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" /></IconBtn>
   </div>
 
   {#if hp.current === 0}
@@ -117,16 +117,16 @@
       <span class="vitals-tally" role="img" aria-label="{saves.successes} of {successes} successes">
         <span class="vitals-word">Saved</span>
         {#each Array.from({length: successes}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.successes ? 'verdigris' : 'ink'} />
+          <Ornament name="quatrefoil" tone={index < saves.successes ? 'verdigris' : 'ink'} />
         {/each}
       </span>
       <span class="vitals-tally" role="img" aria-label="{saves.failures} of {failures} failures">
         <span class="vitals-word">Failed</span>
         {#each Array.from({length: failures}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.failures ? 'ember' : 'ink'} />
+          <Ornament name="quatrefoil" tone={index < saves.failures ? 'ember' : 'ink'} />
         {/each}
       </span>
-      <IconBtn title="Roll a death save" disabled={!scope || saves.successes >= successes || saves.failures >= failures} onclick={deathSave}><Glyph name="dice" size="sm" /></IconBtn>
+      <IconBtn title="Roll a death save" disabled={!scope || saves.successes >= successes || saves.failures >= failures} onclick={deathSave}><Glyph name="dice" /></IconBtn>
     </div>
   {/if}
 </div>
@@ -268,6 +268,7 @@
   }
 
   .vitals-tally {
+    font-size: var(--text-xs);
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

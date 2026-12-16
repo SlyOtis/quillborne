@@ -329,7 +329,7 @@
                         <input id="class-note-{one.id}" value={one.note ?? ''} onchange={event => putClass(one.id, {note: event.currentTarget.value})} />
                         {#snippet action()}
                             <IconBtn title="Remove {one.title}" onclick={() => putClasses(classes.filter(entry => entry.id !== one.id))}>
-                                <Glyph name="remove" size="sm" />
+                                <Glyph name="remove" />
                             </IconBtn>
                         {/snippet}
                     </Field>
@@ -539,7 +539,7 @@
                             title={spell.alwaysPrepared ? `${spell.title} is always prepared` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
                             onclick={() => putSpell({...spell, prepared: !spell.prepared})}
                         >
-                            <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} size="sm" />
+                            <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} />
                         </Sigil>
                         <span class="spell-name" title={spell.description}>
                             <span class="spell-title">
@@ -587,10 +587,10 @@
                             </Button>
                         {/if}
                         <IconBtn title="Edit {spell.title}" onclick={() => openSpell(spell)}>
-                            <Glyph name="edit" size="sm" />
+                            <Glyph name="edit" />
                         </IconBtn>
                         <IconBtn title="Remove {spell.title}" onclick={() => deleteSpell(spell.id)}>
-                            <Glyph name="remove" size="sm" />
+                            <Glyph name="remove" />
                         </IconBtn>
                         {#if opened[spell.id]}
                             <div class="spell-detail">

@@ -398,7 +398,7 @@
 
     <div class="dnd-map-dial">
       <div class="dnd-map-bar" role="group" aria-label="Zoom">
-        <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" size="sm" /></IconBtn>
+        <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" /></IconBtn>
         <input
           class="dnd-map-slider"
           type="range"
@@ -409,8 +409,8 @@
           bind:value={zoom}
           aria-label="Zoom level"
         />
-        <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" size="sm" /></IconBtn>
-        <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" size="sm" /></IconBtn>
+        <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" /></IconBtn>
+        <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" /></IconBtn>
         {@render controls?.()}
         <span class="dnd-map-where">
           {zoom.toFixed(1)}x{#if zoom > map.min_zoom}&nbsp;&middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}{/if}{#if layer}&nbsp;&middot; {layer.title}{/if}

@@ -803,11 +803,11 @@
   <div class="dnd-vehicle-map-top">
     <span class="dnd-vehicle-map-plate">Bow ▲</span>
     <div class="dnd-vehicle-map-tools">
-      <IconBtn title="Zoom in (+)" onclick={() => zoomAt(1 / 1.3)}><Glyph name="zoomin" size="sm" /></IconBtn>
-      <IconBtn title="Zoom out (−)" onclick={() => zoomAt(1.3)}><Glyph name="zoomout" size="sm" /></IconBtn>
-      <IconBtn title="Fit vehicle (0)" onclick={fit}><Glyph name="unfold" size="sm" /></IconBtn>
+      <IconBtn title="Zoom in (+)" onclick={() => zoomAt(1 / 1.3)}><Glyph name="zoomin" /></IconBtn>
+      <IconBtn title="Zoom out (−)" onclick={() => zoomAt(1.3)}><Glyph name="zoomout" /></IconBtn>
+      <IconBtn title="Fit vehicle (0)" onclick={fit}><Glyph name="unfold" /></IconBtn>
       {#if reach.length}
-        <IconBtn title="Show full weapon range" tone="verdigris" onclick={fitRanges}><Glyph name="weapon" size="sm" /></IconBtn>
+        <IconBtn title="Show full weapon range" tone="verdigris" onclick={fitRanges}><Glyph name="weapon" /></IconBtn>
       {/if}
     </div>
   </div>

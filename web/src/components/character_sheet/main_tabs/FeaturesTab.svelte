@@ -70,8 +70,8 @@
         <span class="dnd-features-search">
             <SearchInput value={asked} placeholder="Search features" onsearch={(next) => putQuery({featureSearch: next || null})} />
         </span>
-        <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="arrowdown" size="sm" /></IconBtn>
-        <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="arrowup" size="sm" /></IconBtn>
+        <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="arrowdown" /></IconBtn>
+        <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="arrowup" /></IconBtn>
     </div>
     {#if $special.max > 0}
         <Special/>

@@ -123,7 +123,7 @@
           {#if picture}
             <span class="raise-face-glass"><Portrait src={picture.url} alt="Campaign" frame="square" size="fill" /></span>
           {:else}
-            <span class="raise-drop-mark"><Glyph name="picture" size="md" /></span>
+            <span class="raise-drop-mark"><Glyph name="picture" /></span>
             <span class="raise-drop-note">Drop a picture, or pick one</span>
           {/if}
         </button>
@@ -232,6 +232,7 @@
   }
 
   .raise-drop-mark {
+    font-size: var(--text-lg);
     --raise-mark: var(--space-7);
     display: flex;
     align-items: center;

@@ -61,7 +61,7 @@
       {:else}
         <span class="source-crest">
           <span class="source-plate dnd-shield"></span>
-          <Ornament name="crest" size="md" tone="metal" />
+          <Ornament name="crest" tone="metal" />
         </span>
       {/if}
       <p class="dnd-label source-eyebrow">{one}</p>
@@ -133,6 +133,7 @@
   }
 
   .source-crest {
+    font-size: var(--text-2xl);
     position: relative;
     isolation: isolate;
     display: flex;

@@ -93,7 +93,7 @@
     <div class="dnd-story-prose">
         <Section title={$background.title || 'Background'} note={$background.subTitle}>
             {#snippet actions()}
-                <IconBtn title="Edit as scribe" onclick={() => navigate('/main/scribe')}><Glyph name="edit" size="sm" /></IconBtn>
+                <IconBtn title="Edit as scribe" onclick={() => navigate('/main/scribe')}><Glyph name="edit" /></IconBtn>
             {/snippet}
             <div class="dnd-story-text">
                 {@render prose()}

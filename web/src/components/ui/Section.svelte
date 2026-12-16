@@ -46,7 +46,7 @@
     <span class="dnd-section-run"></span>
     {#if count > 0}
       <span class="dnd-section-more dnd-section-more-head" class:dnd-section-more-on={open}>
-        <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} size="sm" /></IconBtn>
+        <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
       </span>
     {/if}
     {@render actions?.()}

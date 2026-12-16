@@ -116,11 +116,11 @@
               {#if lot.state === 'busy'}
                 <span class="dnd-spinner"></span>
               {:else if lot.state === 'done'}
-                <Glyph name="save" size="sm" />
+                <Glyph name="save" />
               {:else if lot.state === 'bad'}
-                <Glyph name="close" size="sm" />
+                <Glyph name="close" />
               {:else}
-                <Glyph name="music" size="sm" />
+                <Glyph name="music" />
               {/if}
             </span>
             <span class="dnd-songimport-name">
@@ -132,7 +132,7 @@
             <span class="dnd-songimport-size">{getSize(lot.file.size)}</span>
             <span class="dnd-songimport-acts">
               <IconBtn title="Remove" tone="ink" disabled={busy || lot.state === 'done'} onclick={() => lots.splice(index, 1)}>
-                <Glyph name="close" size="sm" />
+                <Glyph name="close" />
               </IconBtn>
             </span>
           </li>

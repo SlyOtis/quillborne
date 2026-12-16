@@ -14,9 +14,9 @@
     {#each $notices as notice (notice.id)}
       <div class="dnd-toast dnd-toast-{notice.tone}" role={notice.tone === 'bad' ? 'alert' : 'status'}>
         {#if notice.tone === 'bad'}
-          <span class="dnd-toast-mark"><Ornament name="skull" size="sm" tone="ember" /></span>
+          <span class="dnd-toast-mark"><Ornament name="skull" tone="ember" /></span>
         {:else}
-          <span class="dnd-toast-mark"><Ornament name="rosette" size="sm" tone="verdigris" /></span>
+          <span class="dnd-toast-mark"><Ornament name="rosette" tone="verdigris" /></span>
         {/if}
         <p class="dnd-toast-text">{notice.text}</p>
         <Button variant="ghost" size="sm" onclick={() => deleteNotice(notice.id)}>Dismiss</Button>
@@ -77,6 +77,7 @@
   }
 
   .dnd-toast-mark {
+    font-size: var(--text-lg);
     display: flex;
     flex: none;
     color: var(--toast-ink);

@@ -329,12 +329,12 @@
           <span>Add the modifier</span>
         </label>
         <IconBtn title="Remove this damage" onclick={() => put(lines.filter((_, place) => place !== index))}>
-          <Glyph name="remove" size="sm" />
+          <Glyph name="remove" />
         </IconBtn>
       </div>
     {/each}
     <Button variant="plain" size="sm" onclick={() => put([...lines, getDamage()])}>
-      <Glyph name="add" size="sm" />Add damage
+      <Glyph name="add" />Add damage
     </Button>
   </div>
 {/snippet}
@@ -545,7 +545,7 @@
                     title="Remove this {kind.one.toLowerCase()}"
                     onclick={() => draft && (draft.stats.features[kind.id] = draft.stats.features[kind.id].filter((_, place) => place !== index))}
                   >
-                    <Glyph name="remove" size="sm" />
+                    <Glyph name="remove" />
                   </IconBtn>
                   <div class="forge-shape">
                     <label class="forge-check">
@@ -673,14 +673,14 @@
                 </Button>
                 {#if draft.image}
                   <IconBtn title="Remove the portrait" onclick={() => draft && (draft.image = '')}>
-                    <Glyph name="remove" size="sm" />
+                    <Glyph name="remove" />
                   </IconBtn>
                 {/if}
               </span>
             </div>
             {#if !monster || !getCampaignId(monster, $userProfile)}
               <Button variant="secondary" size="sm" onclick={() => (sharing = true)}>
-                <Glyph name={draft.is_public ? 'reveal' : 'conceal'} size="sm" />
+                <Glyph name={draft.is_public ? 'reveal' : 'conceal'} />
                 {draft.is_public ? 'Every player reads it' : 'Only you read it'}
               </Button>
             {/if}

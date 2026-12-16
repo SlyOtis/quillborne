@@ -28,7 +28,7 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="character" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="character" /></span>
     <span>No character carries your name yet</span>
   </div>
 {:else}

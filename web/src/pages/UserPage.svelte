@@ -205,7 +205,7 @@
     </span>
     <span class="user-mark">
       <span class="user-plate dnd-shield"></span>
-      <Ornament name="rosette" size="sm" tone="metal" />
+      <Ornament name="rosette" tone="metal" />
     </span>
   </header>
 
@@ -254,7 +254,7 @@
       {#if $userProfile?.photo_url}
         <Portrait src={$userProfile.photo_url} alt="Your picture" frame="arch" size="md" />
       {:else}
-        <span class="dnd-empty-mark"><Ornament name="quatrefoil" size="sm" tone="metal" /></span>
+        <span class="dnd-empty-mark"><Ornament name="quatrefoil" tone="metal" /></span>
       {/if}
       <p class="user-drop-note">Drop a picture, or pick one</p>
       <input
@@ -314,12 +314,12 @@
           {@const action = getAction(pin.action)}
           {#if action}
             <li class="user-key">
-              <span class="user-key-mark"><Glyph name={action.glyph} size="sm" /></span>
+              <span class="user-key-mark"><Glyph name={action.glyph} /></span>
               <span class="user-key-name">{action.title}</span>
               <span class="user-key-code">{pin.key || 'No key'}</span>
               <span class="user-key-acts">
                 <IconBtn title="Unpin {action.title}" tone="ink" onclick={() => unpin(pin.action)}>
-                  <Glyph name="close" size="sm" />
+                  <Glyph name="close" />
                 </IconBtn>
               </span>
             </li>
@@ -445,6 +445,7 @@
   }
 
   .user-mark {
+    font-size: var(--text-lg);
     position: relative;
     isolation: isolate;
     display: flex;

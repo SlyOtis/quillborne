@@ -38,10 +38,10 @@
             {#each notes as note, at (at)}
                 <li class="note">
                     {#if note.kind === 'advantage'}
-                        <Glyph name="arrowup" size="sm" />
+                        <Glyph name="arrowup" />
                         <span>{note.title} saves {note.note}</span>
                     {:else}
-                        <Glyph name="plus" size="sm" />
+                        <Glyph name="plus" />
                         <span>{note.value < 0 ? note.value : `+${note.value}`} {note.title}</span>
                     {/if}
                 </li>

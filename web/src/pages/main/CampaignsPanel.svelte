@@ -52,7 +52,7 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="campaign" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="campaign" /></span>
     <span>No chronicle has been opened</span>
   </div>
 {:else}

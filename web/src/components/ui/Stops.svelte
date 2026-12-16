@@ -56,7 +56,7 @@
 
   {#if tight}
     <IconBtn title="Sections" active={open} onclick={() => (open = !open)}>
-      <Glyph name="menu" size="sm" />
+      <Glyph name="menu" />
     </IconBtn>
     <span class="dnd-stops-here">{here?.label ?? ''}</span>
 

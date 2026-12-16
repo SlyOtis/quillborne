@@ -1,7 +1,6 @@
 <script lang="ts">
   const {
     name,
-    size = 'md',
     tone = 'metal',
     flip = false,
     rotate = 0
@@ -29,8 +28,6 @@
       | 'tree'
       | 'tome'
       | 'portrait'
-    /** Scales the vector against the type scale. */
-    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
     /** Colours the vector against the active theme. */
     tone?: 'metal' | 'verdigris' | 'ember' | 'ink'
     /** Mirrors the vector horizontally. */
@@ -68,7 +65,7 @@
 </script>
 
 <svg
-  class="dnd-ornament dnd-ornament-{name} dnd-ornament-{size} dnd-ornament-{tone}"
+  class="dnd-ornament dnd-ornament-{name} dnd-ornament-{tone}"
   viewBox={box}
   style="transform: {spin}"
   fill="none"
@@ -506,6 +503,9 @@
   .dnd-ornament {
     display: block;
     flex: none;
+    inline-size: auto;
+    block-size: 1em;
+    max-block-size: 100%;
     overflow: visible;
     pointer-events: none;
     opacity: 0.85;
@@ -537,31 +537,6 @@
 
   .dnd-ornament-accent-stroke {
     stroke: currentColor;
-  }
-
-  .dnd-ornament-xs {
-    width: auto;
-    height: 0.75rem;
-  }
-
-  .dnd-ornament-sm {
-    width: auto;
-    height: 1.25rem;
-  }
-
-  .dnd-ornament-md {
-    width: auto;
-    height: 2rem;
-  }
-
-  .dnd-ornament-lg {
-    width: auto;
-    height: 3.5rem;
-  }
-
-  .dnd-ornament-xl {
-    width: auto;
-    height: 6rem;
   }
 
   .dnd-ornament-divider,

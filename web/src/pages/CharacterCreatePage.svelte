@@ -371,7 +371,7 @@
         {#if creationData.imageUrl}
           <span class="make-face-glass"><Portrait src={creationData.imageUrl} alt="Character" size="fill" /></span>
         {:else}
-          <span class="dnd-empty-mark"><Ornament name="portrait" size="sm" tone="metal" /></span>
+          <span class="dnd-empty-mark"><Ornament name="portrait" tone="metal" /></span>
           <span class="make-drop-note">Drop a portrait, or pick one</span>
         {/if}
       </button>
@@ -420,14 +420,14 @@
         <Field label="Claude Code" id="claude-code">
           <input id="claude-code" class="make-claude-line" type="text" readonly value={claudeCommand} />
           {#snippet action()}
-            <IconBtn title="Copy the command" tone="ink" onclick={() => copy(claudeCommand)}><Glyph name="copy" size="sm" /></IconBtn>
+            <IconBtn title="Copy the command" tone="ink" onclick={() => copy(claudeCommand)}><Glyph name="copy" /></IconBtn>
           {/snippet}
         </Field>
 
         <Field label="Claude Desktop, custom connector" id="claude-desktop" help="Settings, Connectors, Add custom connector, then this URL.">
           <input id="claude-desktop" class="make-claude-line" type="text" readonly value={mcpUrl} />
           {#snippet action()}
-            <IconBtn title="Copy the URL" tone="ink" onclick={() => copy(mcpUrl)}><Glyph name="copy" size="sm" /></IconBtn>
+            <IconBtn title="Copy the URL" tone="ink" onclick={() => copy(mcpUrl)}><Glyph name="copy" /></IconBtn>
           {/snippet}
         </Field>
       </div>
@@ -501,7 +501,7 @@
             title="Drop {spec.title}"
             aria-label="Drop {spec.title}"
             onclick={() => removeAttribute(spec.id)}
-          ><Glyph name="close" size="sm" /></button>
+          ><Glyph name="close" /></button>
         </div>
       {/each}
     </div>
@@ -524,7 +524,7 @@
     {/if}
 
     {#snippet actions()}
-      <IconBtn title="Add an ability" active={adding} onclick={() => (adding = !adding)}><Glyph name="add" size="sm" /></IconBtn>
+      <IconBtn title="Add an ability" active={adding} onclick={() => (adding = !adding)}><Glyph name="add" /></IconBtn>
     {/snippet}
   </Panel>
 

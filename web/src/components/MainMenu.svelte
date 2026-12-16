@@ -382,13 +382,13 @@
           disabled={Boolean($actionBlocks[action.id])}
           onclick={action.run}
         >
-          <Glyph name={action.glyph} size="sm" />
+          <Glyph name={action.glyph} />
           <span class="dnd-menu-foot-word">{action.title}</span>
         </Button>
       {/if}
     {/each}
     <Button variant="plain" size="sm" title="Pin an action" onclick={() => uiStore.openSearchDialog()}>
-      <Glyph name="add" size="sm" />
+      <Glyph name="add" />
       <span class="dnd-menu-foot-word">Pin</span>
     </Button>
   </footer>
@@ -401,7 +401,7 @@
         <span class="dnd-menu-user-mail">{$user?.email ?? ''}</span>
       </span>
     </a>
-    <span class="dnd-menu-user-bell"><Glyph name="bell" size="sm" /></span>
+    <span class="dnd-menu-user-bell"><Glyph name="bell" /></span>
   </div>
 </nav>
 

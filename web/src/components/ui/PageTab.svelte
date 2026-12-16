@@ -72,7 +72,7 @@
 <div class="dnd-pagetab">
   {#if before || after}
     <IconBtn title="Earlier pages" disabled={!before} onclick={() => scrollBy(-1)}>
-      <Glyph name="chevronleft" size="sm" />
+      <Glyph name="chevronleft" />
     </IconBtn>
   {/if}
 
@@ -88,7 +88,7 @@
           title={tab.label}
           onclick={() => onchange?.(tab.id)}
         >
-          <span class="dnd-pagetab-glyph"><Glyph name={tab.glyph ?? glyph} size="sm" /></span>
+          <span class="dnd-pagetab-glyph"><Glyph name={tab.glyph ?? glyph} /></span>
           <span class="dnd-pagetab-label">{tab.label}</span>
         </button>
       {/each}
@@ -97,13 +97,13 @@
 
   {#if before || after}
     <IconBtn title="Later pages" disabled={!after} onclick={() => scrollBy(1)}>
-      <Glyph name="chevronright" size="sm" />
+      <Glyph name="chevronright" />
     </IconBtn>
   {/if}
 
   {#if addLabel}
     <IconBtn title={addLabel} onclick={onadd}>
-      <Glyph name="add" size="sm" />
+      <Glyph name="add" />
     </IconBtn>
   {/if}
 </div>

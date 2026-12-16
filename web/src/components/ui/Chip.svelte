@@ -36,7 +36,7 @@
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
   >
-    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
+    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} /></span>{/if}
     <span class="dnd-chip-word">{@render children?.()}</span>
     {@render action?.()}
   </span>
@@ -50,7 +50,7 @@
     aria-pressed={on}
     {onclick}
   >
-    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
+    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} /></span>{/if}
     <span class="dnd-chip-word">{@render children?.()}</span>
   </button>
 {/if}

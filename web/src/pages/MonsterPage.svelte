@@ -194,7 +194,7 @@
       <div class="dnd-band-line">
         <span class="beast-lead">
           <IconBtn title="Back to the monsters" onclick={() => navigate('/main/monsters')}>
-            <Glyph name="back" size="md" />
+            <Glyph name="back" />
           </IconBtn>
           <p class="dnd-label beast-eyebrow">
             {owned && monster ? (monster.is_public ? 'Yours, shared with every player' : 'Homebrew, yours alone') : (source?.title ?? 'From the bestiary')}
@@ -203,20 +203,20 @@
         <span class="dnd-band-acts">
           {#if !owned}
             <IconBtn title="Copy {read.name} to your homebrew" disabled={busy} onclick={copy}>
-              <Glyph name="copy" size="md" />
+              <Glyph name="copy" />
             </IconBtn>
           {/if}
           {#if ruled.length}
             <IconBtn title="Add {read.name} to the bestiary" disabled={busy} onclick={shelve}>
-              <Glyph name="book" size="md" />
+              <Glyph name="book" />
             </IconBtn>
           {/if}
           {#if owned && monster}
             <IconBtn title="Edit this monster" disabled={busy} onclick={() => navigate(`/main/monsters/${monster?.id}/build`)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
             <IconBtn title="Delete this monster" disabled={busy} onclick={() => (deleting = true)}>
-              <Glyph name="remove" size="md" />
+              <Glyph name="remove" />
             </IconBtn>
           {/if}
         </span>

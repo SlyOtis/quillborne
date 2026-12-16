@@ -110,7 +110,7 @@
           <div class="player-hero-line">
             <h1 class="player-hero-name">{name}</h1>
             {#if writable}
-              <IconBtn title="Edit your name" tone="ink" onclick={startNaming}><Glyph name="edit" size="sm" /></IconBtn>
+              <IconBtn title="Edit your name" tone="ink" onclick={startNaming}><Glyph name="edit" /></IconBtn>
             {/if}
           </div>
         {/if}
@@ -119,7 +119,7 @@
       <div class="player-hero-face">
         <Portrait src={profile?.photo_url} alt={name} frame="shield" size="fill" initial={name.charAt(0)} />
         {#if writable}
-          <IconBtn title="Change your picture" tone="ink" onclick={() => (picking = true)}><Glyph name="picture" size="sm" /></IconBtn>
+          <IconBtn title="Change your picture" tone="ink" onclick={() => (picking = true)}><Glyph name="picture" /></IconBtn>
         {/if}
       </div>
     </section>

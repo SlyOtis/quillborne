@@ -56,7 +56,7 @@
     <span class="dnd-stage-bar-views" role="group" aria-label="View">
       {#each VIEWS as v (v.value)}
         <IconBtn title={v.label} active={view === v.value} onclick={() => onview(v.value)}>
-          <Glyph name={v.glyph} size="sm" />
+          <Glyph name={v.glyph} />
         </IconBtn>
       {/each}
     </span>

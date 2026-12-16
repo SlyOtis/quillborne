@@ -52,11 +52,11 @@
   <div class="dnd-fold-bar">
     {#if !leaf}
       <span class="dnd-fold-chevron" class:dnd-fold-chevron-shut={!open}>
-        <IconBtn title="{open ? 'Fold' : 'Unfold'} {title}" expanded={open} disabled={empty} onclick={ontoggle}><Glyph name="chevrondown" size="sm" /></IconBtn>
+        <IconBtn title="{open ? 'Fold' : 'Unfold'} {title}" expanded={open} disabled={empty} onclick={ontoggle}><Glyph name="chevrondown" /></IconBtn>
       </span>
     {/if}
     <button type="button" class="dnd-fold-head" aria-expanded={empty || leaf ? undefined : open} aria-current={on ? 'page' : undefined} disabled={empty} onclick={ontoggle}>
-      {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
+      {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} /></span>{/if}
       <span class="dnd-fold-title">{title}</span>
       {#if count !== undefined}
         <span class="dnd-fold-count">{count}</span>

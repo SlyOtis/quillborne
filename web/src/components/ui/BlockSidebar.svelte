@@ -56,7 +56,7 @@
   <header class="dnd-blocks-head">
     <span class="dnd-label dnd-blocks-name">Blocks</span>
     <IconBtn title="Collapse" onclick={() => onclose?.()}>
-      <Glyph name="forward" size="sm" />
+      <Glyph name="forward" />
     </IconBtn>
   </header>
 

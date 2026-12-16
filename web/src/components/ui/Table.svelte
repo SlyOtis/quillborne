@@ -176,7 +176,7 @@
     >
       <span class="dnd-table-th-label">{column.label}</span>
       <span class="dnd-table-th-sort" aria-hidden="true">
-        <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} size="sm" />
+        <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} />
       </span>
     </button>
   {:else}
@@ -226,13 +226,13 @@
                       toggle(row.id)
                     }}
                   >
-                    <Glyph name="chevrondown" size="sm" />
+                    <Glyph name="chevrondown" />
                   </IconBtn>
                 </span>
               {/if}
             </span>
             <span class="dnd-table-stem">
-              {#if row.glyph}<span class="dnd-table-glyph"><Glyph name={row.glyph} size="sm" /></span>{/if}
+              {#if row.glyph}<span class="dnd-table-glyph"><Glyph name={row.glyph} /></span>{/if}
               {#if row.title !== undefined}
                 <span class="dnd-table-text">{row.title}</span>
               {:else if cell}
@@ -294,7 +294,7 @@
             {@render heading(column)}
             {#if branches.length > 0}
               <IconBtn title={allOpen ? 'Collapse all' : 'Expand all'} tone="ink" onclick={toggleAll}>
-                <Glyph name={allOpen ? 'chevronscollapse' : 'chevronsexpand'} size="sm" />
+                <Glyph name={allOpen ? 'chevronscollapse' : 'chevronsexpand'} />
               </IconBtn>
             {/if}
           </div>

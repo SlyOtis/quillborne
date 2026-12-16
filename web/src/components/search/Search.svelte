@@ -419,12 +419,12 @@
 
 <BaseDialog isOpen={isOpen} onClose={uiStore.closeSearchDialog} width="min(40rem, 92vw)" place="top" showCloseButton={false} closeOnEscape={false}>
   <div class="head">
-    <span class="head-glyph"><Glyph name="search" size="sm" /></span>
+    <span class="head-glyph"><Glyph name="search" /></span>
     {#if scoped && campaign}
       <Chip on glyph="campaign">
         {campaign.name}
         {#snippet action()}
-          <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" size="sm" /></IconBtn>
+          <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" /></IconBtn>
         {/snippet}
       </Chip>
     {/if}
@@ -432,7 +432,7 @@
       <Chip on glyph="key">
         {chip.slice(1)}
         {#snippet action()}
-          <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" size="sm" /></IconBtn>
+          <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" /></IconBtn>
         {/snippet}
       </Chip>
     {/each}
@@ -467,7 +467,7 @@
           onmouseenter={() => (selectedIndex = index)}
           onclick={() => invoke(hit)}
         >
-          <span class="rite-glyph"><Glyph name={hit.glyph} size="sm" /></span>
+          <span class="rite-glyph"><Glyph name={hit.glyph} /></span>
           <span class="rite-lines">
             <span class="rite-name">{#each getParts(hit.title) as part}<span class:rite-mark={part.mark}>{part.text}</span>{/each}</span>
             {#if hit.sub}
@@ -489,7 +489,7 @@
           {/if}
           {#if hit.group === 'Actions'}
             <span class="rite-pin" class:rite-pin-held={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length))}>
-              <IconBtn title={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length)) ? 'Unpin from the navigator' : 'Pin to the navigator'} onclick={(event) => togglePin(event, hit)}><Glyph name="key" size="sm" /></IconBtn>
+              <IconBtn title={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length)) ? 'Unpin from the navigator' : 'Pin to the navigator'} onclick={(event) => togglePin(event, hit)}><Glyph name="key" /></IconBtn>
             </span>
           {/if}
         </button>

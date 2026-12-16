@@ -368,10 +368,10 @@
 {#snippet controls()}
   {#if level}
     <IconBtn title="The picture" active={view === 'picture'} onclick={() => putQuery({ display: null, level: null }, 'push')}>
-      <Glyph name="picture" size="sm" />
+      <Glyph name="picture" />
     </IconBtn>
     <IconBtn title="The plan in 3D" active={view === 'plan'} onclick={() => putQuery({ display: 'plan' }, 'push')}>
-      <Glyph name="cube" size="sm" />
+      <Glyph name="cube" />
     </IconBtn>
   {/if}
   {#if view === 'plan' && levels.length > 1}
@@ -411,11 +411,11 @@
   {#if isDm}
   <div class="dnd-maps-tools" class:dnd-maps-tools-open={tooling} role="region" aria-label="Map tools">
     <header class="dnd-maps-head">
-      <Glyph name="wrench" size="sm" />
+      <Glyph name="wrench" />
       <span class="dnd-maps-head-title">Map tools</span>
-      <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" size="sm" /></IconBtn>
+      <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" /></IconBtn>
       <IconBtn title={tooling ? 'Collapse the tools' : 'Expand the tools'} expanded={tooling} onclick={() => putTools(!tooling)}>
-        <Glyph name={tooling ? 'chevronup' : 'chevrondown'} size="sm" />
+        <Glyph name={tooling ? 'chevronup' : 'chevrondown'} />
       </IconBtn>
     </header>
 
@@ -426,9 +426,9 @@
         {:else}
           <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
             <div class="dnd-maps-acts">
-              <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" size="sm" /> Draw the plan</Button>
+              <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" /> Draw the plan</Button>
               <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
-                <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} size="sm" />
+                <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} />
                 Access
               </Button>
               <span class="dnd-maps-acts-end">
@@ -505,7 +505,7 @@
                 </div>
                 <div class="dnd-maps-acts">
                   <Button variant="plain" size="sm" onclick={() => putMarker(marker.id, { is_visible: !marker.is_visible })}>
-                    <Glyph name={marker.is_visible ? 'conceal' : 'reveal'} size="sm" />
+                    <Glyph name={marker.is_visible ? 'conceal' : 'reveal'} />
                     {marker.is_visible ? 'Hide from the players' : 'Reveal to the players'}
                   </Button>
                   <span class="dnd-maps-acts-end">
@@ -537,7 +537,7 @@
               </div>
             {/each}
             <label class="dnd-maps-upload">
-              <span class="dnd-maps-upload-word"><Glyph name="add" size="sm" /> Add a detail layer</span>
+              <span class="dnd-maps-upload-word"><Glyph name="add" /> Add a detail layer</span>
               <input type="file" accept="image/*" disabled={busy} onchange={addLayer} />
             </label>
           </Fold>
@@ -554,7 +554,7 @@
           <input id="map-title" bind:value={title} placeholder="The Sword Coast" />
         </Field>
         <label class="dnd-maps-upload">
-          <span class="dnd-maps-upload-word"><Glyph name="picture" size="sm" /> {busy ? 'Uploading...' : 'Choose an image'}</span>
+          <span class="dnd-maps-upload-word"><Glyph name="picture" /> {busy ? 'Uploading...' : 'Choose an image'}</span>
           <input type="file" accept="image/*" disabled={busy} onchange={addMap} />
         </label>
       </div>

@@ -34,7 +34,7 @@
                     title="{index < left ? 'Spend' : 'Restore'} {title} slot {index + 1}"
                     onclick={() => togglePip(index)}
                 >
-                    <Ornament name="quatrefoil" size="xs" tone={index < left ? 'ember' : 'ink'} />
+                    <Ornament name="quatrefoil" tone={index < left ? 'ember' : 'ink'} />
                 </Sigil>
             {/each}
         </span>

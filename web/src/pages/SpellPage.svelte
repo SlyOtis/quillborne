@@ -110,17 +110,17 @@
       <div class="dnd-band-line">
         <span class="rune-lead">
           <IconBtn title="Back to the spells" onclick={() => navigate('/main/spells')}>
-            <Glyph name="back" size="md" />
+            <Glyph name="back" />
           </IconBtn>
           <p class="dnd-label rune-where">{where}</p>
         </span>
         {#if owned}
           <span class="dnd-band-acts">
             <IconBtn title="Edit this spell" disabled={busy} onclick={() => navigate(`/main/spells/${spell?.id}/build`)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
             <IconBtn title="Delete this spell" disabled={busy} onclick={() => (deleting = true)}>
-              <Glyph name="remove" size="md" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/if}

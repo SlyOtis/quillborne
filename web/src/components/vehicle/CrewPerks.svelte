@@ -115,7 +115,7 @@
             <span class="cp-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span>
             {#if editable}
               <IconBtn title="Take {perk.name} out once" disabled={busy} onclick={() => drop(perk.id)}>
-                <Glyph name="minus" size="sm" />
+                <Glyph name="minus" />
               </IconBtn>
             {/if}
           </div>

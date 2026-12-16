@@ -539,7 +539,7 @@
     <h1 class="dnd-heading sheet-name">{$info.name || 'Unnamed Character'}</h1>
   {/if}
   <IconBtn title="Change design" tone="ink" onclick={() => postUIAction('openThemeDialog')}>
-    <Glyph name="gear" size="sm" />
+    <Glyph name="gear" />
   </IconBtn>
 {/snippet}
 
@@ -562,14 +562,14 @@
 {#snippet rests()}
   <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
     <IconBtn title="Short rest" tone="ink" frame="corners" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
-      <Glyph name="bonfire" size="sm" />
+      <Glyph name="bonfire" />
     </IconBtn>
     <IconBtn title="Long rest" frame="corners" disabled={!$rules.resolved} onclick={longRest}>
-      <Glyph name="moon" size="sm" />
+      <Glyph name="moon" />
     </IconBtn>
   </span>
   <IconBtn title="Roll history" tone="ink" frame="corners" active={$chatOpen} onclick={uiStore.toggleChat}>
-    <Glyph name="dice" size="sm" />
+    <Glyph name="dice" />
   </IconBtn>
   <Inspiration />
 {/snippet}
@@ -584,7 +584,7 @@
   <span class="sheet-layout"><ToggleGroup label="Sheet layout">
     {#each SHEET_LAYOUTS as one (one.id)}
       <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
+        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
       </IconBtn>
     {/each}
   </ToggleGroup></span>
@@ -622,79 +622,79 @@
   {#snippet tools()}
     {#if owned}
       <button type="button" class="sheet-tool" onclick={openName}>
-        <span class="sheet-tool-glyph"><Glyph name="edit" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="edit" /></span>
         <span class="sheet-tool-word">Rename this character</span>
       </button>
     {/if}
     {#if owned}
       <button type="button" class="sheet-tool" aria-pressed={$menuView === 'soundboard'} onclick={uiStore.openSoundboard}>
-        <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="sound" /></span>
         <span class="sheet-tool-word">Soundboard</span>
       </button>
     {/if}
     <button type="button" class="sheet-tool" onclick={() => postUIAction('exportCharacter')}>
-      <span class="sheet-tool-glyph"><Glyph name="export" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="export" /></span>
       <span class="sheet-tool-word">Export this character</span>
     </button>
     {#if owned}
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openLevelUpDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="levelup" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="levelup" /></span>
         <span class="sheet-tool-word">Level up</span>
       </button>
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openSourceImport')}>
-        <span class="sheet-tool-glyph"><Glyph name="sources" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="sources" /></span>
         <span class="sheet-tool-word">Import sources</span>
       </button>
       {#if carved}
       <button type="button" class="sheet-tool" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>
-        <span class="sheet-tool-glyph"><Glyph name="blocks" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="blocks" /></span>
         <span class="sheet-tool-word">Lay out the sheet</span>
       </button>
       {#if arranging}
         <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'fixed'} onclick={() => (gridMode = 'fixed')}>
-          <span class="sheet-tool-glyph"><Glyph name="rectangle" size="sm" /></span>
+          <span class="sheet-tool-glyph"><Glyph name="rectangle" /></span>
           <span class="sheet-tool-word">Fixed grid</span>
         </button>
         <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'flow'} onclick={() => (gridMode = 'flow')}>
-          <span class="sheet-tool-glyph"><Glyph name="lines" size="sm" /></span>
+          <span class="sheet-tool-glyph"><Glyph name="lines" /></span>
           <span class="sheet-tool-word">Flowing grid</span>
         </button>
       {/if}
       {/if}
       <button type="button" class="sheet-tool" onclick={() => postUIAction('openFrameDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="gear" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="gear" /></span>
         <span class="sheet-tool-word">Choose the portrait frame</span>
       </button>
     {/if}
     {#each SHEET_LAYOUTS as one (one.id)}
       <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} /></span>
         <span class="sheet-tool-word">{one.title} layout</span>
       </button>
     {/each}
     <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="sound" /></span>
       <span class="sheet-tool-word">Sound</span>
     </button>
     <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sparkles" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="sparkles" /></span>
       <span class="sheet-tool-word">Animations</span>
     </button>
     <button type="button" class="sheet-tool" aria-pressed={$rollView.labels} onclick={() => rollView.update((held) => ({ ...held, labels: !held.labels }))}>
-      <span class="sheet-tool-glyph"><Glyph name="tag" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="tag" /></span>
       <span class="sheet-tool-word">Labels</span>
     </button>
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
-      <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="theme" /></span>
       <span class="sheet-tool-word">Change theme</span>
     </button>
     <button type="button" class="sheet-tool" disabled={working} onclick={postCopy}>
-      <span class="sheet-tool-glyph"><Glyph name="copy" size="sm" /></span>
+      <span class="sheet-tool-glyph"><Glyph name="copy" /></span>
       <span class="sheet-tool-word">Copy this character</span>
     </button>
     {#if owned}
       <button type="button" class="sheet-tool" disabled={working} onclick={() => (deleting = true)}>
-        <span class="sheet-tool-glyph"><Glyph name="remove" size="sm" /></span>
+        <span class="sheet-tool-glyph"><Glyph name="remove" /></span>
         <span class="sheet-tool-word">Delete this character</span>
       </button>
     {/if}

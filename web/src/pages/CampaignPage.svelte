@@ -228,12 +228,12 @@
         <p class="camp-hero-lede">{campaign.description}</p>
       {/if}
       <div class="camp-hero-acts">
-        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" size="sm" /> New character</Button>
+        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" /> New character</Button>
         {#if isDm}
           <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
-        <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
-        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" size="sm" /> Players</Button>
+        <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" /> Open the maps</Button>
+        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" /> Players</Button>
       </div>
     </div>
   </header>
@@ -265,7 +265,7 @@
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
-            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="add" size="sm" /></IconBtn>
+            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if party.length === 0}
             <p class="camp-note">No character sits at the table yet.</p>
@@ -280,7 +280,7 @@
 
         <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
-            <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name="add" size="sm" /></IconBtn>
+            <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if npcs.length === 0}
             <p class="camp-note">Nobody has been met yet.</p>
@@ -296,7 +296,7 @@
         <Section title="Places" note="{places.length} known" count={places.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             {@render more('places', places.length, 6)}
-            <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name="add" size="sm" /></IconBtn>
+            <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if places.length === 0}
             <p class="camp-note">No place has been written down yet.</p>
@@ -312,7 +312,7 @@
         <Section title="Sessions" note="{sessions.length} played" count={sessions.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
             {@render more('sessions', sessions.length, 4)}
-            <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name="add" size="sm" /></IconBtn>
+            <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if sessions.length === 0}
             <p class="camp-note">No session has been written up yet.</p>

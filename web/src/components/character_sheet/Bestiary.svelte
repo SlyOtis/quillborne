@@ -64,7 +64,7 @@
     </div>
   {:else}
     <div class="dnd-empty">
-      <span class="dnd-empty-mark"><Ornament name="dragon" size="sm" tone="metal" /></span>
+      <span class="dnd-empty-mark"><Ornament name="dragon" tone="metal" /></span>
       <p class="foot">No creature has crossed this character's path yet.</p>
     </div>
   {/if}

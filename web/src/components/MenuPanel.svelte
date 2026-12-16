@@ -41,7 +41,7 @@
     {@render head()}
     <div class="dnd-menupanel-body">
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Glyph name="sound" size="lg" /></span>
+        <span class="dnd-empty-mark"><Glyph name="sound" /></span>
         <p class="dnd-menupanel-note">Open a character to use their sound board.</p>
       </div>
     </div>
@@ -60,7 +60,7 @@
 
 {#snippet back()}
   <IconBtn title="Back to the navigator" onclick={uiStore.openMenu}>
-    <Glyph name="back" size="sm" />
+    <Glyph name="back" />
   </IconBtn>
 {/snippet}
 

@@ -446,7 +446,7 @@
                         <div class="equippable center">
                             {#if isUsed(item)}
                                 <Sigil tone="verdigris" title="Take {item.title} and use it" disabled={moving} onclick={() => useParty(item)}>
-                                    <Glyph name={getEquipIcon(item.type)} size="sm" />
+                                    <Glyph name={getEquipIcon(item.type)} />
                                 </Sigil>
                             {:else if item.equippable}
                                 <input class="equip" type="checkbox" checked={false} disabled={moving} aria-label="Take and equip {item.title}" title="Take and equip" onchange={event => { event.currentTarget.checked = false; void equipParty(item) }} />
@@ -671,11 +671,11 @@
                     <span class="stepper">
                         <b class="sheet-item-label">Charges</b>
                         <IconBtn title="Spend a charge of {drawn.title}" disabled={getChargesLeft(drawn) === 0} onclick={() => drawn && putCharges(drawn, (drawn.spent ?? 0) + 1)}>
-                            <Glyph name="minus" size="sm" />
+                            <Glyph name="minus" />
                         </IconBtn>
                         <b>{getChargesLeft(drawn)}</b> <span class="sheet-item-quiet">of {max}</span>
                         <IconBtn title="Regain a charge of {drawn.title}" disabled={getChargesLeft(drawn) === max} onclick={() => drawn && putCharges(drawn, (drawn.spent ?? 0) - 1)}>
-                            <Glyph name="add" size="sm" />
+                            <Glyph name="add" />
                         </IconBtn>
                     </span>
                 {/if}
@@ -749,7 +749,7 @@
                 <path class="figure-lead" d="M{pin.lead.x} {pin.lead.y} L{one.slot.x * 360} {one.slot.y * 560}" stroke-width="1.5" />
                 <circle class="figure-dot" cx={one.slot.x * 360} cy={one.slot.y * 560} r="4" />
                 <rect class="figure-box" x={pin.box.x} y={pin.box.y} width="56" height="56" rx="14" />
-                <foreignObject class="figure-glyph" x={pin.box.x + 15} y={pin.box.y + 15} width="26" height="26"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} size="lg" /></foreignObject>
+                <foreignObject class="figure-glyph" x={pin.box.x + 15} y={pin.box.y + 15} width="26" height="26"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} /></foreignObject>
                 <g class="figure-pin" transform="translate({pin.mark.x} {pin.mark.y})">
                     <circle r="10" />
                     <text font-size="12" text-anchor="middle" dominant-baseline="central">{at + 1}</text>
@@ -781,7 +781,7 @@
                     title="Use {item.title}"
                     onclick={() => useItem(item)}
                 >
-                    <Glyph name={getEquipIcon(item.type)} size="sm" />
+                    <Glyph name={getEquipIcon(item.type)} />
                 </Sigil>
             {:else if item.equippable}
                 <input class="equip" type="checkbox" checked={item.equipped} aria-label="{item.equipped ? 'Unequip' : 'Equip'} {item.title}" title="{item.equipped ? 'Equipped' : 'Not equipped'}" onchange={() => putEquipped(item, !item.equipped, getSlot(item))} />
@@ -836,11 +836,11 @@
         <div class="qty center">
             <span class="stepper">
                 <IconBtn title="One fewer {item.title}" onclick={() => putItem({...item, quantity: item.quantity - 1})}>
-                    <Glyph name="minus" size="sm" />
+                    <Glyph name="minus" />
                 </IconBtn>
                 <b>{item.quantity}</b>
                 <IconBtn title="One more {item.title}" onclick={() => putItem({...item, quantity: item.quantity + 1})}>
-                    <Glyph name="add" size="sm" />
+                    <Glyph name="add" />
                 </IconBtn>
             </span>
         </div>
@@ -850,7 +850,7 @@
         <div class="notes">
             <p title={item.description}>{item.description}</p>
             <IconBtn title="Remove {item.title}" onclick={() => deleteItem(item.id)}>
-                <Glyph name="remove" size="sm" />
+                <Glyph name="remove" />
             </IconBtn>
         </div>
     </li>
@@ -1499,6 +1499,7 @@
     }
 
     .figure-glyph {
+        font-size: var(--text-xl);
         color: var(--ink-faint);
         pointer-events: none;
     }

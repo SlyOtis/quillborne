@@ -108,7 +108,7 @@
         >
           <div class="clip-content">
             <div class="clip-icon">
-              <Glyph name={playingClips.has(clip.id) ? 'sound' : 'music'} size="sm" />
+              <Glyph name={playingClips.has(clip.id) ? 'sound' : 'music'} />
             </div>
             <div class="clip-name">{clip.name}</div>
           </div>
@@ -119,7 +119,7 @@
           title="Remove sound"
           aria-label="Remove {clip.name}"
         >
-          <Glyph name="close" size="sm" />
+          <Glyph name="close" />
         </button>
       </div>
     {/each}
@@ -135,7 +135,7 @@
     >
       <div class="clip-content">
         <div class="clip-icon">
-          <Glyph name={isUploading ? 'upload' : 'add'} size="sm" />
+          <Glyph name={isUploading ? 'upload' : 'add'} />
         </div>
       </div>
     </button>

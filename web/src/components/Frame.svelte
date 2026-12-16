@@ -242,17 +242,17 @@ import Toast from '$components/ui/Toast.svelte'
     <span class="dnd-shell-handle dnd-shell-handle-start">
       {#if $shell.drawers}
         <Sigil title="Toggle the menu" active={$menuOpen} onclick={uiStore.toggleMenu}>
-          <Glyph name="menu" size="lg" />
+          <Glyph name="menu" />
         </Sigil>
       {/if}
       <button type="button" class="dnd-shell-handle dnd-shell-crest" class:dnd-shell-crest-on={atHome} title="Home" aria-current={atHome ? 'page' : undefined} onclick={() => navigate('/main')}>
         <Crest />
       </button>
       <Sigil title="Back" disabled={!canBack} onclick={() => history.back()}>
-        <Glyph name="back" size="lg" />
+        <Glyph name="back" />
       </Sigil>
       <Sigil title="Forward" disabled={!canForward} onclick={() => history.forward()}>
-        <Glyph name="forward" size="lg" />
+        <Glyph name="forward" />
       </Sigil>
     </span>
 
@@ -268,7 +268,7 @@ import Toast from '$components/ui/Toast.svelte'
         {/each}
         <span class="dnd-shell-crumb dnd-shell-crumb-here" aria-current="page">{$shell.title}</span>
         {#if $shell.onshare}
-          <IconBtn title="Share" onclick={() => $shell.onshare?.()}><Glyph name="share" size="sm" /></IconBtn>
+          <IconBtn title="Share" onclick={() => $shell.onshare?.()}><Glyph name="share" /></IconBtn>
         {/if}
       </nav>
     {/if}
@@ -291,7 +291,7 @@ import Toast from '$components/ui/Toast.svelte'
           {:else if character}
             <span class="dnd-shell-chip-initial">{character.metadata.name.charAt(0).toUpperCase()}</span>
           {:else}
-            <span class="dnd-shell-chip-initial"><Glyph name="character" size="sm" /></span>
+            <span class="dnd-shell-chip-initial"><Glyph name="character" /></span>
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
@@ -304,7 +304,7 @@ import Toast from '$components/ui/Toast.svelte'
           {#if campaign}
             <span class="dnd-shell-chip-initial">{campaign.name.charAt(0).toUpperCase()}</span>
           {:else}
-            <span class="dnd-shell-chip-initial"><Glyph name="campaign" size="sm" /></span>
+            <span class="dnd-shell-chip-initial"><Glyph name="campaign" /></span>
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
@@ -317,14 +317,14 @@ import Toast from '$components/ui/Toast.svelte'
 
     <span class="dnd-shell-handle">
       <Sigil title="Search {searchKey}" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
-        <Glyph name="search" size="lg" />
+        <Glyph name="search" />
       </Sigil>
     </span>
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
         <Sigil title="Toggle the chat" active={$chatOpen} onclick={uiStore.toggleChat}>
-          <Glyph name="chat" size="lg" />
+          <Glyph name="chat" />
         </Sigil>
       </span>
     {/if}
@@ -349,13 +349,13 @@ import Toast from '$components/ui/Toast.svelte'
     <div class="dnd-shell-player" aria-label="Now playing">
       <span class="dnd-shell-player-acts">
         <IconBtn title="Previous" onclick={() => void playPrev()}>
-          <Glyph name="prev" size="sm" />
+          <Glyph name="prev" />
         </IconBtn>
         <IconBtn title={$playing ? 'Pause' : 'Play'} tone="ember" onclick={toggleSong}>
-          <Glyph name={$playing ? 'pause' : 'play'} size="sm" />
+          <Glyph name={$playing ? 'pause' : 'play'} />
         </IconBtn>
         <IconBtn title="Next" onclick={() => void playNext()}>
-          <Glyph name="next" size="sm" />
+          <Glyph name="next" />
         </IconBtn>
       </span>
       <span class="dnd-shell-player-lines">
@@ -375,7 +375,7 @@ import Toast from '$components/ui/Toast.svelte'
       {#if $shell.drawers}
         <span class="dnd-shell-player-acts">
           <IconBtn title="Open the playlist" active={$menuOpen && $menuView === 'music'} onclick={uiStore.openMusic}>
-            <Glyph name="music" size="sm" />
+            <Glyph name="music" />
           </IconBtn>
         </span>
       {/if}

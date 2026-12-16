@@ -169,7 +169,7 @@
 
 {#snippet used(row: Attack)}
     <IconBtn title={row.used ? `Take back ${row.action.name}` : `Mark ${row.action.name} used`} tone="ink" active={row.used} onclick={() => putActionUsed(row.action.name, !row.used)}>
-        <Glyph name="check" size="sm" />
+        <Glyph name="check" />
     </IconBtn>
 {/snippet}
 
