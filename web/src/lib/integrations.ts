@@ -24,7 +24,7 @@ export const INTEGRATIONS: Integration[] = [
   {
     id: 'replicate',
     title: 'Replicate',
-    purpose: 'Runs the language and speech models behind the chat, the character import and the transcription.',
+    purpose: 'Runs the language models behind the chat and the character import.',
     status: 'live',
     note: 'Required for reading source material, importing a character and the chat. Your key is kept as your own secret in Samna Auth and the service calls Replicate with it; it never comes back to the browser.',
     keyField: 'replicate_api_key',
