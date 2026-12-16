@@ -52,16 +52,6 @@
       component: page("CharacterCreatePage", () => import("./pages/CharacterCreatePage.svelte")),
       guard: requireSignIn
     },
-    "/main/create/character/class": {
-      name: "character-class",
-      component: page("CharacterClassPage", () => import("./pages/CharacterClassPage.svelte")),
-      guard: requireSignIn
-    },
-    "/main/create/character/race": {
-      name: "character-race",
-      component: page("CharacterRacePage", () => import("./pages/CharacterRacePage.svelte")),
-      guard: requireSignIn
-    },
     "/main/sources/:kind/:id": {
       name: "source-view",
       component: page("SourcePage", () => import("./pages/SourcePage.svelte")),
