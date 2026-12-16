@@ -210,6 +210,11 @@ else
     [ "$current" = "1" ] || fail "turn 1 of the round points at row $current, not at the second in initiative order"
     [ "$(js "document.querySelector('.fray').textContent.includes('Walk Ambush')")" = "true" ] || fail "the tracker does not name the encounter it lists"
     [ "$(js "document.querySelector('.fray').textContent.includes('Round 3')")" = "true" ] || fail "the tracker does not show round 3"
+    nim click 'title="Toggle the chat"' >/dev/null
+    nim click 'title="The order of the fight"' >/dev/null
+    wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-order .order-row').length > 0" "the order of the fight in the chat drawer"
+    nim click 'title="Toggle the chat"' >/dev/null
+    wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close after the order"
     wait_for "(async () => { const held = await (await fetch('/sources/systems/monsters/dnd5e.json')).json(); const read = document.querySelector('.fray-difficulty')?.textContent ?? ''; return held.difficulties.some((one) => read.includes(one.name)) })()" "a difficulty from the monster system for the goblin against the party"
   fi
   js "(async () => { const { deleteCampaignEncounter } = await import('/src/lib/api/index.ts'); await deleteCampaignEncounter('$campaign_id', '$encounter_id'); return true })()" >/dev/null
