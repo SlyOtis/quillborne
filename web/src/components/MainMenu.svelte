@@ -9,6 +9,7 @@
   import Fold from '$components/ui/Fold.svelte'
   import Menu, { type MenuGroup } from '$components/ui/Menu.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -339,6 +340,7 @@
     <PillTabs value={tab} options={TABS} name="menu" onchange={pickTab} />
     <span class="dnd-menu-rail-acts">
       <Menu label="Settings for {tab === 'table' ? 'the table' : 'the scribe'}" glyph="gear" groups={getTabActs()} onpick={pickTabAct} />
+      <span class="dnd-menu-close"><IconBtn title="Close the menu" onclick={uiStore.toggleMenu}><Glyph name="close" /></IconBtn></span>
     </span>
   </div>
 
@@ -507,6 +509,16 @@
     min-width: 0;
     min-height: 0;
     padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .dnd-menu-close {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .dnd-menu-close {
+      display: flex;
+    }
   }
 
   .dnd-menu-divide {

@@ -321,6 +321,7 @@
                 <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
                     <Glyph name="settings" />
                 </IconBtn>
+                <span class="chat-close"><IconBtn title="Close the chat" onclick={uiStore.toggleChat}><Glyph name="close" /></IconBtn></span>
             </span>
         </div>
         {#if pane === 'stats'}
@@ -770,6 +771,16 @@
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: stretch;
         min-width: 0;
+    }
+
+    .chat-close {
+        display: none;
+    }
+
+    @media (max-width: 860px) {
+        .chat-close {
+            display: flex;
+        }
     }
 
     .head-acts {

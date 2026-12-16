@@ -1044,9 +1044,9 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell > :global(.dnd-sidebar-start),
     .dnd-shell > :global(.dnd-sidebar-end) {
-      position: absolute;
-      inset-block: var(--size-bar) 0;
-      z-index: 20;
+      position: fixed;
+      inset-block: 0;
+      z-index: 40;
       box-shadow: var(--shadow-lg);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
