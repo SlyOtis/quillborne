@@ -723,7 +723,6 @@
 
     .compose > textarea {
         flex: 1;
-        align-self: stretch;
         min-width: 0;
         min-height: 2.375rem;
         max-height: 7.5rem;
@@ -1052,7 +1051,7 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-1);
-        font-size: calc(var(--text-xs) * 0.7);
+        font-size: calc(2.5rem / 5.5);
     }
 
     .tray-own {
