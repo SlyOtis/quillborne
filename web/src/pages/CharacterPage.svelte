@@ -19,7 +19,6 @@
   import InventoryTab from "$character-sheet/main_tabs/InventoryTab.svelte";
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
-  import Bestiary from "$character-sheet/Bestiary.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import AdditionalSlots from "$character-sheet/main_tabs/AdditionalSlots.svelte";
@@ -89,13 +88,13 @@
     return () => (gone = true);
   });
 
-  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'bestiary', label: 'Bestiary', glyph: 'bestiary' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
+  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
   const sheetPath = `/main/character/${characterId}`;
   const dockPath = `${sheetPath}/dock`;
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
-  const view = $derived(tail[0] === 'dock' || tail[0] === 'bestiary' ? tail[0] : 'sheet');
+  const view = $derived(tail[0] === 'dock' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
-  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || (one.id === 'bestiary' ? Boolean(campaign) : Boolean(fleet))));
+  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || Boolean(fleet)));
 
   $effect(() => {
     sheetViews.set({ characterId, views: views.length > 1 ? [...views] : [] });
@@ -112,7 +111,6 @@
 
   $effect(() => {
     if (view === 'dock' && fleet === 0) openView('sheet');
-    if (view === 'bestiary' && fleet === 0 && !campaign) openView('sheet');
   });
   const {unsubscribe, ...chStore} = getCharacterStore(characterId)
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -779,10 +777,6 @@
         <VehiclesPage dock={{ campaignId: campaign.id, base: dockPath }} />
       {/if}
     </div>
-  {:else if loaded && view === 'bestiary' && campaign}
-    <div class="sheet-bestiary">
-      <Bestiary campaignId={campaign.id} />
-    </div>
   {:else if loaded}
     {#if crowned}
     <div class="sheet-band">
@@ -940,17 +934,8 @@
     color: var(--ink);
   }
 
-  .sheet-dock,
-  .sheet-bestiary {
+  .sheet-dock {
     min-width: 0;
-  }
-
-  .sheet-bestiary {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    inline-size: 100%;
-    min-block-size: 100%;
   }
 
   .sheet-armor {

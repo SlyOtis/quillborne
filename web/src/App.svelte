@@ -115,6 +115,11 @@
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
       guard: requireSignIn
     },
+    "/main/bestiary": {
+      name: "bestiary",
+      component: page("BestiaryPage", () => import("./pages/BestiaryPage.svelte")),
+      guard: requireSignIn
+    },
     "/main/monster": "/main/monsters",
     "/main/monsters": {
       name: "monsters-list",
@@ -159,7 +164,7 @@
     }
   }
 
-  for (const tail of ["bestiary", "dock", "dock/:vehicle", "dock/:vehicle/:stop"]) {
+  for (const tail of ["dock", "dock/:vehicle", "dock/:vehicle/:stop"]) {
     routes[`/main/character/:id/${tail}`] = {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
