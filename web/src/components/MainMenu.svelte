@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { getCampaignMapsStream, isNpc, putProfilePreferences } from '$lib/api'
-  import type { CampaignMap } from '$lib/api/types'
+  import { isNpc, putProfilePreferences } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
@@ -184,56 +183,13 @@
     navigate(`/main/scribe/${id}`)
   }
 
-  let charted = $state<CampaignMap[]>([])
-
-  $effect(() => {
-    const id = campaignId
-    if (!id || !$user) {
-      charted = []
-      return
-    }
-    return getCampaignMapsStream(id, (loaded) => {
-      charted = loaded
-    })
-  })
-
-  const runsTable = $derived($userCampaigns.find((one) => one.id === campaignId)?.dm_id === $user?.user_id)
-  const shownMaps = $derived([...(runsTable ? charted : charted.filter((one) => one.is_visible))].sort((a, b) => a.title.localeCompare(b.title)))
-
-  const mapRows = $derived.by(() => {
-    const limb = (row: CampaignMap): TreeRow => ({
-      id: row.id,
-      title: row.title,
-      mark: `${row.markers.length} pins`,
-      glyph: 'map',
-      kids: shownMaps.filter((one) => one.parent_map_id === row.id).map(limb)
-    })
-    return shownMaps.filter((one) => !one.parent_map_id || !shownMaps.some((parent) => parent.id === one.parent_map_id)).map(limb)
-  })
-
-  const mapOpen = $derived(
-    steps[0] === 'campaign' && steps[1] === campaignId && $query.get('tab') === 'maps' ? ($query.get('map') ?? shownMaps[0]?.id ?? '') : ''
-  )
-
-  const campaignRows = $derived([...pages, ...mapRows].sort((a, b) => a.title.localeCompare(b.title)))
-
-  function isMap(id: string): boolean {
-    return shownMaps.some((one) => one.id === id)
-  }
-
-  function openRow(id: string) {
-    if (isMap(id)) navigate(`/main/campaign/${campaignId}?tab=maps&map=${id}`)
-    else openPage(id)
-  }
-
   function getPageActs(row: TreeRow) {
-    if (isMap(row.id)) return [{ title: row.title, items: [{ value: 'open', label: 'Open' }] }]
     return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
   }
 
   function pickPageAct(value: string, row: TreeRow) {
     if (value === 'pin') putPinned(row.id)
-    else openRow(row.id)
+    else openPage(row.id)
   }
 
   function openCharacter(characterId: string) {
@@ -310,7 +266,7 @@
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', pagesTitle, kept.length + shownMaps.length, pagesTree)}
+        {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
       <div class="dnd-menu-tree dnd-menu-entry">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
@@ -367,7 +323,7 @@
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={campaignRows} on={mapOpen || scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openRow} />
+  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
