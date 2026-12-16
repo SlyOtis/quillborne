@@ -20,7 +20,8 @@ export type ReplicateLogItem = {
   query: string,
   response?: any,
   data?: any,
-  message?: string
+  message?: string,
+  author?: string
 }
 export type LogItem = { createdAt: Date } & ({ type: 'roll', data: RollLogItem } | {
   type: 'chat',
@@ -126,7 +127,8 @@ function asLogItem(entry: ChatEntry): LogItem {
       sentAt: createdAt,
       returnedAt: createdAt,
       hidden: entry.is_hidden,
-      query: `${author}: ${entry.query}`,
+      author,
+      query: entry.query,
       response: entry.body,
       message: entry.body,
       data: cardKind ? { type: cardKind } : undefined
@@ -141,10 +143,11 @@ function asLocalLog(rolls: RollLog, chats: ReplicateLog): ChatLog {
     data: curr
   }));
 
+  const author = getAuthor().author_name;
   const chatItems: ChatLog = chats.map(curr => ({
     createdAt: new Date(curr.sentAt),
     type: 'chat' as const,
-    data: curr
+    data: { ...curr, author: curr.author ?? author }
   }));
 
   return [...rollItems, ...chatItems].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -299,11 +302,11 @@ export function getRollStats(log: ChatLog, author: string): RollStats {
   }
 }
 
-export function getRollGroups(log: ChatLog, grouped: boolean): RollGroup[] {
+export function getRollGroups(log: ChatLog): RollGroup[] {
   return log.reduce<RollGroup[]>((groups, item, at) => {
-    const author = item.type === 'roll' ? item.data.author ?? '' : ''
+    const author = item.data.author ?? ''
     const last = groups[groups.length - 1]
-    if (grouped && item.type === 'roll' && last?.items[0].type === 'roll' && last.author === author) {
+    if (last && last.author === author) {
       last.items.push(item)
       return groups
     }

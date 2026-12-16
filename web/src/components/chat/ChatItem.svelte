@@ -60,12 +60,6 @@
     {/if}
 {:else }
     <li class="roll" class:roll-own={own}>
-        {#if logItem.data.author}
-            <div class="chat-title">
-                <span class="roll-author">{logItem.data.author}</span>
-            </div>
-        {/if}
-
         <div class="roll-bubble dnd-frame dnd-frame-sm">
             <b class="roll-total" class:roll-crit={mark === 'crit'} class:roll-fail={mark === 'fail'}>{logItem.data.total}</b>
             <span class="roll-lines">
@@ -156,18 +150,6 @@
 
     .roll {
         align-items: stretch;
-    }
-
-    .roll-author {
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-weight: 600;
-        letter-spacing: var(--tracking-wide);
-        color: var(--ink);
-    }
-
-    .roll-own .roll-author {
-        color: var(--metal);
     }
 
     .roll-bubble {

@@ -46,7 +46,7 @@
   const turn = $derived(fight?.is_active && order.length > 0 ? fight.turn % order.length : -1)
   let opened = $state<string[]>([])
   const shown = $derived($rollView.others ? chatLog : chatLog.filter((item) => item.type !== 'roll' || isOwnRoll(item.data, getAuthor().author_name)))
-  const groups = $derived(getRollGroups(shown, $rollView.grouped))
+  const groups = $derived(getRollGroups(shown))
   const stats = $derived(getRollStats(chatLog, getAuthor().author_name))
   const figures = $derived([
     { label: 'Entries', value: stats.entries },
@@ -378,15 +378,22 @@
         <div class="scroll" bind:this={scroller}>
             <ul>
                 {#each groups as group (group.key)}
-                    {@const open = opened.includes(group.key)}
-                    {#if group.items.length > 1}
-                        <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
-                            <Button variant="plain" size="sm" onclick={() => putOpened(group.key)}>{open ? 'Show the latest only' : `${group.items.length - 1} earlier`}</Button>
-                        </li>
-                    {/if}
-                    {#each open ? group.items : group.items.slice(-1) as logItem}
-                        <ChatItem {logItem} {showHidden} />
-                    {/each}
+                    {@const open = !$rollView.grouped || opened.includes(group.key)}
+                    <li class="run" class:run-own={group.author === getAuthor().author_name}>
+                        {#if group.author}
+                            <span class="run-author">{group.author}</span>
+                        {/if}
+                        <ul class="run-items">
+                            {#if $rollView.grouped && group.items.length > 1}
+                                <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
+                                    <Button variant="plain" size="sm" onclick={() => putOpened(group.key)}>{open ? 'Show the latest only' : `${group.items.length - 1} earlier`}</Button>
+                                </li>
+                            {/if}
+                            {#each open ? group.items : group.items.slice(-1) as logItem}
+                                <ChatItem {logItem} {showHidden} />
+                            {/each}
+                        </ul>
+                    </li>
                 {/each}
             </ul>
         </div>
@@ -673,6 +680,36 @@
         font-size: var(--text-sm);
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .run {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .run-author {
+        padding-inline: var(--space-2);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: var(--tracking-wide);
+        color: var(--ink);
+    }
+
+    .run-own .run-author {
+        color: var(--metal);
+    }
+
+    .run-items {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
     .earlier {
