@@ -575,6 +575,13 @@ describe('the profile', () => {
     expect(wire.calls.map((call) => call.path)).toEqual(['/profile', '/profile/dis'])
   })
 
+  it('asks what the reader may do with a profile only when told to', async () => {
+    await getProfile('dis', { access: true })
+    await getProfile(undefined, { access: true })
+
+    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/dis?with=access', '/profile?with=access'])
+  })
+
   it('adds and drops a friend', async () => {
     await postProfileFriend('dis@example.test')
     await deleteProfileFriend('dis')
