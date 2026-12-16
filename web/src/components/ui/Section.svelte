@@ -3,7 +3,6 @@
   import Button from './Button.svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
-  import { unfold } from '$lib/unfold'
 
   const {
     title,
@@ -16,7 +15,7 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. Anything there can be folded to its first row under a fade, with Show all under it. */
+    /** How many things the body lists. Anything past its first row opens folded under a fade, with Show all under it. */
     count?: number
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
@@ -24,22 +23,55 @@
     children: Snippet
   } = $props()
 
-  let open = $state(true)
+  let open = $state(false)
   let fold = $state<HTMLElement>()
   let row = $state(0)
+  let all = $state(0)
+  const more = $derived(count > 0 && all > row + 1)
 
   $effect(() => {
     const box = fold
     if (!box || count === 0) return
-    const watch = new ResizeObserver(() => (row = getRow(box)))
-    watch.observe(box)
-    return () => watch.disconnect()
+    const read = () => {
+      const list = box.firstElementChild
+      row = getRow(box)
+      all = list instanceof HTMLElement ? list.offsetHeight : 0
+    }
+    const size = new ResizeObserver(read)
+    const watch = () => {
+      size.disconnect()
+      size.observe(box)
+      if (box.firstElementChild) size.observe(box.firstElementChild)
+      read()
+    }
+    const swap = new MutationObserver(watch)
+    swap.observe(box, { childList: true })
+    watch()
+    return () => {
+      size.disconnect()
+      swap.disconnect()
+    }
   })
+
+  $effect(() => {
+    const box = fold
+    if (!box) return
+    const shut = more && !open
+    void row
+    const items = getItems(box)
+    const top = items[0]?.offsetTop
+    for (const one of items) one.inert = shut && one.offsetTop !== top
+  })
+
+  function getItems(box: HTMLElement) {
+    const list = box.firstElementChild
+    return list instanceof HTMLElement ? [...list.children].filter((one): one is HTMLElement => one instanceof HTMLElement) : []
+  }
 
   function getRow(box: HTMLElement) {
     const list = box.firstElementChild
     if (!(list instanceof HTMLElement)) return 0
-    const items = [...list.children].filter((one): one is HTMLElement => one instanceof HTMLElement)
+    const items = getItems(box)
     if (items.length === 0) return list.offsetHeight
     const top = items[0].offsetTop
     const base = items[0].offsetParent === list ? 0 : list.offsetTop
@@ -52,17 +84,17 @@
     <h2 class="dnd-section-title">{title}</h2>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     <span class="dnd-section-run"></span>
-    {#if count > 0}
-      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} size="sm" /></IconBtn>
+    {#if more}
+      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} size="sm" /></IconBtn>
     {/if}
     {@render actions?.()}
   </header>
 
-  <div bind:this={fold} class="dnd-section-fold" class:dnd-section-shut={!open} style:--section-row="{row}px" use:unfold={open}>
+  <div bind:this={fold} class="dnd-section-fold" class:dnd-section-shut={more && !open} style:--section-row="{row}px" style:--section-all={all > 0 ? `calc(${all}px + 2 * var(--section-bleed))` : undefined}>
     {@render children()}
   </div>
 
-  {#if !open}
+  {#if more && !open}
     <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
   {/if}
 </section>
@@ -136,15 +168,24 @@
   .dnd-section-fold {
     --section-bleed: var(--space-4);
     --section-fade: calc(var(--space-8) * 1.5);
-    --unfold-rest: calc(var(--section-bleed) + var(--section-row, 0px) + var(--section-fade));
-    --unfold-time: 0.48s;
+    --section-rest: calc(var(--section-bleed) + var(--section-row, 0px) + var(--section-fade));
     min-width: 0;
+    max-height: var(--section-all, none);
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);
+    overflow: hidden;
+    transition: max-height 0.48s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-section-shut {
-    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
-    mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
+    max-height: var(--section-rest);
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--section-rest));
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--section-rest));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-section-fold {
+      transition: none;
+    }
   }
 </style>

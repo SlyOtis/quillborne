@@ -64,7 +64,7 @@ Controls are compact: little vertical padding in a button, an input, a chip, a r
 
 ## Hover, frames and motion
 
-Hover and selection follow the shape of what they mark: a glyph glows along its own outline, a row highlights as a row; never a forced round veil or one selection disc for everything. A frame or border sits flush on the component's own edge and is always drawn, never inset behind padding and never only on hover. Nothing in a grid moves on hover; hover is tone or ink. Expand and collapse are pure CSS, a `max-height` or `max-width` transition like the side panels, never a script-driven animation.
+Hover and selection follow the shape of what they mark: a glyph glows along its own outline, a row highlights as a row; never a forced round veil or one selection disc for everything. A frame or border sits flush on the component's own edge and is always drawn, never inset behind padding and never only on hover. Nothing in a grid moves on hover; hover is tone or ink. Expand, collapse and every drawer are a CSS grid whose `grid-template-rows` or `grid-template-columns` take a CSS variable that a class flips, and the transition runs on the template, as the frame's drawers do with `--shell-menu` and `--shell-chat`. Never a script that measures heights or widths, a `ResizeObserver`, a JS tween or a Svelte transition for it.
 
 ## Good and bad
 

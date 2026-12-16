@@ -6,7 +6,7 @@
     /** Picks which mark is drawn. */
     name: GlyphName
     /** Scales the mark against the type scale. */
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'sm' | 'md' | 'lg' | 'xl'
   } = $props()
 
   const drawn = $derived(icons.get(name))
@@ -484,5 +484,9 @@
 
   .dnd-glyph-lg {
     --glyph-d: 1.625rem;
+  }
+
+  .dnd-glyph-xl {
+    --glyph-d: 1.875rem;
   }
 </style>
