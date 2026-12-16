@@ -31,6 +31,7 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
+  import Panel from '$components/ui/Panel.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -101,6 +102,12 @@
   ]
   const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type')
 
+  const SHELVES: { title: string; keys: Facet[] }[] = [
+    { title: 'Nature', keys: ['habitat', 'alignment', 'subtype', 'tag'] },
+    { title: 'Defences', keys: ['resistance', 'immunity', 'conditionImmunity', 'vulnerability', 'save'] },
+    { title: 'Abilities', keys: ['sense', 'language', 'movement', 'skill'] }
+  ]
+
   const HOME = '/main/monsters'
 
   let systems = $state<MonsterSystem[]>(kept.systems)
@@ -110,7 +117,7 @@
   let campaigns = $state<Campaign[]>(kept.campaigns)
   let loading = $state(kept.key === '')
   let error = $state<string | null>(null)
-  let advanced = $state(false)
+  const advanced = $derived($query.get('filters') === 'advanced')
   let strip = $state<HTMLElement>()
 
   onMount(() => setTheme(getTheme()))
@@ -349,7 +356,6 @@
 </script>
 
 {#snippet actions()}
-  {@render views()}
   <Button variant="primary" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
     <Glyph name="add" size="sm" /> New monster
   </Button>
@@ -380,58 +386,85 @@
     <span class="lair-hunt">
       <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
     </span>
-    <span class="lair-order">{@render order()}</span>
-    <Dropdown
-      label="Challenge min"
-      value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
-      options={getOptions('Challenge min', challenges)}
-      onchange={(next) => putQuery({ challengeMin: next || null })}
-    />
-    <Dropdown
-      label="Challenge max"
-      value={filter.challengeMax === null ? '' : String(filter.challengeMax)}
-      options={getOptions('Challenge max', challenges)}
-      onchange={(next) => putQuery({ challengeMax: next || null })}
-    />
-    {#each basics as facet (facet.key)}
-      <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
-    {/each}
-    <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-      <Glyph name="revert" size="md" />
-    </IconBtn>
+    <ToggleGroup label="View">
+      {#snippet actions()}
+        {@render order()}
+        <Dropdown label="Type" glyph="blocks" value={filter.type} options={getOptions('All monsters', system?.types ?? [])} onchange={(next) => putQuery({ type: next || null })} />
+        <Dropdown
+          label="Challenge min"
+          value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
+          options={getOptions('Challenge min', challenges)}
+          onchange={(next) => putQuery({ challengeMin: next || null })}
+        />
+        <Dropdown
+          label="Challenge max"
+          value={filter.challengeMax === null ? '' : String(filter.challengeMax)}
+          options={getOptions('Challenge max', challenges)}
+          onchange={(next) => putQuery({ challengeMax: next || null })}
+        />
+        {#each basics as facet (facet.key)}
+          <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
+        {/each}
+        <IconBtn title={advanced ? 'Hide advanced filters' : 'Show advanced filters'} active={advanced} expanded={advanced} count={picked > 0 ? picked : undefined} onclick={() => putQuery({ filters: advanced ? null : 'advanced' })}>
+          <Glyph name="slidersh" size="md" />
+        </IconBtn>
+        <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
+          <Glyph name="revert" size="md" />
+        </IconBtn>
+      {/snippet}
+      <IconBtn title="List" active={!tree} onclick={() => putQuery({ layout: null }, 'push')}>
+        <Glyph name="list" size="md" />
+      </IconBtn>
+      <IconBtn title="Tree" active={tree} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
+        <Glyph name="tree" size="md" />
+      </IconBtn>
+    </ToggleGroup>
     <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
       <div class="lair-more">
-      {#each facets as facet (facet.key)}
-        <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
-      {/each}
-      {#each system.flags as flag (flag.id)}
-        <Dropdown
-          label={flag.name}
-          value={filter.flags[flag.id] ?? ''}
-          options={getOptions(flag.name, [
-            { id: 'yes', name: 'Yes' },
-            { id: 'no', name: 'No' }
-          ])}
-          onchange={(next) => putQuery({ [`flag.${flag.id}`]: next || null })}
-        />
-      {/each}
-      <Field id="lair-ac-min" label="Armor class" inline>
-        <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
-        <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
-      </Field>
-      <Field id="lair-hp-min" label="Average hit points" inline>
-        <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
-        <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
-      </Field>
+        <Panel title="Advanced filters" pad="sm">
+          <div class="lair-shelves">
+            {#each SHELVES as shelf (shelf.title)}
+              <section class="lair-shelf" aria-label={shelf.title}>
+                <h3 class="dnd-label lair-shelf-title">{shelf.title}</h3>
+                <div class="lair-shelf-row">
+                  {#each shelf.keys.flatMap((key) => facets.filter((one) => one.key === key)) as facet (facet.key)}
+                    <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
+                  {/each}
+                </div>
+              </section>
+            {/each}
+            <section class="lair-shelf" aria-label="Legend">
+              <h3 class="dnd-label lair-shelf-title">Legend</h3>
+              <div class="lair-shelf-row">
+                {#each system.flags as flag (flag.id)}
+                  <Dropdown
+                    label={flag.name}
+                    value={filter.flags[flag.id] ?? ''}
+                    options={getOptions(flag.name, [
+                      { id: 'yes', name: 'Yes' },
+                      { id: 'no', name: 'No' }
+                    ])}
+                    onchange={(next) => putQuery({ [`flag.${flag.id}`]: next || null })}
+                  />
+                {/each}
+              </div>
+            </section>
+            <section class="lair-shelf" aria-label="Figures">
+              <h3 class="dnd-label lair-shelf-title">Figures</h3>
+              <Field id="lair-ac-min" label="Armor class" inline>
+                <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
+                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
+              </Field>
+              <Field id="lair-hp-min" label="Average hit points" inline>
+                <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
+                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
+              </Field>
+            </section>
+          </div>
+        </Panel>
       </div>
     </div>
   {/if}
-{/snippet}
-
-{#snippet more()}
-  <Button variant="plain" size="sm" onclick={() => (advanced = !advanced)}>
-    {advanced ? 'Hide advanced filters' : 'Show advanced filters'}{#if picked > 0}<span class="lair-picked">{picked}</span>{/if}
-  </Button>
 {/snippet}
 
 {#snippet order()}
@@ -442,17 +475,6 @@
     options={columnOptions}
     onpick={(picked) => putQuery({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
   />
-{/snippet}
-
-{#snippet views()}
-  <ToggleGroup label="View">
-    <IconBtn title="List" active={!tree} onclick={() => putQuery({ layout: null }, 'push')}>
-      <Glyph name="list" size="md" />
-    </IconBtn>
-    <IconBtn title="Tree" active={tree} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
-      <Glyph name="tree" size="md" />
-    </IconBtn>
-  </ToggleGroup>
 {/snippet}
 
 {#snippet cell(key: string, row: TableRow)}
@@ -520,7 +542,7 @@
 
 <Shell drawers title="Monsters" width="wide">
   {#snippet crown()}
-    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} tab={system ? more : undefined} />
+    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} />
   {/snippet}
 
   {#if error}
@@ -598,38 +620,13 @@
   }
 
   .lair-more {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+    display: grid;
     min-width: 0;
     transition: padding 0.3s var(--ease);
   }
 
   .lair-fold-open > .lair-more {
     padding-block: var(--space-3) var(--space-1);
-  }
-
-  .lair-picked {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-inline-size: 1.5em;
-    margin-inline-start: var(--space-2);
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--metal);
-    font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink-on);
-  }
-
-  .lair-order {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
   }
 
   .lair-hunt {
@@ -643,8 +640,38 @@
     min-width: 0;
   }
 
+  .lair-range {
+    inline-size: calc(var(--space-7) + var(--space-3));
+  }
+
   .lair-range + .lair-range {
     margin-inline-start: var(--space-2);
+  }
+
+  .lair-shelves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 4)), 1fr));
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .lair-shelf {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .lair-shelf-title {
+    margin: 0;
+  }
+
+  .lair-shelf-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    min-width: 0;
   }
 
   .lair-note {
