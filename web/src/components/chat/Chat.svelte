@@ -18,7 +18,7 @@
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, deleteRollView, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
-  import { chatOpen, uiStore } from "$lib/stores/ui.store";
+  import { chatOpen, chatView, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
   import Switch from "$components/ui/Switch.svelte";
@@ -145,7 +145,7 @@
     const latest = chatLog.reduce((last, item) => Math.max(last, item.createdAt.getTime()), 0)
     if (latest <= seen) return
     seen = latest
-    if ($rollView.follow && !$chatOpen) uiStore.openChat()
+    if ($rollView.follow && !($chatOpen && $chatView === 'chat')) uiStore.openChat()
   })
 
   function onKeyDown(e: KeyboardEvent) {

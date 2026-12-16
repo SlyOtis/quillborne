@@ -355,14 +355,14 @@
     position: fixed;
     inset: auto;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-0);
     max-width: min(28rem, 90vw);
     max-height: min(22rem, 45vh);
     margin: 0;
-    padding: var(--space-1);
+    padding: var(--space-0);
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
     color: var(--ink);
     overflow: hidden;
@@ -377,21 +377,21 @@
     flex: none;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-md);
+    padding: 0 var(--space-2);
+    border-radius: calc(var(--radius-sm) / 2);
     background: var(--ground-veil);
     color: var(--ink-faint);
   }
 
   .dnd-dropdown-seek:focus-within {
-    box-shadow: var(--focus-ring);
+    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-dropdown-panel .dnd-dropdown-seek input {
     flex: 1;
     width: auto;
     min-width: 0;
-    min-height: 1.75rem;
+    min-height: 1.5rem;
     padding: 0;
     border: none;
     border-radius: 0;
@@ -421,7 +421,7 @@
   }
 
   .dnd-dropdown-group {
-    padding: var(--space-2) var(--space-3) var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-0);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -434,8 +434,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
+    padding: var(--space-0) var(--space-2);
+    border-radius: calc(var(--radius-sm) / 2);
     font-family: var(--font-body);
     font-size: var(--text-sm);
     color: var(--ink);
@@ -468,7 +468,7 @@
   }
 
   .dnd-dropdown-none {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-0) var(--space-2);
     font-size: var(--text-sm);
     color: var(--ink-faint);
   }

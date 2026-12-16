@@ -184,7 +184,7 @@
   }
 
   function getPageActs(row: TreeRow) {
-    return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
+    return [{ title: '', items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
   }
 
   function pickPageAct(value: string, row: TreeRow) {
@@ -248,7 +248,7 @@
 
     {#if tab === 'table'}
       {#if current}
-        <div class="dnd-menu-tree dnd-menu-entry">
+        <div class="dnd-menu-tree">
           <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
         </div>
       {/if}
@@ -268,7 +268,7 @@
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
         {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
-      <div class="dnd-menu-tree dnd-menu-entry">
+      <div class="dnd-menu-tree dnd-menu-last">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
       </div>
     {/if}
@@ -380,6 +380,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
+    padding-inline: var(--space-2);
   }
 
   .dnd-menu-tree {
@@ -387,12 +388,13 @@
     overflow-y: auto;
   }
 
-  .dnd-menu-entry {
-    padding-inline-start: var(--space-2);
+  .dnd-menu-last {
+    flex: none;
+    margin-block-start: auto;
   }
 
   .dnd-menu-kids {
-    padding-inline-start: calc(var(--space-2) + var(--space-0));
+    padding-inline-start: calc(var(--space-4) + var(--space-0));
   }
 
   .dnd-menu-note {

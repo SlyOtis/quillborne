@@ -6,7 +6,7 @@
 import { user, userProfile } from '$lib/stores/auth.store'
 import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
-  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
+  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, chatView, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -306,7 +306,7 @@ import Toast from '$components/ui/Toast.svelte'
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
+        <Sigil title="Toggle the chat" size="sm" active={$chatOpen && $chatView === 'chat'} onclick={uiStore.toggleChat}>
           <Glyph name="chat" size="lg" />
         </Sigil>
       </span>
@@ -387,7 +387,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   </div>
 
-  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)"><Chat /></Sidebar>
+  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)">{#if $chatView === 'aside' && $shell.aside}{@render $shell.aside()}{:else}<Chat />{/if}</Sidebar>
   <Toast />
   {#if importOpen}
     <SongImportDialog bind:isOpen={importOpen} campaignId={importTo} files={dropped} />
@@ -569,7 +569,7 @@ import Toast from '$components/ui/Toast.svelte'
     min-inline-size: calc(var(--space-8) * 3);
     padding: var(--space-2);
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
   }
 
@@ -879,12 +879,10 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell > :global(.dnd-sidebar-start) {
     grid-area: menu;
-    border-start-end-radius: var(--radius-xl);
   }
 
   .dnd-shell > :global(.dnd-sidebar-end) {
     grid-area: chat;
-    border-start-start-radius: var(--radius-xl);
   }
 
   .dnd-shell-tip {
@@ -895,8 +893,8 @@ import Toast from '$components/ui/Toast.svelte'
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-md);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-lg);
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 500;

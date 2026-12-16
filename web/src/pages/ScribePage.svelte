@@ -49,8 +49,8 @@
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
-  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
-  import type { ObjectAsset } from '$lib/api/types'
+  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
+  import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
   import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
@@ -361,17 +361,32 @@
     }
   }
 
+  let charted = $state<CampaignMap[]>([])
+  const maps = $derived(campaign && campaign.dm_id === $user?.user_id ? charted : charted.filter((one) => one.is_visible))
+
+  $effect(() => {
+    const id = campaign?.id
+    charted = []
+    if (!id) return
+    getCampaignMaps(id).then((loaded) => {
+      if (campaign?.id === id) charted = loaded
+    }, fail)
+  })
+
   function follow(mention: { id: string }) {
     const named = mention.id.replace(/\s+/g, '').toLowerCase()
     const here = table.pages.find((one) => one.id === mention.id) ?? table.pages.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
-    if (here) show(here.id)
+    if (here) return show(here.id)
+    const map = maps.find((one) => one.id === mention.id) ?? maps.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
+    if (map && campaign) navigate(`/main/campaign/${campaign.id}?tab=maps&map=${map.id}`)
   }
 
   async function seek(text: string): Promise<MarBlockMention[]> {
     const named = text.toLowerCase()
-    return table.pages
-      .filter((one) => one.title.toLowerCase().includes(named))
-      .map((one) => ({ id: one.id, label: one.title, href: one.id }))
+    return [
+      ...table.pages.filter((one) => one.title.toLowerCase().includes(named)).map((one) => ({ id: one.id, label: one.title, href: one.id })),
+      ...maps.filter((one) => one.title.toLowerCase().includes(named)).map((one) => ({ id: one.id, label: one.title, href: one.id, icon: 'map', type: 'map' }))
+    ]
   }
 
   setContext<Scribe>(KEY, {

@@ -32,6 +32,7 @@
     --togglegroup-row: 1.75em;
     display: flex;
     align-items: stretch;
+    align-self: stretch;
     min-width: 0;
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
@@ -52,6 +53,7 @@
 
   .dnd-togglegroup-toggle {
     flex: none;
+    align-items: stretch;
     overflow: hidden;
     border-radius: inherit;
     background: var(--ground-veil);
@@ -64,7 +66,8 @@
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
     inline-size: auto;
-    block-size: var(--togglegroup-row);
+    block-size: auto;
+    min-block-size: var(--togglegroup-row);
     padding: var(--space-1) calc(var(--space-2) + var(--space-0));
     border-radius: 0;
   }
