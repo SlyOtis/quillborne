@@ -15,13 +15,13 @@
   import PillTabs from '$components/ui/PillTabs.svelte'
   import { actionBlocks, getAction, shortcuts } from '$lib/actions'
   import { postNotice, sheetViews, uiStore } from '$lib/stores/ui.store'
+  import { putQuery, query } from '$lib/navigation'
 
   let loading = $state(false)
   let error = $state<string | null>(null)
-  const arrived = new URLSearchParams(location.search)
-  let open = $state(arrived.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
+  let open = $state($query.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
   let reached = $state('')
-  let hunt = $state('')
+  const hunt = $derived($query.get('menuSearch') ?? '')
 
   type Tab = 'table' | 'scribe'
   const TABS: { value: Tab; label: string; glyph: GlyphName }[] = [
@@ -32,8 +32,6 @@
   const isTab = (held: string | null): held is Tab => TABS.some((one) => one.value === held)
 
   function readTab(): Tab {
-    const named = arrived.get('menu')
-    if (isTab(named)) return named
     try {
       const held = sessionStorage.getItem(TAB_KEY)
       return isTab(held) ? held : 'table'
@@ -42,25 +40,17 @@
     }
   }
 
-  let tab = $state<Tab>(readTab())
+  let held = $state<Tab>(readTab())
+  const named = $derived($query.get('menu'))
+  const tab = $derived(isTab(named) ? named : held)
 
-  function putQuery(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
-
-  function pickTab(next: string) {
+  function pickTab(next: string, entry: 'push' | 'replace' = 'push') {
     if (!isTab(next)) return
-    tab = next
+    held = next
     try {
       sessionStorage.setItem(TAB_KEY, next)
     } catch {}
-    putQuery({ menu: next })
+    putQuery({ menu: next }, entry)
   }
 
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
@@ -236,7 +226,7 @@
   <div class="dnd-menu-rail">
     <PillTabs value={tab} options={TABS} name="menu" onchange={pickTab} />
     <span class="dnd-menu-rail-acts">
-      <IconBtn title="Open scribe" onclick={() => { navigate('/main/scribe'); pickTab('scribe') }}>
+      <IconBtn title="Open scribe" onclick={() => { navigate('/main/scribe'); pickTab('scribe', 'replace') }}>
         <Glyph name="quill" size="sm" />
       </IconBtn>
     </span>
@@ -261,7 +251,7 @@
       {/if}
       <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
     {:else}
-      <SearchInput bind:value={hunt} placeholder="Search the pages..." variant="band" />
+      <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
       {#if loading}
         <div class="dnd-loading"><span class="dnd-spinner"></span></div>
       {:else}

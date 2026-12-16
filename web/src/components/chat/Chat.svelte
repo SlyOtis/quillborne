@@ -17,6 +17,7 @@
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
+  import { putQuery, query } from "$lib/navigation";
 
   const {unsubscribeChat, chatStore} = getChatLog()
 
@@ -31,7 +32,8 @@
 
   const DICE = [4, 6, 8, 10, 12, 20, 100]
 
-  let pane = $state<'' | 'stats' | 'order' | 'view'>('')
+  const PANES = ['stats', 'order', 'rolls'] as const
+  const pane = $derived(PANES.find((one) => one === $query.get('chatPane')) ?? '')
   let encounters = $state<Encounter[]>([])
   const fight = $derived(getRunningEncounter(encounters))
   const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
@@ -57,8 +59,8 @@
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
   })
 
-  function openPane(next: 'stats' | 'order' | 'view') {
-    pane = pane === next ? '' : next
+  function openPane(next: (typeof PANES)[number]) {
+    putQuery({ chatPane: pane === next ? null : next }, 'push')
   }
 
   function putOpened(key: string) {
@@ -347,7 +349,7 @@
                 ><Glyph name="sort" size="sm" />Initiative</button>
             {/if}
             <span class="head-run" aria-hidden="true"></span>
-            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
+            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
                 <Glyph name="settings" size="sm" />
             </IconBtn>
         </div>
@@ -373,7 +375,7 @@
                     <p class="order-none">No fight is running at this table.</p>
                 {/if}
             </div>
-        {:else if pane === 'view'}
+        {:else if pane === 'rolls'}
             <div class="pane" role="group" aria-label="How rolls are shown">
                 <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
                 <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>

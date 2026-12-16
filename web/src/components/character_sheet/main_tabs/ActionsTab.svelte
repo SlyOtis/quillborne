@@ -5,6 +5,7 @@
   import type {RulesState} from "$lib/rules/store";
   import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
   import {getAttackActions, isActionShown} from "$lib/rules/sheet";
+  import {putQuery, query} from "$lib/navigation";
   import type {ActionType} from "$lib/character.types";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
@@ -32,10 +33,10 @@
     {id: 'limited', title: 'Limited use'}
   ]
 
-  let filter = $state('')
+  const filter = $derived($query.get('actionKind') ?? '')
 
   function putFilter(id: string) {
-    filter = id
+    putQuery({actionKind: id || null})
   }
 
   let now = $state(Date.now())
