@@ -518,7 +518,7 @@
 
   .dnd-table-tree {
     --table-pad: calc(var(--space-4) + var(--space-0));
-    --table-step: 1.75em;
+    --table-step: 2.25rem;
     --table-guide: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
@@ -535,9 +535,6 @@
 
   .dnd-table-th-tree > :global(.dnd-iconbtn) {
     margin-inline-start: auto;
-    inline-size: calc(1lh + var(--space-2));
-    block-size: calc(1lh + var(--space-2));
-    padding: var(--space-1);
   }
 
   .dnd-table-tree .dnd-table-row {
@@ -598,27 +595,20 @@
 
   .dnd-table-toggle {
     display: flex;
-    align-items: stretch;
+    align-items: center;
+    justify-content: center;
   }
 
   .dnd-table-toggle-open::after {
-    inset-block: calc(50% + 0.6em) calc(var(--border-hair) * -1);
+    inset-block: calc(50% + var(--table-step) / 2) calc(var(--border-hair) * -1);
   }
 
   .dnd-table-chevron {
     display: flex;
-    inline-size: 100%;
-  }
-
-  .dnd-table-chevron > :global(.dnd-iconbtn) {
-    inline-size: 100%;
-    block-size: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
+    align-self: center;
   }
 
   .dnd-table-chevron :global(svg) {
-    max-block-size: 1.1em;
     transition: transform var(--speed) var(--ease);
   }
 
