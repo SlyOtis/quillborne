@@ -85,6 +85,7 @@
   )
 
   let scribed = $state<Resource[]>([])
+  let kept = $state<Resource[]>([])
   const PINNED_KEY = 'quillborne.menu.pinned'
   const RECENT_KEY = 'quillborne.menu.recent'
 
@@ -116,6 +117,7 @@
 
   $effect(() => {
     const reader = $user
+    const room = campaignId
     let live = true
 
     if (!reader) {
@@ -129,9 +131,10 @@
 
     void (async () => {
       try {
-        const all = await getEntryRoom()
+        const [all, held] = await Promise.all([getEntryRoom(), room ? getEntryRoom(room) : null])
         if (!live) return
         scribed = all.filter((one) => !one.group)
+        kept = (held ?? all).filter((one) => !one.group)
       } catch (reason) {
         if (!live) return
         error = reason instanceof Error ? reason.message : String(reason)
@@ -161,7 +164,8 @@
     return getRoots(rows).map(limb)
   }
 
-  const pages = $derived<TreeRow[]>(twigs(scribed, 'entries', 'scroll'))
+  const pages = $derived<TreeRow[]>(twigs(kept, 'entries', 'scroll'))
+  const pagesTitle = $derived($userCampaigns.find((one) => one.id === campaignId)?.name ?? 'All you reach')
 
   $effect(() => {
     const id = scribeOpen
@@ -272,7 +276,7 @@
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', 'Structure', scribed.length, pagesTree)}
+        {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
       <div class="dnd-menu-tree dnd-menu-entry">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
