@@ -5,6 +5,8 @@
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
+  import { holds } from '$lib/access'
+  import { MAP_TOOL_ADD } from '$lib/api/generated'
   import { getAll, getItemLine, isResourceKind, type Entry, type Item, type Place, type Session } from '$lib/resources'
   import { getAbilities, getEmptyCharacter } from '$lib/engine'
   import { getSystemStack } from '$lib/rules/system'
@@ -122,7 +124,7 @@
     }
 
     try {
-      campaign = await getCampaign(campaignId)
+      campaign = await getCampaign(campaignId, true)
       picture = await getCampaignPicture(campaignId)
       if (!campaign) {
         error = 'That campaign does not exist, or you are not part of it.'
@@ -379,7 +381,7 @@
       <div class="camp-canvas">
         <CampaignMaps
           {campaignId}
-          {isDm}
+          canAdd={holds(campaign.access, MAP_TOOL_ADD)}
           locations={places}
           {npcs}
           {maps}

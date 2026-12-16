@@ -26,10 +26,12 @@
   import { createDocument, createLevel, type MapDocument } from '$lib/nimap'
   import { orderedLevels } from '$lib/nimap-editor/levels'
   import { getLook } from '$lib/nimap-editor/look'
+  import { holds } from '$lib/access'
+  import { MAP_TOOL_DELETE, MAP_TOOL_LAYERS, MAP_TOOL_PINS, MAP_TOOL_PLAN, MAP_TOOL_REVEAL } from '$lib/api/generated'
 
   let {
     campaignId,
-    isDm = false,
+    canAdd = false,
     locations = [],
     npcs = [],
     maps = [],
@@ -41,8 +43,8 @@
   }: {
     /** Campaign the maps belong to. */
     campaignId: string
-    /** Grants uploading, placing, revealing and deleting. Players get a read only view. */
-    isDm?: boolean
+    /** Lets the reader add a map, for they hold write on the campaign; every other tool goes by the access they hold on the map. */
+    canAdd?: boolean
     /** Places a pin can stand for. */
     locations?: Place[]
     /** The NPC characters a pin can stand for. */
@@ -104,8 +106,16 @@
     shown = { ...shown, [id]: !shown[id] }
   }
 
-  const visible = $derived(isDm ? maps : maps.filter((map) => map.is_visible))
+  const visible = $derived(maps.filter((map) => map.is_visible || holds(map.access, MAP_TOOL_REVEAL)))
   const selected = $derived(visible.find((map) => map.id === selectedId) ?? visible[0] ?? null)
+  const may = $derived({
+    pins: holds(selected?.access, MAP_TOOL_PINS),
+    layers: holds(selected?.access, MAP_TOOL_LAYERS),
+    reveal: holds(selected?.access, MAP_TOOL_REVEAL),
+    plan: holds(selected?.access, MAP_TOOL_PLAN),
+    drop: holds(selected?.access, MAP_TOOL_DELETE)
+  })
+  const tooled = $derived(canAdd || Object.values(may).some(Boolean))
   const levels = $derived(selected?.plan ? orderedLevels(selected.plan) : [])
   const level = $derived(levels.find((one) => one.id === levelId) ?? levels[0] ?? null)
 
@@ -347,7 +357,7 @@
       editing = null
       return
     }
-    if (!isDm) return
+    if (!may.pins) return
     editing = pin.id
     putTools(true)
   }
@@ -396,7 +406,7 @@
   {:else}
     <MapCanvas
       map={selected}
-      canEdit={isDm}
+      canEdit={may.pins}
       addressed
       {placing}
       onPlace={place}
@@ -408,12 +418,14 @@
     />
   {/if}
 
-  {#if isDm}
+  {#if tooled}
   <div class="dnd-maps-tools" class:dnd-maps-tools-open={tooling} role="region" aria-label="Map tools">
     <header class="dnd-maps-head">
       <Glyph name="wrench" />
       <span class="dnd-maps-head-title">Map tools</span>
-      <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" /></IconBtn>
+      {#if canAdd}
+        <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" /></IconBtn>
+      {/if}
       <IconBtn title={tooling ? 'Collapse the tools' : 'Expand the tools'} expanded={tooling} onclick={() => putTools(!tooling)}>
         <Glyph name={tooling ? 'chevronup' : 'chevrondown'} />
       </IconBtn>
@@ -424,19 +436,28 @@
         {#if !selected}
           <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
         {:else}
-          <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
-            <div class="dnd-maps-acts">
-              <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" /> Draw the plan</Button>
-              <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
-                <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} />
-                Access
-              </Button>
-              <span class="dnd-maps-acts-end">
-                <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
-              </span>
-            </div>
-          </Fold>
-  
+          {#if may.plan || may.reveal || may.drop}
+            <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
+              <div class="dnd-maps-acts">
+                {#if may.plan}
+                  <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" /> Draw the plan</Button>
+                {/if}
+                {#if may.reveal}
+                  <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
+                    <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} />
+                    Access
+                  </Button>
+                {/if}
+                {#if may.drop}
+                  <span class="dnd-maps-acts-end">
+                    <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
+                  </span>
+                {/if}
+              </div>
+            </Fold>
+          {/if}
+
+          {#if may.pins}
           <Fold title="Drop a pin" glyph="mappin" variant="row" count={selected.markers.length} open={shown.pins} ontoggle={() => toggle('pins')}>
             {#each FAMILIES as family (family.name)}
               <p class="dnd-maps-title">{family.name}</p>
@@ -452,7 +473,7 @@
               <p class="dnd-maps-note">Click the map to drop a {placing} pin at the current zoom.</p>
             {/if}
           </Fold>
-  
+
           <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
             <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
             {#if found.length > 0}
@@ -461,7 +482,7 @@
               <p class="dnd-maps-note">Nothing in the campaign matches.</p>
             {/if}
           </Fold>
-  
+
           {#if marker}
             <Fold title={marker.title} glyph="edit" variant="row" count={marker.kind} open ontoggle={() => (editing = null)}>
               <div class="dnd-maps-form">
@@ -515,7 +536,9 @@
               </div>
             </Fold>
           {/if}
-  
+          {/if}
+
+          {#if may.layers}
           <Fold title="Detail layers" glyph="images" variant="row" count={selected.layers.length} open={shown.layers} ontoggle={() => toggle('layers')}>
             <p class="dnd-maps-note">A layer replaces the picture once the zoom passes its threshold.</p>
             {#each selected.layers as entry (entry.id)}
@@ -541,6 +564,7 @@
               <input type="file" accept="image/*" disabled={busy} onchange={addLayer} />
             </label>
           </Fold>
+          {/if}
         {/if}
       </div>
     </div>

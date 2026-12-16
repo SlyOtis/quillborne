@@ -34,6 +34,15 @@ const (
 	MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json"
 )
 
+const (
+	MAP_TOOL_ADD    = "write"
+	MAP_TOOL_PINS   = "write"
+	MAP_TOOL_LAYERS = "write"
+	MAP_TOOL_REVEAL = "write"
+	MAP_TOOL_PLAN   = "write"
+	MAP_TOOL_DELETE = "owner"
+)
+
 type Profile struct {
 	bun.BaseModel `json:"-" bun:"table:profile"`
 

@@ -366,8 +366,8 @@ export async function postCampaign(fields: Omit<Campaign, 'id' | 'owner_id' | 'c
   return created.id
 }
 
-export const getCampaign = (campaignId: string) =>
-  apiGet<Campaign>(`campaign/${campaignId}`).catch((error) => getAbsent(error, null))
+export const getCampaign = (campaignId: string, access = false) =>
+  apiGet<Campaign>(path(`campaign/${campaignId}`, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 
 export const getCampaigns = () => apiGet<Campaign[]>('campaign')
 
@@ -411,7 +411,7 @@ export const getCampaignCharactersStream = (campaignId: string, onChange: (chara
     console.error('Campaign characters did not load:', error)
   )
 
-export const getCampaignMaps = (campaignId: string) => apiGet<CampaignMap[]>(`campaign/${campaignId}/map`)
+export const getCampaignMaps = (campaignId: string) => apiGet<CampaignMap[]>(path(`campaign/${campaignId}/map`, { with: 'access' }))
 
 export async function postCampaignMap(
   campaignId: string,

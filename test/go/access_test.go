@@ -779,3 +779,37 @@ func TestAPinDoesNotOpenAPageTheReaderCannotRead(t *testing.T) {
 		t.Fatalf("the dungeon master could not read the page the pin stands for: %d", status)
 	}
 }
+
+func TestAPlayerWhoReadsAMapCanNeitherPinNorRevealNorDeleteIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
+	if status != http.StatusCreated {
+		t.Fatalf("PostMap: %d %+v", status, drawn.Error)
+	}
+	mapParams := map[string]string{"id": campaignID, "map_id": id(t, drawn)}
+	_, seen := call(t, player, http.MethodGet, "/?with=access", "", params, handler.GetMaps)
+	row := found(t, seen, id(t, drawn))
+	access, _ := row["access"].(map[string]any)
+	if mask, _ := access["access"].(float64); int(mask)&int(sdb.ACCESS_READ) == 0 || int(mask)&int(sdb.ACCESS_WRITE) != 0 {
+		t.Fatalf("a seated player holds %v on the map, not read alone", row["access"])
+	}
+	pin := `{"markers":[{"id":"camp","title":"Camp","kind":"camp","x":0.5,"y":0.5,"is_visible":true,"min_zoom":1,"max_zoom":8}]}`
+	if status, _ := call(t, player, http.MethodPut, "/", pin, mapParams, handler.PutMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map dropped a pin: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodPut, "/", `{"is_visible":false}`, mapParams, handler.PutMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map hid it: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodDelete, "/", "", mapParams, handler.DeleteMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map deleted it: %d", status)
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", pin, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("the owner could not drop a pin: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", mapParams, handler.DeleteMap); status != http.StatusOK {
+		t.Fatalf("the owner could not delete the map: %d", status)
+	}
+}
