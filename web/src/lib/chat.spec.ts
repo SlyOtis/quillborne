@@ -47,7 +47,7 @@ vi.mock('./api', async (original) => ({
   getCsrfHeaders: () => ({})
 }))
 
-import { deleteChatLog, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getCalc, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -232,6 +232,28 @@ describe('the shared roll log inside a campaign', () => {
       roll: 14,
       total: 17
     })
+  })
+
+  it('sends a plain line to the table as a message, never to the AI', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('Ready when you are')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.query, one.entry.body])).toEqual([['message', 'Ready when you are', '']])
+  })
+
+  it('writes a /calc sum to the table as a calc entry', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('/c 2 * (3 + 4)')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.roll_kind, one.entry.total])).toEqual([['roll', 'calc', 14]])
   })
 
   it('publishes a roll once and shows it through the stream, never twice', () => {
@@ -714,5 +736,20 @@ describe('the author runs of the log', () => {
     const groups = getRollGroups([logged('Dis'), said('Hello', 'Lars'), logged('Dis')])
 
     expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars', 'Dis'])
+  })
+})
+
+describe('the calculator of the chat', () => {
+  it('reads a sum with brackets, powers and the order a player expects', () => {
+    expect(getCalc('2 + 3 * (4 - 1)')).toBe(11)
+    expect(getCalc('2^3^2')).toBe(512)
+    expect(getCalc('-7 % 3 + 10 / 4')).toBe(1.5)
+  })
+
+  it('reads nothing that is not a sum', () => {
+    expect(getCalc('2 + x')).toBeNull()
+    expect(getCalc('(2 + 3')).toBeNull()
+    expect(getCalc('1 / 0')).toBeNull()
+    expect(getCalc('')).toBeNull()
   })
 })

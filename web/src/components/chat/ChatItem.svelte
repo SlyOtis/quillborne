@@ -45,17 +45,17 @@
         </li>
     {:else}
         <li class="chat">
-            {@render asked(logItem.data.query, logItem.data.sentAt)}
-            {@render answered(logItem.data.returnedAt)}
+            {#if logItem.data.query}
+                {@render asked(logItem.data.query, logItem.data.sentAt)}
+            {/if}
             {#if logItem.data.message}
+                {#if logItem.data.query}
+                    {@render answered(logItem.data.returnedAt)}
+                {/if}
                 <div class="message" class:card={logItem.data.data?.type === 'item_card' || logItem.data.data?.type === 'npc_card'}>
                     <div class="formatted-content">
                         {@html renderMarkdown(logItem.data.message)}
                     </div>
-                </div>
-            {:else}
-                <div class="response">
-                    <span>{logItem.data.message}</span>
                 </div>
             {/if}
         </li>

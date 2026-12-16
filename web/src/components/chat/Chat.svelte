@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders, putProfilePreferences } from '$lib/api'
+  import { getCampaign, getCampaignEncountersStream, postFile, putProfilePreferences } from '$lib/api'
   import type { Encounter, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postUIAction, rollFormula} from "$lib/chat";
+  import {type ChatLog, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
-  import { user, userDetails, userProfile } from "$lib/stores/auth.store";
+  import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import Sigil from "$components/ui/Sigil.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
@@ -129,10 +128,6 @@
   const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
   let scroller = $state<HTMLElement | null>(null)
   
-  let isRecording = $state(false)
-  let mediaRecorder: MediaRecorder | null = null
-  let audioChunks: Blob[] = []
-  
 
   $effect(() => {
     chatLog.length || stateThinking?.length || stateError?.length || showHidden;
@@ -158,203 +153,38 @@
     e.preventDefault()
     e.stopPropagation()
 
-    if (!chatInput.length) {
+    if (!chatInput.trim().length) {
       return
     }
 
+    stateError = undefined
     stateThinking = "Thinking about it"
     detectAction(chatInput).then(() => stateThinking = undefined).catch((err: any) => {
       stateThinking = undefined
       stateError = err.message || 'An error occurred'
     })
-    if (document.activeElement && 'blur' in document.activeElement) {
-      (document.activeElement as HTMLElement).blur();
-    }
     chatInput = ''
   }
 
-  async function startRecording() {
+  let picture = $state<HTMLInputElement>()
+
+  async function postPicture(event: Event) {
+    const target = event.currentTarget as HTMLInputElement
+    const file = target.files?.[0]
+    target.value = ''
+    if (!file) return
+    const caption = chatInput.trim()
+    stateError = undefined
+    stateThinking = "Sending the image"
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      mediaRecorder = new MediaRecorder(stream)
-      audioChunks = []
-
-      mediaRecorder.ondataavailable = (event) => {
-        audioChunks.push(event.data)
-      }
-
-      mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' })
-        await transcribeAudio(audioBlob)
-        stream.getTracks().forEach(track => track.stop())
-      }
-
-      mediaRecorder.start()
-      isRecording = true
-    } catch (error) {
-      console.error('Error starting recording:', error)
-      stateError = 'Could not access microphone'
-    }
-  }
-
-  function stopRecording() {
-    if (mediaRecorder && isRecording) {
-      mediaRecorder.stop()
-      isRecording = false
-    }
-  }
-
-  async function transcribeAudio(audioBlob: Blob) {
-    try {
-      stateThinking = "Converting speech to text..."
-      
-      const apiKey = $userDetails?.replicate_api_key
-      if (!apiKey) {
-        throw new Error("Replicate API key is missing")
-      }
-      
-      const audioDataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = reject
-        reader.readAsDataURL(audioBlob)
-      })
-
-      console.log('Attempting transcription with audio data length:', audioDataUrl.length)
-      
-      const requestBody = {
-        stream: false,
-        input: {
-          audio: audioDataUrl
-        }
-      }
-      
-      
-      const response = await fetch('/api/ai/models/thomasmol/whisper-diarization/predictions', {
-        method: 'POST',
-        headers: {
-          ...getCsrfHeaders(), 'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      })
-      
-      console.log('Response status:', response.status, response.statusText)
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.error('API Error Details:', {
-          status: response.status,
-          statusText: response.statusText,
-          errorBody: errorText,
-          url: response.url
-        })
-        throw new Error(`Transcription failed: ${response.status} - ${errorText}`)
-      }
-
-      const resp = await response.json()
-      let getUrl: string | undefined = resp?.urls?.get?.replace("https://api.replicate.com/v1", "/api/ai")
-      
-      if (!getUrl) {
-        throw new Error(`Invalid response - no polling URL provided`)
-      }
-      
-      const result = await pollWhisperResult(getUrl)
-      if (result && typeof result === 'string' && result.trim()) {
-        chatInput = result.trim()
-        stateThinking = undefined
-        setTimeout(() => {
-          if (chatInput.trim()) {
-            onSend(new Event('submit'))
-          }
-        }, 100)
-      } else {
-        stateError = 'No transcription text received'
-        stateThinking = undefined
-      }
-      
-    } catch (error) {
-      console.error('Error transcribing audio:', error)
-      stateError = `Failed to transcribe audio: ${error instanceof Error ? error.message : String(error)}`
+      const campaignId = $currentCampaignId
+      const asset = await postFile(file, campaignId ? { kind: 'campaignFile', campaignId } : { kind: 'user' })
+      postChatMessage('', `![${caption || file.name}](${asset.url})${caption ? `\n\n${caption}` : ''}`)
+      chatInput = ''
+    } catch (err) {
+      stateError = err instanceof Error ? err.message : String(err)
+    } finally {
       stateThinking = undefined
-    }
-  }
-
-  const pollWhisperResult = (getUrl: string): Promise<string> => new Promise((resolve, reject) => {
-    let retries = 1;
-    const maxRetries = 15;
-    
-    const poll = () => {
-      if (retries > maxRetries) {
-        reject(new Error('Transcription timeout after 15 retries'));
-        return;
-      }
-      
-      setTimeout(async () => {
-        try {
-          console.log(`Polling Whisper result, attempt ${retries}`);
-          stateThinking = `Converting speech to text... (${retries}/${maxRetries})`
-          
-          const res = await fetch(getUrl, {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json"
-            },
-          })
-
-          const response = await res.json()
-
-          if (response.status === 'succeeded') {
-            let transcription = ''
-            if (typeof response.output === 'string') {
-              transcription = response.output
-            } else if (response.output?.transcription) {
-              transcription = response.output.transcription
-            } else if (response.output?.text) {
-              transcription = response.output.text
-            } else if (Array.isArray(response.output)) {
-              transcription = response.output.join(' ')
-            }
-            
-            if (transcription && transcription.trim()) {
-              resolve(transcription.trim())
-            } else {
-              reject(new Error('No transcription text in response'))
-            }
-          } else if (response.status === 'failed') {
-            reject(new Error(`Transcription failed: ${response.error || 'Unknown error'}`))
-          } else if (response.status === 'canceled') {
-            reject(new Error('Transcription was canceled'))
-          } else {
-            retries++;
-            poll()
-          }
-        } catch (error) {
-          console.error('Error in Whisper polling:', error)
-          reject(error)
-        }
-      }, 2000)
-    }
-    
-    poll()
-  })
-
-  function blobToBase64(blob: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const result = reader.result as string
-        resolve(result.split(',')[1])
-      }
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
-  }
-
-  function toggleRecording() {
-    if (isRecording) {
-      stopRecording()
-    } else {
-      startRecording()
     }
   }
 
@@ -402,6 +232,7 @@
                     {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
                     {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
                     {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
+                    {@render switchRow('Hidden entries', 'Show the entries kept hidden from the table', showHidden, (next) => (showHidden = next))}
                 </section>
                 <section class="set-part" aria-labelledby="chat-set-throw">
                     <h3 class="pane-head" id="chat-set-throw">Rolling</h3>
@@ -492,31 +323,18 @@
             </div>
         {/if}
         <div class="rail dnd-rail" aria-hidden="true"></div>
-        <div class="compose dnd-grain" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
+        <div class="compose dnd-grain" class:disabled={Boolean(stateThinking?.length || isDialogOpen)}>
             <textarea bind:value={chatInput} onkeydown={onKeyDown} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
-            <IconBtn
-                title={showHidden ? 'Hide hidden entries' : 'Show hidden entries'}
-                tone="ink"
-                active={showHidden}
-                onclick={() => showHidden = !showHidden}
-            >
-                <Glyph name={showHidden ? 'conceal' : 'reveal'} size="sm" />
+            <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" frame="tile" onclick={() => picture?.click()}>
+                <Glyph name="image" size="sm" />
             </IconBtn>
-            <IconBtn
-                title={isRecording ? 'Stop recording' : 'Start voice recording'}
-                tone={isRecording ? 'bane' : 'ink'}
-                active={isRecording}
-                disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}
-                onclick={toggleRecording}
-            >
-                <Glyph name={isRecording ? 'stop' : 'record'} size="sm" />
-            </IconBtn>
-            <IconBtn title="Pick dice" tone="ink" expanded={trayOpen} onclick={() => trayOpen = true}>
+            <IconBtn title="Pick dice" tone="ink" frame="tile" expanded={trayOpen} onclick={() => trayOpen = true}>
                 <Glyph name="dice" size="sm" />
             </IconBtn>
-            <Sigil title="Send" tone="metal" size="sm" disabled={!chatInput.length} onclick={onSend}>
-                <Glyph name="send" size="md" />
-            </Sigil>
+            <IconBtn title="Send" frame="solid" disabled={!chatInput.trim().length} onclick={onSend}>
+                <Glyph name="send" size="sm" />
+            </IconBtn>
+            <input bind:this={picture} class="compose-pick" type="file" accept="image/*" aria-label="Choose an image for the chat" onchange={postPicture} />
         </div>
     </div>
 </div>
@@ -636,16 +454,20 @@
         flex: none;
         align-items: flex-end;
         gap: calc(var(--space-1) + var(--space-0));
-        padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
+        padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
         background: var(--ground-veil);
+    }
+
+    .compose-pick {
+        display: none;
     }
 
     .compose > textarea {
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: 2.125rem;
-        max-height: 30vh;
+        min-height: 2.375rem;
+        max-height: 7.5rem;
         field-sizing: content;
         overflow-y: auto;
         resize: none;
@@ -705,7 +527,12 @@
         margin: 0;
         padding: var(--space-2) var(--space-3);
         overflow-y: auto;
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
+        position: relative;
+        z-index: 1;
+        border-end-start-radius: var(--radius-sm);
+        border-end-end-radius: var(--radius-sm);
+        background: var(--ground-raised);
+        box-shadow: var(--shadow-md);
     }
 
     .pane-stats {
@@ -745,26 +572,27 @@
     }
 
     .set-row {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'label control' 'hint hint';
         align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
+        column-gap: var(--space-3);
         min-width: 0;
         padding-block: var(--space-1);
     }
 
     .set-words {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
+        display: contents;
     }
 
     .set-label {
+        grid-area: label;
         font-size: var(--text-sm);
         color: var(--ink);
     }
 
     .set-hint {
+        grid-area: hint;
         overflow: hidden;
         font-size: var(--text-xs);
         text-overflow: ellipsis;
