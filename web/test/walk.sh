@@ -106,6 +106,12 @@ sheet_tool() {
   nim click "css=.dnd-shell-drop .sheet-tool >> has-text=$1" >/dev/null
 }
 
+sheet_layout() {
+  [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || nim click "title=\"Open the sheet's tools\"" >/dev/null
+  wait_for "document.querySelector('.dnd-shell-drop [title^=\"$1:\"]') !== null" "the $1 layout in the sheet's tools" || return 1
+  nim click "css=.dnd-shell-drop [title^=\"$1:\"]" >/dev/null
+}
+
 close_browser() {
   local tries=0
   nim close --browser >/dev/null
@@ -260,8 +266,8 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$crown_pickers" = "0" ] || fail "the crown carries $crown_pickers frame picker controls"
   crown_names="$(js "/\b(Arch|Round|Square|Shield)\b/.test(document.querySelector('.sheet-crown').textContent)")"
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
-  layout_worn="$(js "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').split(':')[0] ?? ''")"
-  nim click 'css=.sheet-nav .sheet-layout [title^="Character sheet:"]' >/dev/null
+  layout_worn="$(js "document.querySelector('.sheet-grid') ? 'One page' : 'Tabs'")"
+  sheet_layout "One page"
   if wait_for "document.querySelector('.sheet-grid .dnd-grid-item[data-id=\"actions\"] .sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
     stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
     lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
@@ -277,7 +283,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
     done
     nim resize 1600x900 >/dev/null
   fi
-  nim click 'css=.sheet-nav .sheet-layout [title^="Tabs:"]' >/dev/null
+  sheet_layout "Tabs"
   wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-grid') === null" "the tabbed sheet from the layout toggle"
   sheet_tool "Choose the portrait frame"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Portrait frame'" "the frame dialog from the sheet's tools"
@@ -430,8 +436,8 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   key Escape
   wait_for "document.querySelector('#dialog-title') === null && document.documentElement.getAttribute('data-theme') === '$worn_theme'" "the sheet when $worn_realm is chosen back"
   if [ -n "$layout_worn" ]; then
-    nim click "css=.sheet-nav .sheet-layout [title^=\"$layout_worn:\"]" >/dev/null
-    wait_for "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').startsWith('$layout_worn:') === true" "the $layout_worn layout chosen back"
+    sheet_layout "$layout_worn"
+    wait_for "document.querySelector('.dnd-shell-drop [aria-pressed=true][title^=\"$layout_worn:\"]') !== null" "the $layout_worn layout chosen back"
   fi
 fi
 

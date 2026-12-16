@@ -193,6 +193,16 @@
     </div>
     {@render switchRow('Flourishes', 'The leaf corners and the vine rails', display.flourish, (next) => putDisplay({ flourish: next }))}
     {@render switchRow('Motion', 'Fades, slides and hover changes', display.motion, (next) => putDisplay({ motion: next }))}
+    <div class="set-row">
+      {@render words('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
+      <ToggleGroup label="Sheet layout">
+        {#each SHEET_LAYOUTS as one (one.id)}
+          <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+          </IconBtn>
+        {/each}
+      </ToggleGroup>
+    </div>
   </section>
 
   <section class="set-part" aria-labelledby="set-dates">
@@ -219,16 +229,6 @@
 
   <section class="set-part" aria-labelledby="set-sheet">
     <h3 class="set-head" id="set-sheet">Sheet</h3>
-    <div class="set-row">
-      {@render words('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
-      <ToggleGroup label="Sheet layout">
-        {#each SHEET_LAYOUTS as one (one.id)}
-          <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
-    </div>
     {@render switchRow('Sound', 'Dice, crits, spells and the rest of the table noise', preferences.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
     <div class="set-row">
       {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, 'How loud the table plays')}
