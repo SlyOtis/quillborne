@@ -24,7 +24,7 @@
             <span class="date">{format(at, 'MMM d h:mm')}</span>
         </div>
     {/if}
-    <span class="query">{query}</span>
+    <div class="query formatted-content">{@html renderMarkdown(query)}</div>
 {/snippet}
 
 {#snippet answered(at: Date)}
@@ -61,7 +61,7 @@
         </li>
     {/if}
 {:else }
-    <li class="roll" class:roll-own={own}>
+    <li class="roll" class:roll-own={own} data-at={logItem.createdAt.getTime()}>
         <div class="roll-bubble dnd-frame dnd-frame-sm">
             <b class="roll-total" class:roll-crit={mark === 'crit'} class:roll-fail={mark === 'fail'}>{logItem.data.total}</b>
             <span class="roll-lines">
@@ -283,6 +283,36 @@
 
     .formatted-content :global(a:hover) {
         color: var(--metal-bright);
+    }
+
+    .formatted-content :global(a[href^='#roll:']),
+    .formatted-content :global(a[href^='#player:']) {
+        padding: 0 var(--space-1);
+        border-radius: var(--radius-sm);
+        background: var(--metal-wash);
+        color: var(--metal-bright);
+        text-decoration: none;
+    }
+
+    .formatted-content :global(a[href^='#player:']) {
+        background: color-mix(in srgb, var(--verdigris) 14%, transparent);
+        color: var(--verdigris);
+        cursor: default;
+    }
+
+    .roll:global(.dnd-flash) .roll-bubble {
+        animation: roll-flash 1.4s var(--ease);
+    }
+
+    @keyframes roll-flash {
+        0%,
+        40% {
+            box-shadow: 0 0 0 var(--border-width) var(--metal);
+        }
+
+        100% {
+            box-shadow: 0 0 0 var(--border-width) transparent;
+        }
     }
 
     .formatted-content :global(ul),

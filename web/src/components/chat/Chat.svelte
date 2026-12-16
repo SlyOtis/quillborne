@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
+  import { getCampaign, getCampaignEncountersStream, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
   import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
@@ -160,11 +160,67 @@
   $effect(() => {
     const campaignId = $currentCampaignId
     dmOf = null
+    members = []
     rollHidden.set(false)
     if (!campaignId) return
-    getCampaign(campaignId).then((campaign) => {
-      if ($currentCampaignId === campaignId) dmOf = campaign?.dm_id ?? null
+    getCampaign(campaignId).then(async (campaign) => {
+      if ($currentCampaignId !== campaignId) return
+      dmOf = campaign?.dm_id ?? null
+      const found = campaign ? await getProfiles([campaign.dm_id, ...campaign.player_ids]) : []
+      if ($currentCampaignId === campaignId) members = found.map((one) => ({ id: one.user_id, name: one.display_name || one.email || 'A player' }))
     })
+  })
+
+  let members = $state<{ id: string, name: string }[]>([])
+  let composer = $state<HTMLTextAreaElement>()
+  let caret = $state(0)
+  let picking = $state(0)
+
+  const asking = $derived(/(^|\s)([@#])([^@#\n]{0,30})$/.exec(chatInput.slice(0, caret)))
+
+  const offers = $derived.by(() => {
+    if (!asking) return []
+    const words = asking[3].toLowerCase()
+    if (asking[2] === '@') {
+      return members.filter((one) => one.name.toLowerCase().includes(words)).slice(0, 8).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', link: `[@${one.name}](#player:${one.id})` }))
+    }
+    return [...chatLog].reverse().flatMap((item) => (item.type === 'roll' ? [item] : []))
+      .filter((item) => item.data.text.toLowerCase().includes(words))
+      .slice(0, 8)
+      .map((item) => ({ label: item.data.text, note: `${item.data.author ?? ''} ${item.data.total}`.trim(), link: `[#${item.data.text}](#roll:${item.createdAt.getTime()})` }))
+  })
+
+  function readCaret() {
+    caret = composer?.selectionStart ?? chatInput.length
+    picking = 0
+  }
+
+  function putOffer(link: string) {
+    if (!asking) return
+    const start = caret - asking[0].length + asking[1].length
+    chatInput = `${chatInput.slice(0, start)}${link} ${chatInput.slice(caret)}`
+    caret = start + link.length + 1
+    requestAnimationFrame(() => composer?.setSelectionRange(caret, caret))
+  }
+
+  function showReference(event: MouseEvent) {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"]')
+    if (!link) return
+    event.preventDefault()
+    const at = link.getAttribute('href')?.slice('#roll:'.length)
+    if (!link.getAttribute('href')?.startsWith('#roll:') || !at) return
+    const found = scroller?.querySelector<HTMLElement>(`[data-at="${at}"]`)
+    if (!found) return
+    found.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    found.classList.remove('dnd-flash')
+    void found.offsetWidth
+    found.classList.add('dnd-flash')
+  }
+
+  $effect(() => {
+    const held = scroller
+    held?.addEventListener('click', showReference)
+    return () => held?.removeEventListener('click', showReference)
   })
 
   const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
@@ -211,6 +267,23 @@
 
 
   function onKeyDown(e: KeyboardEvent) {
+    if (offers.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        picking = (picking + (e.key === 'ArrowDown' ? 1 : -1) + offers.length) % offers.length
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        putOffer(offers[picking].link)
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        caret = 0
+        return
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       onSend(e)
     }
@@ -438,7 +511,16 @@
         {/if}
         <div class="rail dnd-rail" aria-hidden="true"></div>
         <div class="compose dnd-grain" class:disabled={Boolean(stateThinking?.length || isDialogOpen)}>
-            <textarea bind:value={chatInput} onkeydown={onKeyDown} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+            {#if offers.length}
+                <div class="compose-offers" role="listbox" aria-label={asking?.[2] === '@' ? 'Players to mention' : 'Rolls to point at'}>
+                    {#each offers as one, at (one.link)}
+                        <button type="button" role="option" class="compose-offer" aria-selected={at === picking} onmousedown={(event) => { event.preventDefault(); putOffer(one.link) }}>
+                            <span>{one.label}</span><small>{one.note}</small>
+                        </button>
+                    {/each}
+                </div>
+            {/if}
+            <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
             <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" frame="tile" onclick={() => picture?.click()}>
                 <Glyph name="image" size="sm" />
             </IconBtn>
@@ -576,6 +658,60 @@
         gap: calc(var(--space-1) + var(--space-0));
         padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
         background: var(--ground-veil);
+    }
+
+    .compose {
+        position: relative;
+    }
+
+    .compose-offers {
+        position: absolute;
+        inset-inline: var(--space-2);
+        inset-block-end: 100%;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-0);
+        max-height: 14rem;
+        overflow-y: auto;
+        padding: var(--space-1);
+        border-radius: var(--radius-md);
+        background: var(--ground-raised);
+        box-shadow: var(--shadow-md);
+    }
+
+    .compose-offer {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--text-sm);
+        text-align: start;
+        cursor: pointer;
+    }
+
+    .compose-offer span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .compose-offer small {
+        flex: none;
+        margin-inline-start: auto;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .compose-offer[aria-selected='true'],
+    .compose-offer:hover {
+        background: var(--metal-wash);
     }
 
     .compose-pick {
