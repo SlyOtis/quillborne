@@ -91,6 +91,7 @@
       { id: 'roll', title: 'All characters' },
       { id: 'player', title: 'Player' },
       { id: 'monsters', title: 'Monsters' },
+      { id: 'bestiary', title: 'Bestiary' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
     ],
@@ -369,6 +370,9 @@
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
       {/if}
+      {#if !hidden.includes('bestiary')}
+        <Fold title="Bestiary" glyph="bestiary" variant="row" on={steps[0] === 'bestiary'} ontoggle={() => navigate('/main/bestiary')} />
+      {/if}
       {#if !hidden.includes('spells')}
         <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
       {/if}
@@ -503,7 +507,7 @@
 
   .dnd-menu-body {
     display: flex;
-    --fold-item: 1.75em;
+    --fold-item: calc(1.75em + var(--space-0));
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
