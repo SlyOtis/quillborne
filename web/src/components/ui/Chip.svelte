@@ -63,7 +63,7 @@
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 500;
-    line-height: 1.6;
+    line-height: 1.45;
     white-space: nowrap;
     color: var(--ink-dim);
     cursor: pointer;

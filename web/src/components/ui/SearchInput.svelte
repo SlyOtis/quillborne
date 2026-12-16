@@ -180,7 +180,7 @@
     gap: var(--space-1) var(--space-2);
     width: 100%;
     min-width: 0;
-    min-height: 2.5rem;
+    min-height: 2.25rem;
     padding: 0 var(--space-1) 0 var(--space-3);
     background: var(--ground-veil);
     border: none;
@@ -235,7 +235,7 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-3);
     border: none;
     border-radius: var(--radius-md);
     background: none;
@@ -276,7 +276,7 @@
   .dnd-searchinput-field {
     flex: 1 1 4em;
     min-width: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     border: none;
     border-radius: 0;
     background: transparent;

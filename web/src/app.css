@@ -97,8 +97,8 @@
   --dice-gem-shade: var(--metal-dim);
   --dice-gem-ink: var(--ink-on);
   --dice-gem-trim: var(--metal-bright);
-  --dice-metal-body: var(--stone);
-  --dice-metal-shade: var(--stone-dark);
+  --dice-metal-body: var(--ink-faint);
+  --dice-metal-shade: var(--stone-light);
   --dice-metal-ink: var(--metal-bright);
   --dice-metal-trim: var(--metal);
   --dice-obsidian-body: var(--ground-raised);
@@ -107,43 +107,43 @@
   --dice-obsidian-trim: var(--metal-dim);
   --mask-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0h100v72c0 26-22 40-50 48C22 112 0 98 0 72Z' fill='%23fff'/%3E%3C/svg%3E");
 
-  --ground-deep: #120e0b;
-  --ground: #18130f;
-  --ground-raised: #211a15;
-  --ground-lift: #2c231c;
+  --ground-deep: #0a100d;
+  --ground: #0d1510;
+  --ground-raised: #14201a;
+  --ground-lift: #1c2b22;
   --ground-veil: color-mix(in srgb, var(--ink) 5%, transparent);
 
-  --stone: #3a2f26;
-  --stone-light: #6e5f51;
-  --stone-dark: #1d1712;
+  --stone: #2c4034;
+  --stone-light: #5d7165;
+  --stone-dark: #111a14;
 
-  --metal: #dba65e;
-  --metal-bright: #f2d5a4;
-  --metal-dim: #7d5e36;
+  --metal: #d2ad5f;
+  --metal-bright: #ecd5a0;
+  --metal-dim: #7a6a3c;
   --metal-wash: color-mix(in srgb, var(--metal) 13%, transparent);
 
-  --verdigris: #8db59f;
-  --verdigris-dim: #2f4a3d;
+  --verdigris: #8db5a0;
+  --verdigris-dim: #2a4a3a;
 
-  --ember: #e5824a;
-  --ember-core: #f7cfae;
+  --ember: #e0735c;
+  --ember-core: #f4c3b2;
   --ember-glow: color-mix(in srgb, var(--ember) 28%, transparent);
 
-  --ink: #f0e7da;
-  --ink-dim: #c2b5a3;
-  --ink-faint: #94877a;
-  --ink-on: #1a130d;
+  --ink: #ece6d2;
+  --ink-dim: #abb7a8;
+  --ink-faint: #8fa396;
+  --ink-on: #17120a;
 
-  --state-good: #8fc27c;
-  --state-warn: #e5b452;
-  --state-bad: #e3705a;
+  --state-good: #6fb08a;
+  --state-warn: #e0b25a;
+  --state-bad: #e0836a;
 
-  --rarity-common: #c9bcab;
-  --rarity-uncommon: #8fc27c;
-  --rarity-rare: #7fa8d8;
+  --rarity-common: #b5bcae;
+  --rarity-uncommon: #6fb08a;
+  --rarity-rare: #7fa7d6;
   --rarity-very-rare: #b48ad6;
-  --rarity-legendary: #e5a352;
-  --rarity-artifact: #e07f62;
+  --rarity-legendary: #e0b25a;
+  --rarity-artifact: #e0735c;
 
   --backdrop:
     radial-gradient(ellipse 70% 40% at 50% -8%, color-mix(in srgb, var(--metal) 9%, transparent) 0%, transparent 70%),
@@ -151,9 +151,9 @@
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--metal) 4%, transparent) 0 var(--border-hair), transparent var(--border-hair) 12rem),
     var(--ground);
 
-  --shade-soft: rgba(8, 5, 3, 0.28);
-  --shade: rgba(8, 5, 3, 0.5);
-  --shade-hard: rgba(8, 5, 3, 0.72);
+  --shade-soft: rgba(5, 8, 6, 0.3);
+  --shade: rgba(5, 8, 6, 0.5);
+  --shade-hard: rgba(5, 8, 6, 0.72);
 
   --shadow-sm: 0 1px 2px var(--shade-soft);
   --shadow-md: 0 10px 28px -12px var(--shade);
@@ -242,98 +242,98 @@
   --dice-obsidian-ink: var(--metal-dim);
   --dice-metal-shade: var(--stone-light);
   --dice-gem-shade: var(--metal-bright);
-  --ground-deep: #ece2d1;
-  --ground: #f6efe3;
-  --ground-raised: #fdf9f2;
-  --ground-lift: #e8dcc8;
-  --stone: #ddcfb9;
-  --stone-light: #a8957d;
-  --stone-dark: #efe6d6;
-  --metal: #9b5a24;
-  --metal-bright: #6a3a14;
-  --metal-dim: #d9c3a1;
-  --verdigris: #4c7a64;
-  --verdigris-dim: #d3e1d6;
-  --ember: #b8512b;
-  --ember-core: #7d3317;
-  --ink: #2a2018;
-  --ink-dim: #65564a;
-  --ink-faint: #8a7a6b;
-  --ink-on: #fdf9f2;
-  --state-good: #4d8a45;
-  --state-warn: #a0700f;
-  --state-bad: #b3422e;
-  --rarity-common: #7a6b5c;
-  --rarity-uncommon: #4d8a45;
-  --rarity-rare: #3d6aa3;
-  --rarity-very-rare: #7f4fa6;
-  --rarity-legendary: #b06d14;
-  --rarity-artifact: #b3422e;
-  --shade-soft: rgba(60, 40, 20, 0.08);
-  --shade: rgba(60, 40, 20, 0.16);
-  --shade-hard: rgba(40, 26, 12, 0.36);
+  --ground-deep: #ddd1b5;
+  --ground: #e8dec6;
+  --ground-raised: #f7f0dd;
+  --ground-lift: #ebe0c3;
+  --stone: #cdbb94;
+  --stone-light: #a08e6f;
+  --stone-dark: #efe5cd;
+  --metal: #8a2b33;
+  --metal-bright: #6b1f27;
+  --metal-dim: #dcb8ae;
+  --verdigris: #3f7a4e;
+  --verdigris-dim: #d3dfc9;
+  --ember: #a8432f;
+  --ember-core: #7a2e1c;
+  --ink: #2b2217;
+  --ink-dim: #5a4a36;
+  --ink-faint: #74624a;
+  --ink-on: #fbf3df;
+  --state-good: #3f7a4e;
+  --state-warn: #9a6212;
+  --state-bad: #9c2a2a;
+  --rarity-common: #74624a;
+  --rarity-uncommon: #3f7a4e;
+  --rarity-rare: #365f91;
+  --rarity-very-rare: #6a4c93;
+  --rarity-legendary: #9a6212;
+  --rarity-artifact: #9c2a2a;
+  --shade-soft: rgba(43, 34, 23, 0.08);
+  --shade: rgba(43, 34, 23, 0.16);
+  --shade-hard: rgba(43, 34, 23, 0.36);
 }
 
 :root[data-theme='grove'] {
-  --ground-deep: #0e120f;
-  --ground: #131814;
-  --ground-raised: #1a201b;
-  --ground-lift: #232b24;
-  --stone: #2f3a31;
-  --stone-light: #5f6f61;
-  --stone-dark: #171d18;
+  --ground-deep: #07110b;
+  --ground: #0b170f;
+  --ground-raised: #112117;
+  --ground-lift: #182c1f;
+  --stone: #26402f;
+  --stone-light: #557563;
+  --stone-dark: #0e1a12;
   --metal: #d6b067;
   --metal-bright: #efdcb0;
   --metal-dim: #6f5e36;
-  --verdigris: #93bfa6;
-  --verdigris-dim: #2b4436;
+  --verdigris: #8fc2a2;
+  --verdigris-dim: #244533;
   --ember: #e08f52;
   --ember-core: #f5d2b2;
-  --ink: #ebe7da;
-  --ink-dim: #b7b8a6;
-  --ink-faint: #868a7b;
-  --ink-on: #141810;
+  --ink: #e9ead8;
+  --ink-dim: #b2bfae;
+  --ink-faint: #87a091;
+  --ink-on: #0f150c;
 }
 
 :root[data-theme='ember'] {
-  --ground-deep: #150c0b;
-  --ground: #1b1110;
-  --ground-raised: #251816;
-  --ground-lift: #31201d;
-  --stone: #422c28;
-  --stone-light: #7a5e57;
-  --stone-dark: #1f1412;
-  --metal: #e6ab6b;
-  --metal-bright: #f6d9b6;
-  --metal-dim: #80553a;
+  --ground-deep: #0f0908;
+  --ground: #150e0d;
+  --ground-raised: #211614;
+  --ground-lift: #2c1e1b;
+  --stone: #45302b;
+  --stone-light: #7a6058;
+  --stone-dark: #1a1210;
+  --metal: #d28f60;
+  --metal-bright: #f0c9a4;
+  --metal-dim: #7a5236;
   --verdigris: #a7b98c;
   --verdigris-dim: #3a4530;
-  --ember: #ec6c4f;
-  --ember-core: #f8c6b6;
-  --ink: #f2e4da;
-  --ink-dim: #c8b1a6;
-  --ink-faint: #9a8279;
-  --ink-on: #1e110c;
+  --ember: #e86a4f;
+  --ember-core: #f6c3b4;
+  --ink: #eee2d6;
+  --ink-dim: #c3ada3;
+  --ink-faint: #a3928f;
+  --ink-on: #1c100a;
 }
 
 :root[data-theme='dusk'] {
-  --ground-deep: #130f17;
-  --ground: #19141e;
-  --ground-raised: #211b28;
-  --ground-lift: #2c2434;
-  --stone: #3a3043;
-  --stone-light: #6e6277;
-  --stone-dark: #1c1722;
-  --metal: #e3b373;
-  --metal-bright: #f4dcb6;
-  --metal-dim: #7c6040;
+  --ground-deep: #0e0910;
+  --ground: #130d15;
+  --ground-raised: #1b141f;
+  --ground-lift: #261c2b;
+  --stone: #392b40;
+  --stone-light: #6b5c73;
+  --stone-dark: #171119;
+  --metal: #d8b06a;
+  --metal-bright: #f0d9ae;
+  --metal-dim: #7a6440;
   --verdigris: #94b8ad;
   --verdigris-dim: #2f4541;
-  --ember: #ea8c6f;
+  --ember: #e48a70;
   --ember-core: #f8d0c2;
-  --ink: #eee6ea;
+  --ink: #ece4ea;
   --ink-dim: #c0b3bd;
-  --ink-faint: #918591;
+  --ink-faint: #9e8fa3;
   --ink-on: #1a1210;
 }
 
@@ -637,12 +637,14 @@ a:hover {
 }
 
 .dnd-spinner {
-  width: 1.8rem;
-  height: 1.8rem;
-  border: 2px solid var(--stone);
-  border-top-color: var(--metal);
+  width: 2.1rem;
+  height: 2.1rem;
+  border: calc(var(--border-hair) * 2) solid var(--metal-dim);
+  border-top-color: var(--metal-bright);
+  border-right-color: var(--ember);
   border-radius: var(--radius-pill);
-  animation: dnd-spin 0.8s linear infinite;
+  box-shadow: 0 0 0 1px var(--ground-deep), inset 0 0 0 1px var(--ground-deep), 0 0 0.75rem color-mix(in srgb, var(--metal) 40%, transparent), 0 0 1.2rem var(--ember-glow);
+  animation: dnd-spin 0.9s linear infinite;
 }
 
 .dnd-loading {

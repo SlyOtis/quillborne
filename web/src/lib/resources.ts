@@ -145,6 +145,12 @@ export async function getEntries(owner: Owner): Promise<Entry[]> {
   return stored.map((one) => ({ ...getShared(one) }))
 }
 
+/** Every page the reader reaches, wherever it is kept, by its name. */
+export async function getEntryRoom(): Promise<Entry[]> {
+  const reached = await getReachedResources<Stored>('entries')
+  return reached.map((one) => ({ ...getShared(one) })).sort((a, b) => a.title.localeCompare(b.title))
+}
+
 export function postEntry(owner: Owner, one: Partial<Entry>): Promise<string> {
   return postResource(owner, 'entries', putShared(one))
 }
