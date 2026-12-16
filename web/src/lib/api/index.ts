@@ -86,9 +86,9 @@ export async function getMe(): Promise<SamnaUser | null> {
 
 export const postProfile = (fields: Pick<Profile, 'email' | 'display_name' | 'photo_url'>) => apiPost('profile', fields)
 
-export function getProfile(userId?: string): Promise<Profile | null> {
+export function getProfile(userId?: string, { access = false }: { access?: boolean } = {}): Promise<Profile | null> {
   const url = userId && userId !== getSession()?.user_id ? `profile/${userId}` : 'profile'
-  return apiGet<Profile>(url).catch((error) => getAbsent(error, null))
+  return apiGet<Profile>(path(url, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 }
 
 export const putProfile = (updates: Partial<Profile>) => apiPut('profile', updates)
