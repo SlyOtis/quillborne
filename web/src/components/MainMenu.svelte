@@ -7,6 +7,7 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
+  import type { MenuGroup } from '$components/ui/Menu.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -78,6 +79,10 @@
   let kept = $state<Resource[]>([])
   const PINNED_KEY = 'quillborne.menu.pinned'
   const RECENT_KEY = 'quillborne.menu.recent'
+  const HIDDEN_KEY = 'quillborne.menu.hidden'
+  const COUNTS_KEY = 'quillborne.menu.counts'
+  const SCRIBED = ['pinned', 'recent', 'pages']
+  const SIZES = [3, 5, 10, 20]
 
   function readIds(key: string): string[] {
     try {
@@ -96,6 +101,34 @@
 
   let pinned = $state(readIds(PINNED_KEY))
   let recent = $state(readIds(RECENT_KEY))
+  let hidden = $state(readIds(HIDDEN_KEY))
+  let counts = $state<Record<string, number>>(readCounts())
+
+  function readCounts(): Record<string, number> {
+    try {
+      const held = JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}')
+      return held && typeof held === 'object' ? held : {}
+    } catch {
+      return {}
+    }
+  }
+
+  function getSectionActs(id: string): MenuGroup[] {
+    const sizes = id === 'pages' ? [] : SIZES.map((size) => ({ value: String(size), label: `Show ${size}` }))
+    return [{ title: '', items: [{ value: 'hide', label: hidden.includes(id) ? 'Show this section' : 'Hide this section' }, ...sizes] }]
+  }
+
+  function pickSectionAct(id: string, value: string) {
+    if (value === 'hide') {
+      hidden = hidden.includes(id) ? hidden.filter((held) => held !== id) : [...hidden, id]
+      putIds(HIDDEN_KEY, hidden)
+      return
+    }
+    counts = { ...counts, [id]: Number(value) }
+    try {
+      localStorage.setItem(COUNTS_KEY, JSON.stringify(counts))
+    } catch {}
+  }
 
   const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
@@ -176,8 +209,8 @@
     })
   }
 
-  const pinnedRows = $derived(leaves(pinned))
-  const recentRows = $derived(leaves(recent))
+  const pinnedRows = $derived(leaves(pinned).slice(0, counts.pinned ?? pinned.length))
+  const recentRows = $derived(leaves(recent).slice(0, counts.recent ?? 5))
 
   function openPage(id: string) {
     navigate(`/main/scribe/${id}`)
@@ -309,7 +342,16 @@
 </nav>
 
 {#snippet section(id: string, title: string, count: number, body: Snippet)}
-  <Fold {title} {count} variant="row" empty={count === 0} open={open.includes(id)} ontoggle={() => toggle(id)}>
+  <Fold
+    {title}
+    {count}
+    variant="row"
+    empty={count === 0 || hidden.includes(id)}
+    open={open.includes(id)}
+    ontoggle={() => toggle(id)}
+    acts={SCRIBED.includes(id) ? getSectionActs(id) : undefined}
+    onact={(value) => pickSectionAct(id, value)}
+  >
     {@render body()}
   </Fold>
 {/snippet}
@@ -380,7 +422,6 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
-    padding-inline: var(--space-2);
   }
 
   .dnd-menu-tree {
