@@ -499,7 +499,7 @@
   }
 
   .dnd-table-tree {
-    --table-pad: calc(var(--space-2) + var(--space-0));
+    --table-pad: calc(var(--space-4) + var(--space-0));
     --table-step: 1.75em;
     --table-guide: color-mix(in srgb, var(--ink) 14%, transparent);
   }
