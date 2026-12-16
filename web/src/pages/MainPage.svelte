@@ -128,10 +128,7 @@
           <div class="hall-feature-acts">
             <Button variant="primary" size="sm" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}>Open campaign</Button>
             {#if heroCharacter}
-              <button type="button" class="hall-feature-who" onclick={() => navigate(`/main/character/${heroCharacter.id}`)}>
-                <span class="hall-feature-face"><Portrait src={heroCharacter.character.info?.imageUrl} alt="" frame="round" size="fill" initial={heroCharacter.metadata.name.charAt(0)} /></span>
-                <span>Continue as {heroCharacter.metadata.name}</span>
-              </button>
+              <Button variant="secondary" size="sm" image={heroCharacter.character.info?.imageUrl ?? ''} onclick={() => navigate(`/main/character/${heroCharacter.id}`)}>Continue as {heroCharacter.metadata.name}</Button>
             {/if}
           </div>
         </div>
@@ -287,39 +284,6 @@
     align-items: center;
     gap: var(--space-3);
     margin-block-start: var(--space-3);
-  }
-
-  .hall-feature-who {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: 2.25rem;
-    padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--speed) var(--ease), transform var(--speed) var(--ease);
-  }
-
-  .hall-feature-who:hover {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
-  }
-
-  .hall-feature-who:active {
-    transform: scale(0.98);
-  }
-
-  .hall-feature-face {
-    display: flex;
-    width: 1.75rem;
-    height: 1.75rem;
-    overflow: hidden;
-    border-radius: var(--radius-pill);
   }
 
   @container page (max-width: 640px) {

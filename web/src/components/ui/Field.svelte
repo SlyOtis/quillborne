@@ -150,8 +150,8 @@
   .dnd-field :global(textarea),
   .dnd-field :global(select) {
     width: 100%;
-    min-height: 2.5rem;
-    padding: var(--space-2) var(--space-3);
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-3);
     background: var(--ground-veil);
     border: none;
     border-radius: var(--radius-md);

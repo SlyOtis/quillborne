@@ -98,8 +98,13 @@
     margin: 0;
   }
 
-  .dnd-iconbtn:hover:not(:disabled) {
-    background: var(--ground-veil);
+  .dnd-iconbtn > :global(svg) {
+    transition: filter var(--speed) var(--ease);
+  }
+
+  .dnd-iconbtn:hover:not(:disabled) > :global(svg),
+  .dnd-iconbtn-on > :global(svg) {
+    filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
 
   .dnd-iconbtn-ink:hover:not(:disabled) {
@@ -130,7 +135,6 @@
   .dnd-iconbtn-on,
   .dnd-iconbtn-on:hover:not(:disabled) {
     color: var(--metal-bright);
-    background: var(--metal-wash);
   }
 
   .dnd-iconbtn:disabled {

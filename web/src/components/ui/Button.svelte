@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { getRarityInk, type Rarity } from '$lib/resources'
+  import StoredImage from './StoredImage.svelte'
 
   const {
     variant = 'primary',
@@ -12,6 +13,7 @@
     title,
     label,
     rarity,
+    image = '',
     onclick,
     children
   }: {
@@ -33,6 +35,8 @@
     label?: string
     /** Writes the words in the tone of their rarity. */
     rarity?: Rarity
+    /** A round picture before the words, drawn with no ground behind it. */
+    image?: string
     /** Runs when the button is pressed. */
     onclick?: (event: MouseEvent) => void
     /** The label content. */
@@ -47,6 +51,7 @@
   class="dnd-button dnd-button-{variant} dnd-button-{size}"
   class:dnd-button-fill={fill}
   class:dnd-button-loading={loading}
+  class:dnd-button-imaged={Boolean(image)}
   style:--button-ink={rarity ? getRarityInk(rarity) : undefined}
   disabled={disabled || loading}
   {onclick}
@@ -55,12 +60,16 @@
     {#if loading}
       <span class="dnd-button-spinner" aria-hidden="true"></span>
     {/if}
+    {#if image}
+      <span class="dnd-button-image"><StoredImage src={image} alt="" /></span>
+    {/if}
     {@render children?.()}
   </span>
 </button>
 
 <style>
   .dnd-button {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -70,7 +79,7 @@
     border-radius: var(--radius-pill);
     background: var(--button-fill);
     cursor: pointer;
-    --button-h: 2.25rem;
+    --button-h: 2rem;
     --button-pad: var(--space-4);
     --button-text: var(--text-sm);
     --button-fill: var(--ground-veil);
@@ -81,21 +90,52 @@
   }
 
   .dnd-button-sm {
-    --button-h: 2rem;
+    --button-h: 1.75rem;
     --button-pad: var(--space-3);
     --button-text: var(--text-xs);
   }
 
   .dnd-button-md {
-    --button-h: 2.25rem;
+    --button-h: 2rem;
     --button-pad: var(--space-4);
     --button-text: var(--text-sm);
   }
 
   .dnd-button-lg {
-    --button-h: 2.85rem;
+    --button-h: 2.5rem;
     --button-pad: var(--space-5);
     --button-text: var(--text-md);
+  }
+
+  .dnd-button::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: min(0rem, calc((2.25rem - var(--button-h)) / -2));
+  }
+
+  .dnd-button-imaged {
+    border-radius: var(--radius-md);
+  }
+
+  .dnd-button-imaged .dnd-button-inner {
+    padding-inline-start: var(--space-1);
+    gap: var(--space-1);
+  }
+
+  .dnd-button-image {
+    display: flex;
+    flex: none;
+    inline-size: calc(var(--button-h) - var(--space-1));
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+
+  .dnd-button-image :global(img) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   .dnd-button-fill {

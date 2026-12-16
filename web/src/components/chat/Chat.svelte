@@ -1,18 +1,17 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders, getProfiles } from '$lib/api'
-  import type { Encounter, Profile } from '$lib/api/types'
+  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders } from '$lib/api'
+  import type { Encounter } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
   import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
-  import { user, userDetails, userProfile } from "$lib/stores/auth.store";
+  import { user, userDetails } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
-  import FriendsPanel from "$pages/main/FriendsPanel.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
 
@@ -90,18 +89,6 @@
     getCampaign(campaignId).then((campaign) => {
       if ($currentCampaignId === campaignId) dmOf = campaign?.dm_id ?? null
     })
-  })
-
-  let friends = $state<Profile[]>([])
-  let friendsLoading = $state(true)
-  let view = $state<'chat' | 'party'>('chat')
-
-  $effect(() => {
-    const ids = $userProfile?.friends ?? []
-    friendsLoading = true
-    getProfiles(ids)
-      .then((known) => friends = known)
-      .finally(() => friendsLoading = false)
   })
 
   const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
@@ -331,13 +318,6 @@
 
 <div class="root" class:disabled={isDialogOpen}>
     <div class="inner">
-        <div class="tabs" role="tablist" aria-label="The drawer">
-            <button type="button" class="tab" class:tab-on={view === 'chat'} role="tab" aria-selected={view === 'chat'} onclick={() => view = 'chat'}>Chat</button>
-            <button type="button" class="tab" class:tab-on={view === 'party'} role="tab" aria-selected={view === 'party'} onclick={() => view = 'party'}>Party <span class="tab-count">{friends.length}</span></button>
-        </div>
-        {#if view === 'party'}
-        <div class="party"><FriendsPanel loading={friendsLoading} bind:friends /></div>
-        {:else}
         <div class="heads">
             <IconBtn title="Your roll statistics" tone="ink" active={pane === 'stats'} expanded={pane === 'stats'} onclick={() => openPane('stats')}>
                 <Glyph name="chartbar" size="sm" />
@@ -347,6 +327,7 @@
                     <Glyph name="sort" size="sm" />
                 </IconBtn>
             {/if}
+            <span class="heads-run" aria-hidden="true"></span>
             <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
                 <Glyph name="settings" size="sm" />
             </IconBtn>
@@ -429,7 +410,7 @@
         </div>
         <div class="dice dnd-rail" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Button variant="secondary" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
+                <Button variant="secondary" size="sm" fill title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
             {/each}
         </div>
         <div class="input dnd-grain" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
@@ -459,7 +440,6 @@
                 </Sigil>
             </div>
         </div>
-        {/if}
     </div>
 </div>
 
@@ -573,82 +553,79 @@
         user-select: none;
     }
 
-    .modes,
-    .tabs {
+    .modes {
         display: flex;
         align-self: stretch;
         gap: var(--space-1);
         margin: 0 var(--space-3) var(--space-2);
-        padding: var(--space-1);
-        border-radius: var(--radius-pill);
-        background: var(--ground-veil);
     }
 
-    .mode,
-    .tab {
+    .mode {
         position: relative;
         flex: 1;
         min-height: 2rem;
         padding: var(--space-1) var(--space-2);
         border: none;
-        border-radius: var(--radius-pill);
+        border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--ink-dim);
-        font-family: var(--font-body);
+        color: var(--ink-faint);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         font-weight: 600;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
         cursor: pointer;
-        transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
+        transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
     }
 
-    .mode:hover,
-    .tab:hover {
+    .mode:hover:not(.mode-on) {
+        background: var(--ground-lift);
         color: var(--ink);
     }
 
-    .mode:active,
-    .tab:active {
-        transform: scale(0.98);
-    }
-
-    .mode:focus-visible,
-    .tab:focus-visible {
+    .mode:focus-visible {
         outline: none;
         box-shadow: var(--focus-ring);
         z-index: 1;
     }
 
-    .mode-on,
-    .tab-on {
-        background: var(--metal-wash);
-        color: var(--metal-bright);
+    .mode::after {
+        content: '';
+        position: absolute;
+        inset-inline: var(--space-2);
+        inset-block-end: var(--border-hair);
+        height: 0.5rem;
+        background: var(--metal);
+        -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
+        mask: var(--mark-vine) left center / 3rem 100% repeat-x;
+        opacity: 0;
+        transition: opacity var(--speed) var(--ease);
+        pointer-events: none;
+    }
+
+    .mode-on {
+        color: var(--metal);
+    }
+
+    .mode-on::after {
+        opacity: 0.85;
     }
 
     .mode-hidden {
         flex: 1.4;
     }
 
-    .tabs {
-        flex: none;
-        margin: var(--space-3) var(--space-3) var(--space-1);
-    }
-
-    .tabs > .tab {
-        font-size: var(--text-sm);
-    }
-
-    .tab-count {
-        margin-inline-start: var(--space-1);
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink-faint);
-    }
-
     .heads {
         display: flex;
         flex: none;
-        justify-content: flex-end;
+        align-items: center;
         gap: var(--space-0);
-        margin: 0 var(--space-3);
+        margin: var(--space-2) var(--space-3) 0;
+    }
+
+    .heads-run {
+        flex: 1;
     }
 
     .pane {
@@ -736,19 +713,11 @@
     }
 
     .dice {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: var(--space-1);
         flex: none;
         margin: 0 var(--space-3) var(--space-2);
-    }
-
-    .party {
-        flex: 1;
-        min-height: 0;
-        padding: var(--space-3);
-        overflow-y: auto;
     }
 
     .status {

@@ -74,14 +74,11 @@
     display: inline-grid;
     grid-auto-flow: column;
     flex: none;
-    gap: var(--space-0);
+    gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-1);
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
   }
 
   .dnd-pilltabs:not(.dnd-pilltabs-even) > .dnd-pilltabs-tab {
@@ -93,18 +90,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-width: 0;
     min-height: 2rem;
     padding: var(--space-1) var(--space-3);
     border: none;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: transparent;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xs);
     font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
     white-space: nowrap;
-    color: var(--ink-dim);
+    color: var(--ink-faint);
     cursor: pointer;
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
@@ -114,28 +114,30 @@
   }
 
   .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
+    background: var(--ground-lift);
     color: var(--ink);
   }
 
   .dnd-pilltabs-tab-on {
-    background: var(--ground-lift);
-    color: var(--metal-bright);
+    color: var(--metal);
   }
 
   .dnd-pilltabs-tab::after {
     content: '';
     position: absolute;
-    inset-inline: 30%;
-    inset-block-end: var(--space-0);
-    height: var(--border-hair);
-    background: linear-gradient(90deg, transparent, var(--metal), transparent);
+    inset-inline: var(--space-3);
+    inset-block-end: var(--border-hair);
+    height: 0.5rem;
+    background: var(--metal);
+    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
+    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
     opacity: 0;
     transition: opacity var(--speed) var(--ease);
     pointer-events: none;
   }
 
   .dnd-pilltabs-tab-on::after {
-    opacity: 1;
+    opacity: 0.85;
   }
 
   .dnd-pilltabs-tab:focus-visible {
