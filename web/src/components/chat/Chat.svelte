@@ -12,8 +12,12 @@
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
+  import Field from "$components/ui/Field.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
+  import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
+  import { putQuery, query } from "$lib/navigation";
 
   const {unsubscribeChat, chatStore} = getChatLog()
 
@@ -28,7 +32,8 @@
 
   const DICE = [4, 6, 8, 10, 12, 20, 100]
 
-  let pane = $state<'' | 'stats' | 'order' | 'view'>('')
+  const PANES = ['stats', 'order', 'rolls'] as const
+  const pane = $derived(PANES.find((one) => one === $query.get('chatPane')) ?? '')
   let encounters = $state<Encounter[]>([])
   const fight = $derived(getRunningEncounter(encounters))
   const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
@@ -54,20 +59,25 @@
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
   })
 
-  function openPane(next: 'stats' | 'order' | 'view') {
-    pane = pane === next ? '' : next
+  function openPane(next: (typeof PANES)[number]) {
+    putQuery({ chatPane: pane === next ? null : next }, 'push')
   }
 
   function putOpened(key: string) {
     opened = opened.includes(key) ? opened.filter((one) => one !== key) : [...opened, key]
   }
 
-  function rollDie(die: number) {
-    const mode = die === 20 ? $rollMode : 'normal'
-    if (die === 20) rollMode.set('normal')
-    rollFormula(`1d${die}${mode === 'advantage' ? 'adv' : mode === 'disadvantage' ? 'dis' : ''}`)
+  function rollDie(die: number, amount = 1, bonus = 0) {
+    const mode = die === 20 && amount === 1 ? $rollMode : 'normal'
+    if (die === 20 && amount === 1) rollMode.set('normal')
+    rollFormula(`${amount}d${die}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ''}${mode === 'advantage' ? 'adv' : mode === 'disadvantage' ? 'dis' : ''}`)
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
   }
+
+  let trayOpen = $state(false)
+  let ownAmount = $state(1)
+  let ownDie = $state(20)
+  let ownBonus = $state(0)
 
   let chatInput: string = $state("")
   let stateThinking = $state<string | undefined>(undefined)
@@ -75,10 +85,9 @@
   let showHidden = $state<boolean>(false)
   let dmOf = $state<string | null>(null)
 
-  const MODES: { id: RollMode, title: string, mark: string }[] = [
-    { id: "disadvantage", title: "Roll the next d20 with disadvantage", mark: "Dis" },
-    { id: "normal", title: "Roll the next d20 straight", mark: "—" },
-    { id: "advantage", title: "Roll the next d20 with advantage", mark: "Adv" }
+  const MODES: { id: RollMode, title: string, glyph: 'arrowup' | 'arrowdown' }[] = [
+    { id: "advantage", title: "Roll the next d20 with advantage", glyph: "arrowup" },
+    { id: "disadvantage", title: "Roll the next d20 with disadvantage", glyph: "arrowdown" }
   ]
 
   $effect(() => {
@@ -318,17 +327,29 @@
 
 <div class="root" class:disabled={isDialogOpen}>
     <div class="inner">
-        <div class="heads">
-            <IconBtn title="Your roll statistics" tone="ink" active={pane === 'stats'} expanded={pane === 'stats'} onclick={() => openPane('stats')}>
-                <Glyph name="chartbar" size="sm" />
-            </IconBtn>
+        <div class="head">
+            <button
+                type="button"
+                class="tab"
+                class:tab-on={pane === 'stats'}
+                title="Your roll statistics"
+                aria-pressed={pane === 'stats'}
+                aria-expanded={pane === 'stats'}
+                onclick={() => openPane('stats')}
+            ><Glyph name="chartbar" size="sm" />Stats</button>
             {#if $currentCampaignId}
-                <IconBtn title="The order of the fight" tone="ink" active={pane === 'order'} expanded={pane === 'order'} onclick={() => openPane('order')}>
-                    <Glyph name="sort" size="sm" />
-                </IconBtn>
+                <button
+                    type="button"
+                    class="tab"
+                    class:tab-on={pane === 'order'}
+                    title="The order of the fight"
+                    aria-pressed={pane === 'order'}
+                    aria-expanded={pane === 'order'}
+                    onclick={() => openPane('order')}
+                ><Glyph name="sort" size="sm" />Initiative</button>
             {/if}
-            <span class="heads-run" aria-hidden="true"></span>
-            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
+            <span class="head-run" aria-hidden="true"></span>
+            <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
                 <Glyph name="settings" size="sm" />
             </IconBtn>
         </div>
@@ -354,7 +375,7 @@
                     <p class="order-none">No fight is running at this table.</p>
                 {/if}
             </div>
-        {:else if pane === 'view'}
+        {:else if pane === 'rolls'}
             <div class="pane" role="group" aria-label="How rolls are shown">
                 <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
                 <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
@@ -386,62 +407,77 @@
                 <span class="thinking">{stateThinking || stateError}</span>
             </div>
         {/if}
-        <div class="modes" role="group" aria-label="The next d20">
-            {#each MODES as mode (mode.id)}
-                <button
-                    type="button"
-                    class="mode"
-                    class:mode-on={$rollMode === mode.id}
-                    title={mode.title}
-                    aria-pressed={$rollMode === mode.id}
-                    onclick={() => rollMode.set(mode.id)}
-                >{mode.mark}</button>
-            {/each}
-            {#if isDm}
-                <button
-                    type="button"
-                    class="mode mode-hidden"
-                    class:mode-on={$rollHidden}
-                    title={$rollHidden ? 'Your rolls reach only you' : 'Your rolls reach the whole table'}
-                    aria-pressed={$rollHidden}
-                    onclick={() => rollHidden.update((hidden) => !hidden)}
-                >{$rollHidden ? 'Hidden' : 'Open'}</button>
-            {/if}
-        </div>
-        <div class="dice dnd-rail" role="group" aria-label="Roll a die">
-            {#each DICE as die (die)}
-                <Button variant="secondary" size="sm" fill title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
-            {/each}
-        </div>
-        <div class="input dnd-grain" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
-            <textarea bind:value={chatInput} onkeydown={onKeyDown} placeholder="Ask, roll or say something" aria-label="Message"></textarea>
-            <div class="actions">
-                <IconBtn
-                    title={showHidden ? 'Hide hidden entries' : 'Show hidden entries'}
-                    tone="ink"
-                    active={showHidden}
-                    onclick={() => showHidden = !showHidden}
-                >
-                    <Glyph name={showHidden ? 'conceal' : 'reveal'} size="sm" />
-                </IconBtn>
-
-                <IconBtn
-                    title={isRecording ? 'Stop recording' : 'Start voice recording'}
-                    tone={isRecording ? 'bane' : 'ink'}
-                    active={isRecording}
-                    disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}
-                    onclick={toggleRecording}
-                >
-                    <Glyph name={isRecording ? 'stop' : 'record'} size="sm" />
-                </IconBtn>
-
-                <Sigil title="Send" tone="metal" size="sm" disabled={!chatInput.length} onclick={onSend}>
-                    <Glyph name="send" size="sm" />
-                </Sigil>
-            </div>
+        <div class="rail dnd-rail" aria-hidden="true"></div>
+        <div class="compose dnd-grain" class:disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}>
+            <textarea bind:value={chatInput} onkeydown={onKeyDown} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+            <IconBtn
+                title={showHidden ? 'Hide hidden entries' : 'Show hidden entries'}
+                tone="ink"
+                active={showHidden}
+                onclick={() => showHidden = !showHidden}
+            >
+                <Glyph name={showHidden ? 'conceal' : 'reveal'} size="sm" />
+            </IconBtn>
+            <IconBtn
+                title={isRecording ? 'Stop recording' : 'Start voice recording'}
+                tone={isRecording ? 'bane' : 'ink'}
+                active={isRecording}
+                disabled={Boolean(stateThinking?.length || stateError?.length || isDialogOpen)}
+                onclick={toggleRecording}
+            >
+                <Glyph name={isRecording ? 'stop' : 'record'} size="sm" />
+            </IconBtn>
+            <IconBtn title="Pick dice" tone="ink" expanded={trayOpen} onclick={() => trayOpen = true}>
+                <Glyph name="dice" size="sm" />
+            </IconBtn>
+            <Sigil title="Send" tone="metal" size="sm" disabled={!chatInput.length} onclick={onSend}>
+                <Glyph name="send" size="sm" />
+            </Sigil>
         </div>
     </div>
 </div>
+
+<BaseDialog bind:isOpen={trayOpen} title="Pick dice" width="min(24rem, 92vw)">
+    <div class="tray">
+        <div class="tray-dice" role="group" aria-label="Roll a die">
+            {#each DICE as die (die)}
+                <Button variant="secondary" fill title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
+            {/each}
+        </div>
+        <div class="tray-own" role="group" aria-label="Roll your own dice">
+            <Field label="Dice" id="chat-own-amount">
+                <input id="chat-own-amount" type="number" min="1" max="20" bind:value={ownAmount} />
+            </Field>
+            <Field label="Die" id="chat-own-die">
+                <select id="chat-own-die" bind:value={ownDie}>
+                    {#each DICE as die (die)}
+                        <option value={die}>d{die}</option>
+                    {/each}
+                </select>
+            </Field>
+            <Field label="Bonus" id="chat-own-bonus">
+                <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
+            </Field>
+            <ToggleGroup label="The next d20">
+                {#snippet actions()}
+                    <IconBtn title="Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}" tone="metal" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>
+                        <Glyph name="dice" size="sm" />
+                    </IconBtn>
+                {/snippet}
+                {#each MODES as mode (mode.id)}
+                    <IconBtn title={mode.title} tone="ink" active={$rollMode === mode.id} onclick={() => rollMode.set($rollMode === mode.id ? 'normal' : mode.id)}>
+                        <Glyph name={mode.glyph} size="sm" />
+                    </IconBtn>
+                {/each}
+            </ToggleGroup>
+        </div>
+        {#if isDm}
+            <div class="tray-foot">
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls reach only you' : 'Your rolls reach the whole table'}</Chip>
+            </div>
+        {/if}
+    </div>
+</BaseDialog>
 
 <style>
     .root {
@@ -495,50 +531,50 @@
         color: var(--ink);
     }
 
-    .input {
-        position: relative;
+    .rail {
+        z-index: 1;
+        flex: none;
+    }
+
+    .rail:has(+ .compose:focus-within) {
+        --vine-tone: color-mix(in srgb, var(--metal) 75%, transparent);
+    }
+
+    .compose {
         display: flex;
+        flex: none;
         align-items: flex-end;
-        gap: var(--space-1);
-        margin: 0 var(--space-3) var(--space-3);
-        padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
-        border-radius: var(--radius-xl);
+        gap: var(--space-0);
+        padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
         background: var(--ground-veil);
-        transition: box-shadow var(--speed) var(--ease);
     }
 
-    .input:focus-within {
-        box-shadow: var(--focus-ring);
-    }
-
-    .input > textarea {
+    .compose > textarea {
         flex: 1;
+        align-self: stretch;
         min-width: 0;
         min-height: 2.25rem;
-        max-height: 40vh;
+        max-height: 30vh;
         field-sizing: content;
         overflow-y: auto;
         resize: none;
-        margin: 0;
+        margin: 0 var(--space-1) 0 0;
         padding: var(--space-2) 0;
         border: none;
         background: transparent;
         color: var(--ink);
         outline: none;
         font-family: var(--font-body);
-        font-size: var(--text-sm);
-        line-height: 1.45;
+        font-size: var(--text-md);
+        line-height: 1.4;
     }
 
-    .input > textarea:focus {
+    .compose > textarea::placeholder {
+        color: var(--ink-faint);
+    }
+
+    .compose > textarea:focus {
         box-shadow: none;
-    }
-
-    .actions {
-        display: flex;
-        flex: none;
-        align-items: center;
-        gap: var(--space-0);
     }
 
     .disabled {
@@ -553,18 +589,25 @@
         user-select: none;
     }
 
-    .modes {
+    .head {
         display: flex;
-        align-self: stretch;
+        flex: none;
+        align-items: center;
         gap: var(--space-1);
-        margin: 0 var(--space-3) var(--space-2);
+        padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
     }
 
-    .mode {
-        position: relative;
+    .head-run {
         flex: 1;
+    }
+
+    .tab {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-2);
         min-height: 2rem;
-        padding: var(--space-1) var(--space-2);
+        padding: 0 var(--space-2);
         border: none;
         border-radius: var(--radius-sm);
         background: transparent;
@@ -575,57 +618,24 @@
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
         text-transform: uppercase;
+        white-space: nowrap;
         cursor: pointer;
         transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
     }
 
-    .mode:hover:not(.mode-on) {
+    .tab:hover:not(.tab-on) {
         background: var(--ground-lift);
         color: var(--ink);
     }
 
-    .mode:focus-visible {
+    .tab:focus-visible {
         outline: none;
         box-shadow: var(--focus-ring);
-        z-index: 1;
     }
 
-    .mode::after {
-        content: '';
-        position: absolute;
-        inset-inline: var(--space-2);
-        inset-block-end: var(--border-hair);
-        height: 0.5rem;
-        background: var(--metal);
-        -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-        mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-        opacity: 0;
-        transition: opacity var(--speed) var(--ease);
-        pointer-events: none;
-    }
-
-    .mode-on {
-        color: var(--metal);
-    }
-
-    .mode-on::after {
-        opacity: 0.85;
-    }
-
-    .mode-hidden {
-        flex: 1.4;
-    }
-
-    .heads {
-        display: flex;
-        flex: none;
-        align-items: center;
-        gap: var(--space-0);
-        margin: var(--space-2) var(--space-3) 0;
-    }
-
-    .heads-run {
-        flex: 1;
+    .tab-on {
+        background: var(--metal-wash);
+        color: var(--metal-bright);
     }
 
     .pane {
@@ -712,12 +722,29 @@
         list-style: none;
     }
 
-    .dice {
+    .tray {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding: var(--space-2) var(--space-5) var(--space-5);
+    }
+
+    .tray-dice {
         display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: var(--space-1);
-        flex: none;
-        margin: 0 var(--space-3) var(--space-2);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    .tray-own {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto;
+        align-items: end;
+        gap: var(--space-2);
+    }
+
+    .tray-foot {
+        display: flex;
+        justify-content: flex-end;
     }
 
     .status {
