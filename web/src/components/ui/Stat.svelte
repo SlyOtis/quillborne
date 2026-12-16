@@ -117,7 +117,7 @@
 
   .dnd-stat-none:has(button.dnd-stat-face) {
     outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 16%, transparent);
-    outline-offset: calc(var(--space-1) * -1);
+    outline-offset: calc(var(--border-hair) * -1);
   }
 
   .dnd-stat-none:has(button.dnd-stat-face:hover) {

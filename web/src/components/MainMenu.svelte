@@ -279,6 +279,9 @@
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
         {@render section('pages', 'Structure', scribed.length, pagesTree)}
       {/if}
+      <div class="dnd-menu-tree dnd-menu-entry">
+        <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
+      </div>
     {/if}
   </div>
 

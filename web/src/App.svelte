@@ -83,6 +83,11 @@
       component: page("ScribePage", () => import("./pages/ScribePage.svelte")),
       guard: requireSignIn
     },
+    "/main/changelog": {
+      name: "changelog",
+      component: page("ChangelogPage", () => import("./pages/ChangelogPage.svelte")),
+      guard: requireSignIn
+    },
     "/main/user": {
       name: "user",
       component: page("UserPage", () => import("./pages/UserPage.svelte")),

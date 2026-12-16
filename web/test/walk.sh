@@ -146,7 +146,7 @@ for w in 1280 1600; do
   laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const parts = [...document.querySelectorAll('.hall-grid > *')].map((e) => e.getBoundingClientRect()); const wide = parts.every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = parts.every((e, at) => at === 0 || parts[at - 1].bottom <= e.top); return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
-  [ "$(js "document.querySelector('.hall-grid > .dnd-section[aria-label=\"Friends\"] #friend-address') !== null")" = "true" ] || fail "the friends region carries no add-a-friend field at $w"
+  [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-address') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
   wide="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowX === 'auto' || s.overflowX === 'scroll') && e.scrollWidth > e.clientWidth }).length")"
@@ -169,6 +169,13 @@ if wait_for "$hearth" "the hearth at 420"; then
   [ "${hero_laid##*,}" = "true" ] || fail "the featured campaign's picture does not stack over its name at the feature's full width at 420"
 fi
 nim resize 1600x900 >/dev/null
+
+page="add a friend"
+nim click 'title="Add a friend by email"' >/dev/null
+if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Add a friend' && document.querySelector('#friend-address') !== null" "the add a friend dialog from the friends head"; then
+  key Escape
+  wait_for "document.querySelector('#dialog-title') === null" "the add a friend dialog to close"
+fi
 
 page="the chat drawer"
 nim click 'title="Toggle the chat"' >/dev/null

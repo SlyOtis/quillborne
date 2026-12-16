@@ -16,7 +16,7 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. Anything there can be folded to a short peek under a fade, with the words to show it again under it. */
+    /** How many things the body lists. Anything there can be folded to its first row under a fade, with Show all under it. */
     count?: number
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
@@ -25,6 +25,26 @@
   } = $props()
 
   let open = $state(true)
+  let fold = $state<HTMLElement>()
+  let row = $state(0)
+
+  $effect(() => {
+    const box = fold
+    if (!box || count === 0) return
+    const watch = new ResizeObserver(() => (row = getRow(box)))
+    watch.observe(box)
+    return () => watch.disconnect()
+  })
+
+  function getRow(box: HTMLElement) {
+    const list = box.firstElementChild
+    if (!(list instanceof HTMLElement)) return 0
+    const items = [...list.children].filter((one): one is HTMLElement => one instanceof HTMLElement)
+    if (items.length === 0) return list.offsetHeight
+    const top = items[0].offsetTop
+    const base = items[0].offsetParent === list ? 0 : list.offsetTop
+    return Math.max(...items.filter((one) => one.offsetTop === top).map((one) => one.offsetTop + one.offsetHeight)) - base
+  }
 </script>
 
 <section class="dnd-section" aria-label={title}>
@@ -38,12 +58,12 @@
     {@render actions?.()}
   </header>
 
-  <div class="dnd-section-fold" class:dnd-section-shut={!open} use:unfold={open}>
+  <div bind:this={fold} class="dnd-section-fold" class:dnd-section-shut={!open} style:--section-row="{row}px" use:unfold={open}>
     {@render children()}
   </div>
 
   {#if !open}
-    <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show the {title}</Button>
+    <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
   {/if}
 </section>
 
@@ -115,7 +135,8 @@
 
   .dnd-section-fold {
     --section-bleed: var(--space-4);
-    --unfold-rest: calc(var(--section-bleed) + var(--space-8) * 1.75);
+    --section-fade: calc(var(--space-8) * 1.5);
+    --unfold-rest: calc(var(--section-bleed) + var(--section-row, 0px) + var(--section-fade));
     --unfold-time: 0.48s;
     min-width: 0;
     margin: calc(var(--section-bleed) * -1);
@@ -123,7 +144,7 @@
   }
 
   .dnd-section-shut {
-    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
-    mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--space-8) * 1.5), transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
   }
 </style>
