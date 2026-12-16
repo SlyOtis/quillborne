@@ -381,16 +381,15 @@
   .dnd-menu-rail {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: stretch;
     min-width: 0;
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--menu-pad);
   }
 
   .dnd-menu-rail-acts {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-menu-body {
