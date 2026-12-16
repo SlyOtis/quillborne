@@ -320,7 +320,7 @@
 </nav>
 
 {#snippet section(id: string, title: string, count: number, body: Snippet)}
-  <Fold {title} {count} variant="row" open={open.includes(id)} ontoggle={() => toggle(id)}>
+  <Fold {title} {count} variant="row" empty={count === 0} open={open.includes(id)} ontoggle={() => toggle(id)}>
     {@render body()}
   </Fold>
 {/snippet}

@@ -652,14 +652,14 @@ import Toast from '$components/ui/Toast.svelte'
       var(--frame-notch) right center / var(--chip-tail) 100% no-repeat,
       linear-gradient(var(--ink), var(--ink)) left top / 100% var(--border-hair) no-repeat,
       linear-gradient(var(--ink), var(--ink)) left bottom / 100% var(--border-hair) no-repeat,
-      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
-      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
     mask:
       var(--frame-notch) right center / var(--chip-tail) 100% no-repeat,
       linear-gradient(var(--ink), var(--ink)) left top / 100% var(--border-hair) no-repeat,
       linear-gradient(var(--ink), var(--ink)) left bottom / 100% var(--border-hair) no-repeat,
-      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
-      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
     pointer-events: none;
   }
 

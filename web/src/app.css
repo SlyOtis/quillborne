@@ -1,9 +1,3 @@
-@property --unfold-rest {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 @property --unfold-time {
   syntax: '<time>';
   inherits: false;
@@ -733,6 +727,29 @@ a:hover {
 .dnd-map-full::before {
   -webkit-mask: var(--map-contours) center / cover no-repeat;
   mask: var(--map-contours) center / cover no-repeat;
+}
+
+.dnd-unfold {
+  display: grid;
+  --unfold-open: 0fr;
+  grid-template-rows: var(--unfold-open);
+  min-width: 0;
+  transition: grid-template-rows var(--unfold-time, 0.22s) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dnd-unfold-open {
+  --unfold-open: 1fr;
+}
+
+.dnd-unfold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dnd-unfold {
+    transition: none;
+  }
 }
 
 .dnd-frame {

@@ -6,7 +6,8 @@
     title,
     count,
     glyph,
-    open = false,
+    open: shown = false,
+    empty = false,
     variant = 'band',
     size = 'md',
     ontoggle,
@@ -20,6 +21,8 @@
     glyph?: GlyphName
     /** Draws the body when it is set. */
     open?: boolean
+    /** Holds nothing: the head is dimmed, has no caret and does not open. */
+    empty?: boolean
     /** `band` is a header row, `row` a flush line in a list with a hairline under it. */
     variant?: 'band' | 'row'
     /** `lg` is the taller header that heads a whole group of rows. */
@@ -29,10 +32,12 @@
     /** What the fold holds. */
     children?: Snippet
   } = $props()
+
+  const open = $derived(shown && !empty)
 </script>
 
-<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open}>
-  <button type="button" class="dnd-fold-head" aria-expanded={open} onclick={ontoggle}>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open} class:dnd-fold-empty={empty}>
+  <button type="button" class="dnd-fold-head" aria-expanded={empty ? undefined : open} disabled={empty} onclick={ontoggle}>
     <span class="dnd-fold-caret" aria-hidden="true"></span>
     {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
     <span class="dnd-fold-title">{title}</span>
@@ -101,7 +106,7 @@
     color: var(--metal);
   }
 
-  .dnd-fold-head:hover {
+  .dnd-fold-head:hover:not(:disabled) {
     background: var(--ground-veil);
   }
 
@@ -124,7 +129,16 @@
     transform: rotate(45deg);
   }
 
-  .dnd-fold-head:hover .dnd-fold-caret {
+  .dnd-fold-empty .dnd-fold-head {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .dnd-fold-empty .dnd-fold-caret {
+    visibility: hidden;
+  }
+
+  .dnd-fold-head:hover:not(:disabled) .dnd-fold-caret {
     border-color: var(--ink-dim);
   }
 
@@ -144,13 +158,14 @@
 
   .dnd-fold-body {
     display: grid;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     min-width: 0;
     transition: grid-template-rows 0.3s var(--ease);
   }
 
   .dnd-fold-open .dnd-fold-body {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
   }
 
   .dnd-fold-inner {

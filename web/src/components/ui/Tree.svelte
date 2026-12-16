@@ -461,12 +461,13 @@
 
   .dnd-tree-fold {
     display: grid;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     transition: grid-template-rows 0.22s var(--ease);
   }
 
   .dnd-tree-fold-open {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
   }
 
   .dnd-tree-nest {

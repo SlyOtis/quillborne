@@ -147,7 +147,7 @@ for w in 1280 1600; do
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
   [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-address') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
-  folded="$(js "(() => { const cards = [...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-card')]; if (cards.length === 0) return 'none'; const top = cards[0].getBoundingClientRect().top; return cards.filter((e) => !e.closest('[inert]')).every((e) => Math.abs(e.getBoundingClientRect().top - top) < 1) ? 'first' : 'more' })()")"
+  folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const top = cards[0].getBoundingClientRect().top, bottom = list.getBoundingClientRect().bottom; return cards.every((e) => Math.abs(e.getBoundingClientRect().top - top) < 1 || e.getBoundingClientRect().top >= bottom - 1) ? 'first' : 'more' })()")"
   [ "$folded" != "more" ] || fail "the characters on the hearth open past their first row at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
@@ -155,7 +155,7 @@ for w in 1280 1600; do
   [ "$wide" = "0" ] || fail "$wide elements inside the hearth scroll sideways at $w"
   inner="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowY === 'auto' || s.overflowY === 'scroll') && e.scrollHeight > e.clientHeight }).length")"
   [ "$inner" = "0" ] || fail "$inner elements inside the hearth scroll within their cell at $w"
-  clipped="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return [...document.querySelectorAll('.hall-grid .dnd-card')].filter((e) => { if (e.closest('[inert]')) return false; const r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.bottom > scroll.scrollHeight + scroll.getBoundingClientRect().top - scroll.scrollTop + 1 }).length })()")"
+  clipped="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return [...document.querySelectorAll('.hall-grid .dnd-card')].filter((e) => { if (e.closest('.dnd-section-shut')) return false; const r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.bottom > scroll.scrollHeight + scroll.getBoundingClientRect().top - scroll.scrollTop + 1 }).length })()")"
   [ "$clipped" = "0" ] || fail "$clipped cards on the hearth cannot be reached by the page's own scroll at $w"
   tall="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return String(Math.ceil(scroll.scrollHeight + scroll.getBoundingClientRect().top)) })()")"
   nim resize "${w}x${tall}" >/dev/null

@@ -20,7 +20,6 @@
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
   import Menu from "$components/ui/Menu.svelte";
-  import {unfold} from "$lib/unfold";
   import ItemCard from "$components/campaign/ItemCard.svelte";
   import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
@@ -593,13 +592,15 @@
                                 {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-fold" use:unfold={open}>
-                            {#if seenIds.includes(one.id)}
-                                {@const carried = getCarriedItem(one)}
-                                <div class="picker-open">
-                                    <ItemCard item={carried} system={$rules.system} type={carried.subtype ?? carried.type} />
-                                </div>
-                            {/if}
+                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open}>
+                            <div>
+                                {#if seenIds.includes(one.id)}
+                                    {@const carried = getCarriedItem(one)}
+                                    <div class="picker-open">
+                                        <ItemCard item={carried} system={$rules.system} type={carried.subtype ?? carried.type} />
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
                     </div>
                 {:else}
