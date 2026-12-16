@@ -411,7 +411,8 @@ export const getCampaignCharactersStream = (campaignId: string, onChange: (chara
     console.error('Campaign characters did not load:', error)
   )
 
-export const getCampaignMaps = (campaignId: string) => apiGet<CampaignMap[]>(path(`campaign/${campaignId}/map`, { with: 'access' }))
+export const getCampaignMaps = (campaignId: string, access = false) =>
+  apiGet<CampaignMap[]>(path(`campaign/${campaignId}/map`, { with: access ? 'access' : undefined }))
 
 export async function postCampaignMap(
   campaignId: string,
@@ -434,7 +435,7 @@ export const putCampaignMap = (campaignId: string, mapId: string, updates: Parti
 export const deleteCampaignMap = (campaignId: string, mapId: string) => apiDelete(`campaign/${campaignId}/map/${mapId}`)
 
 export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId, true), onChange, (error) =>
     console.error('Campaign maps did not load:', error)
   )
 

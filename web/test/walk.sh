@@ -146,7 +146,7 @@ for w in 1280 1600; do
   laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const parts = [...document.querySelectorAll('.hall-grid > *')].map((e) => e.getBoundingClientRect()); const wide = parts.every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = parts.every((e, at) => at === 0 || parts[at - 1].bottom <= e.top); return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
-  [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-address') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
+  [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-search') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
   folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const bottom = list.getBoundingClientRect().bottom; const tops = [...new Set(cards.map((e) => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b); const first = cards.filter((e) => Math.round(e.getBoundingClientRect().top) === tops[0]); return first.every((e) => e.getBoundingClientRect().bottom <= bottom + 1) && (tops.length < 3 || tops[2] >= bottom - 1) ? 'first' : 'more' })()")"
   [ "$folded" != "more" ] || fail "the characters on the hearth open past their first row at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
@@ -174,7 +174,7 @@ nim resize 1600x900 >/dev/null
 
 page="add a friend"
 nim click 'title="Add a friend by email"' >/dev/null
-if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Add a friend' && document.querySelector('#friend-address') !== null" "the add a friend dialog from the friends head"; then
+if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Add a friend' && document.querySelector('#friend-search') !== null" "the add a friend dialog from the friends head"; then
   key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the add a friend dialog to close"
 fi
@@ -182,7 +182,7 @@ fi
 page="the chat drawer"
 nim click 'title="Toggle the chat"' >/dev/null
 if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
-  [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
+  [ "$(js "document.querySelector('.dnd-sidebar-end #friend-search') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 10" "the ten roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null
