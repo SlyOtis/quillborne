@@ -79,7 +79,11 @@
     padding: var(--space-1);
   }
 
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg) {
+    inline-size: 1.125em;
+    block-size: 1.125em;
+  }
+
   .dnd-togglegroup-acts > :global(.dnd-iconbtn > svg) {
     inline-size: 0.875em;
     block-size: 0.875em;
