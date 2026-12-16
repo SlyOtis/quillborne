@@ -55,6 +55,8 @@
   let error = $state<string | null>(null)
   const tab = $derived(TABS.find((entry) => entry.id === $query.get('tab'))?.id ?? 'overview')
   const mapId = $derived($query.get('map'))
+  const tabLabel = $derived(tab === 'overview' ? '' : TABS.find((entry) => entry.id === tab)?.label ?? '')
+  const mapOpen = $derived(tab === 'maps' && mapId ? maps.find((one) => one.id === mapId) ?? null : null)
 
   function openTab(next: (typeof TABS)[number]['id'], map: string | null = mapId) {
     putQuery({ tab: next === 'overview' ? null : next, map }, 'push')
@@ -241,7 +243,9 @@
 
 <Shell
   drawers
-  title={campaign?.name ?? 'Campaign'}
+  title={mapOpen?.title || tabLabel || campaign?.name || 'Campaign'}
+  crumbs={tabLabel ? [{ id: 'overview', title: campaign?.name ?? 'Campaign' }, ...(mapOpen ? [{ id: 'maps', title: tabLabel }] : [])] : []}
+  oncrumb={(id) => openTab(id === 'maps' ? 'maps' : 'overview', null)}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
 >

@@ -142,6 +142,7 @@
   const carved = $derived($sheetLayout === 'sheet');
   const paged = $derived(loaded && view === 'sheet' && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
+  const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
   const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
@@ -612,11 +613,11 @@
 {/snippet}
 
 <Shell
-  title={$info.name || 'Character'}
+  title={opened || $info.name || 'Character'}
   width="full"
   drawers
-  crumbs={campaign ? [{ id: campaign.id, title: campaign.name }] : []}
-  oncrumb={(id) => navigate(`/main/campaign/${id}`)}
+  crumbs={opened ? [{ id: sheetPath, title: $info.name || 'Character' }] : []}
+  oncrumb={(id) => navigate(id)}
   band={paged ? nav : undefined}
 >
   {#snippet tools()}

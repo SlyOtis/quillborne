@@ -146,8 +146,6 @@
   const trail = $derived(fresh ? [] : getTrail(all, recordId))
   const twigs = $derived(getRoots(all).map(limb))
   const crumbs = $derived<Crumb[]>([
-    { id: campaignId ? `/main/campaign/${campaignId}` : '/main', title: campaign ? campaign.name : 'Your own' },
-    { id: under, title: shape.many },
     ...trail.filter((step) => step.id !== recordId).map((step) => ({ id: `${under}/${step.id}`, title: step.title }))
   ])
   const names = $derived<MarBlockMention[]>(all.map((entry) => ({ id: entry.id, label: entry.title, href: entry.id, image: entry.image || undefined })))

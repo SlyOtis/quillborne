@@ -27,7 +27,7 @@ const browser = vi.hoisted(() => {
 
 vi.mock('sly-svelte-location-router', () => ({ resolvedRoute: writable({ path: '/main/monsters', segments: [], search: '' }) }))
 
-import { getSlug, putHash, putQuery, query } from './navigation'
+import { getRouteCrumbs, getSlug, putHash, putQuery, query } from './navigation'
 
 describe('the address', () => {
   it('replaces the entry for a search and pushes one for a layout, and the query store follows', () => {
@@ -64,5 +64,23 @@ describe('the address', () => {
   it('folds accents, marks and edges out of the slug', () => {
     expect(getSlug('  Élan & Rúnes: the Dragon!  ')).toBe('elan-runes-the-dragon')
     expect(getSlug('???')).toBe('')
+  })
+})
+
+describe('the trail a route sits under', () => {
+  const campaigns = [{ id: 'camp-1', name: 'Age of Threads' }]
+
+  it('names the section above a record and the campaign and roll above a kept record', () => {
+    expect(getRouteCrumbs('/main/spells/guidance', campaigns)).toEqual([{ id: '/main/spells', title: 'Spells' }])
+    expect(getRouteCrumbs('/main/campaign/camp-1/places/p-1', campaigns)).toEqual([
+      { id: '/main/campaigns', title: 'Campaigns' },
+      { id: '/main/campaign/camp-1', title: 'Age of Threads' },
+      { id: '/main/campaign/camp-1/places', title: 'Places' }
+    ])
+  })
+
+  it('leaves a section page and the hearth without steps above them', () => {
+    expect(getRouteCrumbs('/main/spells', campaigns)).toEqual([])
+    expect(getRouteCrumbs('/main', campaigns)).toEqual([])
   })
 })
