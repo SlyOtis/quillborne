@@ -1,6 +1,8 @@
 import type { Snippet } from 'svelte';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
+import { userProfile } from './auth.store';
 import type { CharacterContext } from '$lib/types';
+import type { GlyphName } from '$components/ui/Glyph.svelte';
 
 interface UIState {
   isSearchDialogOpen: boolean;
@@ -77,6 +79,20 @@ export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: fal
 
 /** The sound board of the character sheet on screen, which the menu drawer plays from. */
 export const soundBoard = writable<CharacterContext['soundBoard'] | null>(null);
+
+/** Whether the page holds still: the reader asked for reduced motion, or turned the animations off. */
+export function isStill(): boolean {
+  return typeof window === 'undefined' || typeof document === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    || get(userProfile)?.preferences?.animations_enabled === false
+}
+
+/** The views of the character sheet on screen, which the menu drawer lists under that character. */
+export interface SheetViews {
+  characterId: string;
+  views: { id: string; label: string; glyph: GlyphName }[];
+}
+
+export const sheetViews = writable<SheetViews | null>(null);
 
 /**
  * A line the frame shows as a toast in the bottom right: `bad`, a fault, stays until it is dismissed; `good`, a thing

@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import * as CANNON from 'cannon-es'
-import { get } from 'svelte/store'
-import { userProfile } from './stores/auth.store'
 import type { DiceStyle } from './engine'
+import { isStill } from './stores/ui.store'
 
 type Point = [number, number, number]
 
@@ -332,11 +331,6 @@ function getMesh(shape: DieShape, labels: string[], theme: ReturnType<typeof get
   const mesh = new THREE.Mesh(geometry, materials)
   mesh.castShadow = true
   return mesh
-}
-
-function isStill(): boolean {
-  return typeof window === 'undefined' || typeof document === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    || get(userProfile)?.preferences?.animations_enabled === false
 }
 
 export async function postThrow(groups: { die: number; rolls: number[] }[], dice: DiceStyle): Promise<void> {

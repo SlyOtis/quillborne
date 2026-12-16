@@ -228,8 +228,9 @@ if [ -n "$campaign_id" ]; then
     fail "no sheet of the debug player in the campaign it runs"
   else
     goto "$base/main/character/$sheet_id"
-    mark="document.querySelector('.sheet-mark[title=Bestiary]')"
-    if wait_for "$mark !== null" "the Bestiary mark over the sheet"; then
+    js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
+    mark="[...document.querySelectorAll('.dnd-menu .dnd-tree-stem')].find((e) => e.querySelector('.dnd-tree-text')?.textContent.trim() === 'Bestiary')"
+    if wait_for "$mark != null" "the Bestiary entry under the open character in the menu"; then
       js "$mark.click() ?? null" >/dev/null
       wait_for "location.pathname === '/main/character/$sheet_id/bestiary'" "the bestiary view's own address"
       wait_for "document.querySelector('.sheet-bestiary .pages, .sheet-bestiary .slots') !== null" "the campaign bestiary or its unwritten pages"
@@ -336,6 +337,10 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
           [ "$(js "document.querySelectorAll('.sheet-page .dnd-conditions-chips .dnd-chip').length > 0")" = "true" ] || fail "the overview of the tabbed sheet lists no conditions to set"
           paired="$(js "(() => { const names = [...document.querySelectorAll('.sheet-page .skills .name:not(.head)')].slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)); return names.length === 2 && names[0] === names[1] })()")"
           [ "$paired" = "true" ] || fail "the skills of the tabbed sheet do not run in two columns at 1600"
+          lone="$(js "(() => { const rolls = [...document.querySelectorAll('.sheet-page .skills [title^=\"Roll \"], .sheet-page .saves [title^=\"Roll \"]')]; return rolls.length > 0 && rolls.every((e) => e.tagName === 'BUTTON' && /^[+-]\d+$/.test(e.textContent.trim())) && document.querySelectorAll('.sheet-page .skills button .name, .sheet-page .saves button .save-short').length === 0 })()")"
+          [ "$lone" = "true" ] || fail "a skill or save row rolls from more than its figure"
+          level="$(js "(() => { const columns = [...document.querySelectorAll('.sheet-page .sheet-columns > *')].map((e) => Math.round((e.classList.contains('sheet-stack') ? e.lastElementChild : e).getBoundingClientRect().bottom)); return columns.length === 3 && columns.every((bottom) => Math.abs(bottom - columns[0]) <= 1) })()")"
+          [ "$level" = "true" ] || fail "the columns of the overview do not all reach the foot of the row at 1600"
           ;;
         Actions)
           wait_for "document.querySelector('.sheet-page .dnd-attacks .dnd-attack .dnd-attack-figure b, .sheet-page .groups .note, .sheet-page .forms, .sheet-page .special') !== null && document.querySelector('.sheet-page .dnd-table') === null" "the attack cards with their figures, or the line that says there are none"
@@ -395,10 +400,6 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
     nim click 'css=[title="Roll history"]' >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close"
     nim resize 420x900 >/dev/null
-    if wait_for "document.querySelectorAll('.sheet-mark').length > 0 && document.querySelector('.sheet-nav .sheet-pills') !== null" "the view marks over the narrow sheet"; then
-      covered="$(js "(() => { const box = (e) => e.getBoundingClientRect(); const marks = [...document.querySelectorAll('.sheet-mark')].map(box); return [...document.querySelectorAll('.sheet-nav-tabs, .sheet-nav .sheet-pills')].filter((e) => marks.some((m) => m.left < box(e).right && m.right > box(e).left && m.top < box(e).bottom && m.bottom > box(e).top)).length })()")"
-      [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
-    fi
     tab_shown="(() => { const list = document.querySelector('.sheet-nav .dnd-pagetab-list'), on = list?.querySelector('[role=tab][aria-selected=true]'); if (!on) return ''; const b = list.getBoundingClientRect(), a = on.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 ? on.textContent.trim() : '' })()"
     for leaf in Items Story Actions; do
       js "[...document.querySelectorAll('.sheet-nav [role=tab]')].find((e) => e.textContent.trim() === '$leaf').click() ?? null" >/dev/null

@@ -31,6 +31,8 @@
   const saves = $derived(hp.deathSaves ?? {successes: 0, failures: 0})
   const successes = $derived(scope?.['derived.deathSaveSuccesses'] ?? 0)
   const failures = $derived(scope?.['derived.deathSaveFailures'] ?? 0)
+  const hitDice = $derived($rules.resolved?.pools.find((pool) => pool.id === 'hitDice'))
+  const die = $derived($info.class?.hitDice?.die || 8)
 
   function putMax(event: Event) {
     const max = Math.max(1, parseInt((event.target as HTMLInputElement).value) || 1)
@@ -73,10 +75,7 @@
 </script>
 
 <div class="vitals dnd-frame" class:vitals-down={hp.current === 0}>
-  <div class="vitals-head">
-    <span class="dnd-label vitals-title">Hit points</span>
-    <IconBtn title="Roll hit dice" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
-  </div>
+  <span class="dnd-label vitals-title">Hit points</span>
 
   <div class="vitals-body">
     <div class="vitals-fields">
@@ -107,6 +106,12 @@
 
   <span class="vitals-bar"><Meter value={hp.current} max={hp.max} tone="life" size="sm" /></span>
 
+  <div class="vitals-dice">
+    <span class="dnd-label">Hit dice</span>
+    <span class="vitals-dice-figure">{hitDice?.remaining ?? 0} / {hitDice?.max ?? 0} d{die}</span>
+    <IconBtn title="Roll hit dice" tone="ink" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
+  </div>
+
   {#if hp.current === 0}
     <div class="vitals-death" role="group" aria-label="Death saves">
       <span class="vitals-tally" role="img" aria-label="{saves.successes} of {successes} successes">
@@ -135,25 +140,13 @@
     min-width: 0;
     padding: var(--space-4) var(--space-5) var(--space-5);
     border-radius: var(--radius-lg);
-    background: radial-gradient(ellipse 90% 80% at 0% 100%, var(--ember-glow), transparent 65%), var(--ground-raised);
-  }
-
-  .vitals-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-block-size: 2.25rem;
-  }
-
-  .vitals-head > :global(.dnd-iconbtn) {
-    color: var(--ink-faint);
+    background: var(--ground-raised);
   }
 
   .vitals-body {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-4);
     min-width: 0;
@@ -196,12 +189,9 @@
     background: var(--ground-veil);
   }
 
-  .vitals-field-large .vitals-inline {
+  .vitals-field-large .vitals-now {
     font-size: min(var(--text-3xl), 18cqi);
     letter-spacing: var(--tracking-tight);
-  }
-
-  .vitals-field-large .vitals-now {
     color: var(--ink);
   }
 
@@ -245,6 +235,24 @@
 
   .vitals-bar {
     display: block;
+  }
+
+  .vitals-dice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding-block-start: var(--space-3);
+    background: var(--rule-fade) top / 100% var(--border-hair) no-repeat;
+  }
+
+  .vitals-dice-figure {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink);
   }
 
   .vitals-down .vitals-now {

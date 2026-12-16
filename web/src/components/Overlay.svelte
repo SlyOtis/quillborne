@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { isStill } from '$lib/stores/ui.store';
   
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -528,16 +529,19 @@
     animate();
     
     const handleDamageEvent = (event: CustomEvent) => {
+      if (isStill()) return;
       const { damage, type, x, y } = event.detail;
       addDamageText(damage, type, x, y);
     };
     
     const handleLevelUpEvent = (event: CustomEvent) => {
+      if (isStill()) return;
       const { level } = event.detail;
       createLevelUpAnimation(level);
     };
     
     const handleFunnyText = (event: CustomEvent) => {
+      if (isStill()) return;
       const { text, category, x, y } = event.detail;
       showText(text, category, x, y);
     };
@@ -604,10 +608,6 @@
   .overlay-text {
     position: absolute;
     color: var(--ink);
-    padding: var(--space-1) var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: 1.4em;

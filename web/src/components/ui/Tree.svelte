@@ -29,7 +29,7 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { untrack, type Snippet } from 'svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
@@ -85,7 +85,7 @@
   $effect(() => {
     const trail = trailOf(rows, on)
     if (trail.length === 0) return
-    open = new Set([...open, ...trail])
+    open = new Set([...untrack(() => open), ...trail])
   })
 
   function flatten(held: TreeRow[]): TreeRow[] {

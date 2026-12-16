@@ -14,7 +14,7 @@
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { actionBlocks, getAction, shortcuts } from '$lib/actions'
-  import { postNotice, uiStore } from '$lib/stores/ui.store'
+  import { postNotice, sheetViews, uiStore } from '$lib/stores/ui.store'
 
   let loading = $state(false)
   let error = $state<string | null>(null)
@@ -168,6 +168,16 @@
     navigate(`/main/character/${characterId}`)
   }
 
+  const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
+  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? (views.length > 0 ? steps[2] ?? 'sheet' : steps[1]) : '')
+
+  function openView(id: string) {
+    if (!current) return
+    const view = views.find((one) => one.id === id)
+    if (!view) return openCharacter(id)
+    navigate(view.id === 'sheet' ? `/main/character/${current.id}` : `/main/character/${current.id}/${view.id}`)
+  }
+
   function sheetOf(entry: (typeof $userCharacters)[number]): TreeRow {
     return {
       id: entry.id,
@@ -228,7 +238,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree dnd-menu-entry">
-          <Tree rows={[sheetOf(current)]} on={steps[0] === 'character' ? (steps[1] ?? '') : ''} onopen={openCharacter} />
+          <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', $userCampaigns.length, tables)}

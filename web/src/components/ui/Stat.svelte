@@ -236,10 +236,6 @@
   }
 
   .dnd-stat-score {
-    min-width: 2.25rem;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
     font-family: var(--font-figures);
     font-size: var(--text-sm);
     font-weight: 600;
