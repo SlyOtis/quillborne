@@ -520,7 +520,9 @@
                     {/each}
                 </div>
             {/if}
-            <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+            <span class="compose-field" data-value={chatInput}>
+                <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+            </span>
             <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" onclick={() => picture?.click()}>
                 <Glyph name="image" />
             </IconBtn>
@@ -721,30 +723,48 @@
         display: none;
     }
 
-    .compose > textarea {
+    .compose-field {
+        display: grid;
         flex: 1;
+        min-width: 0;
+        max-height: 7.5rem;
+    }
+
+    .compose-field::after {
+        content: attr(data-value) ' ';
+        visibility: hidden;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: hidden;
+    }
+
+    .compose-field > textarea,
+    .compose-field::after {
+        grid-area: 1 / 1 / 2 / 2;
         min-width: 0;
         min-height: 2.375rem;
         max-height: 7.5rem;
-        field-sizing: content;
-        overflow-y: auto;
-        resize: none;
         margin: 0;
         padding: var(--space-2) 0;
         border: none;
-        background: transparent;
-        color: var(--ink);
-        outline: none;
         font-family: var(--font-body);
         font-size: var(--text-sm);
         line-height: 1.4;
     }
 
-    .compose > textarea::placeholder {
+    .compose-field > textarea {
+        overflow-y: auto;
+        resize: none;
+        background: transparent;
+        color: var(--ink);
+        outline: none;
+    }
+
+    .compose-field > textarea::placeholder {
         color: var(--ink-faint);
     }
 
-    .compose > textarea:focus {
+    .compose-field > textarea:focus {
         box-shadow: none;
     }
 
