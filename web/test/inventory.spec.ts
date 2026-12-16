@@ -2,67 +2,30 @@ import { describe, it, expect } from 'vitest'
 import { component, tabs } from './tables.fixture'
 
 const tab = component(`${tabs}/InventoryTab.svelte`)
+const carried = component('src/components/character_sheet/Carried.svelte')
 
-const headers = ['Active', 'Name', 'Weight', 'Qty', 'Cost', 'Notes']
-const cells = ['equippable', 'name', 'weight', 'qty', 'cost', 'notes']
-
-describe('the inventory table lays one column per header', () => {
-  it('flexes the name and the notes and fits the rest', () => {
-    expect(tab.tracks('ul')).toEqual(['auto', '3fr', 'auto', 'auto', 'auto', '2fr'])
-    expect(tab.tracks('ul')).toHaveLength(headers.length)
+describe('an item is one card in a list, not a row of a table', () => {
+  it('draws no table header and no grid of columns', () => {
+    expect(tab.listed('li', 'items-header')).toHaveLength(0)
+    expect(tab.tracks('ul')).toEqual([])
   })
 
-  it('binds an item to its track instead of to its own fit-content width', () => {
-    expect(tab.style('ul')?.['justify-items']).toBeUndefined()
+  it('draws my items and the party items with the one card', () => {
+    expect(tab.listed('li', 'card')).toHaveLength(1)
+    expect(tab.source).toContain('{@render card(item, true)}')
+    expect(tab.source).toContain('{@render card(item, false)}')
   })
 
-  it('heads my list and the party list with the same six columns', () => {
-    const heads = tab.listed('li', 'items-header')
-
-    expect(heads).toHaveLength(2)
-    for (const head of heads) expect(tab.children(head).map((span) => tab.content(span))).toEqual(headers)
-  })
-
-  it('gives a row one cell per track, in header order', () => {
-    const items = tab.listed('li', 'item')
-
-    expect(items).toHaveLength(2)
-    expect(tab.style('li')?.display).toBe('contents')
-    for (const item of items) expect(tab.children(item).map((child) => tab.classes(child)[0])).toEqual(cells)
-  })
-})
-
-describe('a column header reads in full', () => {
-  it('never breaks a header mid word', () => {
-    expect(tab.style('.items-header span')?.['white-space']).toBe('nowrap')
-  })
-
-  it('never clips a header', () => {
-    const span = tab.style('.items-header span') ?? {}
-
-    expect(span.overflow).toBeUndefined()
-    expect(span['text-overflow']).toBeUndefined()
-    expect(span['min-width']).toBeUndefined()
-    expect(span.width).toBeUndefined()
-    expect(tab.style('ul')?.overflow).toBeUndefined()
-  })
-
-  it('never wraps the weight, the quantity or the cost in their auto tracks', () => {
-    expect(tab.tracks('ul').slice(2, 5)).toEqual(['auto', 'auto', 'auto'])
-    expect(tab.style('.center')?.['white-space']).toBe('nowrap')
+  it('stacks the cards and lets a card shrink below its content', () => {
+    expect(tab.style('.cards')).toMatchObject({ display: 'flex', 'flex-direction': 'column', 'list-style': 'none', 'min-width': '0' })
+    expect(tab.style('.card')).toMatchObject({ 'min-width': '0' })
   })
 })
 
 describe('an item name occupies one line', () => {
-  it('lets the name cell shrink below its content', () => {
-    expect(tab.tracks('ul')[1]).toBe('3fr')
-    expect(tab.style('.name')).toMatchObject({ 'min-width': '0', overflow: 'hidden' })
-  })
-
-  it('ellipsises the name and the type under it', () => {
-    expect(tab.style('.name > *')).toMatchObject({
-      display: 'block',
-      margin: '0',
+  it('ellipsises the name', () => {
+    expect(tab.style('.card-name')).toMatchObject({
+      'min-width': '0',
       overflow: 'hidden',
       'text-overflow': 'ellipsis',
       'white-space': 'nowrap'
@@ -72,35 +35,56 @@ describe('an item name occupies one line', () => {
   it('keeps the whole name on the title, the name itself the button that opens the item', () => {
     const heading = tab.elements('h4')
 
-    expect(heading).toHaveLength(2)
-    for (const one of heading) expect(tab.attribute(one, 'title')).toBe('{item.title}')
-    expect(tab.content(heading[0])).toContain('onclick={() => openParty(item)}>{item.title}</Button>')
-    expect(tab.content(heading[1])).toContain('onclick={() => openDrawer(item)}>{item.title}</Button>')
+    expect(heading).toHaveLength(1)
+    expect(tab.attribute(heading[0], 'title')).toBe('{item.title}')
+    expect(tab.content(heading[0])).toContain('onclick={() => (shared ? openParty(item) : openDrawer(item))}>{item.title}</Button>')
   })
 })
 
-describe('a note occupies one line', () => {
-  it('lets the notes cell shrink below its content', () => {
-    expect(tab.tracks('ul')[5]).toBe('2fr')
-    expect(tab.style('.notes')).toMatchObject({ 'min-width': '0', overflow: 'hidden' })
+describe('a card folds open on its own chevron', () => {
+  it('folds the details with the shared unfold on a class, never a measured height', () => {
+    const fold = tab.listed('div', 'card-fold')[0]
+
+    expect(tab.classes(fold)).toContain('dnd-unfold')
+    expect(tab.source).toContain('class:dnd-unfold-open={open}')
+    expect(tab.source).not.toContain('ResizeObserver')
   })
 
-  it('ellipsises the note and drops the paragraph margin that pushed the row open', () => {
-    expect(tab.style('.notes > p')).toMatchObject({
-      margin: '0',
-      overflow: 'hidden',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap'
-    })
+  it('keeps the whole note inside the fold', () => {
+    const note = tab.listed('p', 'card-text')
+
+    expect(note).toHaveLength(1)
+    expect(tab.content(note[0])).toBe('{item.description}')
+  })
+})
+
+describe('whose inventory is switched below the equipped items', () => {
+  it('switches with a toggle group, not two tabs across the page', () => {
+    expect(tab.source).not.toContain('PillTabs')
+    expect(tab.source).toContain('<ToggleGroup label="Whose inventory">')
   })
 
-  it('keeps the whole note on the title', () => {
-    const note = tab.elements('p').filter((one) => tab.attribute(one, 'title') !== null)
+  it('places the switch after the equipped block', () => {
+    expect(tab.source.indexOf('class="geartop"')).toBeLessThan(tab.source.indexOf('<ToggleGroup'))
+  })
 
-    expect(note).toHaveLength(2)
-    for (const one of note) {
-      expect(tab.attribute(one, 'title')).toBe('{item.description}')
-      expect(tab.content(one)).toBe('{item.description}')
-    }
+  it('keeps the party side in the address', () => {
+    expect(tab.source).toContain("putQuery({inventory: PARTY}, 'push')")
+    expect(tab.source).toContain("putQuery({inventory: null}, 'push')")
+  })
+})
+
+describe('the weight carried and the purse live in one component', () => {
+  it('draws them through Carried and keeps no copy in the tab', () => {
+    expect(tab.source).toContain('<Carried />')
+    expect(tab.source).not.toContain('getCarriedWeight')
+    expect(tab.source).not.toContain('getEncumbrance')
+    expect(carried.source).toContain('getCarriedWeight')
+    expect(carried.source).toContain('getEncumbrance')
+  })
+
+  it('takes no props and reads the sheet it sits on', () => {
+    expect(carried.source).not.toContain('$props()')
+    expect(carried.source).toContain("getContext<CharacterContext>('character')")
   })
 })

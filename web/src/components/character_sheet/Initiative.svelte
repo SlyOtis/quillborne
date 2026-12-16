@@ -15,6 +15,7 @@
 <Stat
   label="Initiative"
   value="{sign}{initiative}"
+  glyph="bolt"
   tone="verdigris"
   frame="shield"
   title="Roll initiative"

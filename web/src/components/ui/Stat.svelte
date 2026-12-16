@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Glyph, { type GlyphName } from './Glyph.svelte'
+
   const {
     label,
     value,
@@ -6,6 +8,7 @@
     sub,
     over,
     unit,
+    glyph,
     tone = 'metal',
     frame = 'none',
     lit = false,
@@ -24,6 +27,8 @@
     over?: string
     /** A small unit written beside the figure, on its baseline. */
     unit?: string
+    /** A mark drawn above the label, as a shield tile carries it. */
+    glyph?: GlyphName
     /** Colours the figure when the tile is lit. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane'
     /** Draws the tile plain, with the corner flourish, or cut as a shield inside a gold line with the corner flourish. */
@@ -39,7 +44,9 @@
   const worded = $derived(String(value).length > 4)
 </script>
 
-<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame !== 'none'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+<div class="dnd-stat dnd-stat-{tone} dnd-stat-{frame}" class:dnd-frame={frame !== 'none'} class:dnd-frame-sm={frame === 'corners'} class:dnd-stat-lit={lit} class:dnd-stat-worded={worded}>
+  {#if glyph}<span class="dnd-stat-glyph"><Glyph name={glyph} size="lg" /></span>{/if}
+
   {#if onclick}
     <button type="button" class="dnd-stat-face" aria-label={title ?? label} title={title ?? label} {onclick}>
       {#if over}<span class="dnd-stat-over">{over}</span>{/if}
@@ -133,9 +140,11 @@
   }
 
   .dnd-stat-shield {
-    padding-block: var(--space-4) var(--space-3);
+    gap: 0;
+    min-height: 0;
+    padding-block: var(--space-3) var(--space-4);
     border-radius: 0;
-    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+    background: color-mix(in srgb, var(--metal) 55%, var(--ground-raised));
     clip-path: var(--shape-shield);
   }
 
@@ -149,12 +158,31 @@
     transition: background-color var(--speed) var(--ease);
   }
 
+  .dnd-stat-shield::after {
+    inset: var(--space-1);
+    background: var(--metal);
+    opacity: 0.6;
+  }
+
+  .dnd-stat-glyph {
+    display: flex;
+    order: -2;
+    color: var(--metal);
+  }
+
+  .dnd-stat-shield .dnd-stat-label {
+    order: -1;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    color: var(--ink-faint);
+  }
+
   .dnd-stat-shield:has(button.dnd-stat-face:hover)::before {
     background: var(--ground-lift);
   }
 
   .dnd-stat-shield.dnd-stat-lit {
-    background: color-mix(in srgb, var(--metal) 45%, var(--ground-raised));
+    background: color-mix(in srgb, var(--metal) 55%, var(--ground-raised));
   }
 
   .dnd-stat-shield.dnd-stat-lit::before {

@@ -3,7 +3,7 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo, Statistics} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
@@ -1387,6 +1387,47 @@ export function putNotes(notes: string) {
     info => ({ ...info, notes }),
     ChangeActions.SPELL_CHANGE,
     'Changed the notes'
+  )
+}
+
+export function postPictures(urls: string[]) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => {
+      const kept = info.pictures ?? []
+      const fresh = urls.filter((url, at) => url && urls.indexOf(url) === at && !kept.some((one) => one.url === url))
+      return { ...info, pictures: [...kept, ...fresh.map((url) => ({ url }))] }
+    },
+    ChangeActions.BACKGROUND_CHANGE,
+    urls.length === 1 ? 'Added a picture' : `Added ${urls.length} pictures`
+  )
+}
+
+export function putPicture(picture: CharacterPicture) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => {
+      const kept = info.pictures ?? []
+      const pictures = kept.some((one) => one.url === picture.url)
+        ? kept.map((one) => (one.url === picture.url ? picture : one))
+        : [...kept, picture]
+      return { ...info, pictures }
+    },
+    ChangeActions.BACKGROUND_CHANGE,
+    `Changed the picture ${picture.title || ''}`.trim()
+  )
+}
+
+export function deletePicture(url: string) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({
+      ...info,
+      imageUrl: info.imageUrl === url ? '' : info.imageUrl,
+      pictures: (info.pictures ?? []).filter((one) => one.url !== url)
+    }),
+    ChangeActions.BACKGROUND_CHANGE,
+    'Removed a picture'
   )
 }
 
