@@ -502,7 +502,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
-    padding-inline: var(--space-2);
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   .dnd-menu-divide {
