@@ -604,9 +604,9 @@ import Toast from '$components/ui/Toast.svelte'
     gap: var(--space-1);
     min-inline-size: calc(var(--space-8) * 3);
     padding: var(--space-2);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: var(--ground-deep);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
   }
 
   @keyframes drop-roll {
@@ -991,7 +991,7 @@ import Toast from '$components/ui/Toast.svelte'
     border: none;
     border-radius: var(--radius-sm);
     background: var(--ground-deep);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 500;

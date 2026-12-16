@@ -83,12 +83,12 @@
   const SORT_KEY = 'quillborne.menu.sort'
   const TUNED = ['campaigns', 'characters', 'pinned', 'recent', 'pages']
   const SIZED = ['campaigns', 'characters', 'pinned', 'recent']
-  const SIZES = [3, 5, 10, 20]
   const ENTRIES: Record<string, { id: string; title: string }[]> = {
     table: [
       { id: 'campaigns', title: 'Campaigns' },
       { id: 'characters', title: 'Characters' },
       { id: 'roll', title: 'All characters' },
+      { id: 'player', title: 'Player' },
       { id: 'monsters', title: 'Monsters' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
@@ -144,18 +144,31 @@
     }
   }
 
-  function getSectionActs(id: string): MenuGroup[] {
-    const sizes = !SIZED.includes(id) ? [] : SIZES.map((size) => ({ value: String(size), label: `Show ${size}` }))
-    return [{ title: '', items: [{ value: 'hide', label: hidden.includes(id) ? 'Show this section' : 'Hide this section' }, ...sizes] }]
+  function getTotal(id: string) {
+    if (id === 'pinned') return pinned.length
+    if (id === 'recent') return recent.length
+    if (id === 'campaigns') return $userCampaigns.length
+    return mine.length
   }
 
-  function pickSectionAct(id: string, value: string) {
+  function getStep(id: string) {
+    const max = Math.max(1, getTotal(id))
+    return { at: Math.min(counts[id] ?? (id === 'recent' ? 5 : max), max), min: 1, max }
+  }
+
+  function getSectionActs(id: string): MenuGroup[] {
+    const sized = SIZED.includes(id) ? [{ value: 'size', label: 'Items shown', step: getStep(id) }] : []
+    return [{ title: '', items: [{ value: 'hide', label: hidden.includes(id) ? 'Show this section' : 'Hide this section' }, ...sized] }]
+  }
+
+  function pickSectionAct(id: string, value: string, step?: number) {
     if (value === 'hide') {
       hidden = hidden.includes(id) ? hidden.filter((held) => held !== id) : [...hidden, id]
       putIds(HIDDEN_KEY, hidden)
       return
     }
-    counts = { ...counts, [id]: Number(value) }
+    if (step === undefined) return
+    counts = { ...counts, [id]: step }
     try {
       localStorage.setItem(COUNTS_KEY, JSON.stringify(counts))
     } catch {}
@@ -163,21 +176,19 @@
 
   function getTabActs(): MenuGroup[] {
     const entries = ENTRIES[tab] ?? []
-    const shown = { title: 'Show', items: entries.map((one) => ({ value: `hide|${one.id}`, label: `${hidden.includes(one.id) ? 'Show' : 'Hide'} ${one.title || pagesTitle}` })) }
-    const sized = entries.filter((one) => SIZED.includes(one.id)).map((one) => ({ title: one.title, items: SIZES.map((size) => ({ value: `${size}|${one.id}`, label: `Show ${size}` })) }))
+    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })) }
     const ordered = tab === 'scribe' ? [{ title: 'Order', items: SORTS.map((one) => ({ value: `sort|${one.value}`, label: one.label })) }] : []
-    return [shown, ...sized, ...ordered]
+    return [shown, ...ordered]
   }
 
-  function pickTabAct(value: string) {
-    const [verb, id] = value.split('|')
-    if (verb !== 'sort') {
-      pickSectionAct(id, verb)
+  function pickTabAct(value: string, step?: number) {
+    if (!value.startsWith('sort|')) {
+      pickSectionAct(value, step === undefined ? 'hide' : 'size', step)
       return
     }
-    sort = id
+    sort = value.slice('sort|'.length)
     try {
-      localStorage.setItem(SORT_KEY, id)
+      localStorage.setItem(SORT_KEY, sort)
     } catch {}
   }
 
@@ -350,6 +361,9 @@
       {#if !hidden.includes('roll')}
         <Fold title="Characters" glyph="character" variant="row" ontoggle={() => navigate('/main#characters')} />
       {/if}
+      {#if !hidden.includes('player') && $user}
+        <Fold title="Player" glyph="user" variant="row" on={steps[0] === 'player' && steps[1] === $user.user_id} ontoggle={() => navigate(`/main/player/${$user?.user_id}`)} />
+      {/if}
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
       {/if}
@@ -419,7 +433,7 @@
     open={open.includes(id)}
     ontoggle={() => toggle(id)}
     acts={TUNED.includes(id) ? getSectionActs(id) : undefined}
-    onact={(value) => pickSectionAct(id, value)}
+    onact={(value, step) => pickSectionAct(id, value, step)}
   >
     {@render body()}
   </Fold>
@@ -492,7 +506,7 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
-    padding-inline: var(--space-2);
+    padding: var(--space-2) var(--space-2) 0;
   }
 
   .dnd-menu-divide {

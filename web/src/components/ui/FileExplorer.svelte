@@ -810,9 +810,9 @@
     z-index: 30;
     width: calc(var(--space-8) * 4);
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: var(--ground-deep);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
     font-size: var(--text-md);
     outline: none;
     user-select: text;
