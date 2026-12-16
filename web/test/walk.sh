@@ -177,16 +177,10 @@ if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Ad
   wait_for "document.querySelector('#dialog-title') === null" "the add a friend dialog to close"
 fi
 
-page="party in the chat"
+page="the chat drawer"
 nim click 'title="Toggle the chat"' >/dev/null
-if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end [role=tablist]') !== null" "the chat panel with its tabs"; then
-  tabs="$(js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].map((e) => e.textContent.trim().split(/\\s/)[0]).join(',')")"
-  [ "$tabs" = "Chat,Party" ] || fail "the drawer tabs are $tabs, not Chat,Party"
-  js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].find((e) => e.textContent.trim().startsWith('Party')).click() ?? null" >/dev/null
-  wait_for "document.querySelector('.dnd-sidebar-end [role=tab][aria-selected=\"true\"]')?.textContent.trim().startsWith('Party') && document.querySelector('.dnd-sidebar-end .dnd-loading') === null" "the party tab to open"
-  [ "$(js "document.querySelector('.dnd-sidebar-end .dnd-card') !== null || document.querySelector('.dnd-sidebar-end .friends-empty') !== null")" = "true" ] || fail "the party list shows neither a friend nor its empty state"
-  js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].find((e) => e.textContent.trim().startsWith('Chat')).click() ?? null" >/dev/null
-  wait_for "document.querySelector('.dnd-sidebar-end textarea') !== null" "the chat tab to return"
+if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
+  [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 7" "the seven roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null

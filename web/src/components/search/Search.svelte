@@ -520,7 +520,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-2) var(--space-4);
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
@@ -606,12 +606,11 @@
     min-height: 0;
     max-height: min(32rem, 60vh);
     overflow-y: auto;
-    padding: var(--space-2);
   }
 
   .group {
     margin: 0;
-    padding: var(--space-3) var(--space-3) var(--space-1);
+    padding: var(--space-2) var(--space-4) var(--space-0);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -625,10 +624,10 @@
     align-items: flex-start;
     gap: var(--space-3);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-4);
     background: transparent;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: 0;
     color: var(--ink);
     text-align: left;
     cursor: pointer;
@@ -755,8 +754,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-inline-size: 2em;
-    block-size: 2em;
+    min-inline-size: 1.75em;
+    block-size: 1.6em;
     padding: 0 var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
@@ -773,7 +772,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-5);
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-2) var(--space-4);
     border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     font-size: var(--text-xs);
     color: var(--ink-faint);

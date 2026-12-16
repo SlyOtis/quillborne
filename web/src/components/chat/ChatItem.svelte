@@ -19,7 +19,7 @@
 </script>
 
 {#snippet asked(query: string, at: Date)}
-    <div class="chat-title chat-title-own">
+    <div class="chat-title">
         <span class="date">{format(at, 'MMM d h:mm')}</span>
     </div>
     <span class="query">{query}</span>
@@ -112,10 +112,6 @@
         color: var(--ink-faint);
     }
 
-    .chat-title-own {
-        justify-content: flex-end;
-    }
-
     .chat-title:not(:first-child) {
         margin-top: var(--space-2);
     }
@@ -127,11 +123,8 @@
     }
 
     .query {
-        align-self: flex-end;
-        max-width: 85%;
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-        background: var(--metal-wash);
+        align-self: stretch;
+        padding-inline: var(--space-2);
         font-size: var(--text-sm);
         line-height: 1.45;
         color: var(--ink);
@@ -140,11 +133,8 @@
 
     .response,
     .message {
-        align-self: flex-start;
-        max-width: 92%;
-        padding: var(--space-2) var(--space-3);
-        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-        background: var(--ground-raised);
+        align-self: stretch;
+        padding-inline: var(--space-2);
         font-size: var(--text-sm);
         line-height: 1.5;
     }
@@ -165,20 +155,19 @@
     }
 
     .roll {
-        align-items: flex-start;
-    }
-
-    .roll-own {
-        align-items: flex-end;
-    }
-
-    .roll-own .chat-title {
-        justify-content: flex-end;
+        align-items: stretch;
     }
 
     .roll-author {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-weight: 600;
-        color: var(--ink-dim);
+        letter-spacing: var(--tracking-wide);
+        color: var(--ink);
+    }
+
+    .roll-own .roll-author {
+        color: var(--metal);
     }
 
     .roll-bubble {
@@ -186,15 +175,13 @@
         grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--space-3);
-        min-width: min(14rem, 100%);
-        max-width: 92%;
-        padding: var(--space-3);
-        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-        background: var(--ground-raised);
+        width: 100%;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-sm);
+        background: var(--ground-veil);
     }
 
     .roll-own .roll-bubble {
-        border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
         background: var(--metal-wash);
     }
 
