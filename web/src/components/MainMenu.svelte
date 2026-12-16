@@ -433,14 +433,14 @@
 {/snippet}
 
 {#snippet roster()}
-  <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
+  <div class="dnd-scroll dnd-menu-tree">
     <Tree rows={shownMine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
 {#snippet tables()}
   {#if $userCampaigns.length > 0}
-    <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
+    <div class="dnd-scroll dnd-menu-tree">
       <Tree
         rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
         on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
@@ -496,10 +496,6 @@
   .dnd-menu-last {
     flex: none;
     margin-block-start: auto;
-  }
-
-  .dnd-menu-kids {
-    padding-inline-start: calc(var(--space-4) + var(--space-0));
   }
 
   .dnd-menu-note {
