@@ -241,17 +241,17 @@ import Toast from '$components/ui/Toast.svelte'
   <header class="dnd-shell-bar">
     <span class="dnd-shell-handle dnd-shell-handle-start">
       {#if $shell.drawers}
-        <Sigil title="Toggle the menu" size="sm" active={$menuOpen} onclick={uiStore.toggleMenu}>
+        <Sigil title="Toggle the menu" active={$menuOpen} onclick={uiStore.toggleMenu}>
           <Glyph name="menu" size="lg" />
         </Sigil>
       {/if}
       <button type="button" class="dnd-shell-handle dnd-shell-crest" class:dnd-shell-crest-on={atHome} title="Home" aria-current={atHome ? 'page' : undefined} onclick={() => navigate('/main')}>
         <Crest />
       </button>
-      <Sigil title="Back" size="sm" disabled={!canBack} onclick={() => history.back()}>
+      <Sigil title="Back" disabled={!canBack} onclick={() => history.back()}>
         <Glyph name="back" size="lg" />
       </Sigil>
-      <Sigil title="Forward" size="sm" disabled={!canForward} onclick={() => history.forward()}>
+      <Sigil title="Forward" disabled={!canForward} onclick={() => history.forward()}>
         <Glyph name="forward" size="lg" />
       </Sigil>
     </span>
@@ -313,14 +313,14 @@ import Toast from '$components/ui/Toast.svelte'
     </span>
 
     <span class="dnd-shell-handle">
-      <Sigil title="Search {searchKey}" size="sm" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
+      <Sigil title="Search {searchKey}" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
         <Glyph name="search" size="lg" />
       </Sigil>
     </span>
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
+        <Sigil title="Toggle the chat" active={$chatOpen} onclick={uiStore.toggleChat}>
           <Glyph name="chat" size="lg" />
         </Sigil>
       </span>

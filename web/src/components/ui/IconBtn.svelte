@@ -5,7 +5,6 @@
     title,
     tone = 'metal',
     frame = 'none',
-    size = 'md',
     active = false,
     expanded,
     disabled = false,
@@ -20,8 +19,6 @@
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane' | 'ink'
     /** Draws the button plain, or with a corner flourish at its top right and bottom left. */
     frame?: 'none' | 'corners'
-    /** Sets the side of the square: `md` is the one size of the app, `lg` a third larger, for the one main action of a row. */
-    size?: 'md' | 'lg'
     /** Lights the glyph to mark it as chosen. */
     active?: boolean
     /** Says whether what the button opens is open, for a button that shows and hides a region. */
@@ -41,7 +38,7 @@
 
 <button
   type="button"
-  class="dnd-iconbtn dnd-iconbtn-{tone} dnd-iconbtn-{frame} dnd-iconbtn-{size}"
+  class="dnd-iconbtn dnd-iconbtn-{tone} dnd-iconbtn-{frame}"
   class:dnd-iconbtn-on={active}
   class:dnd-iconbtn-counted={count !== undefined}
   aria-pressed={active || undefined}
@@ -68,6 +65,7 @@
     aspect-ratio: 1;
     inline-size: auto;
     block-size: var(--size-icon);
+    max-block-size: 100%;
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
@@ -76,10 +74,6 @@
     cursor: pointer;
     --icon-tone: var(--metal);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
-  }
-
-  .dnd-iconbtn-lg {
-    block-size: calc(var(--size-icon) * 4 / 3);
   }
 
   .dnd-iconbtn-metal {

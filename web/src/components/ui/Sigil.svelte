@@ -3,7 +3,6 @@
 
   const {
     tone = 'metal',
-    size = 'md',
     count,
     active = false,
     disabled = false,
@@ -13,8 +12,6 @@
   }: {
     /** Colours the glyph. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'arcane' | 'bane'
-    /** Sets the diameter of the sigil. */
-    size?: 'sm' | 'md' | 'lg'
     /** Draws a charge count in the lower right of the circle. */
     count?: number
     /** Lights the circle to mark the sigil as chosen. */
@@ -32,7 +29,7 @@
 
 <button
   type="button"
-  class="dnd-sigil dnd-sigil-{tone} dnd-sigil-{size}"
+  class="dnd-sigil dnd-sigil-{tone}"
   class:dnd-sigil-active={active}
   aria-pressed={active || undefined}
   aria-label={title}
@@ -58,24 +55,14 @@
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     cursor: pointer;
-    --sigil-d: 3rem;
+    --sigil-d: var(--size-sigil);
     --sigil-tone: var(--metal);
-    width: var(--sigil-d);
-    height: var(--sigil-d);
+    aspect-ratio: 1;
+    inline-size: auto;
+    block-size: var(--sigil-d);
+    max-block-size: 100%;
     color: var(--sigil-tone);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
-  }
-
-  .dnd-sigil-sm {
-    --sigil-d: 2.25rem;
-  }
-
-  .dnd-sigil-md {
-    --sigil-d: 3rem;
-  }
-
-  .dnd-sigil-lg {
-    --sigil-d: 4rem;
   }
 
   .dnd-sigil-metal {
