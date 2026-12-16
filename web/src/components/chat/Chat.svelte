@@ -1063,7 +1063,8 @@
     }
 
     .tray-roll {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: stretch;
         gap: var(--space-2);
     }
