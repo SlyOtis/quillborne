@@ -103,8 +103,30 @@ export function deleteRollView() {
   rollMode.set(ROLL_VIEW.mode)
 }
 
+export interface RollTally {
+  taken: number
+  spells: number
+  features: number
+}
+
+const ROLL_TALLY: RollTally = { taken: 0, spells: 0, features: 0 }
+
+/** What this device counted beside the log: damage taken, spell slots spent and feature uses spent. */
+export const rollTally = writable<RollTally>({ ...ROLL_TALLY, ...JSON.parse(localStorage.getItem('roll_tally') || '{}') })
+
+rollTally.subscribe(value => localStorage.setItem('roll_tally', JSON.stringify(value)))
+
+export function putRollTally(count: Partial<RollTally>) {
+  rollTally.update(tally => ({
+    taken: tally.taken + (count.taken ?? 0),
+    spells: tally.spells + (count.spells ?? 0),
+    features: tally.features + (count.features ?? 0)
+  }))
+}
+
 export function deleteRollLog() {
   rollStore.set([])
+  rollTally.set({ ...ROLL_TALLY })
 }
 
 async function getRolls(die: number, amount: number): Promise<number[]> {
@@ -1041,6 +1063,7 @@ export function getHeldAfterDamage(held: CharacterHeld[], amount: number, downed
 
 export function putDamage(amount: number) {
   if (!(amount > 0)) return
+  putRollTally({ taken: amount })
 
   const before = get(getCharacterStore().info)
   const dropped = isDownedBy(before.hp, amount) ? getHeld(before, Date.now()).find((one) => one.kind === 'concentration') : undefined
@@ -1157,6 +1180,12 @@ export async function rollDeathSave(scope: Record<string, number>) {
 }
 
 export function putSlots(expended: number, level?: number) {
+  if (level !== undefined) {
+    const spells = get(getCharacterStore().info).spells
+    const set = Math.max(0, Math.min(spells?.slots?.[level] ?? 0, expended))
+    const more = set - (spells?.expended?.[level] ?? 0)
+    if (more > 0) putRollTally({ spells: more })
+  }
   updateCharacterWithChangeLog(
     'info',
     info => {
@@ -1492,6 +1521,12 @@ export function postFeatureUse(id: string, optionId?: string, system?: RuleSyste
 
 /** Sets how many uses of a feature, or of one of its options, are spent; spending more counts as a use of the feature. */
 export function putFeatureSpent(id: string, spent: number, optionId?: string) {
+  const feat = get(getCharacterStore().feats).find((one) => one.id === id)
+  const option = feat?.uses?.options?.find((one) => one.id === optionId)
+  const held = optionId === undefined ? feat?.uses?.spent ?? 0 : option?.spent ?? 0
+  const top = optionId === undefined ? feat?.uses?.max ?? 0 : option?.max ?? 0
+  const more = Math.max(0, Math.min(top, spent)) - held
+  if (feat?.uses && more > 0) putRollTally({ features: more })
   const usedAt = new Date().toISOString()
   updateCharacterWithChangeLog(
     'feats',

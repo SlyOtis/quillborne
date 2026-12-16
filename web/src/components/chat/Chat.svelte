@@ -16,7 +16,7 @@
   import PillTabs, { type PillTab } from "$components/ui/PillTabs.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
-  import { DICE_STYLES, DICE_THROWS, deleteRollView, getAuthor, getFormula, postTestThrow, putRollMode, ROLL_MODES, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
+  import { DICE_STYLES, DICE_THROWS, deleteRollView, getAuthor, getFormula, postTestThrow, putRollMode, ROLL_MODES, rollMode, rollHidden, rollTally, rollView, type DiceThrow, type RollMode } from "$lib/engine";
   import { chatOpen, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
@@ -57,7 +57,10 @@
     { label: 'Natural 20', value: stats.crits },
     { label: 'Natural 1', value: stats.fails },
     { label: 'Dealt', value: stats.dealt },
-    { label: 'Healed', value: stats.healed }
+    { label: 'Healed', value: stats.healed },
+    { label: 'Taken', value: $rollTally.taken },
+    { label: 'Spells', value: $rollTally.spells },
+    { label: 'Features', value: $rollTally.features }
   ])
 
   $effect(() => {
@@ -721,6 +724,7 @@
     .compose-field > textarea,
     .compose-field::after {
         grid-area: 1 / 1 / 2 / 2;
+        box-sizing: border-box;
         min-width: 0;
         min-height: 2.375rem;
         max-height: 7.5rem;
@@ -795,7 +799,7 @@
 
     .pane-stats {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         font-size: var(--text-xs);
         gap: var(--space-1);
     }
