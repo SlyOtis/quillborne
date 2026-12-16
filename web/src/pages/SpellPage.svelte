@@ -96,7 +96,7 @@
   }
 </script>
 
-<Shell drawers title={spell?.name ?? 'Spell'} width="wide">
+<Shell drawers title={spell?.name ?? 'Spell'} width="wide" onshare={owned && spell && !table && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="rune-alarm" role="alert">{missing}</p>
   {:else if !spell}
@@ -116,16 +116,6 @@
         </span>
         {#if owned}
           <span class="dnd-band-acts">
-            {#if !table}
-              <IconBtn
-                title="Access"
-                active={spell.is_public}
-                disabled={busy}
-                onclick={() => (sharing = true)}
-              >
-                <Glyph name={spell.is_public ? 'reveal' : 'conceal'} size="md" />
-              </IconBtn>
-            {/if}
             <IconBtn title="Edit this spell" disabled={busy} onclick={() => navigate(`/main/spells/${spell?.id}/build`)}>
               <Glyph name="edit" size="md" />
             </IconBtn>

@@ -180,7 +180,7 @@
   }
 </script>
 
-<Shell drawers title={read?.name ?? 'Monster'} width="wide">
+<Shell drawers title={read?.name ?? 'Monster'} width="wide" onshare={owned && monster && !getCampaignId(monster, $userProfile) && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="beast-alarm" role="alert">{missing}</p>
   {:else if !read || !system}
@@ -212,16 +212,6 @@
             </IconBtn>
           {/if}
           {#if owned && monster}
-            {#if !getCampaignId(monster, $userProfile)}
-              <IconBtn
-                title="Access"
-                active={monster.is_public}
-                disabled={busy}
-                onclick={() => (sharing = true)}
-              >
-                <Glyph name={monster.is_public ? 'reveal' : 'conceal'} size="md" />
-              </IconBtn>
-            {/if}
             <IconBtn title="Edit this monster" disabled={busy} onclick={() => navigate(`/main/monsters/${monster?.id}/build`)}>
               <Glyph name="edit" size="md" />
             </IconBtn>
