@@ -85,6 +85,22 @@ func TestOnlyTheOwnerBurnsAPage(t *testing.T) {
 	}
 }
 
+func TestAPageMadeUnderASharedPageIsReadByTheSameTable(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	sharedID := postResource(t, dungeonMaster, `{"kind":"entries","name":"The Drowned Lantern","owner_id":"`+campaignID+`","share_campaigns":["`+campaignID+`"]}`)
+	childID := postResource(t, dungeonMaster, `{"kind":"entries","name":"The Lantern's Keeper","owner_id":"`+campaignID+`","parent_id":"`+sharedID+`"}`)
+	if status, _ := call(t, player, http.MethodGet, "/", "", map[string]string{"id": childID}, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("a seated player was refused a page made under a page shared with the table: %d", status)
+	}
+	keptID := postResource(t, dungeonMaster, `{"kind":"entries","name":"The Dungeon Master's Notes","owner_id":"`+campaignID+`"}`)
+	hiddenID := postResource(t, dungeonMaster, `{"kind":"entries","name":"The Twist","owner_id":"`+campaignID+`","parent_id":"`+keptID+`"}`)
+	if status, _ := call(t, player, http.MethodGet, "/", "", map[string]string{"id": hiddenID}, handler.GetResource); status != http.StatusForbidden {
+		t.Fatalf("a seated player read a page made under a page the dungeon master kept to themself: %d", status)
+	}
+}
+
 type marDocument struct {
 	Root   []string `json:"root"`
 	Blocks map[string]struct {
