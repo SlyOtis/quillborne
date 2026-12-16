@@ -47,7 +47,7 @@ vi.mock('./api', async (original) => ({
   getCsrfHeaders: () => ({})
 }))
 
-import { getChatLog, rollFormula } from './chat'
+import { getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -605,5 +605,99 @@ describe('the roll log aboard a vehicle', () => {
 
     expect(get(currentCampaignId)).toBe('camp-9')
     ;(currentRoute as unknown as Writable<unknown>).set(null)
+  })
+})
+
+const logged = (author: string | undefined, fields: Partial<RollLogItem> = {}): ChatLog[number] => ({
+  createdAt: new Date('2026-12-16T10:00:00.000Z'),
+  type: 'roll',
+  data: { type: 'skill', text: 'A roll', formula: '1d20+3', roll: 14, total: 17, details: '14', rolledAt: '2026-12-16T10:00:00.000Z', author, ...fields }
+})
+
+const said = (query: string): ChatLog[number] => ({
+  createdAt: new Date('2026-12-16T10:00:00.000Z'),
+  type: 'chat',
+  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20' }
+})
+
+describe('the roll stats of one author', () => {
+  it('counts only the rolls of the author it is asked about', () => {
+    const log = [logged('Dis'), logged('Lars'), logged('Dis'), logged('Lars'), logged('Dis')]
+
+    expect(getRollStats(log, 'Dis').entries).toBe(3)
+  })
+
+  it('counts a local roll with no author as the player own', () => {
+    expect(getRollStats([logged(undefined), logged('Lars')], 'Dis').entries).toBe(1)
+  })
+
+  it('averages the d20 faces alone, to one decimal', () => {
+    const log = [
+      logged('Dis', { formula: '1d20+5', roll: 13 }),
+      logged('Dis', { formula: '1d20+3', roll: 14 }),
+      logged('Dis', { formula: '1d20', roll: 11 }),
+      logged('Dis', { type: 'damage', formula: '2d6', roll: 9, total: 9 })
+    ]
+    const stats = getRollStats(log, 'Dis')
+
+    expect(stats.d20s).toBe(3)
+    expect(stats.average).toBe(12.7)
+  })
+
+  it('names a 20 a crit and a 1 a fail, on a d20 alone', () => {
+    const log = [
+      logged('Dis', { formula: '1d20', roll: 20 }),
+      logged('Dis', { formula: '2d20kl1', roll: 1 }),
+      logged('Dis', { formula: '1d20', roll: 7 }),
+      logged('Dis', { formula: '1d4', roll: 1 })
+    ]
+    const stats = getRollStats(log, 'Dis')
+
+    expect(stats.crits).toBe(1)
+    expect(stats.fails).toBe(1)
+  })
+
+  it('sums damage dealt and healing done by the total', () => {
+    const log = [
+      logged('Dis', { type: 'damage', formula: '2d6', total: 9 }),
+      logged('Dis', { type: 'damage', formula: '1d12', total: 12 }),
+      logged('Dis', { type: 'heal', formula: '2d8', total: 7 }),
+      logged('Dis', { type: 'skill', total: 18 })
+    ]
+    const stats = getRollStats(log, 'Dis')
+
+    expect(stats.dealt).toBe(21)
+    expect(stats.healed).toBe(7)
+  })
+
+  it('gives an average of 0 and no crits to an author with no d20 roll', () => {
+    const stats = getRollStats([logged('Dis', { type: 'damage', formula: '2d6', roll: 12, total: 12 })], 'Dis')
+
+    expect(stats).toEqual({ entries: 1, d20s: 0, average: 0, crits: 0, fails: 0, dealt: 12, healed: 0 })
+  })
+
+  it('ignores chat items whatever they carry', () => {
+    expect(getRollStats([said('/roll 1d20'), said('Hello')], 'Dis').entries).toBe(0)
+  })
+})
+
+describe('the roll groups of the log', () => {
+  it('folds consecutive rolls by one author into one group', () => {
+    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')], true)
+
+    expect(groups.map((group) => group.items.length)).toEqual([2, 1])
+    expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars'])
+  })
+
+  it('breaks a run of one author at a chat item', () => {
+    expect(getRollGroups([logged('Dis'), said('Hello'), logged('Dis')], true)).toHaveLength(3)
+  })
+
+  it('never folds a chat item, even beside another', () => {
+    expect(getRollGroups([said('Hello'), said('Again')], true)).toHaveLength(2)
+  })
+
+  it('keeps every item its own group when grouping is off', () => {
+    expect(getRollGroups([logged('Dis'), logged('Dis'), logged('Dis')], false)).toHaveLength(3)
   })
 })

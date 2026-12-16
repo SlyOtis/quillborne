@@ -252,6 +252,66 @@ export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: U
   }
 }
 
+export interface RollStats {
+  entries: number
+  d20s: number
+  average: number
+  crits: number
+  fails: number
+  dealt: number
+  healed: number
+}
+
+export interface RollGroup {
+  key: string
+  author: string
+  items: LogItem[]
+}
+
+function isD20(roll: RollLogItem): boolean {
+  return /d20(?!\d)/.test(roll.formula ?? '')
+}
+
+export function isOwnRoll(roll: RollLogItem, author: string): boolean {
+  return !roll.author || roll.author === author
+}
+
+export function getRollMark(roll: RollLogItem): 'crit' | 'fail' | '' {
+  if (!isD20(roll)) return ''
+  if (roll.roll === 20) return 'crit'
+  return roll.roll === 1 ? 'fail' : ''
+}
+
+export function getRollStats(log: ChatLog, author: string): RollStats {
+  const rolls = log.flatMap(item => item.type === 'roll' && isOwnRoll(item.data, author) ? [item.data] : [])
+  const d20s = rolls.filter(isD20)
+  const sum = d20s.reduce((all, roll) => all + roll.roll, 0)
+  const getTotal = (type: string) => rolls.filter(roll => roll.type === type).reduce((all, roll) => all + roll.total, 0)
+
+  return {
+    entries: rolls.length,
+    d20s: d20s.length,
+    average: d20s.length ? Math.round((sum / d20s.length) * 10) / 10 : 0,
+    crits: d20s.filter(roll => getRollMark(roll) === 'crit').length,
+    fails: d20s.filter(roll => getRollMark(roll) === 'fail').length,
+    dealt: getTotal('damage'),
+    healed: getTotal('heal')
+  }
+}
+
+export function getRollGroups(log: ChatLog, grouped: boolean): RollGroup[] {
+  return log.reduce<RollGroup[]>((groups, item, at) => {
+    const author = item.type === 'roll' ? item.data.author ?? '' : ''
+    const last = groups[groups.length - 1]
+    if (grouped && item.type === 'roll' && last?.items[0].type === 'roll' && last.author === author) {
+      last.items.push(item)
+      return groups
+    }
+    groups.push({ key: `${item.createdAt.getTime()}-${at}`, author, items: [item] })
+    return groups
+  }, [])
+}
+
 export interface ActionResponse {
   sentAt: Date,
   returnedAt: Date,

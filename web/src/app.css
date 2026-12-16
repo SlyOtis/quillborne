@@ -71,13 +71,40 @@
 
   --mask-arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V50C0 22 22 0 50 0s50 22 50 50v90Z' fill='%23fff'/%3E%3C/svg%3E");
   --map-contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M164 120L164 122L163 124L161 125L159 126L157 127L155 127L153 127L151 127L150 128L148 129L146 129L143 129L141 129L139 127L138 126L137 124L136 122L136 120L137 118L139 117L140 115L142 114L143 113L145 112L146 111L148 111L150 111L152 111L154 112L155 112L157 113L160 113L162 114L163 116L164 118Z' stroke-width='0.8'/%3E%3Cpath d='M189 120L188 126L185 131L181 135L175 138L169 139L163 139L158 139L154 139L150 141L145 144L139 146L132 147L125 145L120 141L116 136L113 131L112 126L112 120L115 115L119 111L124 107L128 104L131 102L135 99L139 96L145 94L150 94L155 95L160 96L165 98L171 99L177 101L183 104L187 109L189 114Z' stroke-width='0.8'/%3E%3Cpath d='M215 120L213 129L208 138L202 145L193 150L183 152L173 153L164 152L157 153L150 157L141 162L130 165L118 166L107 163L98 157L91 149L86 139L84 130L86 120L91 111L98 104L106 99L114 95L120 90L125 84L132 79L141 75L150 74L159 76L168 78L177 81L187 83L197 87L206 93L213 101L216 110Z' stroke-width='0.8'/%3E%3Cpath d='M242 120L239 133L233 145L224 156L212 163L198 167L183 168L171 168L160 169L150 174L137 181L121 186L103 187L87 183L73 174L63 162L56 148L54 134L57 120L65 107L77 98L89 91L99 85L107 78L115 69L124 61L136 55L150 52L164 54L178 57L191 60L205 65L220 71L232 81L240 93L243 106Z' stroke-width='1.6'/%3E%3Cpath d='M270 120L265 137L258 153L248 167L232 178L214 184L195 185L178 185L164 187L150 194L133 202L111 209L87 210L65 204L47 192L33 176L24 158L21 139L26 120L37 103L54 91L71 82L85 74L95 65L104 54L116 41L131 32L150 27L169 28L188 32L207 37L226 44L245 54L259 67L269 84L272 102Z' stroke-width='0.8'/%3E%3Cpath d='M297 120L291 141L283 160L272 179L254 193L232 201L208 204L187 205L169 208L150 216L127 226L100 234L70 235L42 227L19 212L1 192L-10 169L-13 144L-7 120L8 99L30 84L52 73L70 64L82 52L93 37L107 21L126 7L150 -0L176 -1L201 4L225 11L250 21L272 35L289 53L299 75L300 98Z' stroke-width='0.8'/%3E%3Cpath d='M324 120L317 145L309 168L296 190L277 209L251 221L223 226L197 228L174 232L150 241L122 253L88 262L52 262L17 252L-11 233L-32 208L-46 179L-50 149L-42 120L-23 95L4 76L32 63L54 53L68 39L81 20L97 -1L120 -20L150 -31L182 -32L214 -27L245 -18L275 -4L302 14L321 38L330 65L330 94Z' stroke-width='0.8'/%3E%3Cpath d='M351 120L342 148L334 176L321 203L301 226L273 242L240 250L209 254L180 260L150 270L115 283L75 292L32 290L-8 277L-41 254L-66 224L-83 191L-88 155L-79 120L-56 90L-23 68L10 53L36 41L54 24L68 2L87 -25L114 -49L150 -63L190 -67L229 -62L268 -50L304 -33L334 -9L355 21L363 56L360 89Z' stroke-width='1.6'/%3E%3Cpath d='M378 120L367 152L358 183L347 215L327 243L296 265L259 277L222 284L186 292L150 303L108 317L61 324L11 321L-35 303L-72 275L-101 241L-120 202L-127 161L-117 120L-90 85L-52 59L-13 42L18 27L38 9L54 -19L75 -51L108 -80L150 -99L197 -104L246 -99L292 -85L334 -63L369 -33L391 4L397 45L390 85Z' stroke-width='0.8'/%3E%3Cpath d='M330 230L330 231L330 233L329 234L328 236L327 237L326 238L324 239L322 238L320 238L319 237L317 236L316 236L315 235L314 234L313 233L312 232L311 231L310 230L309 228L309 227L309 225L311 224L313 223L315 223L317 223L319 223L320 223L321 223L323 224L324 224L325 225L327 225L328 226L329 227L330 228Z' stroke-width='0.8'/%3E%3Cpath d='M355 230L354 235L351 239L349 244L346 248L342 252L337 255L332 257L326 256L320 255L315 253L311 250L307 249L303 246L300 244L297 241L294 238L290 234L287 230L284 225L283 219L285 213L290 209L297 207L304 207L310 207L315 208L320 208L324 209L329 210L333 212L337 213L341 215L347 217L351 221L354 225Z' stroke-width='0.8'/%3E%3Cpath d='M384 230L381 239L376 247L370 254L364 261L358 268L350 273L340 275L330 275L320 273L312 269L304 266L297 263L290 260L284 255L279 250L273 244L268 238L261 230L256 221L255 210L259 200L268 193L280 190L292 189L302 190L312 191L320 192L328 194L335 196L342 198L349 201L358 203L368 207L377 213L382 221Z' stroke-width='0.8'/%3E%3Cpath d='M416 230L412 243L403 255L394 265L384 275L374 284L362 291L348 294L334 294L320 291L308 288L296 284L285 280L274 275L265 269L257 260L250 251L242 241L233 230L226 216L225 201L230 187L244 177L261 171L279 170L294 171L308 173L320 175L331 178L342 181L352 184L363 187L377 190L392 196L405 204L414 216Z' stroke-width='1.6'/%3E%3Cpath d='M453 230L446 248L433 264L419 278L405 290L391 300L375 309L356 313L338 313L320 311L304 307L288 304L272 300L256 293L243 284L232 272L223 259L214 246L203 230L195 212L193 191L201 173L218 159L241 152L265 150L286 152L304 154L320 157L335 160L349 164L363 168L378 172L397 176L418 183L437 194L450 211Z' stroke-width='0.8'/%3E%3Cpath d='M493 230L483 254L466 274L447 291L427 305L408 318L387 327L365 332L342 333L320 330L299 328L278 325L257 321L236 314L218 302L204 286L193 268L183 250L171 230L162 207L160 181L170 158L192 141L221 131L250 129L277 131L300 133L320 137L339 141L357 146L374 151L395 156L419 161L447 169L472 184L489 205Z' stroke-width='0.8'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M1.5 22V8.5Q1.5 1.5 8.5 1.5H22' stroke-width='1.2'/%3E%3Cpath d='M5 14V9Q5 5 9 5h5' stroke-width='0.8' opacity='0.6'/%3E%3Cpath d='M9 9.6l1.4-1.4 1.4 1.4-1.4 1.4z' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate%2890 12 12%29' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M1.5 22V8.5Q1.5 1.5 8.5 1.5H22' stroke-width='1.2'/%3E%3Cpath d='M5 14V9Q5 5 9 5h5' stroke-width='0.8' opacity='0.6'/%3E%3Cpath d='M9 9.6l1.4-1.4 1.4 1.4-1.4 1.4z' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate%28180 12 12%29' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M1.5 22V8.5Q1.5 1.5 8.5 1.5H22' stroke-width='1.2'/%3E%3Cpath d='M5 14V9Q5 5 9 5h5' stroke-width='0.8' opacity='0.6'/%3E%3Cpath d='M9 9.6l1.4-1.4 1.4 1.4-1.4 1.4z' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate%28270 12 12%29' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M1.5 22V8.5Q1.5 1.5 8.5 1.5H22' stroke-width='1.2'/%3E%3Cpath d='M5 14V9Q5 5 9 5h5' stroke-width='0.8' opacity='0.6'/%3E%3Cpath d='M9 9.6l1.4-1.4 1.4 1.4-1.4 1.4z' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   --mark-rose: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff'%3E%3Ccircle cx='50' cy='50' r='34' stroke-width='0.8'/%3E%3Ccircle cx='50' cy='50' r='29' stroke-width='0.5' stroke-dasharray='1 3'/%3E%3Cpath d='M50 4L56 44L96 50L56 56L50 96L44 56L4 50L44 44Z' stroke-width='1'/%3E%3Cpath d='M50 4L56 44L50 50ZM96 50L56 56L50 50ZM50 96L44 56L50 50ZM4 50L44 44L50 50Z' fill='%23fff' stroke='none'/%3E%3Cpath d='M50 22L53 47L78 50L53 53L50 78L47 53L22 50L47 47Z' stroke-width='0.6' transform='rotate%2845 50 50%29'/%3E%3C/svg%3E");
   --mark-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L10 5L5 10L0 5Z' fill='%23fff'/%3E%3C/svg%3E");
-  --frame-arm: clamp(1.1rem, 0.9rem + 0.5vw, 1.5rem);
+  --frame-tl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%2090%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20transform%3D%22%22%3E%3Cpath%20d%3D%22M1.5%2090V34Q1.5%201.5%2034%201.5H90%22%2F%3E%3Cpath%20d%3D%22M8%2088C13%2080%203%2072%208%2064C13%2056%203%2048%208%2040C10%2026%2022%2012%2038%209C50%207%2056%2013%2066%208C74%205%2082%209%2090%205%22%2F%3E%3Cpath%20d%3D%22M17%2017C17%2010%2026%2010%2026%2017C26%2024%2015%2024%2015%2015C15%206%2029%206%2031%2016%22%2F%3E%3Cpath%20d%3D%22M8%2064q9-2%2011-10q-9%200-11%2010zM8%2040q9-2%2011-10q-9%200-11%2010zM38%209q2%209%2011%2010q-1-9-11-10zM66%208q2%208%2010%209q-1-8-10-9z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-tr: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%2090%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(90%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M1.5%2090V34Q1.5%201.5%2034%201.5H90%22%2F%3E%3Cpath%20d%3D%22M8%2088C13%2080%203%2072%208%2064C13%2056%203%2048%208%2040C10%2026%2022%2012%2038%209C50%207%2056%2013%2066%208C74%205%2082%209%2090%205%22%2F%3E%3Cpath%20d%3D%22M17%2017C17%2010%2026%2010%2026%2017C26%2024%2015%2024%2015%2015C15%206%2029%206%2031%2016%22%2F%3E%3Cpath%20d%3D%22M8%2064q9-2%2011-10q-9%200-11%2010zM8%2040q9-2%2011-10q-9%200-11%2010zM38%209q2%209%2011%2010q-1-9-11-10zM66%208q2%208%2010%209q-1-8-10-9z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-br: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%2090%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(90%2090)%20scale(-1%20-1)%22%3E%3Cpath%20d%3D%22M1.5%2090V34Q1.5%201.5%2034%201.5H90%22%2F%3E%3Cpath%20d%3D%22M8%2088C13%2080%203%2072%208%2064C13%2056%203%2048%208%2040C10%2026%2022%2012%2038%209C50%207%2056%2013%2066%208C74%205%2082%209%2090%205%22%2F%3E%3Cpath%20d%3D%22M17%2017C17%2010%2026%2010%2026%2017C26%2024%2015%2024%2015%2015C15%206%2029%206%2031%2016%22%2F%3E%3Cpath%20d%3D%22M8%2064q9-2%2011-10q-9%200-11%2010zM8%2040q9-2%2011-10q-9%200-11%2010zM38%209q2%209%2011%2010q-1-9-11-10zM66%208q2%208%2010%209q-1-8-10-9z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-bl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%2090%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(0%2090)%20scale(1%20-1)%22%3E%3Cpath%20d%3D%22M1.5%2090V34Q1.5%201.5%2034%201.5H90%22%2F%3E%3Cpath%20d%3D%22M8%2088C13%2080%203%2072%208%2064C13%2056%203%2048%208%2040C10%2026%2022%2012%2038%209C50%207%2056%2013%2066%208C74%205%2082%209%2090%205%22%2F%3E%3Cpath%20d%3D%22M17%2017C17%2010%2026%2010%2026%2017C26%2024%2015%2024%2015%2015C15%206%2029%206%2031%2016%22%2F%3E%3Cpath%20d%3D%22M8%2064q9-2%2011-10q-9%200-11%2010zM8%2040q9-2%2011-10q-9%200-11%2010zM38%209q2%209%2011%2010q-1-9-11-10zM66%208q2%208%2010%209q-1-8-10-9z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-bracket-tl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20transform%3D%22%22%3E%3Cpath%20d%3D%22M1.5%2017V9Q1.5%201.5%209%201.5H17%22%2F%3E%3Cpath%20d%3D%22M5.5%2014Q5.5%205.5%2014%205.5%22%2F%3E%3Cpath%20d%3D%22M5.5%2014q-3-1-4-4q3%200%204%204zM14%205.5q1%203%204%204q0-3-4-4z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-bracket-tr: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(24%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M1.5%2017V9Q1.5%201.5%209%201.5H17%22%2F%3E%3Cpath%20d%3D%22M5.5%2014Q5.5%205.5%2014%205.5%22%2F%3E%3Cpath%20d%3D%22M5.5%2014q-3-1-4-4q3%200%204%204zM14%205.5q1%203%204%204q0-3-4-4z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-bracket-br: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(24%2024)%20scale(-1%20-1)%22%3E%3Cpath%20d%3D%22M1.5%2017V9Q1.5%201.5%209%201.5H17%22%2F%3E%3Cpath%20d%3D%22M5.5%2014Q5.5%205.5%2014%205.5%22%2F%3E%3Cpath%20d%3D%22M5.5%2014q-3-1-4-4q3%200%204%204zM14%205.5q1%203%204%204q0-3-4-4z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-bracket-bl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(0%2024)%20scale(1%20-1)%22%3E%3Cpath%20d%3D%22M1.5%2017V9Q1.5%201.5%209%201.5H17%22%2F%3E%3Cpath%20d%3D%22M5.5%2014Q5.5%205.5%2014%205.5%22%2F%3E%3Cpath%20d%3D%22M5.5%2014q-3-1-4-4q3%200%204%204zM14%205.5q1%203%204%204q0-3-4-4z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --mark-vine: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2012%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.7%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%206C10%202%2018%201%2030%205S52%2011%2066%206S88%201%20104%206S130%2011%20148%205S176%201%20192%206S222%2010%20240%206%22%2F%3E%3Cpath%20d%3D%22M0%206C14%2010%2026%2011%2038%207S64%201%2084%206S118%2011%20136%206S168%201%20186%206S214%2010%20240%206%22%20stroke-width%3D%22.45%22%2F%3E%3Cpath%20d%3D%22M30%205q3-5%208-5q-2%205-8%205zM66%206q-3%205-7%205q2-5%207-5zM104%206q4-6%2010-5q-3%206-10%205zM148%205q2-3%205-3q-1%203-5%203zM192%206q-3%205-8%204q2-4%208-4zM226%208q3-4%207-3q-2%204-7%203zM12%204q2-3%205-2q-1%203-5%202z%22%2F%3E%3Cpath%20d%3D%22M120%208q3%203%200%205q-3%201-2-2M170%204q-2-3%201-4q3%200%202%203%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --mark-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22256%22%20height%3D%22256%22%3E%3Cfilter%20id%3D%22n%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.03125%20.0625%22%20numOctaves%3D%224%22%20seed%3D%227%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%20.9%20-.28%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22256%22%20height%3D%22256%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E");
+  --frame-arm: clamp(1.6rem, 1.2rem + 1vw, 2.6rem);
+  --frame-arm-sm: clamp(0.9rem, 0.75rem + 0.4vw, 1.25rem);
+  --shape-shield: polygon(50% 0, 80% 3%, 94% 8%, 100% 15%, 100% 86%, 98% 94%, 92% 100%, 8% 100%, 2% 94%, 0 86%, 0 15%, 6% 8%, 20% 3%);
+  --rule-fade: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 8%, transparent) 14% 86%, transparent);
+  --vine-tone: color-mix(in srgb, var(--metal) 30%, transparent);
+  --grain-tone: color-mix(in srgb, var(--ink) 7%, transparent);
+  --dice-ivory-body: var(--ink);
+  --dice-ivory-shade: var(--ink-dim);
+  --dice-ivory-ink: var(--metal-dim);
+  --dice-ivory-trim: var(--metal);
+  --dice-gem-body: var(--metal);
+  --dice-gem-shade: var(--metal-dim);
+  --dice-gem-ink: var(--ink-on);
+  --dice-gem-trim: var(--metal-bright);
+  --dice-metal-body: var(--stone);
+  --dice-metal-shade: var(--stone-dark);
+  --dice-metal-ink: var(--metal-bright);
+  --dice-metal-trim: var(--metal);
+  --dice-obsidian-body: var(--ground-raised);
+  --dice-obsidian-shade: var(--ground-deep);
+  --dice-obsidian-ink: var(--metal);
+  --dice-obsidian-trim: var(--metal-dim);
   --mask-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0h100v72c0 26-22 40-50 48C22 112 0 98 0 72Z' fill='%23fff'/%3E%3C/svg%3E");
 
   --ground-deep: #120e0b;
@@ -207,6 +234,14 @@
 
 :root[data-theme='vellum'] {
   color-scheme: light;
+  --dice-ivory-body: var(--ground-raised);
+  --dice-ivory-shade: var(--ground-lift);
+  --dice-ivory-ink: var(--metal);
+  --dice-obsidian-body: var(--ink-dim);
+  --dice-obsidian-shade: var(--ink);
+  --dice-obsidian-ink: var(--metal-dim);
+  --dice-metal-shade: var(--stone-light);
+  --dice-gem-shade: var(--metal-bright);
   --ground-deep: #ece2d1;
   --ground: #f6efe3;
   --ground-raised: #fdf9f2;
@@ -707,6 +742,61 @@ a:hover {
     var(--frame-tr) right top / var(--frame-arm) no-repeat,
     var(--frame-br) right bottom / var(--frame-arm) no-repeat,
     var(--frame-bl) left bottom / var(--frame-arm) no-repeat;
+  pointer-events: none;
+}
+
+.dnd-frame-sm {
+  --frame-arm: var(--frame-arm-sm);
+}
+
+.dnd-frame-bracket {
+  --frame-arm: var(--frame-arm-sm);
+}
+
+.dnd-frame-bracket::after {
+  inset: var(--space-0);
+  -webkit-mask:
+    var(--frame-bracket-tl) left top / var(--frame-arm) no-repeat,
+    var(--frame-bracket-tr) right top / var(--frame-arm) no-repeat,
+    var(--frame-bracket-br) right bottom / var(--frame-arm) no-repeat,
+    var(--frame-bracket-bl) left bottom / var(--frame-arm) no-repeat;
+  mask:
+    var(--frame-bracket-tl) left top / var(--frame-arm) no-repeat,
+    var(--frame-bracket-tr) right top / var(--frame-arm) no-repeat,
+    var(--frame-bracket-br) right bottom / var(--frame-arm) no-repeat,
+    var(--frame-bracket-bl) left bottom / var(--frame-arm) no-repeat;
+}
+
+.dnd-rail {
+  position: relative;
+}
+
+.dnd-rail::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--space-2) * -0.75);
+  block-size: 0.75rem;
+  background: var(--vine-tone);
+  -webkit-mask: var(--mark-vine) left center / 15rem 100% repeat-x;
+  mask: var(--mark-vine) left center / 15rem 100% repeat-x;
+  pointer-events: none;
+}
+
+.dnd-grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.dnd-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--grain-tone);
+  -webkit-mask: var(--mark-grain) 0 0 / 16rem 16rem repeat;
+  mask: var(--mark-grain) 0 0 / 16rem 16rem repeat;
   pointer-events: none;
 }
 

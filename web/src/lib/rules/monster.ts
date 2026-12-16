@@ -1,4 +1,4 @@
-import type { EncounterCombatant, Monster, MonsterFields } from '../api/types'
+import type { Encounter, EncounterCombatant, Monster, MonsterFields } from '../api/types'
 import { getExpressionValue, type Scope } from './expression'
 import type {
   MonsterAction,
@@ -389,6 +389,14 @@ export function getTurnSpent(system: MonsterSystem, stats: MonsterStats, spent: 
       return recharge === undefined || roll === undefined || !getExpressionValue(system.formulas.recharged, { roll, recharge })
     })
   )
+}
+
+export function getCombatantOrder(list: EncounterCombatant[]): EncounterCombatant[] {
+  return [...list].sort((a, b) => b.initiative - a.initiative || b.modifier - a.modifier || a.name.localeCompare(b.name))
+}
+
+export function getRunningEncounter(encounters: Encounter[], chosen = ''): Encounter | null {
+  return encounters.find((entry) => entry.id === chosen) ?? encounters.find((entry) => entry.is_active) ?? encounters[0] ?? null
 }
 
 export function getCombatantNames(name: string, count: number, taken: string[]): string[] {

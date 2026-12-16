@@ -181,6 +181,10 @@ if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end [role
   [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') !== null && [...document.querySelectorAll('.dnd-sidebar-end .dnd-button')].some((e) => e.textContent.trim() === 'Add')")" = "true" ] || fail "the party tab carries no add-a-friend field with its Add button"
   js "[...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].find((e) => e.textContent.trim().startsWith('Chat')).click() ?? null" >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end textarea') !== null" "the chat tab to return"
+  nim click 'title="Your roll statistics"' >/dev/null
+  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 7" "the seven roll statistics over the roll history"
+  nim click 'title="Your roll statistics"' >/dev/null
+  wait_for "document.querySelector('.dnd-sidebar-end .pane-stats') === null" "the roll statistics to fold away"
   nim click 'title="Toggle the menu"' >/dev/null
   wait_for "document.querySelector('.dnd-shell-menu-open') !== null && document.querySelector('.dnd-shell-chat-open') === null" "the menu to open and the chat to close"
   nim click 'title="Toggle the chat"' >/dev/null
@@ -206,6 +210,11 @@ else
     [ "$current" = "1" ] || fail "turn 1 of the round points at row $current, not at the second in initiative order"
     [ "$(js "document.querySelector('.fray').textContent.includes('Walk Ambush')")" = "true" ] || fail "the tracker does not name the encounter it lists"
     [ "$(js "document.querySelector('.fray').textContent.includes('Round 3')")" = "true" ] || fail "the tracker does not show round 3"
+    nim click 'title="Toggle the chat"' >/dev/null
+    nim click 'title="The order of the fight"' >/dev/null
+    wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-order .order-row').length > 0" "the order of the fight in the chat drawer"
+    nim click 'title="Toggle the chat"' >/dev/null
+    wait_for "document.querySelector('.dnd-shell-chat-open') === null" "the chat drawer to close after the order"
     wait_for "(async () => { const held = await (await fetch('/sources/systems/monsters/dnd5e.json')).json(); const read = document.querySelector('.fray-difficulty')?.textContent ?? ''; return held.difficulties.some((one) => read.includes(one.name)) })()" "a difficulty from the monster system for the goblin against the party"
   fi
   js "(async () => { const { deleteCampaignEncounter } = await import('/src/lib/api/index.ts'); await deleteCampaignEncounter('$campaign_id', '$encounter_id'); return true })()" >/dev/null
@@ -318,7 +327,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
     js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); scroll.scrollTop = scroll.scrollHeight; return null })()" >/dev/null
     nav_held="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll').getBoundingClientRect(), nav = document.querySelector('.sheet-nav').getBoundingClientRect(); return nav.top >= scroll.top - 1 && nav.bottom <= scroll.bottom + 1 })()")"
     [ "$nav_held" = "true" ] || fail "the nav of the tabbed sheet leaves the view when the sheet is scrolled"
-    for leaf in Overview Actions Spells Features Gear Items Story; do
+    for leaf in Overview Actions Spells Features Items Story; do
       nim click "css=.sheet-nav >> role=tab[name=\"$leaf\"][exact]" >/dev/null
       wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && document.querySelectorAll('.sheet-page .sheet-leaf').length === 1 && document.querySelector('.sheet-page .sheet-leaf').children.length > 0" "the $leaf page of the tabbed sheet"
       case "$leaf" in
@@ -391,7 +400,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       [ "$covered" = "0" ] || fail "the view marks cover $covered of the tab row and the pills at 420"
     fi
     tab_shown="(() => { const list = document.querySelector('.sheet-nav .dnd-pagetab-list'), on = list?.querySelector('[role=tab][aria-selected=true]'); if (!on) return ''; const b = list.getBoundingClientRect(), a = on.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 ? on.textContent.trim() : '' })()"
-    for leaf in Gear Story Actions; do
+    for leaf in Items Story Actions; do
       js "[...document.querySelectorAll('.sheet-nav [role=tab]')].find((e) => e.textContent.trim() === '$leaf').click() ?? null" >/dev/null
       wait_for "$tab_shown === '$leaf'" "the $leaf tab in view of the narrow tab row once chosen"
     done
@@ -428,7 +437,7 @@ else
   js "import('/src/lib/dialogs/theme.ts').then((m) => { m.setTheme('grove'); return true })" >/dev/null
   goto "$base/main/character/$george_id"
   wait_for "document.querySelector('.sheet-nav [role=tab]') !== null" "George's tabbed sheet"
-  nim click 'css=.sheet-nav >> role=tab[name="Gear"][exact]' >/dev/null
+  nim click 'css=.sheet-nav >> role=tab[name="Items"][exact]' >/dev/null
   pins=".sheet-page .figure .figure-slot"
   if wait_for "document.querySelectorAll('$pins').length > 0 && document.querySelector('.sheet-page .item h4') !== null" "the gear figure beside the equipped items"; then
     check_page plain
@@ -479,7 +488,7 @@ if [ "$(js "$campaign_card !== null")" = "true" ]; then
     wait_for "document.querySelector('.dnd-shell-menu-open') === null" "the navigator drawer to close"
     nim click 'title="Toggle the chat"' >/dev/null
     wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat composer on the campaign"
-    rolls="document.querySelectorAll('.dnd-sidebar-end li.roll').length"
+    rolls="document.querySelectorAll('.dnd-sidebar-end li.roll').length + [...document.querySelectorAll('.dnd-sidebar-end li.earlier')].reduce((all, e) => all + Number(e.dataset.earlier), 0)"
     before="$(js "$rolls")"
     nim fill "css=.dnd-sidebar-end textarea" "/roll 1d20" >/dev/null
     key Enter

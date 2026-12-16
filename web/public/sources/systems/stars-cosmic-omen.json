@@ -1,0 +1,20 @@
+{
+  "id": "stars-cosmic-omen",
+  "title": "Cosmic Omen",
+  "version": "1.0.0",
+  "description": "A Circle of Stars druid reads an omen in the stars after each long rest: Weal on an odd roll of a d6, Woe on an even one, held until the next long rest.",
+  "extends": ["dnd5e"],
+  "omens": [
+    {
+      "id": "cosmic-omen",
+      "title": "Cosmic Omen",
+      "feat": "cosmic-omen",
+      "rest": "long",
+      "die": 6,
+      "readings": [
+        { "when": "odd", "title": "Weal", "tone": "good", "text": "As a reaction, add 1d6 to a d20 roll of a creature you see within 30 ft." },
+        { "when": "even", "title": "Woe", "tone": "bad", "text": "As a reaction, subtract 1d6 from a d20 roll of a creature you see within 30 ft." }
+      ]
+    }
+  ]
+}

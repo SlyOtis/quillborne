@@ -64,8 +64,13 @@ import dnd5e from '../../public/sources/systems/dnd5e.json'
 import { getResolvedCharacter } from './rules/derive'
 import { getSheet } from './rules/sheet'
 import { getItemGrants } from './resources'
-import type { RuleSystem } from './rules/spec.types'
+import type { RuleSystem, RuleSystemOverlay } from './rules/spec.types'
+import cosmicOmen from '../../public/sources/systems/stars-cosmic-omen.json'
+import { getMergedSystem } from './rules/system'
 import {
+  getHeldAfterOmens,
+  getOmenReading,
+  getRestOmens,
   applyStateToCharacter,
   characterWriteError,
   deleteCondition,
@@ -926,5 +931,40 @@ describe('the statistics an entry keeps', () => {
     putStatistics({ part: 'spells', id: 'bless' }, { click: 1 })
     putStatistics({ part: 'spells', id: 'bless' }, { click: 1 })
     expect(get(store.spells)[0].click_count).toBe(2)
+  })
+})
+
+describe('the omen a rest reads', () => {
+  const stars = getMergedSystem(dnd5e as RuleSystem, cosmicOmen as RuleSystemOverlay)
+  const omen = stars.omens![0]
+  const druid = [{ id: 'cosmic-omen', title: 'Cosmic Omen' } as Feat]
+
+  it('reads Weal on an odd roll of the d6 and Woe on an even one', () => {
+    expect([1, 3, 5].map((roll) => getOmenReading(omen, roll)?.title)).toEqual(['Weal', 'Weal', 'Weal'])
+    expect([2, 4, 6].map((roll) => getOmenReading(omen, roll)?.title)).toEqual(['Woe', 'Woe', 'Woe'])
+  })
+
+  it('reads a ranged reading by the least and the most it covers', () => {
+    const ranged = { ...omen, readings: [{ when: [1, 3] as [number, number], title: 'Low', tone: 'bad' as const, text: '' }, { when: [4, 6] as [number, number], title: 'High', tone: 'good' as const, text: '' }] }
+
+    expect([3, 4].map((roll) => getOmenReading(ranged, roll)?.title)).toEqual(['Low', 'High'])
+  })
+
+  it('rolls on a long rest for a character with the feature, and never on a short rest or without it', () => {
+    expect(getRestOmens(stars, 'long', druid).map((one) => one.id)).toEqual(['cosmic-omen'])
+    expect(getRestOmens(stars, 'short', druid)).toEqual([])
+    expect(getRestOmens(stars, 'long', [])).toEqual([])
+    expect(getRestOmens(dnd5e as RuleSystem, 'long', druid)).toEqual([])
+  })
+
+  it('holds the new reading in place of the one before and keeps what else is held', () => {
+    const before = [
+      { id: 'cosmic-omen', title: 'Cosmic Omen: Woe', kind: 'omen' as const, tone: 'bad' as const },
+      { id: 'bless', title: 'Bless', kind: 'concentration' as const }
+    ]
+    const held = getHeldAfterOmens(before, [{ omen, reading: omen.readings[0] }])
+
+    expect(held.map((one) => one.title)).toEqual(['Bless', 'Cosmic Omen: Weal'])
+    expect(held[1]).toMatchObject({ kind: 'omen', tone: 'good' })
   })
 })

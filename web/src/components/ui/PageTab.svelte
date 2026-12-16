@@ -85,6 +85,7 @@
           aria-selected={tab.id === active}
           class="dnd-pagetab-item"
           class:dnd-pagetab-item-on={tab.id === active}
+          title={tab.label}
           onclick={() => onchange?.(tab.id)}
         >
           <span class="dnd-pagetab-glyph"><Glyph name={tab.glyph ?? glyph} size="sm" /></span>
@@ -109,6 +110,7 @@
 
 <style>
   .dnd-pagetab {
+    container-type: inline-size;
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -222,5 +224,25 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  @container (max-width: 36rem) {
+    .dnd-pagetab-tabs {
+      flex: 1 1 auto;
+    }
+
+    .dnd-pagetab-item {
+      flex: 1 1 0;
+      justify-content: center;
+      padding-inline: var(--space-2);
+    }
+
+    .dnd-pagetab-label {
+      position: absolute;
+      inline-size: var(--border-hair);
+      block-size: var(--border-hair);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 </style>

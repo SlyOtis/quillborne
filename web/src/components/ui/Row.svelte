@@ -89,10 +89,9 @@
     min-width: 0;
     min-block-size: var(--space-7);
     border: none;
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     border-radius: 0;
-    background: transparent;
-    transition: background var(--speed) var(--ease);
+    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    transition: background-color var(--speed) var(--ease);
   }
 
   .dnd-row-ember {
@@ -104,12 +103,12 @@
   }
 
   .dnd-row:hover {
-    background: var(--ground-veil);
+    background-color: var(--ground-veil);
   }
 
   .dnd-row-on,
   .dnd-row-on:hover {
-    background: var(--metal-wash);
+    background-color: var(--metal-wash);
   }
 
   .dnd-row-press {

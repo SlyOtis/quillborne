@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import dnd5e from '../../../public/sources/systems/monsters/dnd5e.json'
 import srd from '../../../public/sources/monsters/srd-5.2.json'
-import type { EncounterCombatant } from '../api/types'
+import type { Encounter, EncounterCombatant } from '../api/types'
 import {
   getBestiaryCombatants,
   getBestiaryMissing,
   getCombatantNames,
+  getCombatantOrder,
   getDifficulty,
   getEmptyFilter,
   getFeatureRuns,
   getHitDice,
+  getRunningEncounter,
   getMonsterAction,
   getMonsterBlock,
   getMonsterOrigins,
@@ -356,5 +358,43 @@ describe('the campaign bestiary at the end of a fight', () => {
     const pointed = getBestiaryCombatants([hero, bandit, kept], { k: 'Cinder Hound' }, [{ id: 'hound', name: 'Cinder Hound' }])
     expect(pointed).toEqual([hero, bandit, kept])
     expect(getBestiaryMissing(['Cinder Hound'], [{ name: 'Cinder Hound' }])).toEqual([])
+  })
+})
+
+describe('the order of a fight', () => {
+  const fighter = (name: string, initiative: number, modifier = 0): EncounterCombatant => ({
+    id: name,
+    name,
+    kind: 'npc',
+    modifier,
+    initiative,
+    hit_points: 10,
+    max_hit_points: 10,
+    conditions: [],
+    is_hit_points_known: true
+  })
+
+  const fight = (id: string, is_active: boolean): Encounter =>
+    ({ id, title: id, is_active, combatants: [], round: 1, turn: 0 }) as unknown as Encounter
+
+  it('orders combatants by initiative, then modifier, then name', () => {
+    const order = getCombatantOrder([fighter('Goblin Cutter', 8), fighter('Walk Hero', 17), fighter('Goblin Warrior 1', 4, 2), fighter('Dire Wolf', 12)])
+
+    expect(order.map((one) => one.name)).toEqual(['Walk Hero', 'Dire Wolf', 'Goblin Cutter', 'Goblin Warrior 1'])
+  })
+
+  it('breaks a tie on initiative by modifier, then by name', () => {
+    const order = getCombatantOrder([fighter('Bree', 12), fighter('Cole', 12, 0), fighter('Ash', 12), fighter('Dain', 12, 2)])
+
+    expect(order.map((one) => one.name)).toEqual(['Dain', 'Ash', 'Bree', 'Cole'])
+  })
+
+  it('picks the running encounter over a newer ended one', () => {
+    expect(getRunningEncounter([fight('newer', false), fight('running', true)])?.id).toBe('running')
+  })
+
+  it('picks the chosen encounter over the running one, and none from an empty list', () => {
+    expect(getRunningEncounter([fight('chosen', false), fight('running', true)], 'chosen')?.id).toBe('chosen')
+    expect(getRunningEncounter([])).toBeNull()
   })
 })

@@ -132,8 +132,7 @@
     { id: 'actions', label: 'Actions', glyph: 'weapon' },
     { id: 'spells', label: 'Spells', glyph: 'sparkles' },
     { id: 'features', label: 'Features', glyph: 'book' },
-    { id: 'gear', label: 'Gear', glyph: 'armor' },
-    { id: 'items', label: 'Items', glyph: 'potion' },
+    { id: 'items', label: 'Items', glyph: 'backpack' },
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
@@ -486,10 +485,8 @@
     <SpellsTab/>
   {:else if id === 'features'}
     <FeaturesTab/>
-  {:else if id === 'gear'}
-    <InventoryTab part="gear"/>
   {:else if id === 'items'}
-    <InventoryTab part="items"/>
+    <InventoryTab/>
   {:else if id === 'story'}
     <BackgroundTab />
   {/if}
@@ -534,7 +531,7 @@
 {/snippet}
 
 {#snippet armorStat()}
-  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" title="Show armor class" onclick={() => (armorOpen = true)} />
+  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
 {/snippet}
 
 {#snippet paceStats()}
@@ -543,9 +540,9 @@
             prefix="+"
   />
   {#if speed}
-    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" />
+    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" frame="shield" />
   {:else}
-    <Stat over="Walking" value={$info.speed} label="Speed" />
+    <Stat over="Walking" value={$info.speed} label="Speed" frame="shield" />
   {/if}
 {/snippet}
 
@@ -599,7 +596,7 @@
 {/snippet}
 
 {#snippet nav()}
-  <nav class="sheet-nav" aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+  <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
     {#if !carved}
       <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
     {/if}
@@ -1308,19 +1305,28 @@
     min-width: 0;
   }
 
-  .sheet-vitals > :global(.dnd-stat) {
-    background: var(--ground-raised);
-  }
-
   .sheet-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
   }
 
-  .sheet-stats :global(.dnd-stat) {
-    background: var(--ground-raised);
+  @container page (max-width: 48rem) {
+    .sheet-stats {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container page (max-width: 40rem) {
+    .sheet-vitals {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-columns: none;
+      gap: var(--space-1);
+    }
   }
 
   .sheet-columns {
