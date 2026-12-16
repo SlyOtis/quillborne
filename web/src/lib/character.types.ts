@@ -474,6 +474,8 @@ export interface CharacterInfo {
   imageUrl: string
   /** Which traced surround the portrait sits in. */
   imageFrame?: string
+  /** The pictures kept in the character's gallery, in the order they were added */
+  pictures?: CharacterPicture[]
   infoUrl: string
   backgroundUrl?: string
   level: number
@@ -502,6 +504,14 @@ export interface CharacterInfo {
   used?: string[]
   /** What the player writes down */
   notes?: string
+}
+
+/** A picture kept in the character's gallery */
+export interface CharacterPicture {
+  url: string
+  title?: string
+  description?: string
+  tags?: string[]
 }
 
 /** Character's currency amounts */
