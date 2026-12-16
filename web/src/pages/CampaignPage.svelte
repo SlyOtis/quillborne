@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
-  import type { Campaign, CampaignMap, Character, Encounter, MapMarkerKind } from '$lib/api/types'
+  import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
@@ -68,8 +68,6 @@
   function openPin(next: string | null) {
     putQuery({ pin: next })
   }
-
-  let placing = $state<MapMarkerKind | null>(null)
 
   const campaignId = $derived(route?.params?.id ?? '')
   const isDm = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
@@ -232,24 +230,10 @@
           <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
         <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
-        <Button variant="ghost" onclick={() => openTab('members')}><Glyph name="character" size="sm" /> Players</Button>
+        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" size="sm" /> Players</Button>
       </div>
     </div>
   </header>
-{/snippet}
-
-{#snippet mapTools()}
-  <CampaignMaps
-    mode="tools"
-    {campaignId}
-    {isDm}
-    locations={places}
-    {npcs}
-    {maps}
-    bind:selectedId={() => mapId, openMap}
-    bind:placing
-    bind:editing={() => pinId, openPin}
-  />
 {/snippet}
 
 <Shell
@@ -257,7 +241,6 @@
   title={campaign?.name ?? 'Campaign'}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
-  aside={tab === 'maps' && isDm ? mapTools : undefined}
 >
   {#snippet band()}
     <CampaignBar stop={tab} onopen={openRoll} />
@@ -271,8 +254,11 @@
       <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>
     </div>
   {:else if campaign}
-    {#if tab === 'overview'}
+    {#if tab !== 'maps'}
       {@render head()}
+    {/if}
+
+    {#if tab === 'overview'}
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length}>
           {#snippet actions()}
@@ -435,14 +421,14 @@
     {:else}
       <div class="camp-canvas">
         <CampaignMaps
-          mode="canvas"
           {campaignId}
           {isDm}
           locations={places}
           {npcs}
           {maps}
+          {sessions}
+          {items}
           bind:selectedId={() => mapId, openMap}
-          bind:placing
           bind:editing={() => pinId, openPin}
         />
       </div>
