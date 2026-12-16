@@ -318,7 +318,7 @@
 
 <style>
   .dnd-table {
-    --table-rule: color-mix(in srgb, var(--ink) 6%, transparent);
+    --table-rule: color-mix(in srgb, var(--ink) 3%, transparent);
     min-width: 0;
     width: 100%;
     max-width: 100%;
