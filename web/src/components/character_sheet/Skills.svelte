@@ -39,17 +39,18 @@
     <Section title="Skills">
         <div class="skills">
             {#each resolved as skill (skill.id)}
-                <button
-                    type="button"
-                    class="skill"
-                    title="Roll {skill.name}"
-                    onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency, skill.attribute)}
-                >
+                <div class="skill">
                     <span class="pip" class:pip-lit={skill.proficiency > 0}></span>
                     <span class="name">{skill.name}</span>
                     <span class="ability">{skill.ability}</span>
-                    <span class="bonus" class:bonus-lit={skill.proficiency > 0}>{skill.modifier < 0 ? '' : '+'}{skill.modifier}</span>
-                </button>
+                    <button
+                        type="button"
+                        class="bonus"
+                        class:bonus-lit={skill.proficiency > 0}
+                        title="Roll {skill.name}"
+                        onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency, skill.attribute)}
+                    >{skill.modifier < 0 ? '' : '+'}{skill.modifier}</button>
+                </div>
             {/each}
         </div>
     </Section>
@@ -78,28 +79,8 @@
         gap: var(--space-3);
         min-width: 0;
         min-block-size: 2.25rem;
-        padding: var(--space-1) var(--space-2);
-        border: none;
-        border-radius: var(--radius-md);
-        background: none;
-        font: inherit;
+        padding: 0 var(--space-2);
         color: var(--ink);
-        text-align: start;
-        cursor: pointer;
-        transition: background-color var(--speed) var(--ease);
-    }
-
-    .skill:hover {
-        background: color-mix(in srgb, var(--ink) 6%, transparent);
-    }
-
-    .skill:active {
-        transform: scale(0.98);
-    }
-
-    .skill:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
     }
 
     .pip {
@@ -129,21 +110,37 @@
     }
 
     .bonus {
-        min-inline-size: 2.75rem;
-        padding: 0 var(--space-2);
-        border-radius: var(--radius-pill);
+        min-inline-size: 2.25rem;
+        min-block-size: 2.25rem;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-md);
+        background: none;
         font-family: var(--font-figures);
         font-size: var(--text-md);
         font-weight: 600;
         font-variant-numeric: tabular-nums lining-nums;
         line-height: 1.6;
-        text-align: end;
+        text-align: center;
         color: var(--ink-dim);
+        cursor: pointer;
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .bonus:hover {
+        background: color-mix(in srgb, var(--ink) 6%, transparent);
+    }
+
+    .bonus:active {
+        transform: scale(0.98);
+    }
+
+    .bonus:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
     }
 
     .bonus-lit {
-        background: var(--metal-wash);
-        text-align: center;
         color: var(--metal-bright);
     }
 

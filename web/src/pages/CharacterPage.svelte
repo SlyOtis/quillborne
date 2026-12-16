@@ -1,7 +1,7 @@
 <script lang="ts">
   import * as api from '$lib/api'
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
-  import type { Character } from '$lib/api/types'
+  import type { Character, UserPreferences } from '$lib/api/types'
   import { getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from "$lib/dialogs/theme";
   import PlainBox from "$character-sheet/PlainBox.svelte";
   import Skills from "$character-sheet/Skills.svelte";
@@ -23,7 +23,7 @@
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
@@ -31,7 +31,7 @@
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
   import { sidebarStore } from "$lib/navigation";
-  import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
+  import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
@@ -94,6 +94,10 @@
   const vessel = $derived(tail[1] ?? '');
   const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || (one.id === 'bestiary' ? Boolean(campaign) : Boolean(fleet))));
 
+  $effect(() => {
+    sheetViews.set({ characterId, views: views.length > 1 ? [...views] : [] });
+  });
+
   function openView(next: string) {
     if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
@@ -149,11 +153,11 @@
     leaf = next;
   }
 
-  async function putSheetLayout(next: string) {
-    const layout = SHEET_LAYOUTS.find((one) => one.id === next)?.id;
-    if (!layout || layout === $sheetLayout) return;
-    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, sheet_layout: layout } } : profile));
-    await putProfilePreferences({ ...$userProfile?.preferences, sheet_layout: layout })
+  async function putPreferences(next: Partial<UserPreferences>) {
+    const held: Partial<UserPreferences> = { ...$userProfile?.preferences, sheet_layout: $sheetLayout };
+    if ((Object.keys(next) as (keyof UserPreferences)[]).every((key) => held[key] === next[key])) return;
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, ...next } } : profile));
+    await putProfilePreferences({ ...$userProfile?.preferences, ...next })
       .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
   }
 
@@ -225,6 +229,7 @@
   onDestroy(() => {
     currentCharacterId.set(null);
     soundBoard.set(null);
+    sheetViews.set(null);
     unsubscribe();
     unsubscribeSidebar();
   });
@@ -382,12 +387,13 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const wrapped = $derived(7 - slots.length < 2)
+  const wrapped = $derived(5 - slots.length < 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
+    { id: 'hp', x: 3, y: 0, w: 2, h: 12, minW: 2, minH: 9 },
+    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
     wrapped
       ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
-      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 12, minW: 2, minH: 9 },
+      : { id: 'defences', x: 7 + slots.length, y: 0, w: 5 - slots.length, h: 12, minW: 2, minH: 9 },
     { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
@@ -397,7 +403,7 @@
     return { ...place, ...own, h }
   }))
   const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const inRow = (id: string) => id.startsWith('slot/') || (id === 'defences' && !wrapped)
+  const inRow = (id: string) => id === 'hp' || id.startsWith('slot/') || (id === 'defences' && !wrapped)
   const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
   const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
   const places = $derived(grownPlaces.map((place) => {
@@ -451,7 +457,14 @@
   {/if}
 {/snippet}
 
+{#snippet hitPoints()}
+  <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+    <HitPoints onrest={() => (shortResting = true)} />
+  </div>
+{/snippet}
+
 {#snippet vitals()}
+  {@render hitPoints()}
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
@@ -462,7 +475,7 @@
 {#snippet part(id: string)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals">{@render vitals()}</div>
+    <div class="sheet-vitals" style:--sheet-tiles={4 + slots.length}>{@render vitals()}</div>
     <div class="sheet-stats">
       <Abilities/>
     </div>
@@ -525,7 +538,7 @@
   {:else}
     <h1 class="dnd-heading sheet-name">{$info.name || 'Unnamed Character'}</h1>
   {/if}
-  <IconBtn title="Change design" onclick={() => postUIAction('openThemeDialog')}>
+  <IconBtn title="Change design" tone="ink" onclick={() => postUIAction('openThemeDialog')}>
     <Glyph name="gear" size="sm" />
   </IconBtn>
 {/snippet}
@@ -548,14 +561,14 @@
 
 {#snippet rests()}
   <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-    <IconBtn title="Short rest" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
+    <IconBtn title="Short rest" tone="ink" frame="corners" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
       <Glyph name="bonfire" size="sm" />
     </IconBtn>
-    <IconBtn title="Long rest" disabled={!$rules.resolved} onclick={longRest}>
-      <Glyph name="tent" size="sm" />
+    <IconBtn title="Long rest" frame="corners" disabled={!$rules.resolved} onclick={longRest}>
+      <Glyph name="moon" size="sm" />
     </IconBtn>
   </span>
-  <IconBtn title="Roll history" active={$chatOpen} onclick={uiStore.toggleChat}>
+  <IconBtn title="Roll history" tone="ink" frame="corners" active={$chatOpen} onclick={uiStore.toggleChat}>
     <Glyph name="dice" size="sm" />
   </IconBtn>
   <Inspiration />
@@ -567,28 +580,10 @@
   {/if}
 {/snippet}
 
-{#snippet marks()}
-  <nav class="sheet-marks" aria-label="Character views">
-    {#each views as one (one.id)}
-      <button
-        type="button"
-        class="sheet-mark"
-        class:sheet-mark-on={view === one.id}
-        aria-current={view === one.id ? 'page' : undefined}
-        title={one.label}
-        onclick={() => openView(one.id)}
-      >
-        <Glyph name={one.glyph} size="sm" />
-        <span class="sheet-mark-word">{one.label}</span>
-      </button>
-    {/each}
-  </nav>
-{/snippet}
-
 {#snippet layoutToggle()}
   <span class="sheet-layout"><ToggleGroup label="Sheet layout">
     {#each SHEET_LAYOUTS as one (one.id)}
-      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
+      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
         <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
       </IconBtn>
     {/each}
@@ -596,7 +591,7 @@
 {/snippet}
 
 {#snippet nav()}
-  <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages" style:--sheet-marks={views.length > 1 ? views.length : 0}>
+  <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages">
     {#if !carved}
       <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
     {/if}
@@ -670,11 +665,23 @@
       </button>
     {/if}
     {#each SHEET_LAYOUTS as one (one.id)}
-      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putSheetLayout(one.id)}>
+      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
         <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
         <span class="sheet-tool-word">{one.title} layout</span>
       </button>
     {/each}
+    <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>
+      <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
+      <span class="sheet-tool-word">Sound</span>
+    </button>
+    <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>
+      <span class="sheet-tool-glyph"><Glyph name="sparkles" size="sm" /></span>
+      <span class="sheet-tool-word">Animations</span>
+    </button>
+    <button type="button" class="sheet-tool" aria-pressed={$rollView.labels} onclick={() => rollView.update((held) => ({ ...held, labels: !held.labels }))}>
+      <span class="sheet-tool-glyph"><Glyph name="tag" size="sm" /></span>
+      <span class="sheet-tool-word">Labels</span>
+    </button>
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
       <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
       <span class="sheet-tool-word">Change theme</span>
@@ -695,10 +702,6 @@
     <Background />
   {/snippet}
 
-  {#if loaded && views.length > 1}
-    {@render marks()}
-  {/if}
-
   {#if missing}
     <p class="sheet-alarm" role="alert">{missing}</p>
   {:else if loaded && view === 'dock' && campaign && fleet}
@@ -714,19 +717,15 @@
       <Bestiary campaignId={campaign.id} />
     </div>
   {:else if loaded}
-    <div class="sheet-band" style:--sheet-marks={views.length > 1 ? views.length : 0}>
-      <header class="sheet-crown" class:dnd-frame={true} class:dnd-map={true}>
-        {@render face('md')}
+    <div class="sheet-band">
+      <header class="sheet-crown">
+        {@render face('sm')}
         <span class="sheet-lines">
           <span class="sheet-title">
             {@render named()}
-            <span class="sheet-level">
-              <span class="sheet-level-word">Level</span>
-              <span class="sheet-level-figure">{$info.level || 1}</span>
-            </span>
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">{kin}</span>
+            <span class="sheet-kin">Level {$info.level || 1} · {kin}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -738,9 +737,6 @@
           {@render rests()}
         </span>
       </header>
-      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <HitPoints onrest={() => (shortResting = true)} />
-      </div>
     </div>
 
     <ShortRestDialog bind:isOpen={shortResting} />
@@ -771,7 +767,9 @@
           >
             {#snippet item(placed)}
               <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
-              {#if placed.id === 'saves'}
+              {#if placed.id === 'hp'}
+                {@render hitPoints()}
+              {:else if placed.id === 'saves'}
                 {@render group('saves', 'Saving throws', saves)}
               {:else if placed.id === 'rules'}
                 {@render group('rules', 'Rules', ruleBlocks)}
@@ -865,61 +863,6 @@
     background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .sheet-marks {
-    position: absolute;
-    inset-block-start: var(--space-2);
-    inset-inline-end: var(--shell-hold-pad);
-    z-index: 4;
-  }
-
-  .sheet-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-inline-size: 2.25rem;
-    block-size: 2.25rem;
-    padding: 0 var(--space-2);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--ink-dim);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
-  }
-
-  .sheet-mark-word {
-    position: absolute;
-    inline-size: var(--border-hair);
-    block-size: var(--border-hair);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .sheet-mark:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
-  }
-
-  .sheet-mark:active {
-    transform: scale(0.98);
-  }
-
-  .sheet-mark-on,
-  .sheet-mark-on:hover {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-
-  .sheet-mark:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
   }
 
   .sheet-dock,
@@ -1028,14 +971,10 @@
 
   .sheet-title {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  .sheet-title > :global(.dnd-iconbtn) {
-    color: var(--ink-faint);
   }
 
   .sheet-doom {
@@ -1065,9 +1004,11 @@
   .sheet-name {
     min-width: 0;
     margin: 0;
-    font-size: var(--text-2xl);
-    line-height: 1.15;
-    overflow-wrap: break-word;
+    overflow: hidden;
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .sheet-kin {
@@ -1079,10 +1020,6 @@
   }
 
   .sheet-band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(17rem, 36%, 26rem);
-    align-items: stretch;
-    gap: var(--space-4);
     min-width: 0;
   }
 
@@ -1090,48 +1027,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-5);
+    gap: var(--space-3);
     min-width: 0;
-    padding: var(--space-5) calc(var(--space-5) + var(--sheet-marks, 0) * (2.25rem + var(--space-1))) var(--space-5) var(--space-5);
-    border-radius: var(--radius-xl);
-    background: radial-gradient(ellipse 70% 120% at 90% 0%, var(--metal-wash), transparent 70%), var(--ground-raised);
+    padding-block: var(--space-2);
   }
 
   .sheet-lines {
     display: grid;
     flex: 1 1 12rem;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .sheet-level {
-    display: inline-flex;
-    flex: none;
-    align-items: baseline;
     gap: var(--space-1);
-    color: var(--metal);
-  }
-
-  .sheet-level-word {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-
-  .sheet-level-figure {
-    font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-
-  @container page (max-width: 48rem) {
-    .sheet-band {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    min-width: 0;
   }
 
   .sheet-meta {
@@ -1182,6 +1087,11 @@
   }
 
   .sheet-cell > :global(*) {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  .sheet-cell > .sheet-still > :global(*) {
     flex: 1 1 auto;
     min-block-size: 0;
   }
@@ -1247,11 +1157,6 @@
     margin-inline-start: auto;
   }
 
-  .sheet-head-tools > :global(.dnd-iconbtn),
-  .sheet-head-tools > .sheet-still > :global(.dnd-iconbtn) {
-    color: var(--ink-dim);
-  }
-
   .sheet-nav {
     display: flex;
     flex-wrap: wrap;
@@ -1259,7 +1164,7 @@
     gap: var(--space-2) var(--space-4);
     min-width: 0;
     padding-block: var(--space-2);
-    padding-inline: var(--shell-hold-pad) calc(var(--shell-hold-pad) + var(--sheet-marks) * (2.25rem + var(--space-1)) + var(--space-3));
+    padding-inline: var(--shell-hold-pad);
     background: var(--ground);
   }
 
@@ -1305,6 +1210,20 @@
     min-width: 0;
   }
 
+  .sheet-vitals > .sheet-still > :global(*) {
+    grid-column: 1 / -1;
+  }
+
+  @container page (min-width: 1100px) {
+    .sheet-vitals {
+      grid-template-columns: minmax(0, 2.3fr) repeat(var(--sheet-tiles), minmax(0, 1fr));
+    }
+
+    .sheet-vitals > .sheet-still > :global(*) {
+      grid-column: auto;
+    }
+  }
+
   .sheet-stats {
     display: grid;
     grid-auto-flow: column;
@@ -1322,9 +1241,7 @@
 
   @container page (max-width: 40rem) {
     .sheet-vitals {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      grid-template-columns: none;
+      grid-template-columns: repeat(var(--sheet-tiles), minmax(0, 1fr));
       gap: var(--space-1);
     }
   }
@@ -1332,7 +1249,6 @@
   .sheet-columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-    align-items: start;
     gap: var(--space-4);
     min-width: 0;
   }
@@ -1342,6 +1258,11 @@
     flex-direction: column;
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .sheet-stack > :global(*) {
+    flex: 1 1 auto;
+    min-block-size: 0;
   }
 
   @container page (min-width: 1100px) {
@@ -1358,7 +1279,7 @@
   @media (max-width: 40rem) {
     .sheet-nav {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) calc(var(--sheet-marks) * (2.75rem + var(--space-1)));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-2);
       padding-inline: var(--space-3);
     }

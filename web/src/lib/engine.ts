@@ -56,9 +56,10 @@ export interface RollView {
   grouped: boolean
   others: boolean
   dice: DiceStyle
+  labels: boolean
 }
 
-const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal' }
+const ROLL_VIEW: RollView = { detail: 'full', grouped: true, others: true, dice: 'metal', labels: true }
 
 export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localStorage.getItem('roll_view') || '{}') })
 

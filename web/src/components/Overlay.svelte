@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { get } from 'svelte/store';
+  import { rollView } from '$lib/engine';
   
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -528,6 +530,7 @@
     animate();
     
     const handleDamageEvent = (event: CustomEvent) => {
+      if (!get(rollView).labels) return;
       const { damage, type, x, y } = event.detail;
       addDamageText(damage, type, x, y);
     };
@@ -538,6 +541,7 @@
     };
     
     const handleFunnyText = (event: CustomEvent) => {
+      if (!get(rollView).labels) return;
       const { text, category, x, y } = event.detail;
       showText(text, category, x, y);
     };
@@ -604,10 +608,6 @@
   .overlay-text {
     position: absolute;
     color: var(--ink);
-    padding: var(--space-1) var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: 1.4em;

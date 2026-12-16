@@ -20,11 +20,11 @@
   }
 </script>
 
-<button type="button" class="save" class:save-proficient={proficient} title="Roll {title} save" onclick={roll}>
+<div class="save" class:save-proficient={proficient}>
   <span class="save-pip"></span>
   <span class="save-short">{short}</span>
-  <span class="save-bonus">{sign}{modifier}</span>
-</button>
+  <button type="button" class="save-bonus" title="Roll {title} save" onclick={roll}>{sign}{modifier}</button>
+</div>
 
 <style>
   .save {
@@ -33,27 +33,8 @@
     gap: var(--space-3);
     min-width: 0;
     min-block-size: 2.25rem;
-    padding: var(--space-1) var(--space-2);
-    border: none;
-    border-radius: var(--radius-md);
-    background: none;
-    font: inherit;
+    padding: 0 var(--space-2);
     color: var(--ink);
-    cursor: pointer;
-    transition: background-color var(--speed) var(--ease);
-  }
-
-  .save:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-
-  .save:active {
-    transform: scale(0.98);
-  }
-
-  .save:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
   }
 
   .save-pip {
@@ -79,21 +60,37 @@
 
   .save-bonus {
     flex: none;
-    min-inline-size: 2.75rem;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
     font-family: var(--font-figures);
     font-size: var(--text-md);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1.6;
-    text-align: end;
+    text-align: center;
     color: var(--ink-dim);
+    cursor: pointer;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .save-bonus:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  .save-bonus:active {
+    transform: scale(0.98);
+  }
+
+  .save-bonus:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .save-proficient .save-bonus {
-    background: var(--metal-wash);
-    text-align: center;
     color: var(--metal-bright);
   }
 </style>
