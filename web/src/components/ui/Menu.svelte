@@ -15,11 +15,11 @@
     groups,
     onpick
   }: {
-    /** The word on the button that opens the menu. */
+    /** The word on the button that opens the menu, or its accessible name when a glyph stands in for it. */
     label: string
     /** Native tooltip of the button. */
     title?: string
-    /** Draws the opener as this glyph alone, the label kept as its accessible name, for a row's actions behind three dots. */
+    /** Opens the menu from a glyph button in place of the worded one. */
     glyph?: GlyphName
     /** The choices, each group under a quiet heading of its own. */
     groups: MenuGroup[]
@@ -85,7 +85,7 @@
 
 <span bind:this={anchor} class="dnd-menu">
   {#if glyph}
-    <IconBtn title={title ?? label} active={open} expanded={open} onclick={show}><Glyph name={glyph} size="sm" /></IconBtn>
+    <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} size="sm" /></IconBtn>
   {:else}
     <Button variant="secondary" size="sm" {title} onclick={show}>
       {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} size="sm" />
