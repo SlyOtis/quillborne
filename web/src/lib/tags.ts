@@ -5,7 +5,7 @@ export type TagTone = 'metal' | 'ember' | 'verdigris' | 'bane' | 'ink'
 export type TagMark = { tag: string; glyph: GlyphName; tone: TagTone }
 
 const MARKS: { words: string[]; glyph: GlyphName; tone: TagTone }[] = [
-  { words: ['combat', 'damage', 'attack', 'weapon', 'versatile', 'finesse', 'thrown', 'reach', 'heavy', 'light', 'two-handed', 'ammunition', 'loading'], glyph: 'weapon', tone: 'ember' },
+  { words: ['combat', 'damage', 'attack', 'weapon', 'versatile', 'finesse', 'thrown', 'reach', 'heavy', 'two-handed', 'ammunition', 'loading'], glyph: 'weapon', tone: 'ember' },
   { words: ['healing', 'healer', 'heal', 'restoration', 'medicine'], glyph: 'heart', tone: 'verdigris' },
   { words: ['defence', 'defense', 'warding', 'protection', 'shield', 'armor', 'armour', 'medium', 'resistance'], glyph: 'shield', tone: 'metal' },
   { words: ['buff', 'magic', 'enchanted', 'arcane'], glyph: 'sparkles', tone: 'metal' },

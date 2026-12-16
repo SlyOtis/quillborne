@@ -575,12 +575,9 @@
                 {#if $currentCampaignId}
                     <Dropdown label="Whose items" glyph={side === PARTY ? 'group' : 'backpack'} value={side === PARTY ? PARTY : ''} options={[{value: '', label: 'Personal'}, {value: PARTY, label: 'Party'}]} onchange={value => putQuery({inventory: value || null}, 'push')} />
                 {/if}
-                <IconBtn title="Add item" onclick={() => openRoom()}>
-                    <Glyph name="add" />
-                </IconBtn>
             {/snippet}
             <IconBtn title="Groups" active={view === ''} onclick={() => putQuery({itemView: null}, 'push')}>
-                <Glyph name="list" />
+                <Glyph name="folder" />
             </IconBtn>
             <IconBtn title="Grid" active={view === 'grid'} onclick={() => putQuery({itemView: 'grid'}, 'push')}>
                 <Glyph name="thlarge" />
@@ -599,6 +596,7 @@
     {#if side === PARTY}
         <Section title="Party inventory" note={[partyName, `${partyWeight} lb`].filter(Boolean).join(' · ')}>
             {#snippet actions()}
+                <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
                 {#if $rules.system && stash}
                     {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
                 {/if}
@@ -633,6 +631,9 @@
             <span class="picker-note" role="alert">{identifyError}</span>
         {/if}
         <Section title="My inventory" note="{listed.length} · {getWeight(listed)} lb">
+            {#snippet actions()}
+                <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
+            {/snippet}
             {#if view === 'table'}
                 {@render table(listed, false)}
             {:else if view === 'grid'}
@@ -714,7 +715,7 @@
                     <li class="row" class:row-rolled={at === $info.trinket}>
                         <span class="row-roll" title="Rolled as {at + 1} on the d{trinkets.length}">{at + 1}</span>
                         <span class="row-name row-text">{one}</span>
-                        {#if at === $info.trinket}<span class="tag tag-on">Rolled</span>{/if}
+                        {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
                         <span class="row-acts">
                             <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at))} />
                         </span>
@@ -977,7 +978,6 @@
             {#if key === 'name' && item}
                 <span class="row-name" class:row-glow={Boolean(item.attunement?.attuned)} style:--item-ink={getRarityInk(item.rarity)}>
                     <b>{item.title}</b>
-                    {@render marks(item)}
                 </span>
             {:else}
                 {row[key] ?? ''}
@@ -1310,12 +1310,12 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-3);
         min-width: 0;
     }
 
-    .tools > :global(:first-child) {
-        flex: 1 1 16rem;
+    .tools > :global(.dnd-searchinput) {
+        flex: 1 1 calc(var(--space-8) * 2);
         min-width: 0;
     }
 
@@ -1769,7 +1769,6 @@
         background-color: var(--ground-veil);
     }
 
-    .row-attuned,
     .row-rolled {
         background-color: var(--metal-wash);
     }
