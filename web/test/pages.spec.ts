@@ -11,7 +11,6 @@ const names = [
   'CharacterRacePage',
   'CampaignCreatePage',
   'SourcePage',
-  'UserPage',
   'PlayerPage'
 ] as const
 
@@ -152,21 +151,12 @@ describe('no text character stands in for an icon', () => {
     expect(at('CharacterCreatePage').source).toMatch(
       /<span class="dnd-empty-mark"><Ornament name="portrait" tone="metal" \/><\/span>/
     )
-    expect(at('UserPage').source).toMatch(
-      /<span class="dnd-empty-mark"><Ornament name="quatrefoil" tone="metal" \/><\/span>/
-    )
   })
 
   it('draws the score drop as a glyph and not a multiplication sign', () => {
     const page = at('CharacterCreatePage').source
     expect(page).toContain('class="make-score-drop"')
     expect(page).toMatch(/<Glyph name="close" \/><\/button>/)
-  })
-
-  it('sets the user crest on a masked plate', () => {
-    expect(at('UserPage').source).toMatch(
-      /<span class="user-plate dnd-shield"><\/span>\s*<Ornament name="rosette" tone="metal" \/>/
-    )
   })
 
   it('sets the settled pick in an arched niche', () => {
@@ -276,7 +266,7 @@ describe('every page imports only what it draws with', () => {
     for (const [name, page] of pages) {
       expect(page.source, name).not.toContain('StoredImage')
     }
-    expect(at('UserPage').source).toContain('<Portrait')
+    expect(at('PlayerPage').source).toContain('<Portrait')
     expect(at('SourcePage').source).toContain('<Portrait')
     expect(at('CharacterCreatePage').source).toContain('<Portrait')
   })

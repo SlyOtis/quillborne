@@ -85,6 +85,7 @@ import {
   getCharacterMetadata,
   getCharacters,
   getProfile,
+  getProfiles,
   getResources,
   postCampaignCharacter,
   postCampaignChat,
@@ -597,11 +598,11 @@ describe('the profile', () => {
     expect(wire.calls.map((call) => call.path)).toEqual(['/profile', '/profile/dis'])
   })
 
-  it('asks what the reader may do with a profile only when told to', async () => {
-    await getProfile('dis', { access: true })
-    await getProfile(undefined, { access: true })
+  it('asks what the reader may do with the profiles it lists only when told to', async () => {
+    await getProfiles(['dis'], { access: true })
+    await getProfiles(['dis'])
 
-    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/dis?with=access', '/profile?with=access'])
+    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/list?ids=dis&with=access', '/profile/list?ids=dis'])
   })
 
   it('adds and drops a friend', async () => {

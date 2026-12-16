@@ -5,6 +5,7 @@
   import Field from '$components/ui/Field.svelte';
   import Glyph from '$components/ui/Glyph.svelte';
   import { aiService } from '$lib/ai';
+  import { getDateText } from '$lib/dates';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
 
   let { isOpen = $bindable(false) } = $props();
@@ -400,7 +401,7 @@
         return;
       }
 
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = getDateText(new Date(), 'iso');
       
       const itemsBlob = new Blob([itemsSchemaData], {type: 'application/json'});
       const itemsLink = document.createElement('a');
@@ -449,7 +450,7 @@
 
   function getSourceDescription(source: any): string {
     const className = source.extractedData?.className;
-    const processedAt = new Date(source.processedAt).toLocaleDateString();
+    const processedAt = getDateText(source.processedAt);
     
     if (className) {
       return `${className} - imported ${processedAt}`;

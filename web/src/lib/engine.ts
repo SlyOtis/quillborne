@@ -10,6 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
+import { getDateTimeText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
@@ -72,6 +73,30 @@ export const rollView = writable<RollView>({ ...ROLL_VIEW, ...JSON.parse(localSt
 rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(value)))
 
 rollMode.set(get(rollView).mode)
+
+export const DICE_THROWS: { id: DiceThrow, title: string, glyph: 'cube' | 'square' | 'close' }[] = [
+  { id: "3d", title: "Thrown in 3D", glyph: "cube" },
+  { id: "simple", title: "A simple die", glyph: "square" },
+  { id: "off", title: "No throw", glyph: "close" }
+]
+
+export const ROLL_MODES: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
+  { id: "normal", title: "Straight", glyph: "minus" },
+  { id: "advantage", title: "With advantage", glyph: "arrowup" },
+  { id: "disadvantage", title: "With disadvantage", glyph: "arrowdown" }
+]
+
+/** Sets the way every d20 rolls until it is changed again. */
+export function putRollMode(next: RollMode) {
+  rollView.update((view) => ({ ...view, mode: next }))
+  rollMode.set(next)
+}
+
+/** Throws one d20 in the reader's dice style and throw, kept out of the log. */
+export function postTestThrow() {
+  const view = get(rollView)
+  void import('./dice').then(({ postThrow }) => postThrow([{ die: 20, rolls: [Math.ceil(Math.random() * 20)] }], view.dice, view.throwing, 'A test die'))
+}
 
 export function deleteRollView() {
   rollView.set({ ...ROLL_VIEW })
@@ -722,18 +747,16 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
   };
 }
 
-const STAMP: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-
 /** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
 export function getUseLine(entry: Statistics): string {
   if (!entry.last_used_at) return 'Not used yet';
   const uses = entry.use_count ?? 0;
-  return [`Last used ${new Date(entry.last_used_at).toLocaleString('en-GB', STAMP)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
 }
 
 /** The statistics of an entry as the lines of its detail, each one it holds. */
 export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
-  const stamp = (at: string | undefined) => (at ? new Date(at).toLocaleString('en-GB', STAMP) : '');
+  const stamp = (at: string | undefined) => (at ? getDateTimeText(at) : '');
   return [
     { label: 'Added', value: stamp(entry.created_at) },
     { label: 'Changed', value: stamp(entry.updated_at) },
@@ -748,7 +771,7 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
 
 /** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
 export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
-  return spell.prepared_at ? `Prepared ${new Date(spell.prepared_at).toLocaleString('en-GB', STAMP)}` : '';
+  return spell.prepared_at ? `Prepared ${getDateTimeText(spell.prepared_at)}` : '';
 }
 
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */
