@@ -882,8 +882,7 @@ a:hover {
   color: var(--ink);
 }
 
-.dnd-facts input,
-.dnd-facts select {
+.dnd-facts input {
   width: 100%;
   min-width: 0;
   padding: var(--space-0) 0;
@@ -897,13 +896,11 @@ a:hover {
   transition: border-color var(--speed) var(--ease);
 }
 
-.dnd-facts input:hover,
-.dnd-facts select:hover {
+.dnd-facts input:hover {
   border-bottom-color: var(--stone);
 }
 
-.dnd-facts input:focus-visible,
-.dnd-facts select:focus-visible {
+.dnd-facts input:focus-visible {
   outline: none;
   box-shadow: none;
   border-bottom-color: var(--metal);
@@ -945,8 +942,7 @@ a:hover {
 }
 
 input,
-textarea,
-select {
+textarea {
   caret-color: var(--metal);
   accent-color: var(--metal);
 }

@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import Glyph from './Glyph.svelte'
 
   const {
     label,
@@ -48,7 +47,6 @@
   <div class="dnd-field-row">
     <div class="dnd-field-well">
       {@render children?.()}
-      <span class="dnd-field-chevron" aria-hidden="true"><Glyph name="chevrondown" size="sm" /></span>
       <span class="dnd-field-mark" aria-hidden="true"></span>
     </div>
     {#if action}
@@ -118,24 +116,6 @@
     min-width: 0;
   }
 
-  .dnd-field-chevron {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: var(--field-end);
-    display: none;
-    transform: translateY(-50%);
-    color: var(--ink-faint);
-    pointer-events: none;
-  }
-
-  .dnd-field-well:has(> :global(select)) > .dnd-field-chevron {
-    display: flex;
-  }
-
-  .dnd-field-well:has(> :global(select:disabled)) > .dnd-field-chevron {
-    opacity: 0.4;
-  }
-
   .dnd-field-mark {
     position: absolute;
     top: 50%;
@@ -149,7 +129,7 @@
     transition: background-color var(--speed) var(--ease);
   }
 
-  .dnd-field-well:has(> :global(select)) > .dnd-field-mark,
+  .dnd-field-well:has(> :global(.dnd-dropdown)) > .dnd-field-mark,
   .dnd-field-well:has(> :global(input[type="number"])) > .dnd-field-mark {
     inset-inline-end: calc(var(--field-end) + var(--space-5));
   }
@@ -173,8 +153,7 @@
   }
 
   .dnd-field :global(input),
-  .dnd-field :global(textarea),
-  .dnd-field :global(select) {
+  .dnd-field :global(textarea) {
     width: 100%;
     min-height: 2.25rem;
     padding: var(--space-1) var(--space-3);
@@ -188,15 +167,19 @@
     transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
 
-  .dnd-field :global(select) {
-    padding-inline-end: calc(var(--field-end) + var(--space-5) + var(--space-3));
-    appearance: none;
-    cursor: pointer;
+  .dnd-field :global(.dnd-dropdown) {
+    flex: 1;
+    width: 100%;
+    border-radius: var(--radius-md);
   }
 
-  .dnd-field :global(select option) {
-    background: var(--ground-raised);
-    color: var(--ink);
+  .dnd-field :global(.dnd-dropdown-pick) {
+    padding-inline: var(--space-3) calc(var(--field-end) + var(--space-5) + var(--space-3));
+    font-weight: 400;
+  }
+
+  .dnd-field :global(.dnd-dropdown-chevron) {
+    inset-inline-end: var(--field-end);
   }
 
   .dnd-field :global(input[type="number"]) {
@@ -215,23 +198,21 @@
   }
 
   .dnd-field :global(input:hover),
-  .dnd-field :global(textarea:hover),
-  .dnd-field :global(select:hover) {
+  .dnd-field :global(textarea:hover) {
     background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-field-valid :global(input),
   .dnd-field-valid :global(textarea),
-  .dnd-field-valid :global(select),
+  .dnd-field-valid :global(.dnd-dropdown),
   .dnd-field-invalid :global(input),
   .dnd-field-invalid :global(textarea),
-  .dnd-field-invalid :global(select) {
+  .dnd-field-invalid :global(.dnd-dropdown) {
     box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--field-light) 60%, transparent);
   }
 
   .dnd-field :global(input:focus),
-  .dnd-field :global(textarea:focus),
-  .dnd-field :global(select:focus) {
+  .dnd-field :global(textarea:focus) {
     outline: none;
     box-shadow: var(--focus-ring);
   }

@@ -96,6 +96,11 @@
     feature: ''
   })
 
+  const RESOLVES = [
+    {value: 'none', label: 'Nothing'},
+    {value: 'attack', label: 'Spell attack'},
+    {value: 'save', label: 'Saving throw'}
+  ]
   let draft = $state<Draft | null>(null)
   let slotsOpen = $state(false)
   let classesOpen = $state(false)
@@ -167,8 +172,8 @@
   const renderDamage = (damage: Damage) =>
     `${damage.amount}d${damage.dice}${damage.bonus ? ` + ${damage.bonus}` : ''}${damage.type ? ` ${damage.type}` : ''}`
 
-  function putModifier(event: Event) {
-    putSpellcasting({...spellcasting, modifier: (event.target as HTMLSelectElement).value})
+  function putModifier(modifier: string) {
+    putSpellcasting({...spellcasting, modifier})
   }
 
   function putSlotMax(level: number, event: Event) {
@@ -278,12 +283,13 @@
     <div class="casting">
     <div class="head">
         <Field label="Spellcasting ability" id="spell-ability">
-            <select id="spell-ability" value={spellcasting.modifier} onchange={putModifier}>
-                <option value="">None</option>
-                {#each attributes as attribute (attribute.id)}
-                    <option value={attribute.id}>{attribute.title}</option>
-                {/each}
-            </select>
+            <Dropdown
+                id="spell-ability"
+                label="Spellcasting ability"
+                value={spellcasting.modifier}
+                options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))]}
+                onchange={putModifier}
+            />
         </Field>
         <dl class="figures">
             {#each lines as line (line.id)}
@@ -307,11 +313,13 @@
                         <input id="class-title-{one.id}" value={one.title} onchange={event => putClass(one.id, {title: event.currentTarget.value})} />
                     </Field>
                     <Field label="Ability" id="class-ability-{one.id}">
-                        <select id="class-ability-{one.id}" value={one.ability} onchange={event => putClass(one.id, {ability: event.currentTarget.value})}>
-                            {#each attributes as attribute (attribute.id)}
-                                <option value={attribute.id}>{attribute.title}</option>
-                            {/each}
-                        </select>
+                        <Dropdown
+                            id="class-ability-{one.id}"
+                            label="Ability"
+                            value={one.ability}
+                            options={attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))}
+                            onchange={(ability) => putClass(one.id, {ability})}
+                        />
                     </Field>
                     <Field label="Bonus" id="class-bonus-{one.id}">
                         <input id="class-bonus-{one.id}" type="number" value={one.bonus ?? 0} onchange={event => putClass(one.id, {bonus: Number(event.currentTarget.value) || 0})} />
@@ -398,59 +406,72 @@
                 <input id="spell-school" bind:value={draft.school} />
             </Field>
             <Field label="Class" id="spell-class">
-                <select id="spell-class" bind:value={draft.class}>
-                    <option value="">None</option>
-                    {#each classes as one (one.id)}
-                        <option value={one.id}>{one.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-class"
+                    label="Class"
+                    bind:value={draft.class}
+                    options={[{value: '', label: 'None'}, ...classes.map((one) => ({value: one.id, label: one.title}))]}
+                />
             </Field>
             <Field label="Resolves by" id="spell-resolve">
-                <select id="spell-resolve" bind:value={draft.resolve}>
-                    <option value="none">Nothing</option>
-                    <option value="attack">Spell attack</option>
-                    <option value="save">Saving throw</option>
-                </select>
+                <Dropdown
+                    id="spell-resolve"
+                    label="Resolves by"
+                    value={draft.resolve}
+                    options={RESOLVES}
+                    onchange={(next) => {
+                        if (draft) draft.resolve = next as Draft['resolve']
+                    }}
+                />
             </Field>
             {#if draft.resolve === 'save'}
                 <Field label="Save" id="spell-save">
-                    <select id="spell-save" bind:value={draft.save}>
-                        {#each attributes as attribute (attribute.id)}
-                            <option value={attribute.id}>{attribute.title}</option>
-                        {/each}
-                    </select>
+                    <Dropdown
+                        id="spell-save"
+                        label="Save"
+                        bind:value={draft.save}
+                        options={attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))}
+                    />
                 </Field>
             {/if}
             <Field label="Damage dice" id="spell-dice-amount">
                 <input id="spell-dice-amount" type="number" min="0" bind:value={draft.damage.amount} />
             </Field>
             <Field label="Die" id="spell-die">
-                <select id="spell-die" bind:value={draft.damage.dice}>
-                    {#each [4, 6, 8, 10, 12, 20] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-die"
+                    label="Die"
+                    value={String(draft.damage.dice)}
+                    options={[4, 6, 8, 10, 12, 20].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.damage.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Bonus" id="spell-bonus">
                 <input id="spell-bonus" type="number" bind:value={draft.damage.bonus} />
             </Field>
             <Field label="Damage type" id="spell-damage-type">
-                <select id="spell-damage-type" bind:value={draft.damage.type}>
-                    <option value="">None</option>
-                    {#each $rules.system?.damageTypes ?? [] as damage (damage.id)}
-                        <option value={damage.id}>{damage.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-damage-type"
+                    label="Damage type"
+                    bind:value={draft.damage.type}
+                    options={[{value: '', label: 'None'}, ...(.system?.damageTypes ?? []).map((damage) => ({value: damage.id, label: damage.title}))]}
+                />
             </Field>
             <Field label="Healing dice" id="spell-heal-amount">
                 <input id="spell-heal-amount" type="number" min="0" bind:value={draft.healing.amount} />
             </Field>
             <Field label="Healing die" id="spell-heal-die">
-                <select id="spell-heal-die" bind:value={draft.healing.dice}>
-                    {#each [4, 6, 8, 10, 12] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-heal-die"
+                    label="Healing die"
+                    value={String(draft.healing.dice)}
+                    options={[4, 6, 8, 10, 12].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.healing.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Healing bonus" id="spell-heal-bonus">
                 <input id="spell-heal-bonus" type="number" bind:value={draft.healing.bonus} />
@@ -459,19 +480,23 @@
                 <input id="spell-higher-amount" type="number" min="0" bind:value={draft.higherLevel.amount} />
             </Field>
             <Field label="Higher die" id="spell-higher-die">
-                <select id="spell-higher-die" bind:value={draft.higherLevel.dice}>
-                    {#each [4, 6, 8, 10, 12] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-higher-die"
+                    label="Higher die"
+                    value={String(draft.higherLevel.dice)}
+                    options={[4, 6, 8, 10, 12].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.higherLevel.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Free cast from" id="spell-feature">
-                <select id="spell-feature" bind:value={draft.feature}>
-                    <option value="">No feature</option>
-                    {#each limited as feat (feat.id)}
-                        <option value={feat.id}>{feat.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-feature"
+                    label="Free cast from"
+                    bind:value={draft.feature}
+                    options={[{value: '', label: 'No feature'}, ...limited.map((feat) => ({value: feat.id, label: feat.title}))]}
+                />
             </Field>
             <Field label="Concentration" id="spell-concentration">
                 <input id="spell-concentration" type="checkbox" bind:checked={draft.concentration} />

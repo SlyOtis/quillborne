@@ -11,6 +11,7 @@
   import { postNotice } from "$lib/stores/ui.store";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
+  import Dropdown from "$components/ui/Dropdown.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
@@ -385,16 +386,14 @@
         </Field>
 
         <Field label="Rule system" id="character-system" help={chosen?.description}>
-          <select
+          <Dropdown
             id="character-system"
+            label="Rule system"
             value={chosen?.id}
             disabled={systems.length === 0}
-            onchange={(event) => putSystem(event.currentTarget.value)}
-          >
-            {#each systems as system (system.id)}
-              <option value={system.id}>{system.title}</option>
-            {/each}
-          </select>
+            options={systems.map((system) => ({ value: system.id, label: system.title }))}
+            onchange={putSystem}
+          />
         </Field>
       </div>
     </div>

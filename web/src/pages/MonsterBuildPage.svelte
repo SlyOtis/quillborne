@@ -17,6 +17,7 @@
   import { createPoll, slashCommands } from '$lib/blocks'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
@@ -132,6 +133,24 @@
 
   const shown = $derived(draft ? { ...draft, stats: getStoredStats(draft.stats) } : null)
   const block = $derived(system && shown ? getMonsterBlock(system, shown) : null)
+  const tiers = $derived((system?.tiers ?? []).map((one) => ({ value: String(one.value), label: one.name })))
+  const abilities = $derived((system?.abilities ?? []).map((one) => ({ value: one.id, label: one.name })))
+  const challenges = $derived.by(() => {
+    const held = system
+    if (!held) return []
+    return held.challenges.map((one) => ({ value: String(one.value), label: `${one.name} (${held.labels.experience} ${one.xp.toLocaleString('en-US')})` }))
+  })
+  const recharges = $derived.by(() => {
+    const held = system
+    if (!held) return []
+    return [
+      { value: '0', label: 'None' },
+      ...Array.from({ length: held.rechargeDie - 1 }, (_, step) => step + 2).map((low) => ({
+        value: String(low),
+        label: low < held.rechargeDie ? `${low}\u2013${held.rechargeDie}` : String(low)
+      }))
+    ]
+  })
   const unnamed = $derived(tried && !draft?.name.trim())
   const tagOptions = $derived(tags.map((tag) => ({ id: tag.id, mark: '#', name: tag.name })))
   const defences = $derived<{ key: ListKey; label: string; entries: MonsterEntry[]; free?: boolean }[]>(
@@ -286,17 +305,23 @@
           <input id="{at}-{index}-dice" type="number" min="0" bind:value={line.dice} />
         </Field>
         <Field id="{at}-{index}-die" label="Die">
-          <select id="{at}-{index}-die" bind:value={line.die}>
-            {#each FORMULA_DICE as die (die)}<option value={die}>d{die}</option>{/each}
-          </select>
+          <Dropdown
+            id="{at}-{index}-die"
+            label="Die"
+            bind:value={() => String(line.die), (value) => (line.die = Number(value))}
+            options={FORMULA_DICE.map((die) => ({ value: String(die), label: `d${die}` }))}
+          />
         </Field>
         <Field id="{at}-{index}-bonus" label="Flat bonus">
           <input id="{at}-{index}-bonus" type="number" bind:value={line.bonus} />
         </Field>
         <Field id="{at}-{index}-type" label="Damage type">
-          <select id="{at}-{index}-type" bind:value={line.type}>
-            {#each system?.damageTypes ?? [] as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-          </select>
+          <Dropdown
+            id="{at}-{index}-type"
+            label="Damage type"
+            bind:value={line.type}
+            options={(system?.damageTypes ?? []).map((one) => ({ value: one.id, label: one.name }))}
+          />
         </Field>
         <label class="forge-check">
           <input type="checkbox" bind:checked={line.ability} />
@@ -363,26 +388,21 @@
             </Field>
             <div class="forge-fields">
               <Field id="forge-size" label="Size">
-                <select id="forge-size" bind:value={draft.size}>
-                  {#each system.sizes as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-size" label="Size" bind:value={draft.size} options={system.sizes.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-type" label="Type">
-                <select id="forge-type" bind:value={draft.type}>
-                  {#each system.types as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-type" label="Type" bind:value={draft.type} options={system.types.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-alignment" label="Alignment">
-                <select id="forge-alignment" bind:value={draft.alignment}>
-                  {#each system.alignments as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-alignment" label="Alignment" bind:value={draft.alignment} options={system.alignments.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-challenge" label="Challenge">
-                <select id="forge-challenge" bind:value={draft.challenge}>
-                  {#each system.challenges as one (one.value)}
-                    <option value={one.value}>{one.name} ({system.labels.experience} {one.xp.toLocaleString('en-US')})</option>
-                  {/each}
-                </select>
+                <Dropdown
+                  id="forge-challenge"
+                  label="Challenge"
+                  bind:value={() => String(draft?.challenge), (value) => draft && (draft.challenge = Number(value))}
+                  options={challenges}
+                />
               </Field>
             </div>
             <Picker
@@ -413,9 +433,12 @@
               <input id="forge-dice" type="number" min="1" bind:value={draft.stats.hit_dice} />
             </Field>
             <Field id="forge-initiative" label={system.labels.initiative}>
-              <select id="forge-initiative" bind:value={draft.stats.initiative}>
-                {#each system.tiers as one (one.value)}<option value={one.value}>{one.name}</option>{/each}
-              </select>
+              <Dropdown
+                id="forge-initiative"
+                label={system.labels.initiative}
+                bind:value={() => String(draft?.stats.initiative), (value) => draft && (draft.stats.initiative = Number(value))}
+                options={tiers}
+              />
             </Field>
           </div>
         </Section>
@@ -459,13 +482,13 @@
           <div class="forge-fields">
             {#each system.skills as skill (skill.id)}
               <Field id="forge-skill-{skill.id}" label={skill.name}>
-                <select
+                <Dropdown
                   id="forge-skill-{skill.id}"
-                  value={draft.stats.skills[skill.id] ?? 0}
-                  onchange={(event) => draft && (draft.stats.skills[skill.id] = Number(event.currentTarget.value))}
-                >
-                  {#each system.tiers as one (one.value)}<option value={one.value}>{one.name}</option>{/each}
-                </select>
+                  label={skill.name}
+                  value={String(draft.stats.skills[skill.id] ?? 0)}
+                  options={tiers}
+                  onchange={(next) => draft && (draft.stats.skills[skill.id] = Number(next))}
+                />
               </Field>
             {/each}
           </div>
@@ -533,12 +556,12 @@
                       <span>Saving throw</span>
                     </label>
                     <Field id="{at}-recharge" label={system.labels.recharge}>
-                      <select id="{at}-recharge" bind:value={feature.recharge}>
-                        <option value={0}>None</option>
-                        {#each Array.from({ length: system.rechargeDie - 1 }, (_, step) => step + 2) as low (low)}
-                          <option value={low}>{low < system.rechargeDie ? `${low}\u2013${system.rechargeDie}` : low}</option>
-                        {/each}
-                      </select>
+                      <Dropdown
+                        id="{at}-recharge"
+                        label={system.labels.recharge}
+                        bind:value={() => String(feature.recharge), (value) => (feature.recharge = Number(value))}
+                        options={recharges}
+                      />
                     </Field>
                     <Field id="{at}-uses" label="Uses per day">
                       <input id="{at}-uses" type="number" min="0" bind:value={feature.uses} />
@@ -552,9 +575,7 @@
                   <div class="forge-shape-part" use:unfold={feature.attacks}>
                     <div class="forge-fields">
                       <Field id="{at}-attack-ability" label="Attack ability">
-                        <select id="{at}-attack-ability" bind:value={feature.attack.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
+                        <Dropdown id="{at}-attack-ability" label="Attack ability" bind:value={feature.attack.ability} options={abilities} />
                       </Field>
                       <Field id="{at}-attack-bonus" label="Bonus to hit">
                         <input id="{at}-attack-bonus" type="number" bind:value={feature.attack.bonus} />
@@ -574,14 +595,10 @@
                   <div class="forge-shape-part" use:unfold={feature.saves}>
                     <div class="forge-fields">
                       <Field id="{at}-save-ability" label="Saving throw of">
-                        <select id="{at}-save-ability" bind:value={feature.save.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
+                        <Dropdown id="{at}-save-ability" label="Saving throw of" bind:value={feature.save.ability} options={abilities} />
                       </Field>
                       <Field id="{at}-save-dc" label="{system.labels.dc} set by">
-                        <select id="{at}-save-dc" bind:value={feature.save.dc_ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
+                        <Dropdown id="{at}-save-dc" label="{system.labels.dc} set by" bind:value={feature.save.dc_ability} options={abilities} />
                       </Field>
                       <Field id="{at}-save-bonus" label="Bonus to the {system.labels.dc}">
                         <input id="{at}-save-bonus" type="number" bind:value={feature.save.bonus} />

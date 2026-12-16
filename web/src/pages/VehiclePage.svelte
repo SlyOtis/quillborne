@@ -22,6 +22,7 @@
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
@@ -343,12 +344,13 @@
                   ? `${system.crew.level} ${crewman.crewLevel} · PB +${crewman.proficiency} · ${crewman.perks.reduce((sum, entry) => sum + entry.count, 0)} perks`
                   : 'To hit and DCs name the ability; pick a character to fill in the numbers.'}
               >
-                <select id="ves-aboard" value={aboard} onchange={(event) => choose(event.currentTarget.value)}>
-                  <option value={NOBODY}>No character</option>
-                  {#each choices as entry (entry.id)}
-                    <option value={entry.id}>{entry.metadata.name}</option>
-                  {/each}
-                </select>
+                <Dropdown
+                  id="ves-aboard"
+                  label="Aboard"
+                  value={aboard}
+                  options={[{ value: NOBODY, label: 'No character' }, ...choices.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+                  onchange={choose}
+                />
               </Field>
             </div>
             <DeckSheet {ctx} {crewman} onperks={() => open('crew')} />

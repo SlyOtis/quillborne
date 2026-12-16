@@ -30,6 +30,7 @@
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Panel from '$components/ui/Panel.svelte'
@@ -420,11 +421,13 @@
       <div class="fray-body">
         {#if encounters.length > 0}
           <Field id="fray-chosen" label="Encounter">
-            <select id="fray-chosen" value={encounter?.id ?? ''} onchange={(event) => (chosen = event.currentTarget.value)}>
-              {#each encounters as entry (entry.id)}
-                <option value={entry.id}>{entry.title}{entry.is_active ? ', running' : ''}</option>
-              {/each}
-            </select>
+            <Dropdown
+              id="fray-chosen"
+              label="Encounter"
+              value={encounter?.id ?? ''}
+              options={encounters.map((entry) => ({ value: entry.id, label: `${entry.title}${entry.is_active ? ', running' : ''}` }))}
+              onchange={(next) => (chosen = next)}
+            />
           </Field>
         {/if}
 
@@ -550,12 +553,13 @@
         <div class="fray-body">
           <div class="fray-line">
             <Field id="fray-seat" label="A character of the party">
-              <select id="fray-seat" bind:value={seat} disabled={busy}>
-                <option value="">Choose a character</option>
-                {#each characters as entry (entry.id)}
-                  <option value={entry.id}>{entry.metadata.name}</option>
-                {/each}
-              </select>
+              <Dropdown
+                id="fray-seat"
+                label="A character of the party"
+                bind:value={seat}
+                disabled={busy}
+                options={[{ value: '', label: 'Choose a character' }, ...characters.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+              />
             </Field>
             <Button variant="secondary" size="sm" disabled={busy || !seat} onclick={joinCharacter}>Add</Button>
           </div>
@@ -567,12 +571,13 @@
 
           <div class="fray-grid">
             <Field id="fray-npc" label="An NPC of the campaign">
-              <select id="fray-npc" bind:value={npc} disabled={busy}>
-                <option value="">Choose one, or name someone below</option>
-                {#each npcs as entry (entry.id)}
-                  <option value={entry.id}>{entry.metadata.name}</option>
-                {/each}
-              </select>
+              <Dropdown
+                id="fray-npc"
+                label="An NPC of the campaign"
+                bind:value={npc}
+                disabled={busy}
+                options={[{ value: '', label: 'Choose one, or name someone below' }, ...npcs.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+              />
             </Field>
             <Field id="fray-other" label="Or someone unnamed">
               <input id="fray-other" type="text" placeholder="Goblin" bind:value={other} disabled={busy || Boolean(npc)} />
@@ -619,10 +624,13 @@
         <input id="fray-count" type="number" min="1" max="20" bind:value={count} disabled={busy} />
       </Field>
       <Field id="fray-rolled" label="Hit points">
-        <select id="fray-rolled" bind:value={mode} disabled={busy}>
-          <option value="average">Average</option>
-          <option value="rolled">Rolled with the hit dice</option>
-        </select>
+        <Dropdown
+          id="fray-rolled"
+          label="Hit points"
+          bind:value={mode}
+          disabled={busy}
+          options={[{ value: 'average', label: 'Average' }, { value: 'rolled', label: 'Rolled with the hit dice' }]}
+        />
       </Field>
     </div>
     <div class="fray-acts">
