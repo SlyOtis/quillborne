@@ -35,11 +35,6 @@
 
   type InventoryItem = Character['inventory'][number]
 
-  const {part = 'all'}: {
-    /** Which of the inventory is listed: all of it, the equipped gear with the attunement, or the items that are not equipped. */
-    part?: 'all' | 'gear' | 'items'
-  } = $props()
-
   const {inventory, info, currency} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -59,23 +54,24 @@
   let searchInput = $state('')
 
   let asked = $derived(searchInput.trim().toLowerCase())
-  let parted = $derived(part === 'all' ? $inventory : $inventory.filter(item => Boolean(item.equipped) === (part === 'gear')))
-  let filteredItems = $derived(parted.filter(isAsked))
-  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => parted.some(item => getItemFilter(item, $rules.system!) === one.id)))
+  let filteredItems = $derived($inventory.filter(isAsked))
+  let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $state('')
   let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
   let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
   let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
   let shownStores = $derived(stores.filter(store => (!storeQuick || quick === `in:${store.id}`) && getHeld(store).length > 0))
   let equipment = $derived(storeQuick ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
+  let gear = $derived(equipment.filter(item => item.equipped))
+  let loose = $derived(equipment.filter(item => !item.equipped))
   let sorted = $derived([
-    ...categories.map(one => ({id: `category/${one.id}`, title: one.title, items: equipment.filter(item => item.type === one.id)})),
-    {id: 'category/', title: 'Other', items: equipment.filter(item => !categories.some(one => one.id === item.type))}
+    ...categories.map(one => ({id: `category/${one.id}`, title: one.title, items: loose.filter(item => item.type === one.id)})),
+    {id: 'category/', title: 'Other', items: loose.filter(item => !categories.some(one => one.id === item.type))}
   ].filter(one => one.items.length))
   let folded = $state<string[]>([])
 
   let slots = $derived($rules.system?.items?.slots ?? [])
-  let worn = $derived(part === 'gear' && $rules.system ? getWornSlots($inventory, $rules.system) : [])
+  let worn = $derived($rules.system ? getWornSlots($inventory, $rules.system) : [])
   let pins = $derived(getSlotPins(slots))
   let chosen = $state(new URLSearchParams(location.search).get('slot') ?? '')
   let gearList = $state<HTMLElement>()
@@ -89,7 +85,7 @@
   }
 
   function isChosen(item: InventoryItem): boolean {
-    return part === 'gear' && Boolean(chosen) && item.equipped && getSlot(item) === chosen
+    return Boolean(chosen) && item.equipped && getSlot(item) === chosen
   }
 
   function putChosen(id: string) {
@@ -255,7 +251,7 @@
   }
 
   $effect(() => {
-    if (part === 'all' || room || !$inventory.some(item => item.origin && !item.unidentified)) return
+    if (room || !$inventory.some(item => item.origin && !item.unidentified)) return
     getItemRoom()
       .then(items => (room = items))
       .catch(reason => (roomError = reason instanceof Error ? reason.message : String(reason)))
@@ -411,7 +407,7 @@
 </script>
 
 <div class="root">
-    {#if $currentCampaignId && part !== 'gear'}
+    {#if $currentCampaignId}
         <PillTabs bind:value={side} even name="inventory-side" options={[{value: 'mine', label: 'My inventory'}, {value: PARTY, label: 'Party inventory'}]} />
     {/if}
     {#if side === PARTY}
@@ -527,19 +523,18 @@
                 <span>Cost</span>
                 <span>Notes</span>
             </li>
-            {#if part === 'items'}
-                {#each sorted as one (one.id)}
-                    {@render group(one.id, one.title, one.items, '')}
-                {/each}
-            {:else if equipment.length}
-                {@render group('equipment', 'Equipment', equipment, '')}
+            {#if gear.length}
+                {@render group('equipment', 'Equipment', gear, '')}
             {/if}
+            {#each sorted as one (one.id)}
+                {@render group(one.id, one.title, one.items, '')}
+            {/each}
             {#each shownStores as store (store.id)}
                 {@const held = getHeld(store)}
                 {@render group(store.id, store.title, held, `(${getContainerLoad($inventory, store)}/${store.properties?.capacity} lb${store.properties?.weightless ? ', weighing nothing' : ''})`, store)}
             {/each}
         </ul>
-        {#if attunement && part !== 'items'}
+        {#if attunement}
             <section class="bonds" aria-label="Attunement" bind:this={bonds}>
                 <Pool title="Attunement" note="{Math.max(0, attunement.slots - attunement.used)} free" max={attunement.slots} current={attunement.used} view="pips" />
                 {#if waiting}
@@ -693,14 +688,12 @@
                         <dt>Stored in</dt>
                         <dd><Dropdown label="Put {drawn.title} in a container" value={drawn.inside && getPlaces(drawn).some(one => one.value === drawn?.inside) ? drawn.inside : ''} options={getPlaces(drawn)} glyph="chest" onchange={value => drawn && putPlace(drawn, value)} /></dd>
                     {/if}
-                    {#if part !== 'all' && drawn.equippable && slots.length}
+                    {#if drawn.equippable && slots.length}
                         <dt>Slot</dt>
                         <dd><Dropdown label="Wear {drawn.title} in a body slot" value={getSlot(drawn)} options={getSlotOptions(drawn)} glyph="armor" onchange={value => drawn && putItem({...drawn, slot: value || undefined})} /></dd>
                     {/if}
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
-                    {#if part !== 'all'}
-                        {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
-                    {/if}
+                    {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
                 {/if}
             {/snippet}
             {#snippet acts()}
@@ -778,8 +771,8 @@
 
 {#snippet row(item: InventoryItem, depth: number)}
     {@const gives = getGives(item)}
-    {@const thumb = part === 'all' ? '' : getFace(item)}
-    {@const wornIn = part === 'gear' && item.equipped ? getSlot(item) : ''}
+    {@const thumb = getFace(item)}
+    {@const wornIn = item.equipped ? getSlot(item) : ''}
     <li class="item" class:item-on={isChosen(item)} aria-current={isChosen(item) || undefined} use:counted={{part: 'inventory', id: item.id}}>
         <div class="equippable center">
             {#if isUsed(item)}
@@ -831,7 +824,7 @@
             {#if (item.properties?.capacity ?? 0) > 0}
                 <span class="gives">Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb{item.properties?.weightless ? ', weighing nothing' : ''}</span>
             {/if}
-            {#if part !== 'all' && item.last_used_at}
+            {#if item.last_used_at}
                 <span class="stamp">{getUseLine(item)}</span>
             {/if}
             {#if item.grants && item.grants.charges.max > 0}

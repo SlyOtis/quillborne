@@ -132,8 +132,7 @@
     { id: 'actions', label: 'Actions', glyph: 'weapon' },
     { id: 'spells', label: 'Spells', glyph: 'sparkles' },
     { id: 'features', label: 'Features', glyph: 'book' },
-    { id: 'gear', label: 'Gear', glyph: 'armor' },
-    { id: 'items', label: 'Items', glyph: 'potion' },
+    { id: 'items', label: 'Items', glyph: 'backpack' },
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
@@ -486,10 +485,8 @@
     <SpellsTab/>
   {:else if id === 'features'}
     <FeaturesTab/>
-  {:else if id === 'gear'}
-    <InventoryTab part="gear"/>
   {:else if id === 'items'}
-    <InventoryTab part="items"/>
+    <InventoryTab/>
   {:else if id === 'story'}
     <BackgroundTab />
   {/if}
@@ -1314,9 +1311,26 @@
 
   .sheet-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
+  }
+
+  @container page (max-width: 48rem) {
+    .sheet-stats {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container page (max-width: 40rem) {
+    .sheet-vitals {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-columns: none;
+      gap: var(--space-1);
+    }
   }
 
   .sheet-stats :global(.dnd-stat) {
