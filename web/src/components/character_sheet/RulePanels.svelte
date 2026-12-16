@@ -4,6 +4,7 @@
   import type { RulesState } from '$lib/rules/store'
   import type { PanelField, ResolvedCharacter } from '$lib/rules/spec.types'
   import Pool from '$components/ui/Pool.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     skip = []
@@ -42,8 +43,8 @@
   <div class="dnd-rule-panels-error">{$rules.error}</div>
 {:else if $rules.resolved}
   {#each panels as panel (panel.id)}
-    <section class="dnd-rule-panel">
-      <h3 class="dnd-rule-panel-title">{panel.title}</h3>
+    <section class="dnd-rule-panel dnd-frame">
+      <Section title={panel.title}>
       <div class="dnd-rule-panel-body dnd-rule-panel-{panel.layout}">
         {#each panel.fields as field (field.source + field.id)}
           {#if field.source === 'pool'}
@@ -63,6 +64,7 @@
           {/if}
         {/each}
       </div>
+      </Section>
     </section>
   {/each}
 {/if}
@@ -75,17 +77,6 @@
     padding: var(--space-5);
     border-radius: var(--radius-lg);
     background: var(--ground-raised);
-  }
-
-  .dnd-rule-panel-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.25;
-    color: var(--ink);
   }
 
   .dnd-rule-panel-body {

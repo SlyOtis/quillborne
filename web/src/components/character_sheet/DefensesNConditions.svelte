@@ -7,6 +7,7 @@
   import Glyph from "$components/ui/Glyph.svelte";
   import {deleteCondition, putCondition} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
+  import Section from "$components/ui/Section.svelte";
 
   const {part = 'all'}: {
     /** Which of the two is drawn: both boxes, the defences alone, or the conditions as chips that set and lift each one the system names. */
@@ -45,8 +46,9 @@
 </script>
 
 {#if part === 'conditions'}
-<div class="root dnd-conditions">
-    <h2 class="title">Conditions</h2>
+<div class="root dnd-frame dnd-conditions">
+  <Section title="Conditions">
+    <div class="dnd-conditions-body">
     <div class="dnd-conditions-chips" role="group" aria-label="Conditions">
         {#each known as one (one.id)}
             <Chip on={isHeld(one.title)} onclick={() => putHeld(one.title, one.description)}>{one.title}</Chip>
@@ -60,12 +62,13 @@
     {:else}
         <p class="dnd-conditions-line dnd-conditions-none">No conditions.</p>
     {/each}
+    </div>
+  </Section>
 </div>
 {:else}
-<div class="root">
+<div class="root dnd-frame">
     <div class="boxes">
-    <div class="box">
-        <h2 class="title">Defences</h2>
+    <Section title="Defences">
         <div class="chips">
             {#each $info.defences ?? [] as defence (defence.title)}
                 <span class="chip"><span>{defence.title}</span></span>
@@ -80,10 +83,9 @@
                 <span class="none">None</span>
             {/if}
         </div>
-    </div>
+    </Section>
     {#if part === 'all'}
-    <div class="box">
-        <h2 class="title">Conditions</h2>
+    <Section title="Conditions">
         <div class="chips">
             {#each $info.conditions ?? [] as condition (condition.title)}
                 <span class="chip" title={condition.effects?.join(' ')}>
@@ -94,7 +96,7 @@
                 <span class="none">None</span>
             {/each}
         </div>
-    </div>
+    </Section>
     {/if}
     </div>
 </div>
@@ -117,24 +119,6 @@
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
         gap: var(--space-5);
         min-width: 0;
-    }
-
-    .box {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-        min-width: 0;
-    }
-
-    .title {
-        margin: 0;
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-lg);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        line-height: 1.25;
-        color: var(--ink);
     }
 
     .chips {
@@ -175,6 +159,13 @@
     .none {
         font-size: var(--text-sm);
         color: var(--ink-faint);
+    }
+
+    .dnd-conditions-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
     }
 
     .dnd-conditions-chips {
