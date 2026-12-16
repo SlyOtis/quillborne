@@ -19,6 +19,7 @@ export interface ReturnError {
 }
 
 export interface StreamEvent {
+  topic: string
   kind: string
   op: 'create' | 'update' | 'delete'
   id: string
