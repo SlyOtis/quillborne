@@ -428,8 +428,12 @@ import Toast from '$components/ui/Toast.svelte'
     gap: var(--space-3);
     height: var(--size-bar);
     padding: 0 var(--space-4);
-    background: var(--ground);
+    background: var(--ground-raised);
     z-index: 20;
+  }
+
+  .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+    --presence-ring: var(--ground-raised);
   }
 
   .dnd-shell-handle {
@@ -636,7 +640,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-chip {
     --chip-tail: 0.9em;
-    --chip-plate: var(--ground-raised);
+    --chip-plate: var(--ground-lift);
     --chip-face: calc(var(--size-face) + var(--space-2));
     --chip-line: color-mix(in srgb, var(--metal) 45%, transparent);
     --chip-cut: polygon(0 0, 100% 0, calc(100% - var(--chip-tail)) 50%, 100% 100%, 0 100%);
@@ -690,7 +694,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip:hover {
-    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-lift));
   }
 
   .dnd-shell-chip:active {
@@ -698,7 +702,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip[aria-expanded='true'] {
-    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-lift));
   }
 
   .dnd-shell-chip:focus-visible {
@@ -1018,7 +1022,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (max-width: 400px) {
-    .dnd-shell-bar > :global(.dnd-presence) {
+    .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
       display: none;
     }
   }
