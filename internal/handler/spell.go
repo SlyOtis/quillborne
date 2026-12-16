@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +31,7 @@ type BodySpell struct {
 	Duration        *string    `json:"duration"`
 	IsConcentration *bool      `json:"is_concentration"`
 	IsRitual        *bool      `json:"is_ritual"`
+	IsHomebrew      *bool      `json:"is_homebrew"`
 	School          *string    `json:"school"`
 	AttackSave      *string    `json:"attack_save"`
 	DamageEffect    *string    `json:"damage_effect"`
@@ -43,7 +45,7 @@ type BodySpell struct {
 }
 
 func putSpellBody(item *db.Spell, body BodySpell) []string {
-	columns := make([]string, 0, 19)
+	columns := make([]string, 0, 20)
 	if body.Name != nil {
 		item.Name = strings.TrimSpace(*body.Name)
 		columns = append(columns, "name")
@@ -79,6 +81,10 @@ func putSpellBody(item *db.Spell, body BodySpell) []string {
 	if body.IsRitual != nil {
 		item.IsRitual = *body.IsRitual
 		columns = append(columns, "is_ritual")
+	}
+	if body.IsHomebrew != nil {
+		item.IsHomebrew = *body.IsHomebrew
+		columns = append(columns, "is_homebrew")
 	}
 	if body.School != nil {
 		item.School = *body.School
@@ -174,6 +180,13 @@ func GetSpells(ctx *echo.Context) error {
 			}
 			q = q.Where("user_id = ?", userID)
 		}
+	}
+	if raw := ctx.QueryParam("homebrew"); raw != "" {
+		homebrew, err := strconv.ParseBool(raw)
+		if err != nil {
+			return respond.Error(ctx, http.StatusBadRequest, "Homebrew must be true or false")
+		}
+		q = q.Where("spell.is_homebrew = ?", homebrew)
 	}
 	if withAccess {
 		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ))

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaigns } from '$lib/api'
+  import { getCampaigns, getSpells } from '$lib/api'
   import type { Campaign, Spell } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { getEmptySpellFilter, getReachedSpells, getSpellLevel, getSpellWords, isSpellShown, type SpellFilter } from '$lib/resources'
@@ -40,6 +40,7 @@
 
   const HOME = '/main/spells'
 
+  const player = $derived($query.get('player') ?? '')
   let spells = $state<Spell[]>([])
   let campaigns = $state<Campaign[]>([])
   let loading = $state(true)
@@ -50,11 +51,12 @@
   $effect(() => {
     if (!$user) return
     let live = true
+    const asked = player
     loading = true
     void (async () => {
       try {
         const held = await getCampaigns()
-        const found = await getReachedSpells(held)
+        const found = asked ? await getSpells({ user_id: asked }) : await getReachedSpells(held)
         if (!live) return
         campaigns = held
         spells = found
