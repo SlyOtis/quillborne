@@ -172,7 +172,7 @@ components:
 
 **Creative North Star: "A Book in a Lamplit Room"**
 
-Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space, never by a border around them; nothing is riveted, bevelled or textured.
+Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is walnut dark, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space; the frames, rails and grain The Fantasy Touches names are the only marks on them.
 
 The fantasy is a light touch: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
 
@@ -233,25 +233,28 @@ Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` o
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
-A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Gear, Items and Story in one tabbed panel. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab never touches the address, so nothing reloads and the scroll holds; a sheet always opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
+A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Items and Story in one tabbed panel; Items holds the gear figure, the equipped gear and every other item. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab never touches the address, so nothing reloads and the scroll holds; a sheet always opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These eleven are the whole of it.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fourteen are the whole of it.
 
 - **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind a hero, fading out behind the words, and inside a card's picture tile.
 - **The lamp light**: a soft gold or ember radial at one corner of a hero, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
 - **The arch** (`--mask-arch`): the cut of a portrait and of a card's picture tile.
-- **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): an inked corner on hero heads, the hit points and the sheet's blocks, a double line ending in a small diamond. A card inks its corners in on hover and when chosen.
+- **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on hero heads, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. A card inks its corners in on hover and when chosen.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The compass rose** (`.dnd-rose`, `--mark-rose`): one quiet rose in the corner of a page hero, set into its contour map.
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen page tab hangs a diamond on a hairline under it; a pill tab draws a short gold line.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
 - **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
-- **The neatline**: a stat that can be pressed carries a faint gold line inside its edge.
+- **The neatline**: a plain pressable stat carries a faint gold line inside its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
+- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs and over the chat composer.
+- **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
+- **The fading rule** (`--rule-fade`): every row divider fades at both ends.
 
 ### Named Rules
-**The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider where rows need one, in a table or a list: `color-mix(in srgb, var(--ink) 8%, transparent)` at `--border-hair`.
+**The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list.
 
 ## Elevation & Depth
 
@@ -265,7 +268,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no glow, no texture, no clip-path frame, no studs and no rivets. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab or the neatline; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no glow, no studs and no rivets. The one texture is the parchment grain and the one clip-path frame is the shield stat. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
@@ -333,7 +336,7 @@ The app's mark on the bar: a shield in `--ground-lift` stroked in `--metal` arou
 A picture cut to arch, round, square or shield on a `--ground-lift` ground; without a picture its first letter in Fraunces. Heights sm, md, lg or the height it is given.
 
 ### Stat
-The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg` holding a Fraunces figure, with a small line above it and one under it when given, and the label under the figure as a small uppercase line in `--ink-dim`. Hover steps the tone; lit takes its tone.
+The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg` holding a Fraunces figure, with a small line above it and one under it when given, and the label under the figure as a small uppercase line in `--ink-dim`. Hover steps the tone; lit takes its tone. Its `frame` is `none`, `corners`, the corner flourish on `--ground-raised`, or `shield`, cut by `--shape-shield` inside a 45 percent gold line.
 
 ### Meters, Orbs and Pools
 A meter is a pill track in `--stone` with a flat fill of its tone: ember for life, gold for mana and stamina. An orb is a `--ground-veil` disc with a figure. A pool is a row of marks, gold while held and stone once spent.
@@ -371,7 +374,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Don't** write a literal colour in a component, or branch on the active theme.
 - **Don't** draw a border around a surface, or a gold line or a gradient that The Fantasy Touches does not name.
 - **Don't** cast a shadow from anything that does not float.
-- **Don't** use a text shadow, a glow, a texture, a clip-path frame, a stud or a rivet.
+- **Don't** use a text shadow, a glow, a stud or a rivet; texture and clip-path only as The Fantasy Touches name them.
 - **Don't** set a heading, a button or a tab in uppercase display caps.
 - **Don't** put a border and a background around a glyph by hand; a round glyph button is `Sigil`.
 - **Don't** wrap a primitive to move or size it, or restyle it from outside.
