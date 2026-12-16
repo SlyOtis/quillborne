@@ -879,12 +879,10 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell > :global(.dnd-sidebar-start) {
     grid-area: menu;
-    border-start-end-radius: var(--radius-xl);
   }
 
   .dnd-shell > :global(.dnd-sidebar-end) {
     grid-area: chat;
-    border-start-start-radius: var(--radius-xl);
   }
 
   .dnd-shell-tip {
