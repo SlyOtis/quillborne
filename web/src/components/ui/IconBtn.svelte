@@ -62,9 +62,10 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    inline-size: 2.125rem;
+    aspect-ratio: 1;
+    inline-size: auto;
     block-size: 2.125rem;
-    padding: var(--space-2);
+    padding: 0;
     border: none;
     border-radius: var(--radius-pill);
     background: none;
@@ -96,8 +97,8 @@
 
   .dnd-iconbtn > :global(svg) {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
+    inline-size: 75%;
+    block-size: 75%;
     margin: 0;
   }
 
@@ -163,19 +164,9 @@
 
   .dnd-iconbtn-tile,
   .dnd-iconbtn-solid {
-    inline-size: auto;
-    min-inline-size: 2.125rem;
-    block-size: 2.125rem;
-    padding: 0 var(--space-2);
     border: var(--border-hair) solid var(--stone);
     border-radius: var(--radius-sm);
     background: var(--ground-lift);
-  }
-
-  .dnd-iconbtn-tile > :global(svg),
-  .dnd-iconbtn-solid > :global(svg) {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
   }
 
   .dnd-iconbtn-tile:hover:not(:disabled) {
@@ -215,9 +206,7 @@
 
   @media (max-width: 40rem) {
     .dnd-iconbtn {
-      min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
-      padding: calc(var(--space-2) + var(--space-0));
     }
   }
 </style>
