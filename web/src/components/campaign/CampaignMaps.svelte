@@ -4,7 +4,8 @@
   import { onDestroy, untrack } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
-  import { RESOURCES, type Item, type Place, type Resource, type Session } from '$lib/resources'
+  import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
+  import { RESOURCES, type Entry, type Item, type Place, type Resource, type Session } from '$lib/resources'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -12,11 +13,11 @@
   import Fold from '$components/ui/Fold.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Menu from '$components/ui/Menu.svelte'
-  import Row from '$components/ui/Row.svelte'
+  import Tree from '$components/ui/Tree.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import MapCanvas from './MapCanvas.svelte'
   import MapIcon from './MapIcon.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import DocumentEditor from '$components/nimap/DocumentEditor.svelte'
   import MapView from '$components/nimap/MapView.svelte'
   import { createDocument, createLevel, type MapDocument } from '$lib/nimap'
@@ -31,6 +32,7 @@
     maps = [],
     sessions = [],
     items = [],
+    entries = [],
     selectedId = $bindable(null),
     editing = $bindable(null)
   }: {
@@ -48,6 +50,8 @@
     sessions?: Session[]
     /** The campaign's items a pin can stand for. */
     items?: Item[]
+    /** The campaign's Scribe pages a pin can stand for. */
+    entries?: Entry[]
     /** The map on the canvas, bound to the address. */
     selectedId?: string | null
     /** The marker the editor is open on, bound to the address. */
@@ -70,7 +74,7 @@
   let adding = $state(false)
   let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
 
-  type Source = { key: string; title: string; word: string; kind: MapMarkerKind; record_kind?: CampaignRecordKind; record_id?: string; link_map_id?: string }
+  type Source = { key: string; title: string; word: string; glyph: GlyphName; kind: MapMarkerKind; record_kind?: CampaignRecordKind; record_id?: string; link_map_id?: string }
 
   let placing = $state<MapMarkerKind | null>(null)
   let seed = $state<Source | null>(null)
@@ -254,12 +258,18 @@
   }
 
   const sources = $derived<Source[]>([
-    ...locations.map((one) => ({ key: `place:${one.id}`, title: one.title, word: 'Place', kind: KINDS.find((kind) => kind === one.category) ?? 'town', record_kind: 'place' as const, record_id: one.id })),
-    ...npcs.map((npc) => ({ key: `character:${npc.id}`, title: npc.metadata.name, word: 'NPC', kind: 'npc' as const, record_kind: 'character' as const, record_id: npc.id })),
-    ...items.map((one) => ({ key: `item:${one.id}`, title: one.title, word: 'Item', kind: 'treasure' as const, record_kind: 'item' as const, record_id: one.id })),
-    ...sessions.map((one) => ({ key: `session:${one.id}`, title: one.title, word: 'Session', kind: 'note' as const, record_kind: 'session' as const, record_id: one.id })),
-    ...visible.filter((one) => one.id !== selected?.id).map((one) => ({ key: `map:${one.id}`, title: one.title, word: 'Map', kind: 'portal' as const, link_map_id: one.id }))
+    ...entries.map((one) => ({ key: `entry:${one.id}`, title: one.title, word: 'Page', glyph: 'scroll' as const, kind: 'note' as const, record_kind: 'entry' as const, record_id: one.id })),
+    ...locations.map((one) => ({ key: `place:${one.id}`, title: one.title, word: 'Place', glyph: 'mappin' as const, kind: KINDS.find((kind) => kind === one.category) ?? 'town', record_kind: 'place' as const, record_id: one.id })),
+    ...npcs.map((npc) => ({ key: `character:${npc.id}`, title: npc.metadata.name, word: 'NPC', glyph: 'character' as const, kind: 'npc' as const, record_kind: 'character' as const, record_id: npc.id })),
+    ...items.map((one) => ({ key: `item:${one.id}`, title: one.title, word: 'Item', glyph: 'chest' as const, kind: 'treasure' as const, record_kind: 'item' as const, record_id: one.id })),
+    ...sessions.map((one) => ({ key: `session:${one.id}`, title: one.title, word: 'Session', glyph: 'calendar' as const, kind: 'note' as const, record_kind: 'session' as const, record_id: one.id })),
+    ...visible.filter((one) => one.id !== selected?.id).map((one) => ({ key: `map:${one.id}`, title: one.title, word: 'Map', glyph: 'map' as const, kind: 'portal' as const, link_map_id: one.id }))
   ])
+
+  function pickFound(key: string) {
+    const source = sources.find((one) => one.key === key)
+    if (source) pickSource(source)
+  }
 
   const found = $derived.by(() => {
     const wanted = hunt.trim().toLowerCase()
@@ -291,10 +301,25 @@
       const who = npcs.find((one) => one.id === pin.record_id)
       return who ? { word: 'NPC', title: who.metadata.name, body: who.character.info.description, image: who.character.info.imageUrl, href: `/main/character/${who.id}` } : null
     }
+    if (pin.record_kind === 'entry') {
+      const page = entries.find((one) => one.id === pin.record_id)
+      return page ? { word: 'Page', title: page.title, body: page.description || getPageText(page.content), image: page.image, href: `/main/scribe/${page.id}` } : null
+    }
     const part = pin.record_kind === 'place' ? 'places' : pin.record_kind === 'item' ? 'items' : pin.record_kind === 'session' ? 'sessions' : null
     const rows: Resource[] = part === 'places' ? locations : part === 'items' ? items : part === 'sessions' ? sessions : []
     const one = rows.find((row) => row.id === pin.record_id)
     return one && part ? { word: RESOURCES[part].one, title: one.title, body: one.description, image: one.image, href: `/main/campaign/${campaignId}/${part}/${one.id}` } : null
+  }
+
+  function getPageText(content: string): string {
+    if (!content) return ''
+    try {
+      return marDocumentToMarkdown(marDocumentFromJson(content))
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[#*_>`~|]/g, '')
+    } catch {
+      return ''
+    }
   }
 
   function getExcerpt(text: string): string {
@@ -453,12 +478,12 @@
         </Fold>
 
         <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
-          <SearchInput value={hunt} placeholder="Search places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
-          {#each found as source (source.key)}
-            <Row title={source.title} mark={source.word} on={seed?.key === source.key} onclick={() => pickSource(source)} />
+          <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
+          {#if found.length > 0}
+            <Tree rows={found.map((one) => ({ id: one.key, title: one.title, mark: one.word, glyph: one.glyph }))} on={seed?.key ?? ''} onopen={pickFound} />
           {:else}
             <p class="dnd-maps-note">Nothing in the campaign matches.</p>
-          {/each}
+          {/if}
         </Fold>
 
         {#if marker}
