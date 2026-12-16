@@ -153,13 +153,13 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--metal) 70%, transparent);
+    background: color-mix(in srgb, var(--metal) 35%, transparent);
     -webkit-mask:
-      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+      var(--frame-bracket-tr) right top / calc(var(--frame-arm-sm) * 0.55) no-repeat,
+      var(--frame-bracket-bl) left bottom / calc(var(--frame-arm-sm) * 0.55) no-repeat;
     mask:
-      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+      var(--frame-bracket-tr) right top / calc(var(--frame-arm-sm) * 0.55) no-repeat,
+      var(--frame-bracket-bl) left bottom / calc(var(--frame-arm-sm) * 0.55) no-repeat;
     pointer-events: none;
   }
 
