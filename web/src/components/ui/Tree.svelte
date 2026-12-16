@@ -32,6 +32,7 @@
   import { untrack, type Snippet } from 'svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
+  import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
     rows,
@@ -44,7 +45,9 @@
     onopen,
     ontoggle,
     onsort,
-    cell
+    cell,
+    acts,
+    onact
   }: {
     /** The rows drawn, each carrying its own kids under it. */
     rows: TreeRow[]
@@ -68,6 +71,10 @@
     onsort?: (sort: TreeSort) => void
     /** Draws the cell of a column after the tree column in place of the row's raw field. */
     cell?: Snippet<[key: string, row: TreeRow]>
+    /** The actions a row offers, kept behind three dots that show at the row's end on hover and focus, and opened by a right click on the row. */
+    acts?: (row: TreeRow) => MenuGroup[]
+    /** Runs with the value of the action picked and its row. */
+    onact?: (value: string, row: TreeRow) => void
   } = $props()
 
   let open = $state(new Set<string>())
@@ -78,9 +85,10 @@
   const sortKey = $derived(manualSort ? sortKeyGiven : ownKey)
   const ascending = $derived(manualSort ? sortDirGiven === 'asc' : ownAsc)
   const template = $derived(
-    columns.length > 0 ? columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1fr)' : 'max-content')).join(' ') : 'minmax(0, 1fr)'
+    (columns.length > 0 ? columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1fr)' : 'max-content')).join(' ') : 'minmax(0, 1fr)') + (acts ? ' max-content' : '')
   )
   const shown = $derived(order(wanted ? flatten(rows) : rows))
+  const flat = $derived(shown.every((row) => (row.kids ?? []).length === 0))
 
   $effect(() => {
     const trail = trailOf(rows, on)
@@ -120,6 +128,17 @@
     return [...branches, ...leaves]
   }
 
+  function holdActs(node: HTMLElement) {
+    const open = (event: MouseEvent) => {
+      const more = node.querySelector<HTMLButtonElement>('.dnd-tree-more button')
+      if (!more) return
+      event.preventDefault()
+      more.click()
+    }
+    node.addEventListener('contextmenu', open)
+    return () => node.removeEventListener('contextmenu', open)
+  }
+
   function toggle(id: string) {
     const next = new Set(open)
     if (next.has(id)) next.delete(id)
@@ -155,22 +174,24 @@
   {@const expanded = expandable && open.has(row.id)}
 
   <li class="dnd-tree-twig">
-    <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined}>
+    <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined} {@attach acts ? holdActs : undefined}>
       <div class="dnd-tree-node" role="cell">
         {#each guides as _, level (level)}
           <span class="dnd-tree-guide"></span>
         {/each}
-        <span class="dnd-tree-toggle">
-          {#if expandable}
-            <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
-              <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
-                <Glyph name="chevrondown" size="sm" />
-              </IconBtn>
-            </span>
-          {:else}
-            <span class="dnd-tree-spacer"></span>
-          {/if}
-        </span>
+        {#if depth > 0 || !flat}
+          <span class="dnd-tree-toggle">
+            {#if expandable}
+              <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
+                <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
+                  <Glyph name="chevrondown" size="sm" />
+                </IconBtn>
+              </span>
+            {:else}
+              <span class="dnd-tree-spacer"></span>
+            {/if}
+          </span>
+        {/if}
         <button type="button" class="dnd-tree-stem" class:dnd-tree-stem-struck={row.struck} onclick={() => press(row, expandable)}>
           <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} size="sm" /></span>
           <span class="dnd-tree-text">{row.title}</span>
@@ -182,6 +203,14 @@
           {#if cell}{@render cell(column.key, row)}{:else}{valueOf(row, column.key)}{/if}
         </div>
       {/each}
+      {#if acts}
+        {@const groups = acts(row)}
+        <div class="dnd-tree-more" role="cell">
+          {#if groups.length > 0}
+            <Menu label="Actions for {row.title}" glyph="morevert" {groups} onpick={(value) => onact?.(value, row)} />
+          {/if}
+        </div>
+      {/if}
     </div>
 
     {#if expandable}
@@ -443,6 +472,25 @@
     opacity: 0.5;
   }
 
+  .dnd-tree-more {
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease);
+  }
+
+  .dnd-tree-row:hover .dnd-tree-more,
+  .dnd-tree-row:focus-within .dnd-tree-more,
+  .dnd-tree-more:has(:global([aria-expanded='true'])) {
+    opacity: 1;
+  }
+
+  .dnd-tree-more :global(.dnd-iconbtn) {
+    inline-size: calc(var(--tree-row) - var(--space-1));
+    block-size: calc(var(--tree-row) - var(--space-1));
+    padding: var(--space-1);
+  }
+
   .dnd-tree-cell {
     min-width: 0;
     overflow: hidden;
@@ -461,12 +509,13 @@
 
   .dnd-tree-fold {
     display: grid;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     transition: grid-template-rows 0.22s var(--ease);
   }
 
   .dnd-tree-fold-open {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
   }
 
   .dnd-tree-nest {

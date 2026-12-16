@@ -6,7 +6,6 @@
   import { FORMULA_DICE } from '$lib/engine'
   import { getEntryName, getHitDice, getMonsterBlock, getMonsterSources, getMonsterStats, getMonsterSystem, getMonsterSystems, getNewMonster } from '$lib/rules/monster'
   import type { MonsterAttack, MonsterDamage, MonsterEntry, MonsterFeature, MonsterSave, MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
-  import { unfold } from '$lib/unfold'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
@@ -549,52 +548,56 @@
                       </Field>
                     {/if}
                   </div>
-                  <div class="forge-shape-part" use:unfold={feature.attacks}>
-                    <div class="forge-fields">
-                      <Field id="{at}-attack-ability" label="Attack ability">
-                        <select id="{at}-attack-ability" bind:value={feature.attack.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-attack-bonus" label="Bonus to hit">
-                        <input id="{at}-attack-bonus" type="number" bind:value={feature.attack.bonus} />
-                      </Field>
-                      <Field id="{at}-attack-reach" label="{system.labels.reach} ({system.distance})">
-                        <input id="{at}-attack-reach" type="number" min="0" step="5" bind:value={feature.attack.reach} />
-                      </Field>
-                      <Field id="{at}-attack-range" label="{system.labels.range} ({system.distance})">
-                        <input id="{at}-attack-range" type="number" min="0" step="5" bind:value={feature.attack.range} />
-                      </Field>
-                      <Field id="{at}-attack-long" label="Long range ({system.distance})">
-                        <input id="{at}-attack-long" type="number" min="0" step="5" bind:value={feature.attack.long_range} />
-                      </Field>
+                  <div class="forge-shape-fold dnd-unfold" class:dnd-unfold-open={feature.attacks} inert={!feature.attacks}>
+                    <div class="forge-shape-part">
+                      <div class="forge-fields">
+                        <Field id="{at}-attack-ability" label="Attack ability">
+                          <select id="{at}-attack-ability" bind:value={feature.attack.ability}>
+                            {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
+                          </select>
+                        </Field>
+                        <Field id="{at}-attack-bonus" label="Bonus to hit">
+                          <input id="{at}-attack-bonus" type="number" bind:value={feature.attack.bonus} />
+                        </Field>
+                        <Field id="{at}-attack-reach" label="{system.labels.reach} ({system.distance})">
+                          <input id="{at}-attack-reach" type="number" min="0" step="5" bind:value={feature.attack.reach} />
+                        </Field>
+                        <Field id="{at}-attack-range" label="{system.labels.range} ({system.distance})">
+                          <input id="{at}-attack-range" type="number" min="0" step="5" bind:value={feature.attack.range} />
+                        </Field>
+                        <Field id="{at}-attack-long" label="Long range ({system.distance})">
+                          <input id="{at}-attack-long" type="number" min="0" step="5" bind:value={feature.attack.long_range} />
+                        </Field>
+                      </div>
+                      {@render damages(`${at}-attack`, feature.attack.damage, (next) => (feature.attack.damage = next))}
                     </div>
-                    {@render damages(`${at}-attack`, feature.attack.damage, (next) => (feature.attack.damage = next))}
                   </div>
-                  <div class="forge-shape-part" use:unfold={feature.saves}>
-                    <div class="forge-fields">
-                      <Field id="{at}-save-ability" label="Saving throw of">
-                        <select id="{at}-save-ability" bind:value={feature.save.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-save-dc" label="{system.labels.dc} set by">
-                        <select id="{at}-save-dc" bind:value={feature.save.dc_ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-save-bonus" label="Bonus to the {system.labels.dc}">
-                        <input id="{at}-save-bonus" type="number" bind:value={feature.save.bonus} />
-                      </Field>
-                      <Field id="{at}-save-area" label="Who it reaches">
-                        <input id="{at}-save-area" type="text" placeholder="each creature in a 60-foot Cone" bind:value={feature.save.area} />
-                      </Field>
-                      <label class="forge-check">
-                        <input type="checkbox" bind:checked={feature.save.half} />
-                        <span>{system.labels.success}: {system.labels.half}</span>
-                      </label>
+                  <div class="forge-shape-fold dnd-unfold" class:dnd-unfold-open={feature.saves} inert={!feature.saves}>
+                    <div class="forge-shape-part">
+                      <div class="forge-fields">
+                        <Field id="{at}-save-ability" label="Saving throw of">
+                          <select id="{at}-save-ability" bind:value={feature.save.ability}>
+                            {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
+                          </select>
+                        </Field>
+                        <Field id="{at}-save-dc" label="{system.labels.dc} set by">
+                          <select id="{at}-save-dc" bind:value={feature.save.dc_ability}>
+                            {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
+                          </select>
+                        </Field>
+                        <Field id="{at}-save-bonus" label="Bonus to the {system.labels.dc}">
+                          <input id="{at}-save-bonus" type="number" bind:value={feature.save.bonus} />
+                        </Field>
+                        <Field id="{at}-save-area" label="Who it reaches">
+                          <input id="{at}-save-area" type="text" placeholder="each creature in a 60-foot Cone" bind:value={feature.save.area} />
+                        </Field>
+                        <label class="forge-check">
+                          <input type="checkbox" bind:checked={feature.save.half} />
+                          <span>{system.labels.success}: {system.labels.half}</span>
+                        </label>
+                      </div>
+                      {@render damages(`${at}-save`, feature.save.damage, (next) => (feature.save.damage = next))}
                     </div>
-                    {@render damages(`${at}-save`, feature.save.damage, (next) => (feature.save.damage = next))}
                   </div>
                 </div>
               {:else}
@@ -815,10 +818,14 @@
     grid-column: 1 / -1;
   }
 
+  .forge-shape-fold {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
   .forge-shape-part {
     display: grid;
     gap: var(--space-3);
-    grid-column: 1 / -1;
     min-width: 0;
   }
 

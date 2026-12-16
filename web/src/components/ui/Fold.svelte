@@ -6,7 +6,9 @@
     title,
     count,
     glyph,
-    open = false,
+    open: shown = false,
+    empty = false,
+    on = false,
     variant = 'band',
     size = 'md',
     ontoggle,
@@ -20,20 +22,27 @@
     glyph?: GlyphName
     /** Draws the body when it is set. */
     open?: boolean
-    /** `band` is a header row, `row` a flush line in a list with a hairline under it. */
+    /** Holds nothing: the head is dimmed, has no caret and does not open. */
+    empty?: boolean
+    /** Marks the head as the page being read. */
+    on?: boolean
+    /** `band` is a header row, `row` a flush line in a list. */
     variant?: 'band' | 'row'
     /** `lg` is the taller header that heads a whole group of rows. */
     size?: 'md' | 'lg'
-    /** Runs when the header is pressed. */
+    /** Runs when the header is pressed. A fold with no body is a head alone: its glyph stands where the caret would. */
     ontoggle?: () => void
     /** What the fold holds. */
     children?: Snippet
   } = $props()
+
+  const open = $derived(shown && !empty)
+  const leaf = $derived(!children)
 </script>
 
-<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open}>
-  <button type="button" class="dnd-fold-head" aria-expanded={open} onclick={ontoggle}>
-    <span class="dnd-fold-caret" aria-hidden="true"></span>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
+  <button type="button" class="dnd-fold-head" aria-expanded={empty || leaf ? undefined : open} aria-current={on ? 'page' : undefined} disabled={empty} onclick={ontoggle}>
+    {#if !leaf}<span class="dnd-fold-caret" aria-hidden="true"></span>{/if}
     {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
     <span class="dnd-fold-title">{title}</span>
     {#if count !== undefined}
@@ -41,9 +50,11 @@
     {/if}
   </button>
 
-  <div class="dnd-fold-body" inert={!open}>
-    <div class="dnd-fold-inner">{@render children?.()}</div>
-  </div>
+  {#if !leaf}
+    <div class="dnd-fold-body" inert={!open}>
+      <div class="dnd-fold-inner">{@render children?.()}</div>
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -79,6 +90,19 @@
     grid-template-columns: auto auto minmax(0, 1fr) auto;
   }
 
+  .dnd-fold-leaf .dnd-fold-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .dnd-fold-leaf .dnd-fold-glyph {
+    margin-inline-start: var(--space-1);
+  }
+
+  .dnd-fold-on .dnd-fold-head {
+    background: var(--ground-veil);
+    color: var(--metal-bright);
+  }
+
   .dnd-fold-lg {
     --fold-row: 3rem;
     --fold-caret: 0.46rem;
@@ -101,7 +125,7 @@
     color: var(--metal);
   }
 
-  .dnd-fold-head:hover {
+  .dnd-fold-head:hover:not(:disabled) {
     background: var(--ground-veil);
   }
 
@@ -124,7 +148,16 @@
     transform: rotate(45deg);
   }
 
-  .dnd-fold-head:hover .dnd-fold-caret {
+  .dnd-fold-empty .dnd-fold-head {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .dnd-fold-empty .dnd-fold-caret {
+    visibility: hidden;
+  }
+
+  .dnd-fold-head:hover:not(:disabled) .dnd-fold-caret {
     border-color: var(--ink-dim);
   }
 
@@ -144,13 +177,14 @@
 
   .dnd-fold-body {
     display: grid;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     min-width: 0;
     transition: grid-template-rows 0.3s var(--ease);
   }
 
   .dnd-fold-open .dnd-fold-body {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
   }
 
   .dnd-fold-inner {
@@ -170,7 +204,6 @@
 
   .dnd-fold-row {
     gap: 0;
-    background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
   }
 
   .dnd-fold-row .dnd-fold-head {

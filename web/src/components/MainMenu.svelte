@@ -7,7 +7,7 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
-  import Tree, { type TreeColumn, type TreeRow } from '$components/ui/Tree.svelte'
+  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
@@ -85,12 +85,9 @@
   )
 
   let scribed = $state<Resource[]>([])
+  let kept = $state<Resource[]>([])
   const PINNED_KEY = 'quillborne.menu.pinned'
   const RECENT_KEY = 'quillborne.menu.recent'
-  const PIN_COLUMNS: TreeColumn[] = [
-    { key: 'title', label: '' },
-    { key: 'pin', label: '', width: 'max-content' }
-  ]
 
   function readIds(key: string): string[] {
     try {
@@ -120,6 +117,7 @@
 
   $effect(() => {
     const reader = $user
+    const room = campaignId
     let live = true
 
     if (!reader) {
@@ -133,9 +131,10 @@
 
     void (async () => {
       try {
-        const all = await getEntryRoom()
+        const [all, held] = await Promise.all([getEntryRoom(), room ? getEntryRoom(room) : null])
         if (!live) return
         scribed = all.filter((one) => !one.group)
+        kept = (held ?? all).filter((one) => !one.group)
       } catch (reason) {
         if (!live) return
         error = reason instanceof Error ? reason.message : String(reason)
@@ -165,7 +164,8 @@
     return getRoots(rows).map(limb)
   }
 
-  const pages = $derived<TreeRow[]>(twigs(scribed, 'entries', 'scroll'))
+  const pages = $derived<TreeRow[]>(twigs(kept, 'entries', 'scroll'))
+  const pagesTitle = $derived($userCampaigns.find((one) => one.id === campaignId)?.name ?? 'All you reach')
 
   $effect(() => {
     const id = scribeOpen
@@ -191,6 +191,15 @@
 
   function openPage(id: string) {
     navigate(`/main/scribe/${id}`)
+  }
+
+  function getPageActs(row: TreeRow) {
+    return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
+  }
+
+  function pickPageAct(value: string, row: TreeRow) {
+    if (value === 'pin') putPinned(row.id)
+    else openPage(row.id)
   }
 
   function openCharacter(characterId: string) {
@@ -254,22 +263,12 @@
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', $userCampaigns.length, tables)}
-      <div class="dnd-menu-tree">
-        <Tree
-          rows={[{ id: 'monsters', title: 'Monsters', glyph: 'claw' }]}
-          on={steps[0] === 'monsters' ? 'monsters' : ''}
-          onopen={() => navigate('/main/monsters')}
-        />
-      </div>
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'spells', title: 'Spells', glyph: 'sparkles' }]} on={steps[0] === 'spells' ? 'spells' : ''} onopen={() => navigate('/main/spells')} />
-      </div>
+      <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
       {#if mine.length > 1}
         {@render section('characters', 'Characters', mine.length, roster)}
       {/if}
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'items', title: 'Items', glyph: 'chest' }]} on={steps[0] === 'items' ? 'items' : ''} onopen={() => navigate('/main/items')} />
-      </div>
+      <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
     {:else}
       <SearchInput bind:value={hunt} placeholder="Search the pages..." variant="band" />
       {#if loading}
@@ -277,7 +276,7 @@
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', 'Structure', scribed.length, pagesTree)}
+        {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
       <div class="dnd-menu-tree dnd-menu-entry">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
@@ -320,40 +319,32 @@
 </nav>
 
 {#snippet section(id: string, title: string, count: number, body: Snippet)}
-  <Fold {title} {count} variant="row" open={open.includes(id)} ontoggle={() => toggle(id)}>
+  <Fold {title} {count} variant="row" empty={count === 0} open={open.includes(id)} ontoggle={() => toggle(id)}>
     {@render body()}
   </Fold>
 {/snippet}
 
-{#snippet pin(key: string, row: TreeRow)}
-  {#if key === 'pin'}
-    <IconBtn title={pinned.includes(row.id) ? `Unpin ${row.title}` : `Pin ${row.title}`} tone={pinned.includes(row.id) ? 'metal' : 'ink'} active={pinned.includes(row.id)} onclick={() => putPinned(row.id)}>
-      <Glyph name="bookmark" size="sm" />
-    </IconBtn>
-  {/if}
-{/snippet}
-
 {#snippet pinnedTree()}
-  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet recentTree()}
-  <Tree rows={recentRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={recentRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
-  <div class="dnd-scroll dnd-menu-tree">
+  <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
     <Tree rows={mine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
 {#snippet tables()}
   {#if $userCampaigns.length > 0}
-    <div class="dnd-scroll dnd-menu-tree">
+    <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
       <Tree
         rows={$userCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
         on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
@@ -381,16 +372,16 @@
   .dnd-menu-rail {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: stretch;
     min-width: 0;
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--menu-pad);
   }
 
   .dnd-menu-rail-acts {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    padding-inline-end: var(--space-3);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-menu-body {
@@ -404,6 +395,14 @@
   .dnd-menu-tree {
     max-height: calc(var(--menu-row) * var(--menu-rows));
     overflow-y: auto;
+  }
+
+  .dnd-menu-entry {
+    padding-inline-start: var(--space-2);
+  }
+
+  .dnd-menu-kids {
+    padding-inline-start: calc(var(--space-2) + var(--space-0));
   }
 
   .dnd-menu-note {

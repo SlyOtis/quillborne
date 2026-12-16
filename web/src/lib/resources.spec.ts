@@ -227,6 +227,13 @@ describe('getEntryRoom', () => {
 
     expect(await getEntryRoom()).toEqual([])
   })
+
+  it('lists only the pages a campaign keeps when one is named', async () => {
+    wire.stored['reach/entries'] = [{ id: 'x', name: 'Elsewhere', sa_owner_id: 'camp-2' }]
+    wire.stored['campaign/camp-1/entries'] = [{ id: 'b', name: 'Tobrin', sa_owner_id: 'camp-1' }, { id: 'a', name: 'Ember Road', sa_owner_id: 'camp-1' }]
+
+    expect((await getEntryRoom('camp-1')).map((one) => one.id)).toEqual(['a', 'b'])
+  })
 })
 
 describe('getSpellLevel', () => {
