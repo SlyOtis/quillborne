@@ -337,6 +337,7 @@
   .dnd-tree-body,
   .dnd-tree-nest {
     display: grid;
+    gap: var(--space-0);
     margin: 0;
     padding: 0;
     min-width: 0;
@@ -344,7 +345,12 @@
   }
 
   .dnd-tree-twig {
+    display: grid;
     min-width: 0;
+  }
+
+  .dnd-tree-twig:has(> .dnd-tree-fold-open) {
+    row-gap: var(--space-0);
   }
 
   .dnd-tree-columned .dnd-tree-row {
@@ -513,7 +519,7 @@
 
   .dnd-tree-fold {
     --fold-open: 0;
-    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row));
+    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * (var(--tree-row) + var(--space-0)));
     overflow: hidden;
     transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }

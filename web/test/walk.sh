@@ -231,20 +231,15 @@ else
   wait_for "!document.querySelector('.fray').textContent.includes('Walk Ambush')" "the struck encounter to leave the tracker"
 fi
 
-page="bestiary view"
+page="bestiary"
 if [ -n "$campaign_id" ]; then
-  sheet_id="$(js "(async () => { const { getCampaignCharacters } = await import('/src/lib/api/index.ts'); const { user } = await import('/src/lib/stores/auth.store.ts'); let me = null; user.subscribe((one) => (me = one))(); const held = await getCampaignCharacters('$campaign_id'); return held.find((one) => one.user_id === me?.user_id)?.id ?? '' })()")"
-  if [ -z "$sheet_id" ]; then
-    fail "no sheet of the debug player in the campaign it runs"
-  else
-    goto "$base/main/character/$sheet_id"
-    js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
-    mark="[...document.querySelectorAll('.dnd-menu .dnd-tree-stem')].find((e) => e.querySelector('.dnd-tree-text')?.textContent.trim() === 'Bestiary')"
-    if wait_for "$mark != null" "the Bestiary entry under the open character in the menu"; then
-      js "$mark.click() ?? null" >/dev/null
-      wait_for "location.pathname === '/main/character/$sheet_id/bestiary'" "the bestiary view's own address"
-      wait_for "document.querySelector('.sheet-bestiary .pages, .sheet-bestiary .slots') !== null" "the campaign bestiary or its unwritten pages"
-    fi
+  goto "$base/main"
+  js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
+  mark="[...document.querySelectorAll('.dnd-menu .dnd-fold-head')].find((e) => e.querySelector('.dnd-fold-title')?.textContent.trim() === 'Bestiary')"
+  if wait_for "$mark != null" "the Bestiary entry in the menu, with no character open"; then
+    js "$mark.click() ?? null" >/dev/null
+    wait_for "location.pathname === '/main/bestiary'" "the bestiary's own address"
+    wait_for "document.querySelector('.dnd-shell-hold .pages, .dnd-shell-hold .dnd-empty') !== null" "the reader's own beasts or the empty bestiary"
   fi
   goto "$base/main"
   js "(async () => { const { deleteCampaign, deleteCharacter } = await import('/src/lib/api/index.ts'); if ('$walk_hero_id') await deleteCharacter('$walk_hero_id'); await deleteCampaign('$campaign_id'); return true })()" >/dev/null

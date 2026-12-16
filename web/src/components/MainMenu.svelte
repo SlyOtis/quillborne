@@ -91,6 +91,7 @@
       { id: 'roll', title: 'All characters' },
       { id: 'player', title: 'Player' },
       { id: 'monsters', title: 'Monsters' },
+      { id: 'bestiary', title: 'Bestiary' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
     ],
@@ -301,7 +302,7 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
-  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? (views.length > 0 ? steps[2] ?? 'sheet' : steps[1]) : '')
+  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
@@ -352,7 +353,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
+          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
@@ -368,6 +369,9 @@
       {/if}
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      {/if}
+      {#if !hidden.includes('bestiary')}
+        <Fold title="Bestiary" glyph="bestiary" variant="row" on={steps[0] === 'bestiary'} ontoggle={() => navigate('/main/bestiary')} />
       {/if}
       {#if !hidden.includes('spells')}
         <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
@@ -503,7 +507,7 @@
 
   .dnd-menu-body {
     display: flex;
-    --fold-item: 1.75em;
+    --fold-item: calc(1.75em + var(--space-0));
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
