@@ -569,7 +569,7 @@ import Toast from '$components/ui/Toast.svelte'
     min-inline-size: calc(var(--space-8) * 3);
     padding: var(--space-2);
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
   }
 
@@ -893,8 +893,8 @@ import Toast from '$components/ui/Toast.svelte'
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-md);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-lg);
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 500;

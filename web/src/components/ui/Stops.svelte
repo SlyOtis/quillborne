@@ -177,7 +177,7 @@
     min-width: calc(var(--space-8) * 2);
     padding: var(--space-2);
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
   }
 

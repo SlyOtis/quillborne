@@ -96,7 +96,7 @@
 {#if open}
   <div bind:this={panel} class="dnd-menu-panel" popover="manual" role="menu" tabindex="-1" aria-label={label} onkeydown={onKey} style:top="{spot.top}px" style:right="{spot.right}px" {@attach raise}>
     {#each groups as group (group.title)}
-      <span class="dnd-menu-head" role="presentation">{group.title}</span>
+      {#if groups.length > 1 && group.title}<span class="dnd-menu-head" role="presentation">{group.title}</span>{/if}
       {#each group.items as item (item.value)}
         <button type="button" class="dnd-menu-row" role="menuitem" onclick={() => pick(item.value)}>{item.label}</button>
       {/each}
@@ -124,7 +124,7 @@
     padding: var(--space-1);
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
     color: var(--ink);
     font-family: var(--font-body);
@@ -155,7 +155,7 @@
   .dnd-menu-row {
     display: block;
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: calc(var(--space-1) + var(--space-0)) var(--space-2);
     border: none;
     border-radius: var(--radius-md);
     background: none;
