@@ -142,6 +142,7 @@ export interface Spell {
   duration: string;
   is_concentration: boolean;
   is_ritual: boolean;
+  is_homebrew: boolean;
   school: string;
   attack_save: string;
   damage_effect: string;

@@ -60,6 +60,7 @@
       duration: '',
       is_concentration: false,
       is_ritual: false,
+      is_homebrew: true,
       school: '',
       attack_save: '',
       damage_effect: '',

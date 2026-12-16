@@ -24,6 +24,7 @@ type SpellData struct {
 	Duration        string   `json:"duration"`
 	IsConcentration bool     `json:"is_concentration"`
 	IsRitual        bool     `json:"is_ritual"`
+	IsHomebrew      bool     `json:"is_homebrew"`
 	School          string   `json:"school"`
 	AttackSave      string   `json:"attack_save,omitempty"`
 	DamageEffect    string   `json:"damage_effect,omitempty"`
@@ -52,6 +53,7 @@ func getSpellGroup() nstate.Group[SpellData] {
 			"duration":         getProperty("string", "The duration as written, Instantaneous or 1 Minute."),
 			"is_concentration": getProperty("boolean", "Whether the spell needs concentration."),
 			"is_ritual":        getProperty("boolean", "Whether the spell can be cast as a ritual."),
+			"is_homebrew":      getProperty("boolean", "Whether a player made the spell by hand in the spell builder; unset for one imported from a source."),
 			"school":           getProperty("string", "The school of magic."),
 			"attack_save":      getProperty("string", "The attack or the saving throw, Ranged or WIS Save."),
 			"damage_effect":    getProperty("string", "The damage type or the effect, Radiant or Healing."),
@@ -90,6 +92,7 @@ func exportSpells(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[Spel
 			Duration:        row.Duration,
 			IsConcentration: row.IsConcentration,
 			IsRitual:        row.IsRitual,
+			IsHomebrew:      row.IsHomebrew,
 			School:          row.School,
 			AttackSave:      row.AttackSave,
 			DamageEffect:    row.DamageEffect,
@@ -127,6 +130,7 @@ func importSpell(ctx *nstate.Context, record nstate.Record[SpellData]) (string, 
 		"duration":         record.Data.Duration,
 		"is_concentration": record.Data.IsConcentration,
 		"is_ritual":        record.Data.IsRitual,
+		"is_homebrew":      record.Data.IsHomebrew,
 		"school":           record.Data.School,
 		"attack_save":      record.Data.AttackSave,
 		"damage_effect":    record.Data.DamageEffect,
