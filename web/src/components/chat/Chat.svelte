@@ -487,7 +487,6 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: var(--ground);
         z-index: 100;
     }
 
@@ -547,7 +546,7 @@
         flex: none;
         align-items: flex-end;
         gap: var(--space-0);
-        padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
+        padding: var(--space-2) var(--space-2) var(--space-3) var(--space-3);
         background: var(--ground-veil);
     }
 
@@ -555,7 +554,7 @@
         flex: 1;
         align-self: stretch;
         min-width: 0;
-        min-height: 2.25rem;
+        min-height: 2.75rem;
         max-height: 30vh;
         field-sizing: content;
         overflow-y: auto;
@@ -567,7 +566,7 @@
         color: var(--ink);
         outline: none;
         font-family: var(--font-body);
-        font-size: var(--text-md);
+        font-size: var(--text-sm);
         line-height: 1.4;
     }
 
