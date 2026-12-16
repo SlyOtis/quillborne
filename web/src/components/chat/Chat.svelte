@@ -13,6 +13,7 @@
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
   import Field from "$components/ui/Field.svelte";
+  import Dropdown from "$components/ui/Dropdown.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
@@ -449,11 +450,12 @@
                 <input id="chat-own-amount" type="number" min="1" max="20" bind:value={ownAmount} />
             </Field>
             <Field label="Die" id="chat-own-die">
-                <select id="chat-own-die" bind:value={ownDie}>
-                    {#each DICE as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="chat-own-die"
+                    label="Die"
+                    bind:value={() => String(ownDie), (value) => (ownDie = Number(value))}
+                    options={DICE.map((die) => ({value: String(die), label: `d${die}`}))}
+                />
             </Field>
             <Field label="Bonus" id="chat-own-bonus">
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />

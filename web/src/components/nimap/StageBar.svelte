@@ -3,6 +3,7 @@
   import type { LevelsControl } from '$lib/nimap-editor/levels'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
 
@@ -41,11 +42,13 @@
     {/if}
     {#if levels && levels.levels.length > 1}
       <Field label="Level" inline id={`${id}-level`}>
-        <select id={`${id}-level`} value={levels.current} onchange={e => levels.switchTo(e.currentTarget.value)}>
-          {#each levels.levels as level (level.id)}
-            <option value={level.id}>{level.name || 'Unnamed'}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id={`${id}-level`}
+          label="Level"
+          value={levels.current}
+          options={levels.levels.map((level) => ({ value: level.id, label: level.name || 'Unnamed' }))}
+          onchange={(next) => levels.switchTo(next)}
+        />
       </Field>
     {/if}
   </span>

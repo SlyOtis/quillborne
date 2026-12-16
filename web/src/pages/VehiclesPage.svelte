@@ -24,6 +24,7 @@
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stops from '$components/ui/Stops.svelte'
@@ -293,11 +294,13 @@
     {:else if stop === 'components' && system && browseCtx}
       {#if systems.length > 1}
         <Field id="dock-system" label="Vehicle system">
-          <select id="dock-system" value={system.id} onchange={(event) => putQuery({ system: event.currentTarget.value })}>
-            {#each systems as entry (entry.id)}
-              <option value={entry.id}>{entry.title}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="dock-system"
+            label="Vehicle system"
+            value={system.id}
+            options={systems.map((entry) => ({ value: entry.id, label: entry.title }))}
+            onchange={(next) => putQuery({ system: next })}
+          />
         </Field>
       {/if}
       <ComponentBrowser ctx={browseCtx} />
@@ -334,19 +337,16 @@
         <input id="build-name" type="text" maxlength="120" placeholder="The Gull’s Revenge" bind:value={name} disabled={busy} />
       </Field>
       <Field id="build-plan" label="Built from">
-        <select id="build-plan" bind:value={plan} disabled={busy}>
-          {#each plans as entry (entry.id)}
-            <option value={entry.id}>{entry.label}</option>
-          {/each}
-        </select>
+        <Dropdown id="build-plan" label="Built from" bind:value={plan} disabled={busy} options={plans.map((entry) => ({ value: entry.id, label: entry.label }))} />
       </Field>
       <Field id="build-harbour" label="Sails in" help="A campaign’s vessel belongs to its whole table: everyone seated there can change it.">
-        <select id="build-harbour" bind:value={harbour} disabled={busy}>
-          <option value="">Your own waters</option>
-          {#each campaigns as entry (entry.id)}
-            <option value={entry.id}>{entry.name}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="build-harbour"
+          label="Sails in"
+          bind:value={harbour}
+          disabled={busy}
+          options={[{ value: '', label: 'Your own waters' }, ...campaigns.map((entry) => ({ value: entry.id, label: entry.name }))]}
+        />
       </Field>
       <div class="dock-acts dock-acts-end">
         <Button variant="ghost" disabled={busy} onclick={() => (building = false)}>Not yet</Button>

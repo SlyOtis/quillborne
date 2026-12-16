@@ -4,16 +4,23 @@
     label: string
     /** Keeps the option as it is: it cannot be picked or dropped. */
     disabled?: boolean
+    /** The heading the option is listed under. */
+    group?: string
   }
+
+  const SEEK_FROM = 8
+
+  let opened = 0
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
 
-  const {
+  let {
     label,
-    value = '',
+    id,
+    value = $bindable(''),
     values,
     options,
     glyph,
@@ -21,11 +28,13 @@
     onchange,
     onpick
   }: {
-    /** Reads as the accessible name and the native tooltip, and as the word on the button when several values are picked. */
+    /** Reads as the accessible name and the native tooltip, and as the word on the button when nothing or several values are picked. */
     label: string
+    /** Id of the button, for a label that points at it. */
+    id?: string
     /** Value of the chosen option. */
     value?: string
-    /** Values of the chosen options; given, the dropdown picks several and opens a panel of checks. */
+    /** Values of the chosen options; given, the dropdown picks several and its list carries checks. */
     values?: string[]
     /** The options offered, in order. */
     options: DropdownOption[]
@@ -39,70 +48,224 @@
     onpick?: (values: string[]) => void
   } = $props()
 
+  opened += 1
+  const key = `dnd-dropdown-${opened}`
+
   let open = $state(false)
   let root = $state<HTMLElement>()
-  let spot = $state({ top: 0, right: 0 })
+  let trigger = $state<HTMLButtonElement>()
+  let panel = $state<HTMLElement>()
+  let seek = $state<HTMLInputElement>()
+  let list = $state<HTMLElement>()
+  let hunt = $state('')
+  let active = $state(0)
+  let spot = $state({ edge: 0, left: 0, width: 0, above: false })
 
   const many = $derived(values !== undefined)
+  const chosen = $derived(options.find((option) => option.value === value))
+  const shown = $derived(many ? label : chosen?.label ?? label)
+  const seeking = $derived(options.length >= SEEK_FROM)
+  const wanted = $derived(hunt.trim().toLowerCase())
+  const found = $derived(wanted ? options.filter((option) => option.label.toLowerCase().includes(wanted)) : options)
 
-  function turn(option: DropdownOption) {
-    if (option.disabled) return
-    const held = values ?? []
-    onpick?.(held.includes(option.value) ? held.filter((one) => one !== option.value) : [...held, option.value])
+  function held(option: DropdownOption): boolean {
+    return many ? (values ?? []).includes(option.value) : option.value === value
   }
 
-  function show() {
+  function place() {
+    const box = trigger?.getBoundingClientRect()
+    if (!box) return
+    const below = window.innerHeight - box.bottom
+    const above = below < window.innerHeight * 0.4 && box.top > below
+    spot = { edge: above ? window.innerHeight - box.top : box.bottom, left: box.left, width: box.width, above }
+  }
+
+  async function show() {
+    if (disabled) return
     if (open) {
-      open = false
+      shut()
       return
     }
-    const box = root?.getBoundingClientRect()
-    spot = { top: (box?.bottom ?? 0) + 4, right: window.innerWidth - (box?.right ?? 0) }
+    place()
+    hunt = ''
+    active = Math.max(0, options.findIndex((option) => held(option)))
     open = true
+    await tick()
+    panel?.showPopover()
+    const target = seek ?? list
+    target?.focus()
+    reveal()
+  }
+
+  function shut(back = false) {
+    if (!open) return
+    panel?.hidePopover()
+    open = false
+    if (back) trigger?.focus()
+  }
+
+  function choose(option: DropdownOption) {
+    if (option.disabled) return
+    if (many) {
+      const picked = values ?? []
+      onpick?.(picked.includes(option.value) ? picked.filter((one) => one !== option.value) : [...picked, option.value])
+      return
+    }
+    value = option.value
+    onchange?.(option.value)
+    shut(true)
+  }
+
+  async function reveal() {
+    await tick()
+    panel?.querySelector(`#${key}-${active}`)?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function step(by: number) {
+    if (found.length === 0) return
+    active = (active + by + found.length) % found.length
+    reveal()
+  }
+
+  function onListKey(event: KeyboardEvent) {
+    if (event.key === 'ArrowDown') step(1)
+    else if (event.key === 'ArrowUp') step(-1)
+    else if (event.key === 'Home') active = 0
+    else if (event.key === 'End') active = Math.max(0, found.length - 1)
+    else if (event.key === 'Enter') {
+      if (found[active]) choose(found[active])
+    } else if (event.key === 'Escape') shut(true)
+    else if (event.key === 'Tab') shut()
+    else return
+    event.preventDefault()
+  }
+
+  function onTriggerKey(event: KeyboardEvent) {
+    if (open || !['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return
+    event.preventDefault()
+    show()
+  }
+
+  function onSeek(text: string) {
+    hunt = text
+    active = 0
   }
 
   function onDocumentDown(event: PointerEvent) {
     if (!open) return
     if (root?.contains(event.target as Node)) return
-    open = false
+    shut()
   }
 
-  function onKey(event: KeyboardEvent) {
-    if (event.key === 'Escape') open = false
+  function onScroll(event: Event) {
+    if (!open || panel?.contains(event.target as Node)) return
+    shut()
+  }
+
+  function onPanelClick(event: MouseEvent) {
+    event.preventDefault()
   }
 
   onMount(() => {
+    panel?.addEventListener('click', onPanelClick)
     document.addEventListener('pointerdown', onDocumentDown)
-    return () => document.removeEventListener('pointerdown', onDocumentDown)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', place)
+    return () => {
+      panel?.removeEventListener('click', onPanelClick)
+      document.removeEventListener('pointerdown', onDocumentDown)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', place)
+    }
   })
 </script>
 
-<svelte:window onkeydown={onKey} />
-
-<span bind:this={root} class="dnd-dropdown" class:dnd-dropdown-disabled={disabled} class:dnd-dropdown-many={many} class:dnd-dropdown-marked={Boolean(glyph)}>
+<span bind:this={root} class="dnd-dropdown" class:dnd-dropdown-disabled={disabled} class:dnd-dropdown-open={open} class:dnd-dropdown-marked={Boolean(glyph)}>
   {#if glyph}<span class="dnd-dropdown-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
-  {#if many}
-    <button type="button" class="dnd-dropdown-pick" aria-label={label} title={label} aria-expanded={open} {disabled} onclick={show}>
-      {label}
-    </button>
-  {:else}
-    <select class="dnd-dropdown-pick" aria-label={label} title={label} {value} {disabled} onchange={(event) => onchange?.(event.currentTarget.value)}>
-      {#each options as option (option.value)}
-        <option value={option.value} selected={option.value === value} disabled={option.disabled}>{option.label}</option>
-      {/each}
-    </select>
-  {/if}
+  <button
+    bind:this={trigger}
+    {id}
+    type="button"
+    class="dnd-dropdown-pick"
+    role="combobox"
+    aria-label={label}
+    aria-haspopup="listbox"
+    aria-expanded={open}
+    aria-controls="{key}-list"
+    title={label}
+    {disabled}
+    onclick={show}
+    onkeydown={onTriggerKey}
+  >
+    <span class="dnd-dropdown-shown" class:dnd-dropdown-empty={!many && !chosen}>{shown}</span>
+  </button>
   <span class="dnd-dropdown-chevron"><Glyph name="chevrondown" size="sm" /></span>
-  {#if many && open}
-    <div class="dnd-dropdown-panel" role="group" aria-label={label} style:top="{spot.top}px" style:right="{spot.right}px">
-      {#each options as option (option.value)}
-        <label class="dnd-dropdown-row" class:dnd-dropdown-row-held={option.disabled}>
-          <input type="checkbox" checked={(values ?? []).includes(option.value)} disabled={option.disabled} onchange={() => turn(option)} />
-          <span class="dnd-dropdown-row-label">{option.label}</span>
+  <div
+    bind:this={panel}
+    popover="manual"
+    class="dnd-dropdown-panel"
+    style:top={spot.above ? 'auto' : `calc(${spot.edge}px + var(--space-1))`}
+    style:bottom={spot.above ? `calc(${spot.edge}px + var(--space-1))` : 'auto'}
+    style:left="{spot.left}px"
+    style:min-width="{spot.width}px"
+  >
+    {#if open}
+      {#if seeking}
+        <label class="dnd-dropdown-seek">
+          <Glyph name="search" size="sm" />
+          <input
+            bind:this={seek}
+            type="text"
+            placeholder="Search"
+            aria-label="Search {label}"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="{key}-list"
+            aria-activedescendant={found[active] ? `${key}-${active}` : undefined}
+            value={hunt}
+            oninput={(event) => onSeek(event.currentTarget.value)}
+            onkeydown={onListKey}
+          />
         </label>
-      {/each}
-    </div>
-  {/if}
+      {/if}
+      <ul
+        bind:this={list}
+        id="{key}-list"
+        class="dnd-dropdown-list"
+        role="listbox"
+        tabindex="-1"
+        aria-label={label}
+        aria-multiselectable={many}
+        aria-activedescendant={found[active] ? `${key}-${active}` : undefined}
+        onkeydown={onListKey}
+      >
+        {#each found as option, index (option.value)}
+          {#if option.group && option.group !== found[index - 1]?.group}
+            <li class="dnd-dropdown-group" role="presentation">{option.group}</li>
+          {/if}
+          <li
+            id="{key}-{index}"
+            class="dnd-dropdown-row"
+            class:dnd-dropdown-row-active={index === active}
+            class:dnd-dropdown-row-held={held(option)}
+            class:dnd-dropdown-row-off={option.disabled}
+            role="option"
+            tabindex="-1"
+            aria-selected={held(option)}
+            aria-disabled={option.disabled}
+            onpointermove={() => (active = index)}
+            onclick={() => choose(option)}
+            onkeydown={onListKey}
+          >
+            <span class="dnd-dropdown-row-label">{option.label}</span>
+            <span class="dnd-dropdown-row-mark">{#if held(option)}<Glyph name="check" size="sm" />{/if}</span>
+          </li>
+        {:else}
+          <li class="dnd-dropdown-none" role="presentation">Nothing matches</li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 </span>
 
 <style>
@@ -121,7 +284,8 @@
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
-  .dnd-dropdown:hover {
+  .dnd-dropdown:hover,
+  .dnd-dropdown-open {
     background: var(--ground-veil);
     color: var(--ink);
   }
@@ -141,24 +305,41 @@
   .dnd-dropdown-chevron {
     inset-inline-end: var(--space-2);
     color: var(--ink-faint);
+    transition: transform var(--speed) var(--ease);
+  }
+
+  .dnd-dropdown-open .dnd-dropdown-chevron {
+    transform: rotate(180deg);
   }
 
   .dnd-dropdown-pick {
-    flex: none;
-    field-sizing: content;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
     min-height: var(--dropdown-row);
     padding: 0 calc(var(--space-4) + var(--space-2)) 0 calc(var(--space-2) + var(--space-0));
     border: none;
-    border-radius: var(--radius-pill);
+    border-radius: inherit;
     background: none;
     color: inherit;
     font-family: var(--font-body);
     font-size: inherit;
     font-weight: 500;
     line-height: 1;
+    text-align: start;
     white-space: nowrap;
     cursor: pointer;
-    appearance: none;
+  }
+
+  .dnd-dropdown-shown {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dnd-dropdown-empty {
+    color: var(--ink-faint);
   }
 
   .dnd-dropdown-marked .dnd-dropdown-pick {
@@ -170,28 +351,89 @@
     box-shadow: var(--focus-ring);
   }
 
-  .dnd-dropdown-pick option {
-    background: var(--ground-raised);
-    color: var(--ink);
-    font-family: var(--font-body);
-  }
-
   .dnd-dropdown-panel {
     position: fixed;
-    z-index: 30;
-    display: grid;
-    gap: var(--space-0);
-    min-width: max-content;
+    inset: auto;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-width: min(28rem, 90vw);
+    max-height: min(22rem, 45vh);
+    margin: 0;
     padding: var(--space-1);
+    border: none;
     border-radius: var(--radius-lg);
     background: var(--ground-raised);
     box-shadow: var(--shadow-lg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .dnd-dropdown-panel:popover-open {
+    display: flex;
+  }
+
+  .dnd-dropdown-seek {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink-faint);
+  }
+
+  .dnd-dropdown-seek:focus-within {
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-dropdown-panel .dnd-dropdown-seek input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+  }
+
+  .dnd-dropdown-panel .dnd-dropdown-seek input:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .dnd-dropdown-list {
+    display: grid;
+    gap: var(--space-0);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .dnd-dropdown-list:focus {
+    outline: none;
+  }
+
+  .dnd-dropdown-group {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink-faint);
   }
 
   .dnd-dropdown-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: space-between;
+    gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
     font-family: var(--font-body);
@@ -200,29 +442,35 @@
     cursor: pointer;
   }
 
-  .dnd-dropdown-row:hover {
+  .dnd-dropdown-row-active {
     background: var(--ground-veil);
   }
 
-  .dnd-dropdown-row:not(.dnd-dropdown-row-held):has(input:checked) {
+  .dnd-dropdown-row-held {
     background: var(--metal-wash);
     color: var(--metal-bright);
   }
 
-  .dnd-dropdown-row-held,
-  .dnd-dropdown-row-held:hover {
-    background: none;
+  .dnd-dropdown-row-off {
     color: var(--ink-faint);
     cursor: default;
   }
 
-  .dnd-dropdown-row input {
-    margin: 0;
-    accent-color: var(--metal);
-  }
-
   .dnd-dropdown-row-label {
     white-space: nowrap;
+  }
+
+  .dnd-dropdown-row-mark {
+    display: flex;
+    flex: none;
+    width: var(--space-4);
+    color: var(--metal);
+  }
+
+  .dnd-dropdown-none {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
   }
 
   .dnd-dropdown-disabled {
