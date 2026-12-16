@@ -6,7 +6,7 @@
 import { user, userProfile } from '$lib/stores/auth.store'
 import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
-  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
+  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, chatView, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -306,7 +306,7 @@ import Toast from '$components/ui/Toast.svelte'
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
+        <Sigil title="Toggle the chat" size="sm" active={$chatOpen && $chatView === 'chat'} onclick={uiStore.toggleChat}>
           <Glyph name="chat" size="lg" />
         </Sigil>
       </span>
@@ -387,7 +387,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   </div>
 
-  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)"><Chat /></Sidebar>
+  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)">{#if $chatView === 'aside' && $shell.aside}{@render $shell.aside()}{:else}<Chat />{/if}</Sidebar>
   <Toast />
   {#if importOpen}
     <SongImportDialog bind:isOpen={importOpen} campaignId={importTo} files={dropped} />

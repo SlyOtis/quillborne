@@ -1,7 +1,8 @@
 <script lang="ts">
   import { getFileUrl } from '$lib/api'
   import type { CampaignMap, MapMarker } from '$lib/api/types'
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, untrack, type Snippet } from 'svelte'
+  import { putQuery } from '$lib/navigation'
   import MapIcon from './MapIcon.svelte'
   import Card from '$components/ui/Card.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -17,7 +18,8 @@
     onSelect,
     onDescend,
     lookup,
-    onOpen
+    onOpen,
+    controls
   }: {
     /** The map being drawn, with its layers and markers. */
     map: CampaignMap
@@ -37,6 +39,8 @@
     lookup?: (marker: MapMarker) => { name: string; note: string; body: string; image?: string; href?: string } | null
     /** Receives a marker whose card was followed to the record it stands for. */
     onOpen?: (marker: MapMarker) => void
+    /** The host's glyph controls, drawn at the end of the bar after the zoom. */
+    controls?: Snippet
   } = $props()
 
   let hovered = $state<string | null>(null)
@@ -212,16 +216,6 @@
   })
 
   let writing: ReturnType<typeof setTimeout> | undefined
-
-  function putQuery(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
-  }
 
   $effect(() => {
     if (!addressed || aim) return
@@ -421,6 +415,7 @@
         />
         <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" size="sm" /></IconBtn>
         <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" size="sm" /></IconBtn>
+        {@render controls?.()}
         <span class="dnd-map-where">
           {zoom.toFixed(1)}x{#if zoom > map.min_zoom}&nbsp;&middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}{/if}{#if layer}&nbsp;&middot; {layer.title}{/if}
         </span>

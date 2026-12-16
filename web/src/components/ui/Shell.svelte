@@ -12,6 +12,7 @@
     crown,
     band,
     tools,
+    aside,
     children
   }: {
     /** The name written on the bar beside the crest. */
@@ -32,16 +33,18 @@
     band?: Snippet
     /** Screen actions placed on the bar before the profile chip. */
     tools?: Snippet
+    /** Held by the end drawer in place of the chat once `uiStore.openAside` is pressed. */
+    aside?: Snippet
     /** The scrolling body of the page. */
     children?: Snippet
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, aside }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, aside: undefined } : now
       )
   })
 </script>

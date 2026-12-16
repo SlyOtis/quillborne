@@ -9,6 +9,7 @@ interface UIState {
   menuOpen: boolean;
   menuView: 'menu' | 'soundboard' | 'music';
   chatOpen: boolean;
+  chatView: 'chat' | 'aside';
   anyDialogOpen: boolean;
 }
 
@@ -18,6 +19,7 @@ const initialState: UIState = {
   menuOpen: false,
   menuView: 'menu',
   chatOpen: false,
+  chatView: 'chat',
   anyDialogOpen: false
 };
 
@@ -39,7 +41,14 @@ function createUIStore() {
       return { ...state, menuOpen, menuView: 'music', chatOpen: !menuOpen && state.chatOpen };
     }),
     openMenu: () => update(state => ({ ...state, menuOpen: true, menuView: 'menu', chatOpen: false })),
-    toggleChat: () => update(state => ({ ...state, chatOpen: !state.chatOpen, menuOpen: state.chatOpen && state.menuOpen })),
+    toggleChat: () => update(state => {
+      const chatOpen = !(state.chatOpen && state.chatView === 'chat');
+      return { ...state, chatOpen, chatView: 'chat', menuOpen: !chatOpen && state.menuOpen };
+    }),
+    openAside: () => update(state => {
+      const chatOpen = !(state.chatOpen && state.chatView === 'aside');
+      return { ...state, chatOpen, chatView: 'aside', menuOpen: !chatOpen && state.menuOpen };
+    }),
 
     // General dialog state management
     setDialogState: (isOpen: boolean) => update(state => ({ ...state, anyDialogOpen: isOpen })),
@@ -60,6 +69,7 @@ export const anyDialogOpen = derived(uiStore, $ui => $ui.anyDialogOpen);
 export const menuOpen = derived(uiStore, $ui => $ui.menuOpen);
 export const menuView = derived(uiStore, $ui => $ui.menuView);
 export const chatOpen = derived(uiStore, $ui => $ui.chatOpen);
+export const chatView = derived(uiStore, $ui => $ui.chatView);
 
 /** What the page on screen asks of the frame that stays mounted around every page. */
 export interface ShellParts {
@@ -72,6 +82,7 @@ export interface ShellParts {
   crown?: Snippet;
   band?: Snippet;
   tools?: Snippet;
+  aside?: Snippet;
 }
 
 export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: false, drawers: false });
