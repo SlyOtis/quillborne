@@ -81,6 +81,7 @@
     columns.length > 0 ? columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1fr)' : 'max-content')).join(' ') : 'minmax(0, 1fr)'
   )
   const shown = $derived(order(wanted ? flatten(rows) : rows))
+  const flat = $derived(shown.every((row) => (row.kids ?? []).length === 0))
 
   $effect(() => {
     const trail = trailOf(rows, on)
@@ -160,17 +161,19 @@
         {#each guides as _, level (level)}
           <span class="dnd-tree-guide"></span>
         {/each}
-        <span class="dnd-tree-toggle">
-          {#if expandable}
-            <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
-              <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
-                <Glyph name="chevrondown" size="sm" />
-              </IconBtn>
-            </span>
-          {:else}
-            <span class="dnd-tree-spacer"></span>
-          {/if}
-        </span>
+        {#if depth > 0 || !flat}
+          <span class="dnd-tree-toggle">
+            {#if expandable}
+              <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
+                <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
+                  <Glyph name="chevrondown" size="sm" />
+                </IconBtn>
+              </span>
+            {:else}
+              <span class="dnd-tree-spacer"></span>
+            {/if}
+          </span>
+        {/if}
         <button type="button" class="dnd-tree-stem" class:dnd-tree-stem-struck={row.struck} onclick={() => press(row, expandable)}>
           <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} size="sm" /></span>
           <span class="dnd-tree-text">{row.title}</span>
