@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  export type Crumb = {
+    id: string
+    title: string
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { shell } from '$lib/stores/ui.store'
@@ -12,6 +19,8 @@
     crown,
     band,
     tools,
+    crumbs = [],
+    oncrumb,
     children
   }: {
     /** The name written on the bar beside the crest. */
@@ -32,16 +41,20 @@
     band?: Snippet
     /** Screen actions placed on the bar before the profile chip. */
     tools?: Snippet
+    /** The way to this page, drawn on the bar after back and forward; the page itself, its title, ends the trail and is never a crumb. */
+    crumbs?: Crumb[]
+    /** Runs with the id of the crumb pressed. Without it the crumbs are plain words. */
+    oncrumb?: (id: string) => void
     /** The scrolling body of the page. */
     children?: Snippet
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined } : now
       )
   })
 </script>

@@ -615,6 +615,8 @@
   title={$info.name || 'Character'}
   width="full"
   drawers
+  crumbs={campaign ? [{ id: campaign.id, title: campaign.name }] : []}
+  oncrumb={(id) => navigate(`/main/campaign/${id}`)}
   band={paged ? nav : undefined}
 >
   {#snippet tools()}

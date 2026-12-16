@@ -257,7 +257,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full">
+<Shell drawers title={shape.many} width="full" crumbs={[{ id: '', title: campaign ? campaign.name : load ? 'All you reach' : 'Your own' }]}>
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
@@ -270,7 +270,6 @@
     <PageHead
       title={shape.many}
       count="{shown.length} of {rows.length}{groups.length > 0 ? `, in ${groups.length} groups` : ''}"
-      crumbs={[{ id: '', title: campaign ? campaign.name : load ? 'All you reach' : 'Your own' }]}
       {tools}
     >
       {#snippet actions()}

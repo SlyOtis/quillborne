@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 import { writable } from 'svelte/store';
 import type { CharacterContext } from '$lib/types';
 import type { GlyphName } from '$components/ui/Glyph.svelte';
+import type { Crumb } from '$components/ui/Shell.svelte';
 
 interface UIState {
   isSearchDialogOpen: boolean;
@@ -73,6 +74,8 @@ export interface ShellParts {
   crown?: Snippet;
   band?: Snippet;
   tools?: Snippet;
+  crumbs?: Crumb[];
+  oncrumb?: (id: string) => void;
 }
 
 export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: false, drawers: false });

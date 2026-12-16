@@ -60,7 +60,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-shell-crumb[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')
@@ -255,6 +255,20 @@ import Toast from '$components/ui/Toast.svelte'
         <Glyph name="forward" size="lg" />
       </Sigil>
     </span>
+
+    {#if $shell.title}
+      <nav class="dnd-shell-trail" aria-label="Where you are">
+        {#each ($shell.crumbs ?? []).filter((one) => one.title.trim()) as step (step.id)}
+          {#if $shell.oncrumb}
+            <button type="button" class="dnd-shell-crumb" title={step.title} onclick={() => $shell.oncrumb?.(step.id)}>{step.title}</button>
+          {:else}
+            <span class="dnd-shell-crumb">{step.title}</span>
+          {/if}
+          <span class="dnd-shell-crumb-mark" aria-hidden="true">/</span>
+        {/each}
+        <span class="dnd-shell-crumb dnd-shell-crumb-here" aria-current="page">{$shell.title}</span>
+      </nav>
+    {/if}
 
     {#if $shell.nav}
       <nav class="dnd-shell-nav" aria-label="Page">{@render $shell.nav()}</nav>
@@ -589,6 +603,63 @@ import Toast from '$components/ui/Toast.svelte'
     align-items: center;
     gap: var(--space-3);
     padding-block: var(--space-1);
+  }
+
+  .dnd-shell-trail {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow: hidden;
+    padding-inline-start: var(--space-2);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .dnd-shell-crumb {
+    flex: 0 1000 auto;
+    min-width: 1.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    color: var(--ink-faint);
+  }
+
+  .dnd-shell-crumb:first-child,
+  .dnd-shell-crumb-here {
+    flex-shrink: 1;
+    min-width: 3em;
+  }
+
+  button.dnd-shell-crumb {
+    cursor: pointer;
+    color: var(--ink-dim);
+    transition: color var(--speed) var(--ease);
+  }
+
+  button.dnd-shell-crumb:hover {
+    color: var(--metal-bright);
+  }
+
+  button.dnd-shell-crumb:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-shell-crumb-here {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .dnd-shell-crumb-mark {
+    flex: none;
+    color: var(--ink-faint);
   }
 
   .dnd-shell-nav {
@@ -982,6 +1053,12 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell > :global(.dnd-sidebar-end:not(.dnd-sidebar-open)) {
       transform: translateX(100%);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .dnd-shell-trail {
+      display: none;
     }
   }
 
