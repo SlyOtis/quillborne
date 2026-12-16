@@ -243,10 +243,6 @@
     white-space: nowrap;
   }
 
-  .dnd-picker-tag > :global(.dnd-iconbtn) {
-    block-size: 1.75rem;
-  }
-
   .dnd-picker-tag-group {
     --tag-tone: var(--metal);
   }

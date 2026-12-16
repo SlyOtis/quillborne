@@ -49,6 +49,7 @@
 
   --size-bar: clamp(3.4rem, 3rem + 0.6vw, 4rem);
   --size-face: 2.2rem;
+  --size-icon: 1.75em;
   --size-split: 1.75rem;
   --size-chip-max: 15rem;
   --size-page-max: 1440px;
