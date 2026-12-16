@@ -3,6 +3,7 @@
   import type { CampaignMap, MapMarker } from '$lib/api/types'
   import { onDestroy, untrack, type Snippet } from 'svelte'
   import { putQuery } from '$lib/navigation'
+  import { getZoomFactor, ZOOM_STEP } from '$lib/zoom'
   import MapIcon from './MapIcon.svelte'
   import Card from '$components/ui/Card.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -51,6 +52,7 @@
   let inked = $state(0)
 
   const SQUARE = 1.524
+  const LINE = 16
   const asked = untrack(() => (addressed ? new URLSearchParams(location.search) : null))
   const askedX = Number(asked?.get('x') ?? NaN)
   const askedY = Number(asked?.get('y') ?? NaN)
@@ -192,7 +194,9 @@
     `${frame.top * 100}% ${(1 - frame.right) * 100}% ${(1 - frame.bottom) * 100}% ${frame.left * 100}%`
   )
 
-  const share = $derived(map.max_zoom > map.min_zoom ? (zoom - map.min_zoom) / (map.max_zoom - map.min_zoom) : 0)
+  const share = $derived(map.max_zoom > map.min_zoom ? Math.log(zoom / map.min_zoom) / Math.log(map.max_zoom / map.min_zoom) : 0)
+
+  const cover = $derived(vw && vh ? (picture.width * picture.height) / (vw * vh) : 1)
 
   const traced = $derived(
     map.plan?.levels.find((level) => level.reference?.calibrated && level.reference.url === image)?.reference ?? null
@@ -259,7 +263,8 @@
     const box = viewport?.getBoundingClientRect()
     if (!box) return
 
-    const next = clampZoom(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15))
+    const delta = event.deltaY * (event.deltaMode === 1 ? LINE : event.deltaMode === 2 ? box.height : 1)
+    const next = clampZoom(zoom * getZoomFactor(delta, cover))
     const ratio = next / zoom
 
     const pointerX = event.clientX - box.left - box.width / 2
@@ -324,8 +329,8 @@
     panY = 0
   }
 
-  function step(factor: number) {
-    zoom = clampZoom(zoom * factor)
+  function step(direction: 1 | -1) {
+    zoom = clampZoom(zoom * getZoomFactor(-direction * ZOOM_STEP, cover))
   }
 </script>
 
@@ -398,18 +403,20 @@
 
     <div class="dnd-map-dial">
       <div class="dnd-map-bar" role="group" aria-label="Zoom">
-        <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" size="sm" /></IconBtn>
+        <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(-1)}><Glyph name="zoomout" size="sm" /></IconBtn>
         <input
           class="dnd-map-slider"
           type="range"
-          min={map.min_zoom}
-          max={map.max_zoom}
-          step="0.1"
+          min="0"
+          max="1"
+          step="0.01"
           style:--map-share="{share * 100}%"
-          bind:value={zoom}
+          value={share}
+          oninput={(event) => (zoom = clampZoom(map.min_zoom * Math.pow(map.max_zoom / map.min_zoom, Number(event.currentTarget.value))))}
           aria-label="Zoom level"
+          aria-valuetext="{zoom.toFixed(1)} times"
         />
-        <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" size="sm" /></IconBtn>
+        <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1)}><Glyph name="zoomin" size="sm" /></IconBtn>
         <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" size="sm" /></IconBtn>
         {@render controls?.()}
         <span class="dnd-map-where">
