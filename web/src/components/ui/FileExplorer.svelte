@@ -628,7 +628,7 @@
 
 <style>
   .dnd-fileexplorer {
-    --fileexplorer-cell: 10em;
+    --fileexplorer-cell: 9em;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -664,7 +664,7 @@
 
   .dnd-fileexplorer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--fileexplorer-cell), 1fr));
+    grid-template-columns: repeat(auto-fill, var(--fileexplorer-cell));
     gap: 0.6667em;
   }
 
@@ -718,7 +718,7 @@
   .dnd-fileexplorer-skeleton-area {
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
   }
 
   .dnd-fileexplorer-skeleton-label {
@@ -745,16 +745,11 @@
     min-width: 0;
     padding: 1em 0.6667em;
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    transition: background var(--speed) var(--ease);
-  }
-
-  .dnd-fileexplorer-add:hover {
-    background: var(--ground-veil);
   }
 
   .dnd-fileexplorer-add-area {
@@ -763,11 +758,10 @@
     justify-content: center;
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border: none;
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
+    border: calc(var(--border-hair) * 2) dashed color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: var(--radius-sm);
     color: var(--ink-faint);
-    transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
+    transition: border-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-fileexplorer-add-area :global(svg) {
@@ -776,8 +770,8 @@
   }
 
   .dnd-fileexplorer-add:hover .dnd-fileexplorer-add-area {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
+    border-color: var(--metal);
+    color: var(--metal);
   }
 
   .dnd-fileexplorer-add-label {
@@ -785,8 +779,8 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 500;
     line-height: 1.3;
     text-align: center;
     color: var(--ink-dim);

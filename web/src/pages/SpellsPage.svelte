@@ -18,6 +18,7 @@
   import Shell from '$components/ui/Shell.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
+  import ToggleGroup from '$components/ui/ToggleGroup.svelte'
 
   type Column = 'name' | 'level' | 'casting_time' | 'duration' | 'range_area' | 'school' | 'attack_save' | 'damage_effect'
 
@@ -146,21 +147,28 @@
 {/snippet}
 
 {#snippet center()}
-  <SearchInput value={hunt} label="Spell name" placeholder="Search the spells..." autofocus={Boolean(hunt)} onsearch={seek} />
-{/snippet}
-
-{#snippet tools()}
   <div class="tome-levels" role="group" aria-label="Spell level">
     {#each levels as one (one.value)}
       {@const on = filter.level === one.value}
       <Chip {on} onclick={() => putQuery({ level: on ? null : one.value || null })}>{one.value === '' ? 'All levels' : one.label}</Chip>
     {/each}
   </div>
-  <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => putQuery({ school: next || null })} />
-  <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => putQuery({ class: next || null })} />
-  <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-    <Glyph name="revert" size="md" />
-  </IconBtn>
+{/snippet}
+
+{#snippet tools()}
+  <span class="tome-hunt">
+    <SearchInput value={hunt} label="Spell name" placeholder="Search the spells..." autofocus={Boolean(hunt)} onsearch={seek} />
+  </span>
+  <ToggleGroup label="Filters">
+    {#snippet actions()}
+      <Dropdown label="Level" value={filter.level} options={levels} onchange={(next) => putQuery({ level: next || null })} />
+      <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => putQuery({ school: next || null })} />
+      <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => putQuery({ class: next || null })} />
+      <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
+        <Glyph name="revert" size="md" />
+      </IconBtn>
+    {/snippet}
+  </ToggleGroup>
 {/snippet}
 
 {#snippet cell(key: string, row: TableRow)}
@@ -273,6 +281,17 @@
     gap: var(--space-0);
     min-width: 0;
     padding-block: var(--space-1);
+  }
+
+  .tome-hunt {
+    display: flex;
+    flex: 1 1 calc(var(--space-8) * 2);
+    min-width: 0;
+  }
+
+  .tome-hunt > :global(*) {
+    flex: 1;
+    min-width: 0;
   }
 
   .tome-levels {

@@ -272,7 +272,7 @@
     gap: 0.5em;
     min-width: 0;
     padding: 1em 0.6667em;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     transition: background var(--speed) var(--ease), opacity var(--speed) var(--ease);
   }
 
@@ -324,21 +324,13 @@
     justify-content: center;
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
     color: var(--filetile-light);
-    transition: background var(--speed) var(--ease);
-  }
-
-  .dnd-filetile:hover .dnd-filetile-area {
-    background: var(--ground-lift);
   }
 
   .dnd-filetile-glyph {
     display: flex;
     width: 68.75%;
     height: 68.75%;
-    opacity: 0.85;
   }
 
   .dnd-filetile-folder .dnd-filetile-glyph {
@@ -357,7 +349,7 @@
     z-index: 0;
     display: block;
     overflow: hidden;
-    border-radius: inherit;
+    border-radius: var(--radius-sm);
     opacity: 0;
     transition: opacity var(--speed) var(--ease);
     pointer-events: none;
@@ -397,8 +389,7 @@
     width: 1.5em;
     height: 1.5em;
     border-radius: var(--radius-pill);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-sm);
+    background: var(--ground);
     color: var(--metal-bright);
   }
 
@@ -489,8 +480,8 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 500;
     line-height: 1.3;
     text-align: center;
     color: var(--ink);
@@ -509,8 +500,8 @@
     background: var(--ground-veil);
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 500;
     line-height: 1.3;
     text-align: center;
     outline: none;

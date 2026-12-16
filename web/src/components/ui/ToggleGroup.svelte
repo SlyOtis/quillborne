@@ -29,58 +29,78 @@
 
 <style>
   .dnd-togglegroup {
+    --togglegroup-row: 1.75em;
     display: flex;
     align-items: stretch;
-    gap: var(--space-0);
+    align-self: stretch;
     min-width: 0;
-    padding: var(--space-1);
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
+    font-size: var(--text-sm);
   }
 
   .dnd-togglegroup-acts,
   .dnd-togglegroup-toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-0);
     min-width: 0;
+  }
+
+  .dnd-togglegroup-acts {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
   }
 
   .dnd-togglegroup-toggle {
     flex: none;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: inherit;
+    background: var(--ground-veil);
   }
 
   .dnd-togglegroup-end .dnd-togglegroup-acts {
     order: 1;
   }
 
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn),
-  .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-dim);
     inline-size: auto;
     block-size: auto;
-    min-inline-size: 2rem;
-    min-block-size: 2rem;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
+    min-block-size: var(--togglegroup-row);
+    padding: var(--space-1) calc(var(--space-2) + var(--space-0));
+    border-radius: 0;
+  }
+
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-dim);
+    inline-size: var(--togglegroup-row);
+    block-size: var(--togglegroup-row);
+    padding: var(--space-1);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
   .dnd-togglegroup-acts > :global(.dnd-iconbtn > svg) {
-    inline-size: 1em;
-    block-size: 1em;
+    inline-size: 0.875em;
+    block-size: 0.875em;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover:not(:disabled)),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover:not(:disabled)) {
+    --icon-tone: var(--ink);
+    background: var(--ground-veil);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on),
   .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
-    background: var(--ground-lift);
-    color: var(--metal-bright);
+    --icon-tone: var(--metal-bright);
+    background: var(--metal-wash);
   }
 
-  @media (max-width: 40rem) {
-    .dnd-togglegroup-toggle > :global(.dnd-iconbtn),
-    .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
-      min-inline-size: 2.75rem;
-      min-block-size: 2.75rem;
-    }
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn > svg),
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover > svg),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover > svg) {
+    filter: none;
   }
 </style>
