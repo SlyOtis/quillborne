@@ -56,8 +56,8 @@
   import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { postNotice } from '$lib/stores/ui.store'
-  import Shell from '$components/ui/Shell.svelte'
-  import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
+  import Shell, { type Crumb } from '$components/ui/Shell.svelte'
+  import PageHead from '$components/ui/PageHead.svelte'
   import PageTab, { type PageTabItem } from '$components/ui/PageTab.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
   import MediaDialog from '$components/MediaDialog.svelte'
@@ -531,13 +531,11 @@
   <StoredImage src={picture} alt="" />
 {/snippet}
 
-<Shell drawers title="Scribe" width="full" {backdrop}>
+<Shell drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb}>
   {#snippet crown()}
     <PageHead
       title="Scribe"
       count={open ? undefined : shown.length}
-      {crumbs}
-      oncrumb={openCrumb}
       heading={open ? heading : undefined}
       {actions}
       center={open ? undefined : center}

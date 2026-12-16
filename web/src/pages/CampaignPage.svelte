@@ -539,7 +539,7 @@
     --camp-card: calc(var(--space-8) * 4);
     --section-gap: var(--space-3);
     --section-cols: max(1, round(down, (100cqi + var(--space-3)) / (var(--camp-card) + var(--space-3)), 1));
-    --section-row: calc(var(--space-8) * 2);
+    --section-row: calc(var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
     gap: var(--space-3);
