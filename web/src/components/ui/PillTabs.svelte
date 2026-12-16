@@ -49,7 +49,7 @@
 </script>
 
 <div bind:this={root} class="dnd-pilltabs" class:dnd-pilltabs-even={even} role="tablist">
-  {#each options as one (one.value)}
+  {#each options as one, at (one.value)}
     <button
       type="button"
       role="tab"
@@ -58,7 +58,7 @@
       id={name ? `${name}-tab-${one.value}` : undefined}
       aria-selected={value === one.value}
       aria-controls={name ? `${name}-panel-${one.value}` : undefined}
-      tabindex={value === one.value ? 0 : -1}
+      tabindex={value === one.value || (at === 0 && !options.some((each) => each.value === value)) ? 0 : -1}
       data-value={one.value}
       onclick={() => pick(one.value)}
       onkeydown={step}
