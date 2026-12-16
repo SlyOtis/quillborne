@@ -81,9 +81,11 @@ A claim, a binding or a grant is made only through the claim helpers the handler
 
 ## Live events
 
-- `internal/broker` is the one event path. A write posts an event after it succeeds; it reaches the streams on the same instance at once and the others through Postgres, and an event carries a topic, a kind, an id and an op, never a row.
-- A stream is server-sent events. Opening one needs read like the matching read, and every event is checked again before it is sent, so nothing reaches a stream its reader could not read.
-- On the web every stream function shares one connection per stream and reloads through its getter on connect and on every event of its kind, so what it shows always matches the api.
+- `internal/broker` is the one event path. A write posts an event after it succeeds: a topic, a kind, an id and an op, never a row, under NOTIFY's 8000 bytes. Each instance holds one LISTEN connection and fans every event out in process to the streams that follow its topic.
+- Before an event is sent, the instance asks claimius once for all its streams on the topic with `MutationAccessMany`, so nothing reaches a stream its reader could not read; opening a stream or following a topic is a `MutationAccess` read answering 403 or 404.
+- The browser holds one stream, `GET /api/stream`; `PUT` and `DELETE /api/stream/:id/topic/:topic` follow and leave a topic. The per-row stream routes stay for qubo.
+- Who is online at a campaign is who holds a stream following it: one `stream_presence` lease per instance in Postgres, renewed every 15 s and lapsing after 45 s; a presence event goes out when the first stream opens and 8 s after the last closes. Presence is live state, with no state group and no qubo verb.
+- On the web every list follows its topic on the one stream and reloads through its getter when the topic is answered and on every event of its kind; presence folds its events instead.
 
 ## Uploads
 
