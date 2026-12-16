@@ -207,9 +207,9 @@ describe('the glyph buttons outside the bar', () => {
     expect({ tone: found?.tone, frame: found?.frame }).toEqual({ tone: 'bane', frame: undefined })
   })
 
-  it('the chat send is a metal sigil', () => {
-    const found = tagged(read('src/components/chat/Chat.svelte'), 'Sigil').find((attrs) => attrs.title === 'Send')
+  it('the chat send is the solid icon button', () => {
+    const found = tagged(read('src/components/chat/Chat.svelte'), 'IconBtn').find((attrs) => attrs.title === 'Send')
     expect(found, 'Send is gone').toBeDefined()
-    expect(found?.tone).toBe('metal')
+    expect(found?.frame).toBe('solid')
   })
 })

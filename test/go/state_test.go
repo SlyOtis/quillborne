@@ -395,3 +395,43 @@ func TestQuboAnswersItsLoginOnTheGrovePage(t *testing.T) {
 		}
 	}
 }
+
+func TestAPinThatStandsForAPageImportsWithThePage(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-pin-page-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Pin Test","description":"","is_active":true,"player_ids":[]}}`
+	page := `{"group":"resource","key":"` + key + `-page","data":{"kind":"entries","user_id":"` + dungeonMaster.String() + `","name":"The Drowned Lantern","description":"","share_users":[],"share_campaigns":[],"fields":{}},"refs":{"owner_id":"` + key + `"}}`
+	chart := `{"group":"campaign_map","key":"` + key + `-map","data":{"user_id":"` + dungeonMaster.String() + `","title":"The harbour","image_url":"","is_visible":true,"min_zoom":1,"max_zoom":8,"markers":[{"id":"lantern","title":"The Drowned Lantern","kind":"note","x":0.4,"y":0.6,"is_visible":true,"min_zoom":1,"max_zoom":8,"record_kind":"entry","record_id":"` + key + `-page"}]},"refs":{"owner_id":"` + key + `"}}`
+	first := server.importLines(campaign, page, chart)
+	if first.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, page, chart)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	var pageID string
+	for _, line := range server.export(state.GroupResource) {
+		if line.Key == key+"-page" {
+			pageID = line.ID
+		}
+	}
+	if pageID == "" {
+		t.Fatalf("the page %s-page is not in the export", key)
+	}
+	for _, line := range server.export(state.GroupCampaignMap) {
+		if line.Key != key+"-map" {
+			continue
+		}
+		markers, _ := line.Data["markers"].([]any)
+		if len(markers) != 1 {
+			t.Fatalf("the map carries %v", line.Data["markers"])
+		}
+		pin, _ := markers[0].(map[string]any)
+		if pin["record_kind"] != "entry" || pin["record_id"] != pageID {
+			t.Fatalf("the pin stands for %v %v, not the page %s", pin["record_kind"], pin["record_id"], pageID)
+		}
+		return
+	}
+	t.Fatalf("the map %s-map is not in the export", key)
+}

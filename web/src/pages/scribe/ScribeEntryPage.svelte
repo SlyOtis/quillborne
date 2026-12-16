@@ -99,4 +99,24 @@
     min-width: 0;
     padding: var(--space-3) var(--space-6) var(--space-6);
   }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-block-surface) {
+    padding-inline: var(--mar-block-inset, 3rem);
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-block-edit-block:not(table, tr, td, th, .mar-cb)) {
+    margin-inline: calc(-1 * var(--mar-block-pad-x));
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-be-text:empty) {
+    min-height: 1lh;
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-block-surface [data-type='column']) {
+    min-height: 2.5rem;
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-be-feature:hover) {
+    transform: none;
+  }
 </style>
