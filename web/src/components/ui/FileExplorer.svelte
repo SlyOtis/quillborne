@@ -711,8 +711,8 @@
   .dnd-fileexplorer-skeleton-area,
   .dnd-fileexplorer-skeleton-label {
     display: block;
-    background: var(--ground-raised);
-    animation: dnd-fileexplorer-pulse 1.4s var(--ease) infinite;
+    background: linear-gradient(90deg, var(--ground-raised) 0%, var(--ground-lift) 50%, var(--ground-raised) 100%) 0 0 / 200% 100%;
+    animation: dnd-fileexplorer-shimmer 1.4s ease-in-out infinite;
   }
 
   .dnd-fileexplorer-skeleton-area {
@@ -731,9 +731,9 @@
     width: 50%;
   }
 
-  @keyframes dnd-fileexplorer-pulse {
-    50% {
-      opacity: 0.45;
+  @keyframes dnd-fileexplorer-shimmer {
+    to {
+      background-position: -200% 0;
     }
   }
 

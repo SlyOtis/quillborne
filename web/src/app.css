@@ -640,12 +640,14 @@ a:hover {
 }
 
 .dnd-spinner {
-  width: 1.8rem;
-  height: 1.8rem;
-  border: 2px solid var(--stone);
-  border-top-color: var(--metal);
+  width: 2.1rem;
+  height: 2.1rem;
+  border: calc(var(--border-hair) * 2) solid var(--metal-dim);
+  border-top-color: var(--metal-bright);
+  border-right-color: var(--ember);
   border-radius: var(--radius-pill);
-  animation: dnd-spin 0.8s linear infinite;
+  box-shadow: 0 0 0 1px var(--ground-deep), inset 0 0 0 1px var(--ground-deep), 0 0 0.75rem color-mix(in srgb, var(--metal) 40%, transparent), 0 0 1.2rem var(--ember-glow);
+  animation: dnd-spin 0.9s linear infinite;
 }
 
 .dnd-loading {
