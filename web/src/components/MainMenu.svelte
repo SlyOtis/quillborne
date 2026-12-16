@@ -184,7 +184,7 @@
   }
 
   function getPageActs(row: TreeRow) {
-    return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
+    return [{ title: '', items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
   }
 
   function pickPageAct(value: string, row: TreeRow) {

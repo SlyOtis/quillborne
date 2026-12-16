@@ -362,7 +362,7 @@
     padding: var(--space-0);
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
     color: var(--ink);
     overflow: hidden;

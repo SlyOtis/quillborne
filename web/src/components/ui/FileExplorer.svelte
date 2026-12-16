@@ -811,7 +811,7 @@
     width: calc(var(--space-8) * 4);
     overflow: hidden;
     border-radius: var(--radius-md);
-    background: var(--ground-lift);
+    background: var(--ground-deep);
     box-shadow: var(--shadow-lg);
     font-size: var(--text-md);
     outline: none;
