@@ -605,7 +605,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-0);
-    max-width: 100%;
+    inline-size: max-content;
+    max-inline-size: 100%;
     padding: var(--space-0) var(--space-3) var(--space-0) var(--space-0);
     background: var(--ground-raised);
     border-radius: var(--radius-pill);
@@ -638,9 +639,7 @@
   }
 
   .dnd-map-where {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     padding-inline-start: var(--space-2);
     font-family: var(--font-body);
     font-variant-numeric: lining-nums tabular-nums;
@@ -650,8 +649,8 @@
 
   .dnd-map-slider {
     --map-rail: color-mix(in srgb, var(--ink) 18%, transparent);
-    flex: 0 1 6rem;
-    min-width: 3rem;
+    flex: none;
+    inline-size: 6em;
     height: var(--space-4);
     margin: 0 var(--space-1);
     padding: 0;
