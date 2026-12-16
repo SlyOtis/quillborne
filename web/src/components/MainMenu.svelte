@@ -268,7 +268,7 @@
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
         {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
-      <div class="dnd-menu-tree">
+      <div class="dnd-menu-tree dnd-menu-last">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
       </div>
     {/if}
@@ -386,6 +386,11 @@
   .dnd-menu-tree {
     max-height: calc(var(--menu-row) * var(--menu-rows));
     overflow-y: auto;
+  }
+
+  .dnd-menu-last {
+    flex: none;
+    margin-block-start: auto;
   }
 
   .dnd-menu-kids {
