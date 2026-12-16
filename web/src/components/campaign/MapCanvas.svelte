@@ -440,7 +440,7 @@
     height: 100%;
     min-height: 20rem;
     overflow: hidden;
-    background-color: var(--ground-raised);
+    background-color: var(--ground-deep);
     background-image:
       linear-gradient(to right, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
       linear-gradient(to bottom, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
