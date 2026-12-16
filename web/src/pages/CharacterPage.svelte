@@ -23,7 +23,7 @@
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
@@ -387,12 +387,13 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const wrapped = $derived(7 - slots.length < 2)
+  const wrapped = $derived(5 - slots.length < 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
+    { id: 'hp', x: 3, y: 0, w: 2, h: 12, minW: 2, minH: 9 },
+    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
     wrapped
       ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
-      : { id: 'defences', x: 5 + slots.length, y: 0, w: 7 - slots.length, h: 12, minW: 2, minH: 9 },
+      : { id: 'defences', x: 7 + slots.length, y: 0, w: 5 - slots.length, h: 12, minW: 2, minH: 9 },
     { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
@@ -402,7 +403,7 @@
     return { ...place, ...own, h }
   }))
   const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const inRow = (id: string) => id.startsWith('slot/') || (id === 'defences' && !wrapped)
+  const inRow = (id: string) => id === 'hp' || id.startsWith('slot/') || (id === 'defences' && !wrapped)
   const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
   const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
   const places = $derived(grownPlaces.map((place) => {
@@ -456,7 +457,14 @@
   {/if}
 {/snippet}
 
+{#snippet hitPoints()}
+  <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+    <HitPoints onrest={() => (shortResting = true)} />
+  </div>
+{/snippet}
+
 {#snippet vitals()}
+  {@render hitPoints()}
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
@@ -467,7 +475,7 @@
 {#snippet part(id: string)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals">{@render vitals()}</div>
+    <div class="sheet-vitals" style:--sheet-tiles={4 + slots.length}>{@render vitals()}</div>
     <div class="sheet-stats">
       <Abilities/>
     </div>
@@ -553,14 +561,14 @@
 
 {#snippet rests()}
   <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-    <IconBtn title="Short rest" tone="ink" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
+    <IconBtn title="Short rest" tone="ink" frame="corners" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
       <Glyph name="bonfire" size="sm" />
     </IconBtn>
-    <IconBtn title="Long rest" disabled={!$rules.resolved} onclick={longRest}>
+    <IconBtn title="Long rest" frame="corners" disabled={!$rules.resolved} onclick={longRest}>
       <Glyph name="moon" size="sm" />
     </IconBtn>
   </span>
-  <IconBtn title="Roll history" tone="ink" active={$chatOpen} onclick={uiStore.toggleChat}>
+  <IconBtn title="Roll history" tone="ink" frame="corners" active={$chatOpen} onclick={uiStore.toggleChat}>
     <Glyph name="dice" size="sm" />
   </IconBtn>
   <Inspiration />
@@ -670,6 +678,10 @@
       <span class="sheet-tool-glyph"><Glyph name="sparkles" size="sm" /></span>
       <span class="sheet-tool-word">Animations</span>
     </button>
+    <button type="button" class="sheet-tool" aria-pressed={$rollView.labels} onclick={() => rollView.update((held) => ({ ...held, labels: !held.labels }))}>
+      <span class="sheet-tool-glyph"><Glyph name="tag" size="sm" /></span>
+      <span class="sheet-tool-word">Labels</span>
+    </button>
     <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
       <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
       <span class="sheet-tool-word">Change theme</span>
@@ -725,9 +737,6 @@
           {@render rests()}
         </span>
       </header>
-      <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <HitPoints onrest={() => (shortResting = true)} />
-      </div>
     </div>
 
     <ShortRestDialog bind:isOpen={shortResting} />
@@ -758,7 +767,9 @@
           >
             {#snippet item(placed)}
               <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
-              {#if placed.id === 'saves'}
+              {#if placed.id === 'hp'}
+                {@render hitPoints()}
+              {:else if placed.id === 'saves'}
                 {@render group('saves', 'Saving throws', saves)}
               {:else if placed.id === 'rules'}
                 {@render group('rules', 'Rules', ruleBlocks)}
@@ -1009,10 +1020,6 @@
   }
 
   .sheet-band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(17rem, 36%, 26rem);
-    align-items: stretch;
-    gap: var(--space-4);
     min-width: 0;
   }
 
@@ -1030,12 +1037,6 @@
     flex: 1 1 12rem;
     gap: var(--space-1);
     min-width: 0;
-  }
-
-  @container page (max-width: 48rem) {
-    .sheet-band {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   .sheet-meta {
@@ -1086,6 +1087,11 @@
   }
 
   .sheet-cell > :global(*) {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  .sheet-cell > .sheet-still > :global(*) {
     flex: 1 1 auto;
     min-block-size: 0;
   }
@@ -1204,6 +1210,20 @@
     min-width: 0;
   }
 
+  .sheet-vitals > .sheet-still > :global(*) {
+    grid-column: 1 / -1;
+  }
+
+  @container page (min-width: 1100px) {
+    .sheet-vitals {
+      grid-template-columns: minmax(0, 2.3fr) repeat(var(--sheet-tiles), minmax(0, 1fr));
+    }
+
+    .sheet-vitals > .sheet-still > :global(*) {
+      grid-column: auto;
+    }
+  }
+
   .sheet-stats {
     display: grid;
     grid-auto-flow: column;
@@ -1221,9 +1241,7 @@
 
   @container page (max-width: 40rem) {
     .sheet-vitals {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      grid-template-columns: none;
+      grid-template-columns: repeat(var(--sheet-tiles), minmax(0, 1fr));
       gap: var(--space-1);
     }
   }

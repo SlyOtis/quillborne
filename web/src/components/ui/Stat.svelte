@@ -236,13 +236,41 @@
   }
 
   .dnd-stat-score {
+    --stat-rule: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 70%, transparent) 20% 80%, transparent);
+    position: relative;
+    min-inline-size: 2.75rem;
+    padding: var(--space-0) var(--space-4);
+    background: var(--stat-rule) top / 100% var(--border-hair) no-repeat, var(--stat-rule) bottom / 100% var(--border-hair) no-repeat;
     font-family: var(--font-figures);
     font-size: var(--text-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: var(--tracking-caps);
     line-height: 1.5;
     text-align: center;
-    color: var(--ink-dim);
+    color: var(--ink);
+  }
+
+  .dnd-stat-score::before,
+  .dnd-stat-score::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    background: var(--metal);
+    -webkit-mask: var(--mark-diamond) center / contain no-repeat;
+    mask: var(--mark-diamond) center / contain no-repeat;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .dnd-stat-score::before {
+    inset-inline-start: var(--space-0);
+  }
+
+  .dnd-stat-score::after {
+    inset-inline-end: var(--space-0);
   }
 
   .dnd-stat-lit {

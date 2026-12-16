@@ -18,8 +18,8 @@
     max: number
     /** How many points are left in it. */
     current: number
-    /** The design the pool is drawn in: a tile carrying the figure, or a row of pips spent one by one. */
-    view?: 'plate' | 'pips'
+    /** The design the pool is drawn in: a tile carrying the figure, a row of pips spent one by one, or a short run of dots after its name. */
+    view?: 'plate' | 'pips' | 'dots'
     /** Runs with the new count when a pip is pressed; without it the pips only show. */
     onput?: (current: number) => void
   } = $props()
@@ -53,6 +53,13 @@
       {/each}
     </div>
   </div>
+{:else if view === 'dots'}
+  <span class="dnd-pool-dots" title="{title}: {current} of {max} left{note ? `, ${note}` : ''}">
+    <span class="dnd-pool-mark">{title}</span>
+    {#each pips as index (index)}
+      <span class="dnd-pool-dot" class:dnd-pool-dot-on={index < current}></span>
+    {/each}
+  </span>
 {:else}
   <div class="dnd-pool dnd-pool-plate">
     <Stat label={title} value={current} sub="of {max}" title={note} />
@@ -127,6 +134,30 @@
   }
 
   .dnd-pool-pip-on {
+    background: var(--metal);
+  }
+
+  .dnd-pool-dots {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-0);
+  }
+
+  .dnd-pool-mark {
+    margin-inline-end: var(--space-0);
+    font-size: var(--text-xs);
+    color: var(--ink-faint);
+  }
+
+  .dnd-pool-dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--stone);
+  }
+
+  .dnd-pool-dot-on {
     background: var(--metal);
   }
 

@@ -1,6 +1,5 @@
 import type { Snippet } from 'svelte';
-import { get, writable } from 'svelte/store';
-import { userProfile } from './auth.store';
+import { writable } from 'svelte/store';
 import type { CharacterContext } from '$lib/types';
 import type { GlyphName } from '$components/ui/Glyph.svelte';
 
@@ -79,12 +78,6 @@ export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: fal
 
 /** The sound board of the character sheet on screen, which the menu drawer plays from. */
 export const soundBoard = writable<CharacterContext['soundBoard'] | null>(null);
-
-/** Whether the page holds still: the reader asked for reduced motion, or turned the animations off. */
-export function isStill(): boolean {
-  return typeof window === 'undefined' || typeof document === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    || get(userProfile)?.preferences?.animations_enabled === false
-}
 
 /** The views of the character sheet on screen, which the menu drawer lists under that character. */
 export interface SheetViews {

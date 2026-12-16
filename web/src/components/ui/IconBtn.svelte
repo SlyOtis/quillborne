@@ -4,6 +4,7 @@
   const {
     title,
     tone = 'metal',
+    frame = 'none',
     active = false,
     expanded,
     disabled = false,
@@ -16,6 +17,8 @@
     title: string
     /** Colours the glyph. */
     tone?: 'metal' | 'ember' | 'verdigris' | 'bane' | 'ink'
+    /** Draws the button plain, or with a corner flourish at its top right and bottom left. */
+    frame?: 'none' | 'corners'
     /** Lights the glyph to mark it as chosen. */
     active?: boolean
     /** Says whether what the button opens is open, for a button that shows and hides a region. */
@@ -35,7 +38,7 @@
 
 <button
   type="button"
-  class="dnd-iconbtn dnd-iconbtn-{tone}"
+  class="dnd-iconbtn dnd-iconbtn-{tone} dnd-iconbtn-{frame}"
   class:dnd-iconbtn-on={active}
   class:dnd-iconbtn-counted={count !== undefined}
   aria-pressed={active || undefined}
@@ -131,6 +134,24 @@
   .dnd-iconbtn-on:hover:not(:disabled) {
     color: var(--metal-bright);
     background: var(--metal-wash);
+  }
+
+  .dnd-iconbtn-corners {
+    border-radius: var(--radius-sm);
+  }
+
+  .dnd-iconbtn-corners::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--metal) 70%, transparent);
+    -webkit-mask:
+      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
+      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+    mask:
+      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
+      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+    pointer-events: none;
   }
 
   .dnd-iconbtn:disabled {

@@ -333,7 +333,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
       wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]')?.textContent.trim() === '$leaf' && document.querySelectorAll('.sheet-page .sheet-leaf').length === 1 && document.querySelector('.sheet-page .sheet-leaf').children.length > 0" "the $leaf page of the tabbed sheet"
       case "$leaf" in
         Overview)
-          [ "$(js "document.querySelector('.sheet-band .vitals .vitals-bar .dnd-meter') !== null && document.querySelector('.vitals-potion') === null")" = "true" ] || fail "the hit point panel beside the crown shows no flat bar, or still a potion"
+          [ "$(js "document.querySelector('.sheet-page .sheet-vitals .vitals .vitals-bar .dnd-meter') !== null && document.querySelector('.vitals-potion') === null")" = "true" ] || fail "the hit point tile of the vitals row shows no flat bar, or still a potion"
           [ "$(js "document.querySelectorAll('.sheet-page .dnd-conditions-chips .dnd-chip').length > 0")" = "true" ] || fail "the overview of the tabbed sheet lists no conditions to set"
           paired="$(js "(() => { const names = [...document.querySelectorAll('.sheet-page .skills .name:not(.head)')].slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)); return names.length === 2 && names[0] === names[1] })()")"
           [ "$paired" = "true" ] || fail "the skills of the tabbed sheet do not run in two columns at 1600"

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { isStill } from '$lib/stores/ui.store';
+  import { get } from 'svelte/store';
+  import { rollView } from '$lib/engine';
   
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -529,19 +530,18 @@
     animate();
     
     const handleDamageEvent = (event: CustomEvent) => {
-      if (isStill()) return;
+      if (!get(rollView).labels) return;
       const { damage, type, x, y } = event.detail;
       addDamageText(damage, type, x, y);
     };
     
     const handleLevelUpEvent = (event: CustomEvent) => {
-      if (isStill()) return;
       const { level } = event.detail;
       createLevelUpAnimation(level);
     };
     
     const handleFunnyText = (event: CustomEvent) => {
-      if (isStill()) return;
+      if (!get(rollView).labels) return;
       const { text, category, x, y } = event.detail;
       showText(text, category, x, y);
     };
