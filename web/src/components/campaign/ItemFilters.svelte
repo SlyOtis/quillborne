@@ -14,12 +14,21 @@
 
   let {
     filter = $bindable(),
+    place = $bindable(''),
+    kinds,
+    places = [],
     facets = [],
     advanced = [],
     views
   }: {
     /** What the items are narrowed by, written as the reader picks. */
     filter: ItemFilter
+    /** The container the items are narrowed to, written as the reader picks; empty for every place. */
+    place?: string
+    /** The types offered in place of the rule system's item categories, for the items a sheet carries. */
+    kinds?: { id: string; title: string }[]
+    /** The containers the items can be narrowed to; without any no container filter is drawn. */
+    places?: { id: string; title: string }[]
     /** The filters drawn in the group after type, rarity and attunement. */
     facets?: Facet[]
     /** The filters drawn in the advanced filters card the sliders button opens, held open in the address. */
@@ -43,7 +52,7 @@
   })
 
   const open = $derived($query.get('filters') === 'advanced')
-  const narrowed = $derived(Boolean(filter.type || filter.rarities.length > 0 || filter.bond || filter.source || filter.lock || filter.table))
+  const narrowed = $derived(Boolean(place || filter.type || filter.rarities.length > 0 || filter.bond || filter.source || filter.lock || filter.table))
   const held = $derived(advanced.filter((key) => Boolean(filter[key])).length)
 
   const FACETS = $derived<Record<Facet, { label: string; options: DropdownOption[] }>>({
@@ -71,6 +80,7 @@
 
   function reset() {
     filter = { ...getEmptyItemFilter(), name: filter.name }
+    place = ''
   }
 </script>
 
@@ -83,9 +93,17 @@
     <Dropdown
       label="Filter by type"
       value={filter.type}
-      options={[{ value: '', label: 'Every type' }, ...types.map((one) => ({ value: one.id, label: one.title }))]}
+      options={[{ value: '', label: 'Every type' }, ...(kinds ?? types).map((one) => ({ value: one.id, label: one.title }))]}
       onchange={(value) => (filter = { ...filter, type: value })}
     />
+    {#if places.length > 0}
+      <Dropdown
+        label="Filter by container"
+        value={place}
+        options={[{ value: '', label: 'Every place' }, ...places.map((one) => ({ value: one.id, label: `In ${one.title}` }))]}
+        onchange={(value) => (place = value)}
+      />
+    {/if}
     <Dropdown
       label="Rarity"
       values={filter.rarities}

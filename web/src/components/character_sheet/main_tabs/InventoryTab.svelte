@@ -9,13 +9,13 @@
   import {getAssets, getCampaignCharactersStream, postFile} from "$lib/api";
   import type {Character as SheetRow} from "$lib/api/types";
   import {getArmorClassBreakdown, getAttunement, getInventoryValue, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
-  import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
+  import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item, type ItemFilter} from "$lib/resources";
   import {addCurrencies, counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putCurrency, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {putHash, putQuery, query} from "$lib/navigation";
   import {getTagMarks} from "$lib/tags";
   import {currentCharacterId} from "$lib/stores/character.store";
-  import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
+  import {Party, getPurseChange, getShiftedPurse, type Purse as PurseChange} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
@@ -29,12 +29,11 @@
   import Drawer from "$components/ui/Drawer.svelte";
   import Menu from "$components/ui/Menu.svelte";
   import ItemCard from "$components/campaign/ItemCard.svelte";
-  import Coins from "$components/character_sheet/Coins.svelte";
+  import Purse from "$components/character_sheet/Purse.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Pool from "$components/ui/Pool.svelte";
   import Section from "$components/ui/Section.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
@@ -49,6 +48,7 @@
 
   let coins = $derived(($rules.system?.coins ?? []).map(coin => ({...coin, id: coin.id as Currency})))
   let priced = $derived(coins.find(coin => coin.value === 1)?.id ?? '')
+  let weaponProperties = $derived(($rules.system?.items?.weaponProperties ?? []).map(property => property.id))
   let categories = $derived($rules.system?.items?.categories ?? [])
   let isDm = $derived(Boolean($currentCampaignId && $user && $userCampaigns.find(one => one.id === $currentCampaignId)?.dm_id === $user.user_id))
   let identifyError = $state('')
@@ -60,11 +60,19 @@
   let filteredItems = $derived($inventory.filter(isAsked))
   let filters = $derived(($rules.system?.items?.filters ?? []).filter(one => $inventory.some(item => getItemFilter(item, $rules.system!) === one.id)))
   let quick = $derived($query.get('itemFilter') ?? '')
+  let storeId = $derived($query.get('itemStore') ?? '')
+  let rarities = $derived(($query.get('itemRarity') ?? '').split(',').filter(Boolean))
+  let bond = $derived(($query.get('itemBond') ?? '') as ItemFilter['bond'])
+  let carriedFilter = $derived<ItemFilter>({...getEmptyItemFilter(), type: quick, rarities: rarities as ItemFilter['rarities'], bond})
   let view = $derived((['grid', 'table'] as const).find(one => one === $query.get('itemView')) ?? '')
-  let narrowed = $derived(quick && !quick.startsWith('in:') && $rules.system && filters.some(one => one.id === quick) ? filteredItems.filter(item => getItemFilter(item, $rules.system!) === quick) : filteredItems)
+  let narrowed = $derived(filteredItems.filter(isPicked))
   let stores = $derived($inventory.filter(store => $inventory.some(item => getContainer($inventory, item)?.id === store.id)))
-  let storeQuick = $derived(quick.startsWith('in:') && stores.some(store => quick === `in:${store.id}`))
-  let shownStores = $derived(stores.filter(store => (!storeQuick || quick === `in:${store.id}`) && getHeld(store).length > 0))
+  function isPicked(item: InventoryItem): boolean {
+    return (!quick || !$rules.system || getItemFilter(item, $rules.system) === quick) && (rarities.length === 0 || rarities.includes(item.rarity)) && (!bond || Boolean(item.attunement?.required) === (bond === 'required'))
+  }
+
+  let storeQuick = $derived(Boolean(storeId) && stores.some(store => store.id === storeId))
+  let shownStores = $derived(stores.filter(store => (!storeQuick || store.id === storeId) && getHeld(store).length > 0))
   let equipment = $derived(storeQuick ? [] : narrowed.filter(item => !getContainer($inventory, item) && !stores.includes(item)))
   let gear = $derived(equipment.filter(item => item.equipped))
   let loose = $derived(equipment.filter(item => !item.equipped))
@@ -261,8 +269,8 @@
     folded = folded.includes(id) ? folded.filter(one => one !== id) : [...folded, id]
   }
 
-  function putFilter(id: string) {
-    putQuery({itemFilter: id === quick ? null : id})
+  function putCarriedFilter(next: ItemFilter) {
+    putQuery({itemFilter: next.type || null, itemRarity: next.rarities.join(',') || null, itemBond: next.bond || null})
   }
 
   function putSearch(text: string) {
@@ -371,13 +379,14 @@
   let told = $derived(party?.told ?? '')
   let moving = $derived(party?.moving ?? false)
   let partyName = $derived($userCampaigns.find(one => one.id === $currentCampaignId)?.name ?? '')
-  let partyItems = $derived((stash?.items ?? []).filter(isAsked))
+  let partyKinds = $derived(($rules.system?.items?.filters ?? []).filter(one => (stash?.items ?? []).some(item => getItemFilter(item, $rules.system!) === one.id)))
+  let partyItems = $derived((stash?.items ?? []).filter(item => isAsked(item) && isPicked(item)))
   let partyWeight = $derived(getWeight(stash?.items ?? []))
   let partyOpen = $state(false)
   let partyId = $state('')
   let partyCount = $state(1)
   let partyDrawn = $derived(stash?.items.find(item => item.id === partyId) ?? null)
-  let partyAdjust = $state<Purse>({})
+  let partyAdjust = $state<PurseChange>({})
   let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
 
   let pickedId = $state('')
@@ -470,7 +479,7 @@
 
   let coinIds = $derived(coins.map(coin => coin.id))
 
-  let adjust = $state<Purse>({})
+  let adjust = $state<PurseChange>({})
   let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
   let valuables = $derived(addCurrencies(getInventoryValue($inventory), $currency))
   let seated = $state<SheetRow[]>([])
@@ -553,13 +562,13 @@
                 </div>
                 {/if}
                 {#if $rules.system}
-                    <Coins bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
+                    <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
                         {#snippet acts()}
-                            <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
+                            <Button type="submit" variant={side === PARTY ? 'ghost' : 'primary'} size="sm" disabled={!adjusting}>Add</Button>
                             <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
                             <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
                         {/snippet}
-                    </Coins>
+                    </Purse>
                 {/if}
             </div>
         </section>
@@ -567,25 +576,22 @@
 
     <div class="tools">
         <SearchInput value={searchInput} onsearch={putSearch} placeholder={side === PARTY ? 'Search the party inventory...' : 'Search the inventory...'} label={side === PARTY ? 'Search the party inventory' : 'Search the inventory'} />
-        <ToggleGroup label="Show the inventory">
-            {#snippet actions()}
-                {#if side !== PARTY && (filters.length || stores.length)}
-                    <Dropdown label="Filter by type" value={quick} options={[{value: '', label: 'Every item'}, ...stores.map(store => ({value: `in:${store.id}`, label: `In ${store.title}`})), ...filters.map(one => ({value: one.id, label: one.title}))]} onchange={value => putQuery({itemFilter: value || null})} />
-                {/if}
+        <ItemFilters bind:filter={() => carriedFilter, putCarriedFilter} bind:place={() => storeQuick ? storeId : '', (value) => putQuery({itemStore: value || null})} kinds={side === PARTY ? partyKinds : filters} places={side === PARTY ? [] : stores}>
+            {#snippet views()}
                 {#if $currentCampaignId}
                     <Dropdown label="Whose items" glyph={side === PARTY ? 'group' : 'backpack'} value={side === PARTY ? PARTY : ''} options={[{value: '', label: 'Personal'}, {value: PARTY, label: 'Party'}]} onchange={value => putQuery({inventory: value || null}, 'push')} />
                 {/if}
+                <IconBtn title="Groups" active={view === ''} onclick={() => putQuery({itemView: null}, 'push')}>
+                    <Glyph name="folder" />
+                </IconBtn>
+                <IconBtn title="Grid" active={view === 'grid'} onclick={() => putQuery({itemView: 'grid'}, 'push')}>
+                    <Glyph name="thlarge" />
+                </IconBtn>
+                <IconBtn title="Table" active={view === 'table'} onclick={() => putQuery({itemView: 'table'}, 'push')}>
+                    <Glyph name="table" />
+                </IconBtn>
             {/snippet}
-            <IconBtn title="Groups" active={view === ''} onclick={() => putQuery({itemView: null}, 'push')}>
-                <Glyph name="folder" />
-            </IconBtn>
-            <IconBtn title="Grid" active={view === 'grid'} onclick={() => putQuery({itemView: 'grid'}, 'push')}>
-                <Glyph name="thlarge" />
-            </IconBtn>
-            <IconBtn title="Table" active={view === 'table'} onclick={() => putQuery({itemView: 'table'}, 'push')}>
-                <Glyph name="table" />
-            </IconBtn>
-        </ToggleGroup>
+        </ItemFilters>
         {#if side !== PARTY}
             {#each calls as call (call.id)}
                 <Button variant="ghost" size="sm" title="Regain the charges that come back at {call.title.toLowerCase()}" onclick={() => postRecharge([call.id])}>{call.title}</Button>
@@ -602,14 +608,14 @@
                 {/if}
             {/snippet}
             {#if $rules.system && stash}
-                <Coins bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
+                <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
                 {#snippet acts()}
                     <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
                     <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
                     <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
                     <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
                 {/snippet}
-                </Coins>
+                </Purse>
             {/if}
             {#if told}<span class="picker-note" role="status">{told}</span>{/if}
             {#if !stash}
@@ -641,7 +647,7 @@
                     {#each listed as item (item.id)}
                         {@render card(item, false)}
                     {:else}
-                        <li class="cards-empty">{asked || quick ? 'Nothing in the inventory answers to that.' : 'Nothing carried yet. Add an item to fill the pack.'}</li>
+                        <li class="cards-empty">{asked || quick || storeQuick || rarities.length || bond ? 'Nothing in the inventory answers to that.' : 'Nothing carried yet. Add an item to fill the pack.'}</li>
                     {/each}
                 </ul>
             {:else}
@@ -657,7 +663,7 @@
                         {@render group(store.id, store.title, held, `${getContainerLoad($inventory, store)}/${store.properties?.capacity} lb${store.properties?.weightless ? ', weighing nothing' : ''}`, 'chest', store)}
                     {/each}
                     {#if !gear.length && !sorted.length && !shownStores.length}
-                        <p class="cards-empty">{asked || quick ? 'Nothing in the inventory answers to that.' : 'Nothing carried yet. Add an item to fill the pack.'}</p>
+                        <p class="cards-empty">{asked || quick || storeQuick || rarities.length || bond ? 'Nothing in the inventory answers to that.' : 'Nothing carried yet. Add an item to fill the pack.'}</p>
                     {/if}
                 </div>
             {/if}
@@ -961,7 +967,7 @@
 {/snippet}
 
 {#snippet marks(item: InventoryItem)}
-    {@const tagged = getTagMarks(getItemTags(item))}
+    {@const tagged = getTagMarks(getItemTags(item), weaponProperties)}
     {#if tagged.length}
         <span class="marks" role="img" aria-label="Tags: {tagged.map(one => one.tag).join(', ')}" title={tagged.map(one => `#${one.tag}`).join(' ')}>
             {#each tagged as one (one.tag)}
@@ -972,11 +978,11 @@
 {/snippet}
 
 {#snippet table(items: InventoryItem[], shared: boolean)}
-    <Table columns={COLUMNS} rows={getRows(items)} emptyMessage={shared ? 'The party inventory is empty.' : 'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
+    <Table columns={COLUMNS} rows={getRows(items)} glowIds={new Set(items.filter(item => item.attunement?.attuned).map(item => item.id))} emptyMessage={shared ? 'The party inventory is empty.' : 'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
         {#snippet cell(key, row)}
             {@const item = items.find(one => one.id === row.id)}
             {#if key === 'name' && item}
-                <span class="row-name" class:row-glow={Boolean(item.attunement?.attuned)} style:--item-ink={getRarityInk(item.rarity)}>
+                <span class="row-name" style:--item-ink={getRarityInk(item.rarity)}>
                     <b>{item.title}</b>
                 </span>
             {:else}
@@ -1410,8 +1416,7 @@
 
     .card-attuned,
     .worn-row-attuned,
-    .row-attuned,
-    .row-glow {
+    .row-attuned {
         box-shadow: var(--attuned-glow);
     }
 

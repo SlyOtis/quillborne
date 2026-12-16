@@ -42,11 +42,11 @@
   } = $props()
 </script>
 
-<section class="dnd-coins dnd-panel dnd-frame" {id} aria-label={title}>
-  <h3 class="dnd-coins-title"><Glyph name="gem" />{title}</h3>
-  <ul class="dnd-coins-row">
+<section class="dnd-purse dnd-panel dnd-frame" {id} aria-label={title}>
+  <h3 class="dnd-purse-title"><Glyph name="gem" />{title}</h3>
+  <ul class="dnd-purse-row">
     {#each coins as coin (coin.id)}
-      <li class="dnd-coins-coin">
+      <li class="dnd-purse-coin">
         <Stat value={held[coin.id as Currency] ?? 0} label={coin.id} sub={party ? `${party[coin.id as Currency] ?? 0} party` : undefined} />
       </li>
     {/each}
@@ -58,21 +58,21 @@
       {/each}
     </dl>
   {/if}
-  <form class="dnd-coins-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
-    <span class="dnd-coins-fields">
+  <form class="dnd-purse-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
+    <span class="dnd-purse-fields">
       {#each coins as coin (coin.id)}
         <Field label={coin.id} id="{id}-{coin.id}">
           <input id="{id}-{coin.id}" class="dnd-num" type="number" min="0" bind:value={change[coin.id as Currency]} />
         </Field>
       {/each}
     </span>
-    <span class="dnd-coins-acts">{@render acts()}</span>
+    <span class="dnd-purse-acts">{@render acts()}</span>
   </form>
-  {#if status}<span class="dnd-coins-status" role="status">{status}</span>{/if}
+  {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
 </section>
 
 <style>
-  .dnd-coins {
+  .dnd-purse {
     display: grid;
     gap: var(--space-3);
     min-width: 0;
@@ -80,7 +80,7 @@
     scroll-margin-block-start: var(--space-7);
   }
 
-  .dnd-coins-title {
+  .dnd-purse-title {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -94,44 +94,44 @@
     color: var(--ink);
   }
 
-  .dnd-coins-title > :global(svg) {
+  .dnd-purse-title > :global(svg) {
     color: var(--metal);
   }
 
-  .dnd-coins-row,
-  .dnd-coins-fields {
+  .dnd-purse-row,
+  .dnd-purse-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
     gap: var(--space-2);
   }
 
-  .dnd-coins-row {
+  .dnd-purse-row {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .dnd-coins-coin {
+  .dnd-purse-coin {
     display: flex;
     min-width: 0;
   }
 
-  .dnd-coins-coin > :global(*) {
+  .dnd-purse-coin > :global(*) {
     flex: 1 1 auto;
   }
 
-  .dnd-coins-adjust {
+  .dnd-purse-adjust {
     display: grid;
     gap: var(--space-3);
   }
 
-  .dnd-coins-acts {
+  .dnd-purse-acts {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
-  .dnd-coins-status {
+  .dnd-purse-status {
     font-size: var(--text-xs);
     color: var(--ink-dim);
   }
