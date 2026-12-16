@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
@@ -23,12 +24,21 @@
     children: Snippet
   } = $props()
 
+  const mark = $derived(getSlug(title))
+  let seen: boolean | null = null
+
+  $effect(() => {
+    const now = open
+    if (seen === false && now) putHash(mark)
+    seen = now
+  })
+
   let open = $state(false)
 </script>
 
 <section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title}>
   <header class="dnd-section-divide">
-    <h2 class="dnd-section-title">{title}</h2>
+    <h2 class="dnd-section-title" id={mark}>{title}</h2>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     <span class="dnd-section-run"></span>
     {#if count > 0}

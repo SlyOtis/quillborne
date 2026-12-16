@@ -4,6 +4,7 @@
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
   import {getSkillId} from "$lib/rules/sheet";
+  import {putQuery, query} from "$lib/navigation";
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
   import {getFeatLeft, getStatisticLines} from "$lib/engine";
@@ -18,8 +19,8 @@
   const PASSIVE = 'passive'
   const LIMITED = 'limited'
 
-  let filter = $state('')
-  let asked = $state('')
+  const filter = $derived($query.get('featureKind') ?? '')
+  const asked = $derived($query.get('featureSearch') ?? '')
   let shut = $state<Record<string, boolean>>({})
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
@@ -61,13 +62,13 @@
 <div class="dnd-features">
     <div class="dnd-features-bar">
         <span class="dnd-features-kinds" role="group" aria-label="Show only">
-            <Chip on={!filter} onclick={() => (filter = '')}>All</Chip>
+            <Chip on={!filter} onclick={() => putQuery({featureKind: null})}>All</Chip>
             {#each kinds as one (one.id)}
-                <Chip on={filter === one.id} onclick={() => (filter = filter === one.id ? '' : one.id)}>{one.title}</Chip>
+                <Chip on={filter === one.id} onclick={() => putQuery({featureKind: filter === one.id ? null : one.id})}>{one.title}</Chip>
             {/each}
         </span>
         <span class="dnd-features-search">
-            <SearchInput bind:value={asked} placeholder="Search features" />
+            <SearchInput value={asked} placeholder="Search features" onsearch={(next) => putQuery({featureSearch: next || null})} />
         </span>
         <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="arrowdown" size="sm" /></IconBtn>
         <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="arrowup" size="sm" /></IconBtn>

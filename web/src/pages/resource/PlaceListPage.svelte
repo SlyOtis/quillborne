@@ -4,6 +4,7 @@
   import Card from '$components/ui/Card.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
+  import { putQuery, query } from '$lib/navigation'
 
   type Order = 'title' | 'tag' | 'area' | 'map'
 
@@ -18,8 +19,8 @@
     'region', 'city', 'town', 'village', 'keep', 'tower', 'dungeon', 'cave', 'ruin', 'temple', 'inn'
   ]
 
-  let sort = $state<Order>('title')
-  let area = $state('')
+  const sort = $derived<Order>(ORDERS.find((one) => one.id === $query.get('sort'))?.id ?? 'title')
+  const area = $derived(AREAS.find((one) => one === $query.get('area')) ?? '')
 
   const keep = (one: Resource) => !area || (one as Place).category === area
 
@@ -50,10 +51,10 @@
 
 <ResourceRoll kind="places" {order} {keep}>
   {#snippet tools()}
-    <Dropdown label="Order the places" value={sort} options={ORDERS.map((one) => ({ value: one.id, label: one.label }))} onchange={(value) => (sort = value as Order)} />
+    <Dropdown label="Order the places" value={sort} options={ORDERS.map((one) => ({ value: one.id, label: one.label }))} onchange={(value) => putQuery({ sort: value === 'title' ? null : value })} />
     <span class="roll-kinds" role="group" aria-label="Filter by kind">
       {#each AREAS as one (one)}
-        <Chip on={area === one} onclick={() => (area = area === one ? '' : one)}>{one}</Chip>
+        <Chip on={area === one} onclick={() => putQuery({ area: area === one ? null : one })}>{one}</Chip>
       {/each}
     </span>
   {/snippet}

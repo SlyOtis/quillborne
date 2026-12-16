@@ -129,16 +129,37 @@ import Toast from '$components/ui/Toast.svelte'
     void tick().then(() => scroller?.scrollTo({ top: 0 }))
   })
 
+  let watch: MutationObserver | null = null
+
+  function land(found: HTMLElement) {
+    requestAnimationFrame(() => found.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
   function reach() {
-    const mark = location.hash.slice(1)
-    if (!mark) return
-    requestAnimationFrame(() => {
-      document.getElementById(mark)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    watch?.disconnect()
+    watch = null
+    const mark = decodeURIComponent(location.hash.slice(1))
+    const box = scroller
+    if (!mark || !box) return
+    const found = document.getElementById(mark)
+    if (found) {
+      land(found)
+      return
+    }
+    const held = new MutationObserver(() => {
+      const late = document.getElementById(mark)
+      if (!late) return
+      held.disconnect()
+      land(late)
     })
+    held.observe(box, { childList: true, subtree: true })
+    watch = held
   }
 
   $effect(() => {
+    $resolvedRoute
     reach()
+    return () => watch?.disconnect()
   })
 
   function press(event: PointerEvent) {
