@@ -226,8 +226,8 @@
     list-style: none;
     overflow-y: auto;
     background: var(--ground-deep);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-float);
   }
 
   .dnd-searchinput-option {

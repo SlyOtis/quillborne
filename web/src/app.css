@@ -167,6 +167,7 @@
   --shadow-sm: 0 1px 2px var(--shade-soft);
   --shadow-md: 0 10px 28px -12px var(--shade);
   --shadow-lg: 0 28px 64px -18px var(--shade-hard);
+  --shadow-float: 0 18px 40px -8px var(--shade-hard), 0 4px 12px -2px var(--shade);
 
   --focus-ring: 0 0 0 2px var(--ground), 0 0 0 4px color-mix(in srgb, var(--metal) 75%, transparent);
 
@@ -546,9 +547,9 @@ a:hover {
 
 .mar-overlay {
   border-color: transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   background: var(--ground-deep);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-float);
   color: var(--ink);
   font-family: var(--font-body);
 }
@@ -563,7 +564,7 @@ a:hover {
 
 .mar-overlay-row {
   padding: calc(var(--space-1) + var(--space-0)) var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
 

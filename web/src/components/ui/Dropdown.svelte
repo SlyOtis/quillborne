@@ -361,9 +361,9 @@
     margin: 0;
     padding: var(--space-0);
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: var(--ground-deep);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
     color: var(--ink);
     overflow: hidden;
   }

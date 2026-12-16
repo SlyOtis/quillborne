@@ -301,8 +301,8 @@
     overflow-y: auto;
     background: var(--ground-deep);
     border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-float);
   }
 
   .dnd-picker-pick {
