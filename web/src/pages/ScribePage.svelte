@@ -48,6 +48,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
   import type { ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
@@ -67,7 +68,6 @@
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
 
-  const SAVE_DELAY = 600
   const HOME = '/main/scribe'
   const CRUMB_SCRIBE = 'scribe'
   const GROUPS: FileGroupBy[] = ['kind', 'type', 'modified', 'name', 'tag']
@@ -101,24 +101,23 @@
   const steps = $derived($resolvedRoute.path.startsWith(`${HOME}/`) ? $resolvedRoute.path.split('/').filter(Boolean).slice(2) : [])
   const openId = $derived(steps[0] ?? '')
   const mode = $derived<Mode>(steps[1] === 'edit' ? 'edit' : 'read')
-  let query = $state(new URLSearchParams(location.search))
-  const view = $derived<View>(query.get('view') === 'tree' || query.get('view') === 'list' ? (query.get('view') as View) : 'grid')
-  const order = $derived(query.get('order') === 'written' ? 'written' : 'title')
-  const descending = $derived(query.get('desc') === '1')
-  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === query.get('by')) ?? 'none')
-  const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
+  const view = $derived<View>($query.get('layout') === 'tree' || $query.get('layout') === 'list' ? ($query.get('layout') as View) : 'grid')
+  const order = $derived($query.get('sort') === 'written' ? 'written' : 'title')
+  const descending = $derived($query.get('direction') === 'descending')
+  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === $query.get('group')) ?? 'none')
+  const hidden = $derived(($query.get('hide') ?? '').split(',').filter(Boolean))
   const columns = $derived((view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((column) => column.key === 'title' || !hidden.includes(column.key)))
   const columnOptions = $derived<DropdownOption[]>(
     (view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((column) => column.key !== 'actions').map((column) => ({ value: column.key, label: column.label, disabled: column.key === 'title' }))
   )
-  const picked = $derived((query.get('tags') ?? '').split(',').filter(Boolean))
-  const inId = $derived(query.get('in') ?? '')
+  const picked = $derived(($query.get('tags') ?? '').split(',').filter(Boolean))
+  const inId = $derived($query.get('folder') ?? '')
 
   const rolls = $state({ table: held.table, own: held.own })
   let loading = $state(held.key === '')
   let saving = $state(false)
   let sharingId = $state('')
-  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || query.get('own') === '1')
+  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || $query.get('owner') === 'mine')
   const owner = $derived<Owner | null>(own ? reader : ready && campaign ? { at: 'campaign', id: campaign.id } : null)
   const table: Scribe['table'] = {
     get pages() {
@@ -135,36 +134,20 @@
     }
   }
   const sharing = $derived(table.pages.find((one) => one.id === sharingId) ?? null)
-  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
-  let huntTimer: ReturnType<typeof setTimeout> | undefined
+  const hunt = $derived($query.get('q') ?? '')
   let loadedFor = ''
-
-  function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    query = next
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
 
   function show(id: string, next: Mode = 'read') {
     const path = id ? `${HOME}/${id}${next === 'edit' ? '/edit' : ''}` : HOME
     if (path === $resolvedRoute.path) return
-    const search = new URLSearchParams(location.search)
-    if (own && campaign) search.set('own', '1')
-    else search.delete('own')
+    const search = new URLSearchParams($query)
+    if (own && campaign) search.set('owner', 'mine')
+    else search.delete('owner')
     navigate(`${path}${search.size > 0 ? `?${search.toString()}` : ''}`)
   }
 
   function seekPages(text: string) {
-    hunt = text
-    clearTimeout(huntTimer)
-    huntTimer = setTimeout(() => {
-      if (text !== (query.get('q') ?? '')) put({ q: text || null })
-    }, SAVE_DELAY)
+    putQuery({ q: text || null })
   }
 
   const open = $derived(table.pages.find((one) => one.id === openId) ?? null)
@@ -257,7 +240,7 @@
   }
 
   function enter(id: string) {
-    put({ in: id || null })
+    putQuery({ folder: id || null }, 'push')
   }
 
   function openCrumb(id: string) {
@@ -441,7 +424,6 @@
 
   onMount(() => {
     void getTable()
-    return () => clearTimeout(huntTimer)
   })
 </script>
 
@@ -491,17 +473,17 @@
     placeholder="Search the pages..."
     autofocus={Boolean(hunt)}
     onsearch={seekPages}
-    ontags={(next) => put({ tags: next.join(',') || null })}
+    ontags={(next) => putQuery({ tags: next.join(',') || null })}
   />
 {/snippet}
 
 {#snippet shelves()}
   {#if campaign}
     <ToggleGroup label="Pages">
-      <IconBtn title={campaign.name} active={!own} onclick={() => put({ own: null, in: null })}>
+      <IconBtn title={campaign.name} active={!own} onclick={() => putQuery({ owner: null, folder: null }, 'push')}>
         <Glyph name="campaign" size="md" />
       </IconBtn>
-      <IconBtn title="Your own" active={own} onclick={() => put({ own: '1', in: null })}>
+      <IconBtn title="Your own" active={own} onclick={() => putQuery({ owner: 'mine', folder: null }, 'push')}>
         <Glyph name="user" size="md" />
       </IconBtn>
     </ToggleGroup>
@@ -512,11 +494,11 @@
   <ToggleGroup label="View">
     {#snippet actions()}
       {#if view === 'grid'}
-        <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => put({ order: next === 'title' ? null : next })} />
-        <IconBtn title={descending ? 'Descending' : 'Ascending'} onclick={() => put({ desc: descending ? null : '1' })}>
+        <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({ sort: next === 'title' ? null : next })} />
+        <IconBtn title={descending ? 'Descending' : 'Ascending'} onclick={() => putQuery({ direction: descending ? null : 'descending' })}>
           <Glyph name={descending ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
         </IconBtn>
-        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
+        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => putQuery({ group: next === 'none' ? null : next })} />
       {/if}
       {#if view !== 'grid'}
         <Dropdown
@@ -524,17 +506,17 @@
           glyph="table"
           values={columns.map((column) => column.key)}
           options={columnOptions}
-          onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
+          onpick={(picked) => putQuery({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
         />
       {/if}
     {/snippet}
-    <IconBtn title="Files" active={view === 'grid'} onclick={() => put({ view: null })}>
+    <IconBtn title="Files" active={view === 'grid'} onclick={() => putQuery({ layout: null }, 'push')}>
       <Glyph name="file" size="md" />
     </IconBtn>
-    <IconBtn title="Tree" active={view === 'tree'} onclick={() => put({ view: 'tree' })}>
+    <IconBtn title="Tree" active={view === 'tree'} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
       <Glyph name="tree" size="md" />
     </IconBtn>
-    <IconBtn title="List" active={view === 'list'} onclick={() => put({ view: 'list' })}>
+    <IconBtn title="List" active={view === 'list'} onclick={() => putQuery({ layout: 'list' }, 'push')}>
       <Glyph name="list" size="md" />
     </IconBtn>
   </ToggleGroup>

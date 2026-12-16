@@ -3,6 +3,7 @@
   import type { Vehicle, VehicleFields } from '$lib/api/types'
   import { userProfile } from '$lib/stores/auth.store'
   import { navigate } from 'sly-svelte-location-router'
+  import { getSlug } from '$lib/navigation'
   import { getDef, getTemplateDrift, getVehiclePackage } from '$lib/rules/vehicle'
   import type { ComponentDef, InstalledComponent, VehicleSystem } from '$lib/rules/vehicle.types'
   import BaseDialog from '$components/BaseDialog.svelte'
@@ -179,7 +180,7 @@
   {/if}
 
   <section class="vp-part" aria-label="Name">
-    <h2 class="dnd-label vp-head">The vessel</h2>
+    <h2 class="dnd-label vp-head" id="the-vessel">The vessel</h2>
     <Field id="vp-name" label="What she is called">
       <input id="vp-name" type="text" maxlength="120" bind:value={name} disabled={busy} onkeydown={(event) => event.key === 'Enter' && rename()} />
       {#snippet action()}
@@ -205,7 +206,7 @@
 
   {#if template}
     <section class="vp-part" aria-label="Template">
-      <h2 class="dnd-label vp-head">{template.name}, version {template.version}</h2>
+      <h2 class="dnd-label vp-head" id={getSlug(template.name)}>{template.name}, version {template.version}</h2>
       {#if template.version !== vehicle.template_version}
         <p class="vp-warn">The template moved to version {template.version} since this vessel was built from version {vehicle.template_version}.</p>
       {/if}
@@ -233,7 +234,7 @@
   {/if}
 
   <section class="vp-part" aria-label="Homebrew">
-    <h2 class="dnd-label vp-head">Homebrew</h2>
+    <h2 class="dnd-label vp-head" id="homebrew">Homebrew</h2>
     <p class="vp-quiet">Components this vessel alone carries, on top of the {system.title} catalogue.</p>
     {#if homebrew.length}
       <ul class="vp-drift">

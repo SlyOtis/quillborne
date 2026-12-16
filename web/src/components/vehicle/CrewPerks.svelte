@@ -3,6 +3,7 @@
   import type { Crewman, CrewPerk, Perk, Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import { putQuery, query } from '$lib/navigation'
   import Fold from '$components/ui/Fold.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
@@ -29,7 +30,7 @@
   let busy = $state(false)
   let error = $state<string | null>(null)
   let open = $state<string[]>([])
-  let search = $state('')
+  const search = $derived($query.get('perkSearch') ?? '')
 
   const taken = $derived(
     crewman.perks.flatMap((entry) => {
@@ -126,7 +127,7 @@
 
   {#if editable}
     <Field id="cp-search" label="Find a perk">
-      <input id="cp-search" type="search" placeholder="Artillery, repair, helm…" bind:value={search} />
+      <input id="cp-search" type="search" placeholder="Artillery, repair, helm…" value={search} oninput={(event) => putQuery({ perkSearch: event.currentTarget.value || null })} />
     </Field>
     {#each trees as { tree, perks } (tree.key)}
       <Fold title={tree.name} count={perks.length} variant="row" open={open.includes(tree.key) || Boolean(search)} ontoggle={() => toggle(tree.key)}>

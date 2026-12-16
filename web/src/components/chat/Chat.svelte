@@ -18,6 +18,7 @@
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, getAuthor, rollMode, rollHidden, rollView, type RollMode } from "$lib/engine";
   import { currentCampaignId } from "$lib/stores/campaign.store";
+  import { putQuery, query } from "$lib/navigation";
 
   const {unsubscribeChat, chatStore} = getChatLog()
 
@@ -32,7 +33,8 @@
 
   const DICE = [4, 6, 8, 10, 12, 20, 100]
 
-  let pane = $state<'' | 'stats' | 'order' | 'view'>('')
+  const PANES = ['stats', 'order', 'rolls'] as const
+  const pane = $derived(PANES.find((one) => one === $query.get('chatPane')) ?? '')
   const tabs = $derived<PillTab[]>([
     { value: "stats", label: "Stats", glyph: "chartbar" },
     ...($currentCampaignId ? [{ value: "order", label: "Initiative", glyph: "sort" as const }] : [])
@@ -62,8 +64,8 @@
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
   })
 
-  function openPane(next: 'stats' | 'order' | 'view') {
-    pane = pane === next ? '' : next
+  function openPane(next: (typeof PANES)[number]) {
+    putQuery({ chatPane: pane === next ? null : next }, 'push')
   }
 
   function putOpened(key: string) {
@@ -331,9 +333,9 @@
 <div class="root" class:disabled={isDialogOpen}>
     <div class="inner">
         <div class="head">
-            <PillTabs value={pane === 'view' ? '' : pane} options={tabs} name="chat" onchange={(next) => openPane(next as 'stats' | 'order')} />
+            <PillTabs value={pane === 'rolls' ? '' : pane} options={tabs} name="chat" onchange={(next) => openPane(next as 'stats' | 'order')} />
             <span class="head-acts">
-                <IconBtn title="How rolls are shown" tone="ink" active={pane === 'view'} expanded={pane === 'view'} onclick={() => openPane('view')}>
+                <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
                     <Glyph name="settings" size="sm" />
                 </IconBtn>
             </span>
@@ -360,7 +362,7 @@
                     <p class="order-none">No fight is running at this table.</p>
                 {/if}
             </div>
-        {:else if pane === 'view'}
+        {:else if pane === 'rolls'}
             <div class="pane" role="group" aria-label="How rolls are shown">
                 <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
                 <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>

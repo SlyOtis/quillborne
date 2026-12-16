@@ -30,7 +30,7 @@
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
-  import { sidebarStore } from "$lib/navigation";
+  import { putQuery, query, sidebarStore } from "$lib/navigation";
   import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
@@ -141,16 +141,16 @@
   ];
   const carved = $derived($sheetLayout === 'sheet');
   const paged = $derived(loaded && view === 'sheet' && !missing);
-  let leaf = $state(PAGES[0].id);
+  const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
 
 
   const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
-  let desk = $state(DESK[0].value);
+  const desk = $derived(DESK.find((one) => one.value === leaf)?.value ?? DESK[0].value);
 
   function openLeaf(next: string) {
-    leaf = next;
+    putQuery({ tab: next === PAGES[0].id ? null : next }, 'push');
   }
 
   async function putPreferences(next: Partial<UserPreferences>) {
@@ -438,7 +438,7 @@
 {/snippet}
 {#snippet tabs()}
   <section class="sheet-desk" class:sheet-desk-held={!tight} aria-label="Actions and inventory">
-    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={(next) => (desk = next)} />
+    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
         {@render part(desk)}

@@ -25,6 +25,7 @@
   } from '$lib/rules/monster'
   import type { MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
   import { user } from '$lib/stores/auth.store'
+  import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -59,7 +60,7 @@
   let systems = $state<MonsterSystem[]>([])
   let sources = $state<MonsterSource[]>([])
   let rows = $state<Monster[]>([])
-  let chosen = $state('')
+  const chosen = $derived($query.get('encounter') ?? '')
   let title = $state('')
   let seat = $state('')
   let npc = $state('')
@@ -188,7 +189,7 @@
         is_active: true,
         share_campaigns: [campaign.id]
       })
-      chosen = id
+      putQuery({ encounter: id }, 'push')
       title = ''
     })
   }
@@ -364,7 +365,7 @@
     if (!held) return
     void write(async () => {
       await deleteCampaignEncounter(campaign.id, held.id)
-      chosen = ''
+      putQuery({ encounter: null })
     })
   }
 </script>
@@ -420,7 +421,7 @@
       <div class="fray-body">
         {#if encounters.length > 0}
           <Field id="fray-chosen" label="Encounter">
-            <select id="fray-chosen" value={encounter?.id ?? ''} onchange={(event) => (chosen = event.currentTarget.value)}>
+            <select id="fray-chosen" value={encounter?.id ?? ''} onchange={(event) => putQuery({ encounter: event.currentTarget.value || null }, 'push')}>
               {#each encounters as entry (entry.id)}
                 <option value={entry.id}>{entry.title}{entry.is_active ? ', running' : ''}</option>
               {/each}

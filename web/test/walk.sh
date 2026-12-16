@@ -546,6 +546,13 @@ if wait_for "$lair" "the bestiary narrowed to the SRD"; then
   [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row').length)")" = "$srd" ] || fail "the SRD source does not show the $srd SRD monsters alone"
 fi
 
+if visit "/main/monsters?layout=tree" "$lair && document.querySelector('.lair-roll .dnd-table-row-branch') !== null" "the bestiary as a tree"; then
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-head').length)")" = "1" ] || fail "the tree draws more than one column header"
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row-branch[aria-expanded=\"true\"]').length)")" = "1" ] || fail "the tree does not open on its first group alone"
+  js "document.querySelector('.lair-roll .dnd-table-row-branch[aria-expanded=\"false\"]').click()" >/dev/null
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row-branch[aria-expanded=\"true\"]').length)")" = "2" ] || fail "pressing a folded group does not unfold it"
+fi
+
 if visit /main/monsters/adult-red-dragon "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon"; then
   check_page plain
   [ "$(js "document.querySelector('.dnd-monster').textContent.includes('+14, reach 10 ft.')")" = "true" ] || fail "Rend does not read its to-hit of +14 from the formulas"
