@@ -262,7 +262,7 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 2.5rem;
+    --tree-row: 1.75em;
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
@@ -374,25 +374,25 @@
     align-items: center;
     justify-content: center;
     width: var(--tree-step);
-    margin-inline-end: var(--space-0);
   }
 
   .dnd-tree-chevron {
     display: flex;
-    align-self: stretch;
+    align-items: center;
+    justify-content: center;
     inline-size: 100%;
-    font-size: 0.8em;
   }
 
   .dnd-tree-chevron :global(svg) {
     transition: transform var(--speed) var(--ease);
   }
 
-  .dnd-tree-chevron > :global(.dnd-iconbtn) {
-    inline-size: 100%;
-    block-size: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
+  .dnd-tree-chevron > :global(.dnd-iconbtn),
+  .dnd-tree-more :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-faint);
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    padding: 0.3125em;
   }
 
   .dnd-tree-chevron-closed :global(svg) {
@@ -407,9 +407,9 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-2) 0 0;
     border: none;
     border-radius: var(--radius-sm);
     background: none;
@@ -425,7 +425,16 @@
   .dnd-tree-glyph {
     display: flex;
     flex: none;
-    color: var(--metal);
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--tree-step);
+    color: var(--ink-faint);
+    transition: color var(--speed) var(--ease);
+  }
+
+  .dnd-tree-glyph :global(svg) {
+    width: 0.875em;
+    height: 0.875em;
   }
 
   .dnd-tree-text {
@@ -436,9 +445,13 @@
     white-space: nowrap;
   }
 
+  .dnd-tree-stem:hover,
+  .dnd-tree-stem:hover .dnd-tree-glyph {
+    color: var(--metal-bright);
+  }
+
   .dnd-tree-stem:hover {
     background: var(--ground-veil);
-    color: var(--ink);
   }
 
   .dnd-tree-row-on .dnd-tree-stem,
@@ -484,12 +497,6 @@
   .dnd-tree-row:focus-within .dnd-tree-more,
   .dnd-tree-more:has(:global([aria-expanded='true'])) {
     opacity: 1;
-  }
-
-  .dnd-tree-more :global(.dnd-iconbtn) {
-    inline-size: calc(var(--tree-row) - var(--space-1));
-    block-size: calc(var(--tree-row) - var(--space-1));
-    padding: var(--space-1);
   }
 
   .dnd-tree-cell {

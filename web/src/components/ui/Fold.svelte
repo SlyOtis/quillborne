@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
+  import IconBtn from './IconBtn.svelte'
   import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
@@ -47,10 +48,14 @@
   const leaf = $derived(!children)
 </script>
 
-<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
   <div class="dnd-fold-bar">
+    {#if !leaf}
+      <span class="dnd-fold-chevron" class:dnd-fold-chevron-shut={!open}>
+        <IconBtn title="{open ? 'Fold' : 'Unfold'} {title}" expanded={open} disabled={empty} onclick={ontoggle}><Glyph name="chevrondown" size="sm" /></IconBtn>
+      </span>
+    {/if}
     <button type="button" class="dnd-fold-head" aria-expanded={empty || leaf ? undefined : open} aria-current={on ? 'page' : undefined} disabled={empty} onclick={ontoggle}>
-      {#if !leaf}<span class="dnd-fold-caret" aria-hidden="true"></span>{/if}
       {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
       <span class="dnd-fold-title">{title}</span>
       {#if count !== undefined}
@@ -71,22 +76,43 @@
 
 <style>
   .dnd-fold {
-    --fold-row: 2.5rem;
-    --fold-caret: 0.4rem;
+    --fold-step: 1.5em;
+    --fold-row: 1.75em;
     display: grid;
     gap: var(--space-1);
     min-width: 0;
+    font-size: var(--text-sm);
   }
 
   .dnd-fold-bar {
     display: flex;
     align-items: center;
     min-width: 0;
+    min-height: var(--fold-row);
   }
 
-  .dnd-fold-bar > .dnd-fold-head {
-    flex: 1;
-    min-width: 0;
+  .dnd-fold-chevron {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--fold-step);
+  }
+
+  .dnd-fold-chevron :global(.dnd-iconbtn),
+  .dnd-fold-more :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-faint);
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    padding: 0.3125em;
+  }
+
+  .dnd-fold-chevron :global(svg) {
+    transition: transform var(--speed) var(--ease);
+  }
+
+  .dnd-fold-chevron-shut :global(svg) {
+    transform: rotate(-90deg);
   }
 
   .dnd-fold-more {
@@ -102,73 +128,59 @@
     opacity: 1;
   }
 
-  .dnd-fold-more :global(.dnd-iconbtn) {
-    inline-size: calc(var(--fold-row) - var(--space-3));
-    block-size: calc(var(--fold-row) - var(--space-3));
-    padding: var(--space-1);
-  }
-
   .dnd-fold-head {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex: 1;
     align-items: center;
-    gap: var(--space-2);
-    width: 100%;
+    gap: var(--space-1);
+    min-width: 0;
     min-height: var(--fold-row);
-    padding: 0 var(--space-1);
+    padding: 0 var(--space-2) 0 0;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: inherit;
     font-weight: 600;
     text-align: start;
     cursor: pointer;
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
-  .dnd-fold-marked .dnd-fold-head {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  .dnd-fold-glyph {
+    display: flex;
+    flex: none;
+    color: var(--ink-faint);
+    transition: color var(--speed) var(--ease);
   }
 
-  .dnd-fold-leaf .dnd-fold-head {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  .dnd-fold-glyph :global(svg) {
+    width: 0.875em;
+    height: 0.875em;
   }
 
   .dnd-fold-leaf .dnd-fold-glyph {
-    margin-inline-start: var(--space-1);
+    justify-content: center;
+    inline-size: var(--fold-step);
   }
 
-  .dnd-fold-on .dnd-fold-head {
-    background: var(--metal-wash);
+  .dnd-fold-head:hover:not(:disabled),
+  .dnd-fold-head:hover:not(:disabled) .dnd-fold-glyph {
     color: var(--metal-bright);
-  }
-
-  .dnd-fold-lg {
-    --fold-row: 3rem;
-    --fold-caret: 0.46rem;
-  }
-
-  .dnd-fold-lg .dnd-fold-head {
-    gap: var(--space-3);
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    letter-spacing: var(--tracking-tight);
-  }
-
-  .dnd-fold-lg .dnd-fold-count {
-    font-size: var(--text-sm);
-  }
-
-  .dnd-fold-glyph {
-    display: flex;
-    color: var(--metal);
   }
 
   .dnd-fold-head:hover:not(:disabled) {
     background: var(--ground-veil);
+  }
+
+  .dnd-fold-on .dnd-fold-head,
+  .dnd-fold-on .dnd-fold-glyph {
+    color: var(--metal-bright);
+  }
+
+  .dnd-fold-on .dnd-fold-head {
+    background: var(--metal-wash);
   }
 
   .dnd-fold-head:focus-visible {
@@ -176,18 +188,14 @@
     box-shadow: var(--focus-ring);
   }
 
-  .dnd-fold-caret {
-    width: var(--fold-caret);
-    height: var(--fold-caret);
-    margin-inline: var(--space-1);
-    border-block-end: var(--border-width) solid var(--ink-faint);
-    border-inline-end: var(--border-width) solid var(--ink-faint);
-    transform: rotate(-45deg);
-    transition: transform var(--speed) var(--ease), border-color var(--speed) var(--ease);
+  .dnd-fold-lg {
+    font-size: var(--text-lg);
   }
 
-  .dnd-fold-open .dnd-fold-caret {
-    transform: rotate(45deg);
+  .dnd-fold-lg .dnd-fold-head {
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    letter-spacing: var(--tracking-tight);
   }
 
   .dnd-fold-empty .dnd-fold-head {
@@ -195,26 +203,29 @@
     cursor: default;
   }
 
-  .dnd-fold-empty .dnd-fold-caret {
+  .dnd-fold-empty .dnd-fold-chevron {
     visibility: hidden;
   }
 
-  .dnd-fold-head:hover:not(:disabled) .dnd-fold-caret {
-    border-color: var(--ink-dim);
-  }
-
   .dnd-fold-title {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   .dnd-fold-count {
+    flex: none;
     color: var(--ink-faint);
     font-family: var(--font-figures);
     font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
     font-weight: 500;
+  }
+
+  .dnd-fold-row .dnd-fold-inner {
+    padding-inline-start: var(--fold-step);
   }
 
   .dnd-fold-body {
@@ -244,10 +255,6 @@
 
   .dnd-fold-row {
     gap: 0;
-  }
-
-  .dnd-fold-row .dnd-fold-head {
-    border-radius: 0;
   }
 
   .dnd-fold-row.dnd-fold-open .dnd-fold-inner {
