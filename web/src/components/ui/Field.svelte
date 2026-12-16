@@ -170,12 +170,21 @@
   .dnd-field :global(.dnd-dropdown) {
     flex: 1;
     width: 100%;
+    min-height: 2.25rem;
     border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  .dnd-field :global(.dnd-dropdown:hover) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .dnd-field :global(.dnd-dropdown-pick) {
-    padding-inline: var(--space-3) calc(var(--field-end) + var(--space-5) + var(--space-3));
+    min-height: 2.25rem;
+    padding: var(--space-1) calc(var(--field-end) + var(--space-5) + var(--space-3)) var(--space-1) var(--space-3);
     font-weight: 400;
+    line-height: 1.5;
   }
 
   .dnd-field :global(.dnd-dropdown-chevron) {

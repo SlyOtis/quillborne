@@ -8,6 +8,8 @@
     group?: string
   }
 
+  const SEEK_FROM = 8
+
   let opened = 0
 </script>
 
@@ -54,6 +56,7 @@
   let trigger = $state<HTMLButtonElement>()
   let panel = $state<HTMLElement>()
   let seek = $state<HTMLInputElement>()
+  let list = $state<HTMLElement>()
   let hunt = $state('')
   let active = $state(0)
   let spot = $state({ edge: 0, left: 0, width: 0, above: false })
@@ -61,6 +64,7 @@
   const many = $derived(values !== undefined)
   const chosen = $derived(options.find((option) => option.value === value))
   const shown = $derived(many ? label : chosen?.label ?? label)
+  const seeking = $derived(options.length >= SEEK_FROM)
   const wanted = $derived(hunt.trim().toLowerCase())
   const found = $derived(wanted ? options.filter((option) => option.label.toLowerCase().includes(wanted)) : options)
 
@@ -88,7 +92,8 @@
     open = true
     await tick()
     panel?.showPopover()
-    seek?.focus()
+    const target = seek ?? list
+    target?.focus()
     reveal()
   }
 
@@ -122,7 +127,7 @@
     reveal()
   }
 
-  function onSeekKey(event: KeyboardEvent) {
+  function onListKey(event: KeyboardEvent) {
     if (event.key === 'ArrowDown') step(1)
     else if (event.key === 'ArrowUp') step(-1)
     else if (event.key === 'Home') active = 0
@@ -205,23 +210,35 @@
     style:min-width="{spot.width}px"
   >
     {#if open}
-      <label class="dnd-dropdown-seek">
-        <Glyph name="search" size="sm" />
-        <input
-          bind:this={seek}
-          type="text"
-          placeholder="Search"
-          aria-label="Search {label}"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="{key}-list"
-          aria-activedescendant={found[active] ? `${key}-${active}` : undefined}
-          value={hunt}
-          oninput={(event) => onSeek(event.currentTarget.value)}
-          onkeydown={onSeekKey}
-        />
-      </label>
-      <ul id="{key}-list" class="dnd-dropdown-list" role="listbox" aria-label={label} aria-multiselectable={many}>
+      {#if seeking}
+        <label class="dnd-dropdown-seek">
+          <Glyph name="search" size="sm" />
+          <input
+            bind:this={seek}
+            type="text"
+            placeholder="Search"
+            aria-label="Search {label}"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="{key}-list"
+            aria-activedescendant={found[active] ? `${key}-${active}` : undefined}
+            value={hunt}
+            oninput={(event) => onSeek(event.currentTarget.value)}
+            onkeydown={onListKey}
+          />
+        </label>
+      {/if}
+      <ul
+        bind:this={list}
+        id="{key}-list"
+        class="dnd-dropdown-list"
+        role="listbox"
+        tabindex="-1"
+        aria-label={label}
+        aria-multiselectable={many}
+        aria-activedescendant={found[active] ? `${key}-${active}` : undefined}
+        onkeydown={onListKey}
+      >
         {#each found as option, index (option.value)}
           {#if option.group && option.group !== found[index - 1]?.group}
             <li class="dnd-dropdown-group" role="presentation">{option.group}</li>
@@ -238,7 +255,7 @@
             aria-disabled={option.disabled}
             onpointermove={() => (active = index)}
             onclick={() => choose(option)}
-            onkeydown={onSeekKey}
+            onkeydown={onListKey}
           >
             <span class="dnd-dropdown-row-label">{option.label}</span>
             <span class="dnd-dropdown-row-mark">{#if held(option)}<Glyph name="check" size="sm" />{/if}</span>
@@ -253,21 +270,24 @@
 
 <style>
   .dnd-dropdown {
+    --dropdown-row: 1.75em;
     position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
     min-width: 0;
-    min-height: 2.25rem;
+    min-height: var(--dropdown-row);
     border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    color: var(--ink);
+    background: none;
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-dropdown:hover,
   .dnd-dropdown-open {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
   .dnd-dropdown-glyph,
@@ -278,7 +298,7 @@
   }
 
   .dnd-dropdown-glyph {
-    inset-inline-start: var(--space-3);
+    inset-inline-start: calc(var(--space-2) + var(--space-0));
     color: var(--metal);
   }
 
@@ -297,15 +317,16 @@
     flex: 1;
     align-items: center;
     min-width: 0;
-    min-height: 2.25rem;
-    padding: var(--space-1) calc(var(--space-5) + var(--space-1)) var(--space-1) var(--space-3);
+    min-height: var(--dropdown-row);
+    padding: 0 calc(var(--space-4) + var(--space-2)) 0 calc(var(--space-2) + var(--space-0));
     border: none;
     border-radius: inherit;
     background: none;
     color: inherit;
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: inherit;
+    font-weight: 500;
+    line-height: 1;
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -322,7 +343,7 @@
   }
 
   .dnd-dropdown-marked .dnd-dropdown-pick {
-    padding-inline-start: calc(var(--space-6) + var(--space-1));
+    padding-inline-start: calc(var(--space-5) + var(--space-2));
   }
 
   .dnd-dropdown-pick:focus-visible {
@@ -393,6 +414,10 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
+  }
+
+  .dnd-dropdown-list:focus {
+    outline: none;
   }
 
   .dnd-dropdown-group {
