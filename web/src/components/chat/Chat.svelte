@@ -436,10 +436,10 @@
     <div class="tray">
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Button variant="secondary" fill title="Roll a d{die}" onclick={() => rollDie(die)}>d{die}</Button>
+                <Stat value="d{die}" label="" size="sm" title="Roll a d{die}" onclick={() => rollDie(die)} />
             {/each}
         </div>
-        <div class="tray-own" role="group" aria-label="Roll your own dice">
+        <div class="tray-own" role="group" aria-label="Your own dice">
             <Field label="Dice" id="chat-own-amount">
                 <input id="chat-own-amount" type="number" min="1" max="20" bind:value={ownAmount} />
             </Field>
@@ -454,7 +454,9 @@
             <Field label="Bonus" id="chat-own-bonus">
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
             </Field>
-            <ToggleGroup label="The next d20">
+        </div>
+        <div class="tray-foot">
+            <ToggleGroup label="Roll your own dice">
                 {#snippet actions()}
                     <IconBtn title="Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}" tone="metal" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>
                         <Glyph name="dice" size="sm" />
@@ -466,12 +468,10 @@
                     </IconBtn>
                 {/each}
             </ToggleGroup>
+            {#if isDm}
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
+            {/if}
         </div>
-        {#if isDm}
-            <div class="tray-foot">
-                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls reach only you' : 'Your rolls reach the whole table'}</Chip>
-            </div>
-        {/if}
     </div>
 </BaseDialog>
 
@@ -721,26 +721,29 @@
     .tray {
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-3);
         padding: var(--space-2) var(--space-5) var(--space-5);
     }
 
     .tray-dice {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--space-2);
+        gap: var(--space-1);
     }
 
     .tray-own {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
         align-items: end;
         gap: var(--space-2);
     }
 
     .tray-foot {
         display: flex;
-        justify-content: flex-end;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
     }
 
     .status {

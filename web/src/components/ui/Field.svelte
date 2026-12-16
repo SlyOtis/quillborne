@@ -193,6 +193,14 @@
 
   .dnd-field :global(input[type="number"]) {
     padding-inline-end: var(--field-end);
+    appearance: textfield;
+  }
+
+  .dnd-field :global(input[type="number"]::-webkit-inner-spin-button),
+  .dnd-field :global(input[type="number"]::-webkit-outer-spin-button) {
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   .dnd-field :global(textarea) {
