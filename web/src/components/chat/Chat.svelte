@@ -36,10 +36,10 @@
 
   const PANES = ['stats', 'order', 'rolls'] as const
   const pane = $derived(PANES.find((one) => one === $query.get('chatPane')) ?? '')
-  const tabs = $derived<PillTab[]>([
+  const tabs: PillTab[] = [
     { value: "stats", label: "Stats", glyph: "chartbar" },
-    ...($currentCampaignId ? [{ value: "order", label: "Initiative", glyph: "sort" as const }] : [])
-  ])
+    { value: "order", label: "Initiative", glyph: "sort" }
+  ]
   let encounters = $state<Encounter[]>([])
   const fight = $derived(getRunningEncounter(encounters))
   const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
@@ -366,7 +366,7 @@
                         {/each}
                     </ol>
                 {:else}
-                    <p class="order-none">No fight is running at this table.</p>
+                    <p class="order-none">{$currentCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
                 {/if}
             </div>
         {:else if pane === 'rolls'}
