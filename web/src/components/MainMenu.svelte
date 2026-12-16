@@ -254,22 +254,12 @@
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', $userCampaigns.length, tables)}
-      <div class="dnd-menu-tree dnd-menu-entry">
-        <Tree
-          rows={[{ id: 'monsters', title: 'Monsters', glyph: 'claw' }]}
-          on={steps[0] === 'monsters' ? 'monsters' : ''}
-          onopen={() => navigate('/main/monsters')}
-        />
-      </div>
-      <div class="dnd-menu-tree dnd-menu-entry">
-        <Tree rows={[{ id: 'spells', title: 'Spells', glyph: 'sparkles' }]} on={steps[0] === 'spells' ? 'spells' : ''} onopen={() => navigate('/main/spells')} />
-      </div>
+      <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
       {#if mine.length > 1}
         {@render section('characters', 'Characters', mine.length, roster)}
       {/if}
-      <div class="dnd-menu-tree dnd-menu-entry">
-        <Tree rows={[{ id: 'items', title: 'Items', glyph: 'chest' }]} on={steps[0] === 'items' ? 'items' : ''} onopen={() => navigate('/main/items')} />
-      </div>
+      <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
     {:else}
       <SearchInput bind:value={hunt} placeholder="Search the pages..." variant="band" />
       {#if loading}
