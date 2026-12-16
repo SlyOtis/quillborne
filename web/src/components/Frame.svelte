@@ -6,7 +6,7 @@
 import { user, userProfile } from '$lib/stores/auth.store'
 import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
-  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, chatView, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
+  import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -306,7 +306,7 @@ import Toast from '$components/ui/Toast.svelte'
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" size="sm" active={$chatOpen && $chatView === 'chat'} onclick={uiStore.toggleChat}>
+        <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
           <Glyph name="chat" size="lg" />
         </Sigil>
       </span>
@@ -387,7 +387,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   </div>
 
-  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)">{#if $chatView === 'aside' && $shell.aside}{@render $shell.aside()}{:else}<Chat />{/if}</Sidebar>
+  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)"><Chat /></Sidebar>
   <Toast />
   {#if importOpen}
     <SongImportDialog bind:isOpen={importOpen} campaignId={importTo} files={dropped} />
@@ -428,8 +428,12 @@ import Toast from '$components/ui/Toast.svelte'
     gap: var(--space-3);
     height: var(--size-bar);
     padding: 0 var(--space-4);
-    background: var(--ground);
+    background: var(--ground-raised);
     z-index: 20;
+  }
+
+  .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+    --presence-ring: var(--ground-raised);
   }
 
   .dnd-shell-handle {
@@ -636,7 +640,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-chip {
     --chip-tail: 0.9em;
-    --chip-plate: var(--ground-raised);
+    --chip-plate: var(--ground-lift);
     --chip-face: calc(var(--size-face) + var(--space-2));
     --chip-line: color-mix(in srgb, var(--metal) 45%, transparent);
     --chip-cut: polygon(0 0, 100% 0, calc(100% - var(--chip-tail)) 50%, 100% 100%, 0 100%);
@@ -690,7 +694,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip:hover {
-    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-lift));
   }
 
   .dnd-shell-chip:active {
@@ -698,7 +702,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip[aria-expanded='true'] {
-    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-lift));
   }
 
   .dnd-shell-chip:focus-visible {

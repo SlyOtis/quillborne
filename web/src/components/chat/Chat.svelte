@@ -17,7 +17,7 @@
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, deleteRollView, getAuthor, getFormula, rollMode, rollHidden, rollView, type DiceThrow, type RollMode } from "$lib/engine";
-  import { chatOpen, chatView, uiStore } from "$lib/stores/ui.store";
+  import { chatOpen, uiStore } from "$lib/stores/ui.store";
   import { currentCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
   import Switch from "$components/ui/Switch.svelte";
@@ -238,7 +238,7 @@
     const fresh = chatLog.filter((item) => item.createdAt.getTime() > seen)
     if (!fresh.length) return
     seen = Math.max(...fresh.map((item) => item.createdAt.getTime()))
-    if ($rollView.follow && !($chatOpen && $chatView === 'chat')) uiStore.openChat()
+    if ($rollView.follow && !$chatOpen) uiStore.openChat()
     if (!$rollView.others) return
     const me = getAuthor().author_name
     fresh.forEach((item) => {

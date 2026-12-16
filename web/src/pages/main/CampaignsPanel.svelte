@@ -75,6 +75,9 @@
 <style>
   .camps-band {
     --camps-seat: calc(var(--space-8) * 4);
+    --section-gap: var(--space-4);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--camps-seat) + var(--space-4)), 1));
+    --section-row: calc(var(--space-8) * 2.75);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--camps-seat), 100%), 1fr));
     gap: var(--space-4);

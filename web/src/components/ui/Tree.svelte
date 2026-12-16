@@ -128,6 +128,10 @@
     return [...branches, ...leaves]
   }
 
+  function getReach(held: TreeRow[]): number {
+    return held.reduce((sum, row) => sum + 1 + getReach(row.kids ?? []), 0)
+  }
+
   function holdActs(node: HTMLElement) {
     const open = (event: MouseEvent) => {
       const more = node.querySelector<HTMLButtonElement>('.dnd-tree-more button')
@@ -214,7 +218,7 @@
     </div>
 
     {#if expandable}
-      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded}>
+      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded} style:--tree-reach={getReach(kids)}>
         <ul class="dnd-tree-nest">
           {#each kids as kid, at (kid.id)}
             {@render limb(kid, depth + 1, [...guides, at < kids.length - 1])}
@@ -258,7 +262,7 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 1.875rem;
+    --tree-row: 2.5rem;
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
@@ -412,7 +416,8 @@
     font-family: var(--font-body);
     font-size: inherit;
     text-align: start;
-    color: var(--ink-dim);
+    font-weight: 600;
+    color: var(--ink);
     cursor: pointer;
     transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
@@ -420,7 +425,7 @@
   .dnd-tree-glyph {
     display: flex;
     flex: none;
-    color: var(--ink-faint);
+    color: var(--metal);
   }
 
   .dnd-tree-text {
@@ -444,10 +449,6 @@
 
   .dnd-tree-row-on .dnd-tree-glyph {
     color: var(--metal-bright);
-  }
-
-  .dnd-tree-row-on .dnd-tree-text {
-    font-weight: 600;
   }
 
   .dnd-tree-stem:focus-visible {
@@ -508,19 +509,14 @@
   }
 
   .dnd-tree-fold {
-    display: grid;
-    --fold-open: 0fr;
-    grid-template-rows: var(--fold-open);
-    transition: grid-template-rows 0.22s var(--ease);
+    --fold-open: 0;
+    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row) * 1.5);
+    overflow: hidden;
+    transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-tree-fold-open {
-    --fold-open: 1fr;
-  }
-
-  .dnd-tree-nest {
-    min-height: 0;
-    overflow: hidden;
+    --fold-open: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
