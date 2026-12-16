@@ -19,11 +19,11 @@ export interface ThemeState {
 }
 
 export const availableThemes: ThemeOption[] = [
-  { id: 'hearth', name: 'Hearth', description: 'Walnut dark, candle gold and a warm ember', colors: ['#dba65e', '#e5824a', '#211a15'] },
-  { id: 'ember', name: 'Ember', description: 'Banked coals, rosewood and copper', colors: ['#e6ab6b', '#ec6c4f', '#251816'] },
-  { id: 'dusk', name: 'Dusk', description: 'Plum twilight over lamplit gold', colors: ['#e3b373', '#ea8c6f', '#211b28'] },
+  { id: 'hearth', name: 'Hearth', description: 'Forest night, candle gold and a warm ember', colors: ['#d2ad5f', '#e0735c', '#14201a'] },
+  { id: 'ember', name: 'Ember', description: 'Banked coals, rosewood and copper', colors: ['#d28f60', '#e86a4f', '#211614'] },
+  { id: 'dusk', name: 'Dusk', description: 'Plum twilight over lamplit gold', colors: ['#d8b06a', '#e48a70', '#1b141f'] },
   { id: 'grove', name: 'Grove', description: 'Deep moss, gold leaf and sage', colors: ['#d6b067', '#93bfa6', '#1a201b'] },
-  { id: 'vellum', name: 'Vellum', description: 'Warm parchment, sepia ink and rust', colors: ['#9b5a24', '#b8512b', '#fdf9f2'] }
+  { id: 'vellum', name: 'Vellum', description: 'Warm parchment, sepia ink and wine', colors: ['#8a2b33', '#a8432f', '#f7f0dd'] }
 ];
 
 export const SHEET_LAYOUTS: { id: SheetLayout; title: string; note: string }[] = [
