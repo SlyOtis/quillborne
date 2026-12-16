@@ -17,6 +17,12 @@ export interface ReturnError {
   message: string
 }
 
+export interface StreamEvent {
+  kind: string
+  op: 'create' | 'update' | 'delete'
+  id: string
+}
+
 export interface Profile extends Omit<generated.Profile, 'preferences'> {
   preferences: UserPreferences
 }

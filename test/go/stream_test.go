@@ -3,6 +3,7 @@ package test
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -136,12 +137,17 @@ func streamServer(t *testing.T) *httptest.Server {
 	return server
 }
 
-func next(lines <-chan string, within time.Duration) (string, bool) {
-	select {
-	case line := <-lines:
-		return line, true
-	case <-time.After(within):
-		return "", false
+func next(lines <-chan string, kind string, within time.Duration) (string, bool) {
+	deadline := time.After(within)
+	for {
+		select {
+		case line := <-lines:
+			if strings.Contains(line, `"kind":"`+kind+`"`) {
+				return line, true
+			}
+		case <-deadline:
+			return "", false
+		}
 	}
 }
 
@@ -156,19 +162,19 @@ func TestTheChatStreamCarriesAHiddenRollToTheDungeonMasterAlone(t *testing.T) {
 
 	_, hidden := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"roll","is_hidden":true,"formula":"1d20","dice":[3],"roll":3,"total":3}`, params, handler.PostChatEntry)
 	hiddenID := id(t, hidden)
-	if line, ok := next(dm, wait); !ok || !strings.Contains(line, hiddenID) {
+	if line, ok := next(dm, broker.KindChat, wait); !ok || !strings.Contains(line, hiddenID) {
 		t.Fatalf("the dungeon master did not hear the hidden roll: %q", line)
 	}
-	if line, ok := next(pip, time.Second); ok {
+	if line, ok := next(pip, broker.KindChat, time.Second); ok {
 		t.Fatalf("the player heard a hidden roll: %q", line)
 	}
 
 	_, open := call(t, player, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"Pip","kind":"message","body":"hello"}`, params, handler.PostChatEntry)
 	openID := id(t, open)
-	if line, ok := next(pip, wait); !ok || !strings.Contains(line, openID) || !strings.Contains(line, `"kind":"chat"`) {
+	if line, ok := next(pip, broker.KindChat, wait); !ok || !strings.Contains(line, openID) || !strings.Contains(line, `"kind":"chat"`) {
 		t.Fatalf("the player did not hear the open message: %q", line)
 	}
-	if line, ok := next(dm, wait); !ok || !strings.Contains(line, openID) {
+	if line, ok := next(dm, broker.KindChat, wait); !ok || !strings.Contains(line, openID) {
 		t.Fatalf("the dungeon master did not hear the open message: %q", line)
 	}
 }
@@ -213,10 +219,10 @@ func TestAProfileStreamCarriesItsOwnersChangesAlone(t *testing.T) {
 	if status, answer := call(t, dungeonMaster, http.MethodPut, "/api/profile", `{"display_name":"Testy streams"}`, nil, handler.PutProfile); status != http.StatusOK {
 		t.Fatalf("PutProfile: %d %+v", status, answer.Error)
 	}
-	if line, ok := next(mine, wait); !ok || !strings.Contains(line, `"kind":"profile"`) || !strings.Contains(line, dungeonMaster.String()) {
+	if line, ok := next(mine, broker.KindProfile, wait); !ok || !strings.Contains(line, `"kind":"profile"`) || !strings.Contains(line, dungeonMaster.String()) {
 		t.Fatalf("the owner did not hear their profile change: %q", line)
 	}
-	if line, ok := next(theirs, time.Second); ok {
+	if line, ok := next(theirs, broker.KindProfile, time.Second); ok {
 		t.Fatalf("another player heard the profile change: %q", line)
 	}
 }
@@ -241,7 +247,7 @@ func TestAResourceStreamCarriesLiveEditsToItsReaders(t *testing.T) {
 	}
 	updateID := id(t, posted)
 	for name, lines := range map[string]<-chan string{"owner": owner, "reader": reader} {
-		if line, ok := next(lines, wait); !ok || !strings.Contains(line, updateID) || !strings.Contains(line, `"kind":"update"`) {
+		if line, ok := next(lines, broker.KindUpdate, wait); !ok || !strings.Contains(line, updateID) || !strings.Contains(line, `"kind":"update"`) {
 			t.Fatalf("the %s did not hear the live edit: %q", name, line)
 		}
 	}
@@ -264,8 +270,90 @@ func TestACharacterStreamCarriesChangesToThoseWhoReadTheSheet(t *testing.T) {
 		t.Fatalf("PutCharacter: %d %+v", status, answer.Error)
 	}
 	for name, lines := range map[string]<-chan string{"owner": owner, "seated player": table} {
-		if line, ok := next(lines, wait); !ok || !strings.Contains(line, characterID) || !strings.Contains(line, `"kind":"character"`) {
+		if line, ok := next(lines, broker.KindCharacter, wait); !ok || !strings.Contains(line, characterID) || !strings.Contains(line, `"kind":"character"`) {
 			t.Fatalf("the %s did not hear the sheet change: %q", name, line)
 		}
+	}
+}
+
+func TestAPlayerGoesOfflineOnlyWhenTheGraceRunsOutWithoutThem(t *testing.T) {
+	b := newBroker(t)
+	topic := broker.CampaignTopic(uuid.New())
+	events, release := b.Get(topic)
+	defer release()
+	ctx := context.Background()
+
+	b.PostPresence(ctx, topic, "pip")
+	if ev, ok := receive(t, events); !ok || ev.Kind != broker.KindPresence || ev.Op != broker.OpCreate || ev.ID != "pip" {
+		t.Fatalf("the table was not told Pip came online: %+v", ev)
+	}
+	b.DeletePresence(topic, "pip")
+	b.PostPresence(ctx, topic, "pip")
+	select {
+	case ev := <-events:
+		t.Fatalf("a reload within the grace was told: %+v", ev)
+	case <-time.After(time.Second):
+	}
+	if users := b.GetPresentUsers(topic); len(users) != 1 || users[0] != "pip" {
+		t.Fatalf("Pip is not online through a reload: %v", users)
+	}
+
+	b.DeletePresence(topic, "pip")
+	select {
+	case ev := <-events:
+		if ev.Kind != broker.KindPresence || ev.Op != broker.OpDelete || ev.ID != "pip" {
+			t.Fatalf("the table was not told Pip went offline: %+v", ev)
+		}
+	case <-time.After(10*time.Second + wait):
+		t.Fatalf("the table was never told Pip went offline")
+	}
+	if users := b.GetPresentUsers(topic); len(users) != 0 {
+		t.Fatalf("Pip is still online after the grace: %v", users)
+	}
+}
+
+func TestACampaignStreamTellsOnlyTheTableWhoIsOnline(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	away := postCampaign(t)
+	server := streamServer(t)
+	if !getRefused(t, server, player, "/api/campaign/"+away+"/stream") {
+		t.Fatalf("a player away from the table opened its stream and would learn who is online")
+	}
+
+	dm := openStream(t, server, dungeonMaster, "/api/campaign/"+campaignID+"/stream")
+	if line, ok := next(dm, broker.KindPresence, wait); !ok || !strings.Contains(line, dungeonMaster.String()) || !strings.Contains(line, `"op":"create"`) {
+		t.Fatalf("the dungeon master was not told they are online: %q", line)
+	}
+	pip := openStream(t, server, player, "/api/campaign/"+campaignID+"/stream")
+	if line, ok := next(dm, broker.KindPresence, wait); !ok || !strings.Contains(line, player.String()) || !strings.Contains(line, `"op":"create"`) {
+		t.Fatalf("the dungeon master was not told Pip came online: %q", line)
+	}
+	heard := map[string]bool{}
+	for range 2 {
+		line, ok := next(pip, broker.KindPresence, wait)
+		var ev struct {
+			ID string `json:"id"`
+		}
+		if ok && json.Unmarshal([]byte(line), &ev) == nil {
+			heard[ev.ID] = true
+		}
+	}
+	if !heard[dungeonMaster.String()] || !heard[player.String()] {
+		t.Fatalf("Pip was not told who is at the table on connect: %v", heard)
+	}
+
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "user_id": player.String()}, handler.DeleteCampaignPlayer); status != http.StatusOK {
+		t.Fatalf("DeleteCampaignPlayer: %d", status)
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"message","body":"farewell"}`, map[string]string{"id": campaignID}, handler.PostChatEntry); status != http.StatusCreated {
+		t.Fatalf("PostChatEntry: %d %+v", status, answer.Error)
+	}
+	if line, ok := next(dm, broker.KindPresence, 10*time.Second+wait); !ok || !strings.Contains(line, player.String()) || !strings.Contains(line, `"op":"delete"`) {
+		t.Fatalf("Pip still shows online after leaving the table: %q", line)
+	}
+	if line, ok := next(pip, broker.KindPresence, time.Second); ok {
+		t.Fatalf("a player who left the table still hears who is online: %q", line)
 	}
 }

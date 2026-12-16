@@ -1,7 +1,7 @@
 <script lang="ts">
   import Glyph from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
-  import { userCampaigns } from "$lib/stores/campaign.store";
+  import { campaignPresence, getCampaignPresence, userCampaigns } from "$lib/stores/campaign.store";
   import { user } from "$lib/stores/auth.store";
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
@@ -23,16 +23,26 @@
   ));
 
   function getMembers(campaign: Campaign) {
+    const online = $campaignPresence[campaign.id];
     return [campaign.dm_id, ...campaign.player_ids.filter((id) => id !== campaign.dm_id)].map((id) => {
       const profile = profiles[id];
       return {
         id,
         name: profile?.display_name || profile?.email || 'A player',
         image: profile?.photo_url || undefined,
-        self: id === $user?.user_id
+        self: id === $user?.user_id,
+        online: online ? online.includes(id) : undefined
       };
     });
   }
+
+  const campaignIds = $derived($userCampaigns.map((entry) => entry.id).join(" "));
+
+  $effect(() => {
+    if (!campaignIds) return;
+    const stops = campaignIds.split(" ").map((campaignId) => getCampaignPresence(campaignId));
+    return () => stops.forEach((stop) => stop());
+  });
 
   let pictures = $state<Record<string, string>>({});
 

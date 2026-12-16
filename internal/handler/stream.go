@@ -54,9 +54,31 @@ func GetCampaignStream(ctx *echo.Context) error {
 		}
 		return ctx.String(status, message)
 	}
-	return getStream(ctx, broker.CampaignTopic(campaignID), func(rctx context.Context, ev broker.Event) bool {
+	topic := broker.CampaignTopic(campaignID)
+	present := true
+	broker.PostPresence(ctx.Request().Context(), topic, actorID.String())
+	defer func() {
+		if present {
+			broker.DeletePresence(topic, actorID.String())
+		}
+	}()
+	return getStream(ctx, topic, func() []broker.Event {
+		users := broker.GetPresentUsers(topic)
+		events := make([]broker.Event, 0, len(users))
+		for _, userID := range users {
+			events = append(events, broker.Event{Topic: topic, Kind: broker.KindPresence, ID: userID, Op: broker.OpCreate})
+		}
+		return events
+	}, func(rctx context.Context, ev broker.Event) bool {
 		if status, _, _ := getReadAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN); status != 0 {
+			if present {
+				present = false
+				broker.DeletePresence(topic, actorID.String())
+			}
 			return false
+		}
+		if ev.Kind == broker.KindPresence {
+			return true
 		}
 		objectType, known := campaignPartTypes[ev.Kind]
 		if !known {
@@ -79,7 +101,7 @@ func GetProfileStream(ctx *echo.Context) error {
 	if !ok {
 		return ctx.String(http.StatusUnauthorized, "Unauthorized")
 	}
-	return getStream(ctx, broker.ProfileTopic(actorID), func(context.Context, broker.Event) bool {
+	return getStream(ctx, broker.ProfileTopic(actorID), nil, func(context.Context, broker.Event) bool {
 		return true
 	})
 }
@@ -99,7 +121,7 @@ func GetResourceStream(ctx *echo.Context) error {
 		}
 		return ctx.String(status, message)
 	}
-	return getStream(ctx, broker.ResourceTopic(resourceID), func(rctx context.Context, _ broker.Event) bool {
+	return getStream(ctx, broker.ResourceTopic(resourceID), nil, func(rctx context.Context, _ broker.Event) bool {
 		status, _, _ := getReadAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE)
 		return status == 0
 	})
@@ -120,7 +142,7 @@ func GetCharacterStream(ctx *echo.Context) error {
 		}
 		return ctx.String(status, message)
 	}
-	return getStream(ctx, broker.CharacterTopic(characterID), func(rctx context.Context, ev broker.Event) bool {
+	return getStream(ctx, broker.CharacterTopic(characterID), nil, func(rctx context.Context, ev broker.Event) bool {
 		if ev.Op == broker.OpDelete {
 			return true
 		}
@@ -144,7 +166,7 @@ func GetVehicleStream(ctx *echo.Context) error {
 		}
 		return ctx.String(status, message)
 	}
-	return getStream(ctx, broker.VehicleTopic(vehicleID), func(rctx context.Context, ev broker.Event) bool {
+	return getStream(ctx, broker.VehicleTopic(vehicleID), nil, func(rctx context.Context, ev broker.Event) bool {
 		if ev.Op == broker.OpDelete {
 			return true
 		}
@@ -166,7 +188,7 @@ func getReadAccess(ctx context.Context, actorID, objectID uuid.UUID, objectType 
 	return 0, "", nil
 }
 
-func getStream(ctx *echo.Context, topic string, allowed func(context.Context, broker.Event) bool) error {
+func getStream(ctx *echo.Context, topic string, present func() []broker.Event, allowed func(context.Context, broker.Event) bool) error {
 	b := broker.Instance()
 	if b == nil {
 		return ctx.String(http.StatusServiceUnavailable, "Live updates are not running")
@@ -192,6 +214,29 @@ func getStream(ctx *echo.Context, topic string, allowed func(context.Context, br
 	flusher.Flush()
 
 	rctx := ctx.Request().Context()
+	send := func(ev broker.Event) bool {
+		if !allowed(rctx, ev) {
+			return true
+		}
+		raw, err := json.Marshal(streamEvent{Kind: ev.Kind, Op: ev.Op, ID: ev.ID})
+		if err != nil {
+			return true
+		}
+		streamEventID.CompareAndSwap(0, time.Now().UnixNano())
+		if _, err := fmt.Fprintf(res, "id: %d\nevent: %s\ndata: %s\n\n", streamEventID.Add(1), ev.Kind, raw); err != nil {
+			return false
+		}
+		flusher.Flush()
+		return true
+	}
+	if present != nil {
+		for _, ev := range present() {
+			if !send(ev) {
+				return nil
+			}
+		}
+	}
+
 	heartbeat := time.NewTicker(streamHeartbeat)
 	defer heartbeat.Stop()
 	for {
@@ -204,18 +249,9 @@ func getStream(ctx *echo.Context, topic string, allowed func(context.Context, br
 			}
 			flusher.Flush()
 		case ev := <-events:
-			if !allowed(rctx, ev) {
-				continue
-			}
-			raw, err := json.Marshal(streamEvent{Kind: ev.Kind, Op: ev.Op, ID: ev.ID})
-			if err != nil {
-				continue
-			}
-			streamEventID.CompareAndSwap(0, time.Now().UnixNano())
-			if _, err := fmt.Fprintf(res, "id: %d\nevent: %s\ndata: %s\n\n", streamEventID.Add(1), ev.Kind, raw); err != nil {
+			if !send(ev) {
 				return nil
 			}
-			flusher.Flush()
 		}
 	}
 }

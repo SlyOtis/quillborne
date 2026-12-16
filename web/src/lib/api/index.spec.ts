@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeBlock, makeDocument } from '@nimling/marblocks/core'
-import type { Character, Profile } from './types'
+import type { Character, Profile, StreamEvent } from './types'
 import portraitSource from '../../components/ui/Portrait.svelte?raw'
 import storedImageSource from '../../components/ui/StoredImage.svelte?raw'
 import createPageSource from '../../pages/CharacterCreatePage.svelte?raw'
@@ -22,7 +22,8 @@ const wire = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string; body?: unknown }>,
   replies: new Map<string, unknown>(),
   refusals: new Map<string, number>(),
-  polls: [] as Array<{ path: string; kind: string; stopped: boolean }>
+  polls: [] as Array<{ path: string; kind: string; stopped: boolean }>,
+  heard: [] as StreamEvent[]
 }))
 
 vi.mock('./core', async (original) => {
@@ -52,10 +53,10 @@ vi.mock('./core', async (original) => {
       await answer(options.method ?? 'GET', url)
       return new Response(null)
     },
-    getStream: (path: string, kind: string, load: () => Promise<unknown>, onChange: (value: unknown) => void) => {
+    getStream: (path: string, kind: string, load: (heard: StreamEvent[]) => Promise<unknown>, onChange: (value: unknown) => void) => {
       const poll = { path: `/${path}`, kind, stopped: false }
       wire.polls.push(poll)
-      load().then((value) => !poll.stopped && onChange(value))
+      load(wire.heard).then((value) => !poll.stopped && onChange(value))
       return () => (poll.stopped = true)
     }
   }
@@ -78,6 +79,7 @@ import {
   deleteCampaignPlayer,
   deleteProfileFriend,
   getCampaignChatStream,
+  getCampaignPresenceStream,
   getCampaignId,
   getCharacter,
   getCharacterMetadata,
@@ -420,9 +422,29 @@ beforeEach(() => {
   wire.replies.clear()
   wire.refusals.clear()
   wire.polls.length = 0
+  wire.heard = []
   wire.reads = []
   wire.deletes = []
   wire.posts = []
+})
+
+describe('who is online at the table', () => {
+  it('folds the presence events heard since the stream opened into the members online', async () => {
+    const seen: unknown[] = []
+    wire.heard = [
+      { kind: 'presence', op: 'create', id: 'testy' },
+      { kind: 'presence', op: 'create', id: 'pip' },
+      { kind: 'presence', op: 'create', id: 'brann' },
+      { kind: 'presence', op: 'delete', id: 'pip' }
+    ]
+
+    getCampaignPresenceStream('camp-1', (userIds) => seen.push(userIds))
+    await settle()
+
+    expect(seen).toEqual([['brann', 'testy']])
+    expect(wire.polls[0]).toMatchObject({ path: '/campaign/camp-1/stream', kind: 'presence' })
+    expect(wire.calls).toEqual([])
+  })
 })
 
 describe('the campaign chat the table reads', () => {

@@ -4,7 +4,7 @@
   import { getCampaigns, getCharacters, getProfiles } from '$lib/api'
   import type { Profile } from '$lib/api/types'
 import { user, userProfile } from '$lib/stores/auth.store'
-import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
+import { campaignPresence, currentCampaignId, getCampaignPresence, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
   import { getRouteCrumbs } from '$lib/navigation'
@@ -53,12 +53,15 @@ import Toast from '$components/ui/Toast.svelte'
   const searchKey = navigator.userAgent.includes('Mac') ? 'Cmd K' : 'Ctrl K'
   const seats = $derived(campaign ? [campaign.dm_id, ...campaign.player_ids.filter((id) => id !== campaign.dm_id)] : [])
   let profiles = $state<Record<string, Profile>>({})
+  const campaignId = $derived(campaign?.id)
+  const online = $derived(campaignId ? $campaignPresence[campaignId] : undefined)
   const members = $derived<PresenceUser[]>(
     seats.map((id) => ({
       id,
       name: profiles[id]?.display_name || profiles[id]?.email || 'A player',
       image: profiles[id]?.photo_url || undefined,
-      self: id === $user?.user_id
+      self: id === $user?.user_id,
+      online: online ? online.includes(id) : undefined
     }))
   )
   let canBack = $state(true)
@@ -80,6 +83,11 @@ import Toast from '$components/ui/Toast.svelte'
     $resolvedRoute.path
     toolsOpen = false
     hideTip()
+  })
+
+  $effect(() => {
+    if (!campaignId) return
+    return getCampaignPresence(campaignId)
   })
 
   $effect(() => {

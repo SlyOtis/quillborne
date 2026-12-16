@@ -27,6 +27,7 @@ const (
 	KindCharacter = "character"
 	KindVehicle   = "vehicle"
 	KindStash     = "stash"
+	KindPresence  = "presence"
 )
 
 const (
@@ -37,8 +38,9 @@ const (
 )
 
 const (
-	readyEvery   = 50 * time.Millisecond
-	readyTimeout = 10 * time.Second
+	readyEvery    = 50 * time.Millisecond
+	readyTimeout  = 10 * time.Second
+	presenceGrace = 8 * time.Second
 )
 
 type Event struct {
@@ -70,14 +72,16 @@ func VehicleTopic(id uuid.UUID) string {
 }
 
 type Broker struct {
-	db       *bun.DB
-	origin   string
-	listener *pgdriver.Listener
-	mu       sync.Mutex
-	watches  map[string]map[chan Event]struct{}
-	done     chan struct{}
-	ready    chan struct{}
-	readied  sync.Once
+	db        *bun.DB
+	origin    string
+	listener  *pgdriver.Listener
+	mu        sync.Mutex
+	watches   map[string]map[chan Event]struct{}
+	present   map[string]map[string]*presence
+	presentMu sync.Mutex
+	done      chan struct{}
+	ready     chan struct{}
+	readied   sync.Once
 }
 
 var instance *Broker
@@ -88,7 +92,7 @@ func New(ctx context.Context, db *bun.DB) (*Broker, error) {
 		_ = listener.Close()
 		return nil, err
 	}
-	b := &Broker{db: db, origin: uuid.NewString(), listener: listener, watches: map[string]map[chan Event]struct{}{}, done: make(chan struct{}), ready: make(chan struct{})}
+	b := &Broker{db: db, origin: uuid.NewString(), listener: listener, watches: map[string]map[chan Event]struct{}{}, present: map[string]map[string]*presence{}, done: make(chan struct{}), ready: make(chan struct{})}
 	go b.receive(listener.Channel())
 	if err := b.getReady(ctx); err != nil {
 		_ = b.Close()
@@ -150,6 +154,90 @@ func (b *Broker) Post(ctx context.Context, ev Event) {
 	if err := pgdriver.Notify(ctx, b.db, Channel, string(raw)); err != nil {
 		slog.ErrorContext(ctx, "broker notify", "error", err)
 	}
+}
+
+type presence struct {
+	streams int
+	leave   *time.Timer
+}
+
+func PostPresence(ctx context.Context, topic, userID string) {
+	if instance == nil {
+		return
+	}
+	instance.PostPresence(ctx, topic, userID)
+}
+
+func DeletePresence(topic, userID string) {
+	if instance == nil {
+		return
+	}
+	instance.DeletePresence(topic, userID)
+}
+
+func GetPresentUsers(topic string) []string {
+	if instance == nil {
+		return nil
+	}
+	return instance.GetPresentUsers(topic)
+}
+
+func (b *Broker) PostPresence(ctx context.Context, topic, userID string) {
+	b.presentMu.Lock()
+	if b.present[topic] == nil {
+		b.present[topic] = map[string]*presence{}
+	}
+	held := b.present[topic][userID]
+	arrived := held == nil
+	if arrived {
+		held = &presence{}
+		b.present[topic][userID] = held
+	}
+	held.streams++
+	if held.leave != nil {
+		held.leave.Stop()
+		held.leave = nil
+	}
+	b.presentMu.Unlock()
+	if arrived {
+		b.Post(ctx, Event{Topic: topic, Kind: KindPresence, ID: userID, Op: OpCreate})
+	}
+}
+
+func (b *Broker) DeletePresence(topic, userID string) {
+	b.presentMu.Lock()
+	defer b.presentMu.Unlock()
+	held := b.present[topic][userID]
+	if held == nil || held.streams == 0 {
+		return
+	}
+	held.streams--
+	if held.streams > 0 {
+		return
+	}
+	held.leave = time.AfterFunc(presenceGrace, func() {
+		b.presentMu.Lock()
+		if b.present[topic][userID] != held || held.streams > 0 {
+			b.presentMu.Unlock()
+			return
+		}
+		delete(b.present[topic], userID)
+		if len(b.present[topic]) == 0 {
+			delete(b.present, topic)
+		}
+		b.presentMu.Unlock()
+		b.Post(context.Background(), Event{Topic: topic, Kind: KindPresence, ID: userID, Op: OpDelete})
+	})
+}
+
+func (b *Broker) GetPresentUsers(topic string) []string {
+	b.presentMu.Lock()
+	defer b.presentMu.Unlock()
+	users := make([]string, 0, len(b.present[topic]))
+	for userID := range b.present[topic] {
+		users = append(users, userID)
+	}
+	return users
 }
 
 func (b *Broker) Get(topic string) (<-chan Event, func()) {

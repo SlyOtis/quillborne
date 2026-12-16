@@ -489,6 +489,22 @@ export const getCampaignChatStream = (campaignId: string, onChange: (entries: Ch
     console.error('Campaign chat did not load:', error)
   )
 
+export const getCampaignPresenceStream = (campaignId: string, onChange: (userIds: string[]) => void): Unsubscribe =>
+  getStream(
+    `campaign/${campaignId}/stream`,
+    'presence',
+    async (heard) => {
+      const online = new Set<string>()
+      for (const event of heard) {
+        if (event.op === 'delete') online.delete(event.id)
+        else online.add(event.id)
+      }
+      return [...online].sort()
+    },
+    onChange,
+    (error) => console.error('Who is online did not load:', error)
+  )
+
 function getOwnerQuery(owner: Owner, kind: string): Record<string, string> {
   return owner.at === 'campaign' ? { kind, owner_id: owner.id } : { kind, user_id: owner.id }
 }

@@ -1,4 +1,4 @@
-import type { ReturnObject, SamnaUser } from './types'
+import type { ReturnObject, SamnaUser, StreamEvent } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -103,44 +103,66 @@ interface Watcher {
 }
 
 interface Stream {
+  url: string
   source: EventSource
   watchers: Set<Watcher>
   kinds: Set<string>
+  heard: Map<string, StreamEvent[]>
+  opened: boolean
 }
 
 const streams = new Map<string, Stream>()
+
+function getEventSource(stream: Omit<Stream, 'source'>): EventSource {
+  const source = new EventSource(`${baseURL}${stream.url}`, { withCredentials: true })
+
+  source.addEventListener('open', () => {
+    stream.opened = true
+    stream.heard.clear()
+    for (const watcher of stream.watchers) watcher.refresh()
+  })
+  source.addEventListener('error', () => {
+    if (source.readyState !== EventSource.CLOSED) return
+    for (const watcher of stream.watchers) watcher.fail(new ApiError(0, `${stream.url} closed`))
+  })
+  for (const kind of stream.kinds) putListener(source, stream, kind)
+  return source
+}
 
 function getSource(url: string): Stream {
   const held = streams.get(url)
   if (held) return held
 
-  const source = new EventSource(`${baseURL}${url}`, { withCredentials: true })
-  const stream: Stream = { source, watchers: new Set(), kinds: new Set() }
-
-  source.addEventListener('open', () => {
-    for (const watcher of stream.watchers) watcher.refresh()
-  })
-  source.addEventListener('error', () => {
-    if (source.readyState !== EventSource.CLOSED) return
-    for (const watcher of stream.watchers) watcher.fail(new ApiError(0, `${url} closed`))
-  })
-
+  const state = { url, watchers: new Set<Watcher>(), kinds: new Set<string>(), heard: new Map<string, StreamEvent[]>(), opened: false }
+  const stream: Stream = Object.assign(state, { source: getEventSource(state) })
   streams.set(url, stream)
   return stream
+}
+
+function putListener(source: EventSource, stream: Omit<Stream, 'source'>, kind: string): void {
+  source.addEventListener(kind, (message) => {
+    const event = JSON.parse((message as MessageEvent<string>).data) as StreamEvent
+    stream.heard.set(kind, [...(stream.heard.get(kind) ?? []), event])
+    for (const watcher of stream.watchers) if (watcher.kind === kind) watcher.refresh()
+  })
 }
 
 function putKind(stream: Stream, kind: string): void {
   if (stream.kinds.has(kind)) return
   stream.kinds.add(kind)
-  stream.source.addEventListener(kind, () => {
-    for (const watcher of stream.watchers) if (watcher.kind === kind) watcher.refresh()
-  })
+  if (!stream.opened) {
+    putListener(stream.source, stream, kind)
+    return
+  }
+  stream.source.close()
+  stream.opened = false
+  stream.source = getEventSource(stream)
 }
 
 export function getStream<T>(
   url: string,
   kind: string,
-  load: () => Promise<T>,
+  load: (heard: StreamEvent[]) => Promise<T>,
   onChange: (value: T) => void,
   onError?: (error: unknown) => void
 ): () => void {
@@ -157,7 +179,7 @@ export function getStream<T>(
     }
     running = true
     try {
-      const value = await load()
+      const value = await load(stream.heard.get(kind) ?? [])
       const seen = JSON.stringify(value)
       if (!closed && seen !== last) {
         last = seen
