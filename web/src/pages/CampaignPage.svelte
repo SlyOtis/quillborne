@@ -232,7 +232,7 @@
           <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
         <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
-        <Button variant="ghost" onclick={() => openTab('members')}><Glyph name="character" size="sm" /> Players</Button>
+        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" size="sm" /> Players</Button>
       </div>
     </div>
   </header>
@@ -271,8 +271,11 @@
       <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>
     </div>
   {:else if campaign}
-    {#if tab === 'overview'}
+    {#if tab !== 'maps'}
       {@render head()}
+    {/if}
+
+    {#if tab === 'overview'}
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length}>
           {#snippet actions()}
