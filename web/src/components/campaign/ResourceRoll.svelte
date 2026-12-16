@@ -75,6 +75,7 @@
   let loading = $state(true)
   let error = $state<string | null>(null)
   const hunt = $derived($query.get('q') ?? '')
+  const layout = $derived($query.get('layout') === 'list' ? 'list' : 'grid')
 
   const canArrange = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
 
@@ -244,6 +245,11 @@
   }
 </script>
 
+{#snippet head()}
+  <SearchInput value={hunt} tags={picked} onsearch={(next) => putQuery({ q: next || null })} ontags={putTags} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
+  {@render tools?.()}
+{/snippet}
+
 {#snippet leaf(one: Resource)}
   <div
     class="roll-leaf"
@@ -270,7 +276,7 @@
     <PageHead
       title={shape.many}
       count="{shown.length} of {rows.length}{groups.length > 0 ? `, in ${groups.length} groups` : ''}"
-      {tools}
+      tools={head}
     >
       {#snippet actions()}
         {#if arranging}
@@ -290,9 +296,6 @@
             </IconBtn>
           {/if}
         {/if}
-      {/snippet}
-      {#snippet center()}
-        <SearchInput value={hunt} tags={picked} onsearch={(next) => putQuery({ q: next || null })} ontags={putTags} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
       {/snippet}
     </PageHead>
   {/snippet}
@@ -416,7 +419,7 @@
             </header>
 
             <div class="roll-group-body" class:roll-group-body-open={open} inert={!open}>
-              <div class="roll-list">
+              <div class="roll-list" class:roll-list-rows={layout === 'list'}>
                 {#each limb.kids as one (one.id)}
                   {@render leaf(one)}
                 {/each}
@@ -430,6 +433,7 @@
 
         <div
           class="roll-list roll-loose"
+          class:roll-list-rows={layout === 'list'}
           class:roll-group-over={over === ''}
           role="presentation"
           ondragover={(event) => hover(event, '')}
@@ -487,6 +491,11 @@
     align-items: stretch;
     gap: var(--space-3);
     min-width: 0;
+  }
+
+  .roll-list-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
   }
 
   .roll-loose {

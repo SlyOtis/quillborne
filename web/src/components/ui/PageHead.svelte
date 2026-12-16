@@ -228,6 +228,11 @@
     min-width: 0;
   }
 
+  .dnd-pagehead-tools > :global(.dnd-searchinput) {
+    flex: 1 1 calc(var(--space-8) * 2);
+    min-width: 0;
+  }
+
   .dnd-pagehead-view {
     display: flex;
     align-items: center;
