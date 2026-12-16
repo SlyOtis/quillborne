@@ -50,6 +50,7 @@ type Profile struct {
 	UserID      uuid.UUID        `bun:"user_id" json:"user_id"`
 	Email       string           `bun:"email" json:"email"`
 	DisplayName string           `bun:"display_name" json:"display_name"`
+	Description string           `bun:"description" json:"description"`
 	PhotoURL    string           `bun:"photo_url" json:"photo_url"`
 	Preferences json.RawMessage  `bun:"preferences,type:jsonb" json:"preferences"`
 	Friends     []uuid.UUID      `bun:"friends,array" json:"friends"`

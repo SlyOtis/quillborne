@@ -78,7 +78,7 @@ describe('the walk measures the sideways run', () => {
       '/main/create/character?step=class',
       '/main/create/character?step=race',
       '/main/create/campaign',
-      '/main/user'
+      '/main/player/$me?tab=settings'
     ]) {
       expect(walk, route).toContain(route.includes('?') ? `visit "${route}" "` : `visit ${route} "`)
     }

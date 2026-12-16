@@ -102,65 +102,68 @@ interface Watcher {
   fail: (error: unknown) => void
 }
 
-interface Stream {
-  url: string
-  source: EventSource
+interface Topic {
   watchers: Set<Watcher>
-  kinds: Set<string>
   heard: Map<string, StreamEvent[]>
-  opened: boolean
 }
 
-const streams = new Map<string, Stream>()
+interface Stream {
+  source: EventSource
+  id: string
+  topics: Map<string, Topic>
+}
 
-function getEventSource(stream: Omit<Stream, 'source'>): EventSource {
-  const source = new EventSource(`${baseURL}${stream.url}`, { withCredentials: true })
+let stream: Stream | null = null
 
-  source.addEventListener('open', () => {
-    stream.opened = true
-    stream.heard.clear()
-    for (const watcher of stream.watchers) watcher.refresh()
+function getSource(): Stream {
+  if (stream) return stream
+
+  const source = new EventSource(`${baseURL}stream`, { withCredentials: true })
+  const held: Stream = { source, id: '', topics: new Map() }
+
+  source.addEventListener('message', (message) => {
+    const event = JSON.parse((message as MessageEvent<string>).data) as StreamEvent
+    if (event.kind === 'stream' && event.topic.startsWith('stream:')) {
+      held.id = event.id
+      for (const topic of held.topics.keys()) putTopic(held, topic)
+      return
+    }
+    const topic = held.topics.get(event.topic)
+    if (!topic) return
+    if (event.kind === 'stream' && event.op === 'delete') {
+      for (const watcher of topic.watchers) watcher.fail(new ApiError(403, `${event.topic} closed`))
+      return
+    }
+    if (event.kind === 'stream') {
+      topic.heard.clear()
+      for (const watcher of topic.watchers) watcher.refresh()
+      return
+    }
+    topic.heard.set(event.kind, [...(topic.heard.get(event.kind) ?? []), event])
+    for (const watcher of topic.watchers) if (watcher.kind === event.kind) watcher.refresh()
   })
   source.addEventListener('error', () => {
     if (source.readyState !== EventSource.CLOSED) return
-    for (const watcher of stream.watchers) watcher.fail(new ApiError(0, `${stream.url} closed`))
+    for (const topic of held.topics.values()) for (const watcher of topic.watchers) watcher.fail(new ApiError(0, 'stream closed'))
   })
-  for (const kind of stream.kinds) putListener(source, stream, kind)
-  return source
+
+  stream = held
+  return held
 }
 
-function getSource(url: string): Stream {
-  const held = streams.get(url)
-  if (held) return held
-
-  const state = { url, watchers: new Set<Watcher>(), kinds: new Set<string>(), heard: new Map<string, StreamEvent[]>(), opened: false }
-  const stream: Stream = Object.assign(state, { source: getEventSource(state) })
-  streams.set(url, stream)
-  return stream
-}
-
-function putListener(source: EventSource, stream: Omit<Stream, 'source'>, kind: string): void {
-  source.addEventListener(kind, (message) => {
-    const event = JSON.parse((message as MessageEvent<string>).data) as StreamEvent
-    stream.heard.set(kind, [...(stream.heard.get(kind) ?? []), event])
-    for (const watcher of stream.watchers) if (watcher.kind === kind) watcher.refresh()
+function putTopic(held: Stream, topic: string): void {
+  request(`stream/${held.id}/topic/${topic}`, { method: 'PUT' }).catch((error: unknown) => {
+    for (const watcher of held.topics.get(topic)?.watchers ?? []) watcher.fail(error)
   })
 }
 
-function putKind(stream: Stream, kind: string): void {
-  if (stream.kinds.has(kind)) return
-  stream.kinds.add(kind)
-  if (!stream.opened) {
-    putListener(stream.source, stream, kind)
-    return
-  }
-  stream.source.close()
-  stream.opened = false
-  stream.source = getEventSource(stream)
+function deleteTopic(held: Stream, topic: string): void {
+  if (!held.id) return
+  request(`stream/${held.id}/topic/${topic}`, { method: 'DELETE' }).catch((error: unknown) => console.error(`${topic} was not left:`, error))
 }
 
 export function getStream<T>(
-  url: string,
+  topic: string,
   kind: string,
   load: (heard: StreamEvent[]) => Promise<T>,
   onChange: (value: T) => void,
@@ -171,6 +174,9 @@ export function getStream<T>(
   let running = false
   let again = false
 
+  const held = getSource()
+  const watched = held.topics.get(topic) ?? { watchers: new Set<Watcher>(), heard: new Map<string, StreamEvent[]>() }
+
   const refresh = async () => {
     if (closed) return
     if (running) {
@@ -179,7 +185,7 @@ export function getStream<T>(
     }
     running = true
     try {
-      const value = await load(stream.heard.get(kind) ?? [])
+      const value = await load(watched.heard.get(kind) ?? [])
       const seen = JSON.stringify(value)
       if (!closed && seen !== last) {
         last = seen
@@ -196,17 +202,21 @@ export function getStream<T>(
   }
 
   const watcher: Watcher = { kind, refresh: () => void refresh(), fail: (error) => !closed && onError?.(error) }
-  const stream = getSource(url)
-  putKind(stream, kind)
-  stream.watchers.add(watcher)
+  if (!held.topics.has(topic)) {
+    held.topics.set(topic, watched)
+    if (held.id) putTopic(held, topic)
+  }
+  watched.watchers.add(watcher)
   void refresh()
 
   return () => {
     closed = true
-    stream.watchers.delete(watcher)
-    if (stream.watchers.size === 0) {
-      stream.source.close()
-      streams.delete(url)
-    }
+    watched.watchers.delete(watcher)
+    if (watched.watchers.size > 0) return
+    held.topics.delete(topic)
+    deleteTopic(held, topic)
+    if (held.topics.size > 0) return
+    held.source.close()
+    if (stream === held) stream = null
   }
 }

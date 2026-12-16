@@ -49,6 +49,7 @@
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
+  import { getDateText } from '$lib/dates'
   import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
   import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
@@ -221,7 +222,7 @@
   }
 
   function written(one: Resource): string {
-    return one.created_at ? one.created_at.slice(0, 10) : ''
+    return one.created_at ? getDateText(one.created_at) : ''
   }
 
   function loreOf(one: Resource): string {

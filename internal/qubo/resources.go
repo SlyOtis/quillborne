@@ -81,12 +81,21 @@ func putOp(name string, short string, paths ...string) cli.Verb {
 func Resources() []cli.Resource {
 	return []cli.Resource{
 		{
+			Name:  "stream",
+			Short: "One live stream that carries every topic it follows, campaign:<id>, character:<id>, vehicle:<id>, resource:<id> or profile",
+			Verbs: []cli.Verb{
+				streamOp("Open the stream; its first event names the stream id", apiPrefix+"/stream"),
+				{Name: verbAdd, Short: "Follow a topic on an open stream; the stream answers with a stream event on that topic", Method: http.MethodPut, Paths: []string{"", "", apiPrefix + "/stream/{stream_id}/topic/{topic}"}, Access: mcp.AccessWrite, Example: `qubo stream add <stream_id> campaign:<campaign_id>`},
+				{Name: verbRemove, Short: "Stop following a topic on an open stream", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/stream/{stream_id}/topic/{topic}"}, Access: mcp.AccessWrite, Example: `qubo stream remove <stream_id> campaign:<campaign_id>`},
+			},
+		},
+		{
 			Name:  "profile",
 			Short: "The signed in player's profile, and the profiles the player reads",
 			Verbs: []cli.Verb{
 				getOp("Read your own profile, or a player's by user id", apiPrefix+"/profile", apiPrefix+"/profile/{user_id}"),
-				createOp("Create your profile, body {email, display_name, photo_url, preferences}", apiPrefix+"/profile"),
-				replaceOp("Change your profile, body {email, display_name, photo_url, preferences, friends}", apiPrefix+"/profile"),
+				createOp("Create your profile, body {email, display_name, description, photo_url, preferences}", apiPrefix+"/profile"),
+				replaceOp("Change your profile, body {email, display_name, description, photo_url, preferences, friends}", apiPrefix+"/profile"),
 				readOp(verbList, "Find profiles by ?email= or ?ids=", apiPrefix+"/profile/list"),
 				streamOp("Follow your profile's events", apiPrefix+"/profile/stream"),
 			},

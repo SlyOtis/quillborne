@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS profile (
     user_id        UUID NOT NULL UNIQUE,
     email          TEXT NOT NULL DEFAULT '',
     display_name   TEXT NOT NULL DEFAULT '',
+    description    TEXT NOT NULL DEFAULT '',
     photo_url      TEXT NOT NULL DEFAULT '',
     preferences    JSONB NOT NULL DEFAULT '{}'::jsonb,
     friends        UUID[] NOT NULL DEFAULT '{}',

@@ -22,7 +22,7 @@ const wait = 3 * time.Second
 func newBroker(t *testing.T) *broker.Broker {
 	t.Helper()
 	requireStack(t)
-	b, err := broker.New(context.Background(), db.Instance().DB)
+	b, err := broker.New(context.Background(), db.Instance().DB, nil)
 	if err != nil {
 		t.Fatalf("broker: %v", err)
 	}
@@ -30,22 +30,30 @@ func newBroker(t *testing.T) *broker.Broker {
 	return b
 }
 
-func requireBroker(t *testing.T) {
+func requireBroker(t testing.TB) {
 	t.Helper()
 	requireStack(t)
 	if broker.Instance() != nil {
 		return
 	}
-	if err := broker.Init(context.Background(), db.Instance().DB); err != nil {
+	if err := broker.Init(context.Background(), db.Instance().DB, handler.GetVerdicts); err != nil {
 		t.Fatalf("broker: %v", err)
 	}
 }
 
-func receive(t *testing.T, events <-chan broker.Event) (broker.Event, bool) {
+func watchTopic(t *testing.T, b *broker.Broker, topic string) <-chan broker.Delivery {
+	t.Helper()
+	watch := b.Get(uuid.Nil)
+	watch.Put(topic)
+	t.Cleanup(watch.Close)
+	return watch.GetDeliveries()
+}
+
+func receive(t *testing.T, events <-chan broker.Delivery) (broker.Event, bool) {
 	t.Helper()
 	select {
-	case ev := <-events:
-		return ev, true
+	case delivery := <-events:
+		return delivery.Event, true
 	case <-time.After(wait):
 		return broker.Event{}, false
 	}
@@ -54,8 +62,7 @@ func receive(t *testing.T, events <-chan broker.Event) (broker.Event, bool) {
 func TestAnEventReachesTheSameInstanceAtOnce(t *testing.T) {
 	b := newBroker(t)
 	topic := broker.CampaignTopic(uuid.New())
-	events, release := b.Get(topic)
-	defer release()
+	events := watchTopic(t, b, topic)
 
 	b.Post(context.Background(), broker.Event{Topic: topic, Kind: broker.KindChat, ID: "one", Op: broker.OpCreate})
 
@@ -73,10 +80,8 @@ func TestAnEventReachesTheSameInstanceAtOnce(t *testing.T) {
 func TestAnEventReachesAnotherInstanceThroughNotify(t *testing.T) {
 	sender, other := newBroker(t), newBroker(t)
 	topic := broker.CampaignTopic(uuid.New())
-	events, release := other.Get(topic)
-	defer release()
-	elsewhere, releaseElsewhere := other.Get(broker.CampaignTopic(uuid.New()))
-	defer releaseElsewhere()
+	events := watchTopic(t, other, topic)
+	elsewhere := watchTopic(t, other, broker.CampaignTopic(uuid.New()))
 
 	sender.Post(context.Background(), broker.Event{Topic: topic, Kind: broker.KindMap, ID: "two", Op: broker.OpUpdate})
 
@@ -91,7 +96,7 @@ func TestAnEventReachesAnotherInstanceThroughNotify(t *testing.T) {
 	}
 }
 
-func openStream(t *testing.T, server *httptest.Server, actor uuid.UUID, path string) <-chan string {
+func openStream(t testing.TB, server *httptest.Server, actor uuid.UUID, path string) <-chan string {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
@@ -118,7 +123,7 @@ func openStream(t *testing.T, server *httptest.Server, actor uuid.UUID, path str
 	return lines
 }
 
-func streamServer(t *testing.T) *httptest.Server {
+func streamServer(t testing.TB) *httptest.Server {
 	t.Helper()
 	e := echo.New()
 	actor := func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -127,6 +132,7 @@ func streamServer(t *testing.T) *httptest.Server {
 			return next(c)
 		}
 	}
+	e.GET("/api/stream", handler.GetStream, actor)
 	e.GET("/api/campaign/:id/stream", handler.GetCampaignStream, actor)
 	e.GET("/api/vehicle/:id/stream", handler.GetVehicleStream, actor)
 	e.GET("/api/profile/stream", handler.GetProfileStream, actor)
@@ -276,39 +282,94 @@ func TestACharacterStreamCarriesChangesToThoseWhoReadTheSheet(t *testing.T) {
 	}
 }
 
+func getPresent(t *testing.T, b *broker.Broker, topic string) []uuid.UUID {
+	t.Helper()
+	users, err := b.GetPresentUsers(context.Background(), topic)
+	if err != nil {
+		t.Fatalf("GetPresentUsers: %v", err)
+	}
+	return users
+}
+
 func TestAPlayerGoesOfflineOnlyWhenTheGraceRunsOutWithoutThem(t *testing.T) {
 	b := newBroker(t)
 	topic := broker.CampaignTopic(uuid.New())
-	events, release := b.Get(topic)
-	defer release()
+	events := watchTopic(t, b, topic)
 	ctx := context.Background()
+	pip := uuid.New()
 
-	b.PostPresence(ctx, topic, "pip")
-	if ev, ok := receive(t, events); !ok || ev.Kind != broker.KindPresence || ev.Op != broker.OpCreate || ev.ID != "pip" {
+	if err := b.PostPresence(ctx, topic, pip); err != nil {
+		t.Fatalf("PostPresence: %v", err)
+	}
+	if ev, ok := receive(t, events); !ok || ev.Kind != broker.KindPresence || ev.Op != broker.OpCreate || ev.ID != pip.String() {
 		t.Fatalf("the table was not told Pip came online: %+v", ev)
 	}
-	b.DeletePresence(topic, "pip")
-	b.PostPresence(ctx, topic, "pip")
+	b.DeletePresence(topic, pip)
+	if err := b.PostPresence(ctx, topic, pip); err != nil {
+		t.Fatalf("PostPresence: %v", err)
+	}
 	select {
-	case ev := <-events:
-		t.Fatalf("a reload within the grace was told: %+v", ev)
+	case delivery := <-events:
+		t.Fatalf("a reload within the grace was told: %+v", delivery.Event)
 	case <-time.After(time.Second):
 	}
-	if users := b.GetPresentUsers(topic); len(users) != 1 || users[0] != "pip" {
+	if users := getPresent(t, b, topic); len(users) != 1 || users[0] != pip {
 		t.Fatalf("Pip is not online through a reload: %v", users)
 	}
 
-	b.DeletePresence(topic, "pip")
-	select {
-	case ev := <-events:
-		if ev.Kind != broker.KindPresence || ev.Op != broker.OpDelete || ev.ID != "pip" {
-			t.Fatalf("the table was not told Pip went offline: %+v", ev)
-		}
-	case <-time.After(10*time.Second + wait):
-		t.Fatalf("the table was never told Pip went offline")
+	b.DeletePresence(topic, pip)
+	if ev, ok := receiveWithin(events, 10*time.Second+wait); !ok || ev.Kind != broker.KindPresence || ev.Op != broker.OpDelete || ev.ID != pip.String() {
+		t.Fatalf("the table was not told Pip went offline: %+v", ev)
 	}
-	if users := b.GetPresentUsers(topic); len(users) != 0 {
+	if users := getPresent(t, b, topic); len(users) != 0 {
 		t.Fatalf("Pip is still online after the grace: %v", users)
+	}
+}
+
+func receiveWithin(events <-chan broker.Delivery, within time.Duration) (broker.Event, bool) {
+	select {
+	case delivery := <-events:
+		return delivery.Event, true
+	case <-time.After(within):
+		return broker.Event{}, false
+	}
+}
+
+func TestTwoInstancesShareWhoIsOnlineThroughPostgres(t *testing.T) {
+	one, other := newBroker(t), newBroker(t)
+	topic := broker.CampaignTopic(uuid.New())
+	heardOne, heardOther := watchTopic(t, one, topic), watchTopic(t, other, topic)
+	ctx := context.Background()
+	pip := uuid.New()
+
+	if err := one.PostPresence(ctx, topic, pip); err != nil {
+		t.Fatalf("PostPresence: %v", err)
+	}
+	for name, events := range map[string]<-chan broker.Delivery{"the same instance": heardOne, "the other instance": heardOther} {
+		if ev, ok := receive(t, events); !ok || ev.Op != broker.OpCreate || ev.ID != pip.String() {
+			t.Fatalf("%s was not told Pip came online: %+v", name, ev)
+		}
+	}
+	if users := getPresent(t, other, topic); len(users) != 1 || users[0] != pip {
+		t.Fatalf("the other instance does not see Pip online: %v", users)
+	}
+
+	if err := other.PostPresence(ctx, topic, pip); err != nil {
+		t.Fatalf("PostPresence: %v", err)
+	}
+	one.DeletePresence(topic, pip)
+	if ev, ok := receiveWithin(heardOther, 10*time.Second); ok {
+		t.Fatalf("Pip went offline while another instance still holds their stream: %+v", ev)
+	}
+	if users := getPresent(t, one, topic); len(users) != 1 || users[0] != pip {
+		t.Fatalf("Pip is not online through the other instance: %v", users)
+	}
+
+	other.DeletePresence(topic, pip)
+	for name, events := range map[string]<-chan broker.Delivery{"the same instance": heardOther, "the other instance": heardOne} {
+		if ev, ok := receiveWithin(events, 10*time.Second+wait); !ok || ev.Op != broker.OpDelete || ev.ID != pip.String() {
+			t.Fatalf("%s was not told Pip went offline: %+v", name, ev)
+		}
 	}
 }
 
@@ -327,7 +388,7 @@ func TestACampaignStreamTellsOnlyTheTableWhoIsOnline(t *testing.T) {
 		t.Fatalf("the dungeon master was not told they are online: %q", line)
 	}
 	pip := openStream(t, server, player, "/api/campaign/"+campaignID+"/stream")
-	if line, ok := next(dm, broker.KindPresence, wait); !ok || !strings.Contains(line, player.String()) || !strings.Contains(line, `"op":"create"`) {
+	if line, ok := nextFrom(dm, broker.KindPresence, player, wait); !ok || !strings.Contains(line, `"op":"create"`) {
 		t.Fatalf("the dungeon master was not told Pip came online: %q", line)
 	}
 	heard := map[string]bool{}
@@ -343,6 +404,8 @@ func TestACampaignStreamTellsOnlyTheTableWhoIsOnline(t *testing.T) {
 	if !heard[dungeonMaster.String()] || !heard[player.String()] {
 		t.Fatalf("Pip was not told who is at the table on connect: %v", heard)
 	}
+	drain(pip)
+	drain(dm)
 
 	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "user_id": player.String()}, handler.DeleteCampaignPlayer); status != http.StatusOK {
 		t.Fatalf("DeleteCampaignPlayer: %d", status)
@@ -350,10 +413,176 @@ func TestACampaignStreamTellsOnlyTheTableWhoIsOnline(t *testing.T) {
 	if status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"message","body":"farewell"}`, map[string]string{"id": campaignID}, handler.PostChatEntry); status != http.StatusCreated {
 		t.Fatalf("PostChatEntry: %d %+v", status, answer.Error)
 	}
-	if line, ok := next(dm, broker.KindPresence, 10*time.Second+wait); !ok || !strings.Contains(line, player.String()) || !strings.Contains(line, `"op":"delete"`) {
+	if line, ok := nextFrom(dm, broker.KindPresence, player, 10*time.Second+wait); !ok || !strings.Contains(line, `"op":"delete"`) {
 		t.Fatalf("Pip still shows online after leaving the table: %q", line)
 	}
 	if line, ok := next(pip, broker.KindPresence, time.Second); ok {
 		t.Fatalf("a player who left the table still hears who is online: %q", line)
+	}
+}
+
+func getStreamID(t testing.TB, lines <-chan string) string {
+	t.Helper()
+	line, ok := next(lines, broker.KindStream, wait)
+	var opened struct {
+		Topic string `json:"topic"`
+		ID    string `json:"id"`
+	}
+	if !ok || json.Unmarshal([]byte(line), &opened) != nil || !strings.HasPrefix(opened.Topic, "stream:") {
+		t.Fatalf("the stream did not name itself: %q", line)
+	}
+	return opened.ID
+}
+
+func putStreamTopic(t testing.TB, actor uuid.UUID, streamID, topic string) int {
+	t.Helper()
+	status, _ := call(t, actor, http.MethodPut, "/api/stream/"+streamID+"/topic/"+topic, "", map[string]string{"id": streamID, "topic": topic}, handler.PutStreamTopic)
+	return status
+}
+
+func TestOneStreamCarriesEveryTopicItsPlayerFollowsAndNoOther(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	away := postCampaign(t)
+	topic := broker.CampaignTopic(uuid.MustParse(campaignID))
+	server := streamServer(t)
+	pip := openStream(t, server, player, "/api/stream")
+	streamID := getStreamID(t, pip)
+
+	if status := putStreamTopic(t, player, streamID, broker.CampaignTopic(uuid.MustParse(away))); status != http.StatusForbidden {
+		t.Fatalf("a player followed a table they do not sit at: %d", status)
+	}
+	if status := putStreamTopic(t, dungeonMaster, streamID, topic); status != http.StatusOK {
+		t.Fatalf("PutStreamTopic: %d", status)
+	}
+	if line, ok := next(pip, broker.KindStream, time.Second); ok {
+		t.Fatalf("another player changed what Pip's stream follows: %q", line)
+	}
+	if status := putStreamTopic(t, player, streamID, topic); status != http.StatusOK {
+		t.Fatalf("PutStreamTopic: %d", status)
+	}
+	if line, ok := next(pip, broker.KindStream, wait); !ok || !strings.Contains(line, topic) || !strings.Contains(line, `"op":"create"`) {
+		t.Fatalf("the stream did not answer that it follows the table: %q", line)
+	}
+	if line, ok := next(pip, broker.KindPresence, wait); !ok || !strings.Contains(line, topic) {
+		t.Fatalf("the stream did not tell who is online at the table: %q", line)
+	}
+
+	_, said := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"message","body":"one stream"}`, map[string]string{"id": campaignID}, handler.PostChatEntry)
+	if line, ok := next(pip, broker.KindChat, wait); !ok || !strings.Contains(line, id(t, said)) || !strings.Contains(line, topic) {
+		t.Fatalf("the stream did not carry the table's chat: %q", line)
+	}
+	call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+away+"/chat", `{"author_name":"DM","kind":"message","body":"elsewhere"}`, map[string]string{"id": away}, handler.PostChatEntry)
+	if line, ok := next(pip, broker.KindChat, time.Second); ok {
+		t.Fatalf("the stream carried a table it does not follow: %q", line)
+	}
+
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "user_id": player.String()}, handler.DeleteCampaignPlayer); status != http.StatusOK {
+		t.Fatalf("DeleteCampaignPlayer: %d", status)
+	}
+	call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"message","body":"farewell"}`, map[string]string{"id": campaignID}, handler.PostChatEntry)
+	if line, ok := next(pip, broker.KindStream, wait); !ok || !strings.Contains(line, topic) || !strings.Contains(line, `"op":"delete"`) {
+		t.Fatalf("the stream did not tell Pip the table was closed to them: %q", line)
+	}
+	if line, ok := next(pip, broker.KindChat, time.Second); ok {
+		t.Fatalf("a player who left the table still hears it: %q", line)
+	}
+}
+
+const benchStreams = 8
+
+func getCommits(b *testing.B) float64 {
+	b.Helper()
+	var commits float64
+	if err := db.Instance().DB.NewRaw("SELECT xact_commit::float8 FROM pg_stat_database WHERE datname = current_database()").Scan(context.Background(), &commits); err != nil {
+		b.Fatalf("read stats: %v", err)
+	}
+	return commits
+}
+
+func getConnections(b *testing.B) float64 {
+	b.Helper()
+	var held float64
+	if err := db.Instance().DB.NewRaw("SELECT count(*)::float8 FROM pg_stat_activity WHERE datname = current_database()").Scan(context.Background(), &held); err != nil {
+		b.Fatalf("read connections: %v", err)
+	}
+	return held
+}
+
+func BenchmarkACampaignEventReachesEveryStreamAtTheTable(b *testing.B) {
+	requireBroker(b)
+	campaignID := postCampaign(b)
+	seatPlayer(b, campaignID)
+	server := streamServer(b)
+	path := "/api/campaign/" + campaignID + "/stream"
+
+	var first, named time.Duration
+	for range 5 {
+		start := time.Now()
+		lines := openStream(b, server, dungeonMaster, path)
+		if _, ok := next(lines, broker.KindPresence, wait); !ok {
+			b.Fatalf("no first event")
+		}
+		first += time.Since(start)
+		start = time.Now()
+		getStreamID(b, openStream(b, server, dungeonMaster, "/api/stream"))
+		named += time.Since(start)
+	}
+
+	streams := make([]<-chan string, 0, benchStreams)
+	for i := range benchStreams {
+		actor := dungeonMaster
+		if i%2 == 1 {
+			actor = player
+		}
+		streams = append(streams, openStream(b, server, actor, path))
+	}
+	_, made := call(b, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/chat", `{"author_name":"DM","kind":"message","body":"bench"}`, map[string]string{"id": campaignID}, handler.PostChatEntry)
+	entryID := id(b, made)
+	for _, lines := range streams {
+		if _, ok := next(lines, broker.KindChat, wait); !ok {
+			b.Fatalf("a stream did not hear the first message")
+		}
+	}
+	held := getConnections(b)
+	time.Sleep(11 * time.Second)
+	before := getCommits(b)
+
+	b.ResetTimer()
+	for range b.N {
+		broker.Post(context.Background(), broker.CampaignTopic(uuid.MustParse(campaignID)), broker.KindChat, entryID, broker.OpUpdate)
+		for _, lines := range streams {
+			if _, ok := next(lines, broker.KindChat, wait); !ok {
+				b.Fatalf("a stream did not hear the event")
+			}
+		}
+	}
+	b.StopTimer()
+	time.Sleep(11 * time.Second)
+	after := getCommits(b)
+	b.ReportMetric((after-before-1)/float64(b.N), "queries/event")
+	b.ReportMetric(held, "pg-connections")
+	b.ReportMetric(float64(first.Microseconds())/5000, "ms-to-first-event")
+	b.ReportMetric(float64(named.Microseconds())/5000, "ms-to-stream-id")
+}
+
+func nextFrom(lines <-chan string, kind string, user uuid.UUID, within time.Duration) (string, bool) {
+	deadline := time.Now().Add(within)
+	for {
+		line, ok := next(lines, kind, time.Until(deadline))
+		if !ok || strings.Contains(line, user.String()) {
+			return line, ok
+		}
+	}
+}
+
+func drain(lines <-chan string) {
+	for {
+		select {
+		case <-lines:
+		case <-time.After(500 * time.Millisecond):
+			return
+		}
 	}
 }

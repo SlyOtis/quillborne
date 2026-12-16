@@ -41,6 +41,48 @@ func TestAPlayerChangesTheirOwnProfileAlone(t *testing.T) {
 	}
 }
 
+func getDescription(t *testing.T, actor uuid.UUID) string {
+	t.Helper()
+	status, answer := call(t, actor, http.MethodGet, "/api/profile", "", nil, handler.GetProfile)
+	if status != http.StatusOK {
+		t.Fatalf("GetProfile: %d %+v", status, answer.Error)
+	}
+	var profile struct {
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal(answer.Data, &profile); err != nil {
+		t.Fatalf("not a profile: %s", string(answer.Data))
+	}
+	return profile.Description
+}
+
+func TestAPlayerWritesTheirOwnDescriptionAndNoOneElses(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	own := "Keeper of the Ember Road " + uuid.NewString()[:8]
+	if status, changed := call(t, dungeonMaster, http.MethodPut, "/api/profile", `{"description":"`+own+`"}`, nil, handler.PutProfile); status != http.StatusOK {
+		t.Fatalf("PutProfile: %d %+v", status, changed.Error)
+	}
+	if got := getDescription(t, dungeonMaster); got != own {
+		t.Fatalf("the next read answered %q, not %q", got, own)
+	}
+	other := "Pip was here " + uuid.NewString()[:8]
+	if status, changed := call(t, player, http.MethodPut, "/api/profile", `{"description":"`+other+`"}`, nil, handler.PutProfile); status != http.StatusOK {
+		t.Fatalf("PutProfile as Pip: %d %+v", status, changed.Error)
+	}
+	if got := getDescription(t, dungeonMaster); got != own {
+		t.Fatalf("another player's write reached the first player's description: %q", got)
+	}
+	if got := getDescription(t, player); got != other {
+		t.Fatalf("Pip's write did not land on Pip's own profile: %q", got)
+	}
+	status, read := call(t, player, http.MethodGet, "/", "", map[string]string{"user_id": dungeonMaster.String()}, handler.GetProfileUser)
+	if status != http.StatusOK || !strings.Contains(string(read.Data), own) {
+		t.Fatalf("a player reading another's profile did not see their description: %d %s", status, string(read.Data))
+	}
+}
+
 func TestEveryMemberFindsAProfileByAddressOrId(t *testing.T) {
 	requireStack(t)
 	ensureProfile(t, dungeonMaster, "testy@quillborne.local")

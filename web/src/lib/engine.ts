@@ -10,6 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
+import { getDateTimeText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
@@ -73,13 +74,59 @@ rollView.subscribe(value => localStorage.setItem('roll_view', JSON.stringify(val
 
 rollMode.set(get(rollView).mode)
 
+export const DICE_THROWS: { id: DiceThrow, title: string, glyph: 'cube' | 'square' | 'close' }[] = [
+  { id: "3d", title: "Thrown in 3D", glyph: "cube" },
+  { id: "simple", title: "A simple die", glyph: "square" },
+  { id: "off", title: "No throw", glyph: "close" }
+]
+
+export const ROLL_MODES: { id: RollMode, title: string, glyph: 'minus' | 'arrowup' | 'arrowdown' }[] = [
+  { id: "normal", title: "Straight", glyph: "minus" },
+  { id: "advantage", title: "With advantage", glyph: "arrowup" },
+  { id: "disadvantage", title: "With disadvantage", glyph: "arrowdown" }
+]
+
+/** Sets the way every d20 rolls until it is changed again. */
+export function putRollMode(next: RollMode) {
+  rollView.update((view) => ({ ...view, mode: next }))
+  rollMode.set(next)
+}
+
+/** Throws one d20 in the reader's dice style and throw, kept out of the log. */
+export function postTestThrow() {
+  const view = get(rollView)
+  void import('./dice').then(({ postThrow }) => postThrow([{ die: 20, rolls: [Math.ceil(Math.random() * 20)] }], view.dice, view.throwing, 'A test die'))
+}
+
 export function deleteRollView() {
   rollView.set({ ...ROLL_VIEW })
   rollMode.set(ROLL_VIEW.mode)
 }
 
+export interface RollTally {
+  taken: number
+  spells: number
+  features: number
+}
+
+const ROLL_TALLY: RollTally = { taken: 0, spells: 0, features: 0 }
+
+/** What this device counted beside the log: damage taken, spell slots spent and feature uses spent. */
+export const rollTally = writable<RollTally>({ ...ROLL_TALLY, ...JSON.parse(localStorage.getItem('roll_tally') || '{}') })
+
+rollTally.subscribe(value => localStorage.setItem('roll_tally', JSON.stringify(value)))
+
+export function putRollTally(count: Partial<RollTally>) {
+  rollTally.update(tally => ({
+    taken: tally.taken + (count.taken ?? 0),
+    spells: tally.spells + (count.spells ?? 0),
+    features: tally.features + (count.features ?? 0)
+  }))
+}
+
 export function deleteRollLog() {
   rollStore.set([])
+  rollTally.set({ ...ROLL_TALLY })
 }
 
 async function getRolls(die: number, amount: number): Promise<number[]> {
@@ -722,18 +769,16 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
   };
 }
 
-const STAMP: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-
 /** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
 export function getUseLine(entry: Statistics): string {
   if (!entry.last_used_at) return 'Not used yet';
   const uses = entry.use_count ?? 0;
-  return [`Last used ${new Date(entry.last_used_at).toLocaleString('en-GB', STAMP)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
 }
 
 /** The statistics of an entry as the lines of its detail, each one it holds. */
 export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
-  const stamp = (at: string | undefined) => (at ? new Date(at).toLocaleString('en-GB', STAMP) : '');
+  const stamp = (at: string | undefined) => (at ? getDateTimeText(at) : '');
   return [
     { label: 'Added', value: stamp(entry.created_at) },
     { label: 'Changed', value: stamp(entry.updated_at) },
@@ -748,7 +793,7 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
 
 /** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
 export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
-  return spell.prepared_at ? `Prepared ${new Date(spell.prepared_at).toLocaleString('en-GB', STAMP)}` : '';
+  return spell.prepared_at ? `Prepared ${getDateTimeText(spell.prepared_at)}` : '';
 }
 
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */
@@ -1018,6 +1063,7 @@ export function getHeldAfterDamage(held: CharacterHeld[], amount: number, downed
 
 export function putDamage(amount: number) {
   if (!(amount > 0)) return
+  putRollTally({ taken: amount })
 
   const before = get(getCharacterStore().info)
   const dropped = isDownedBy(before.hp, amount) ? getHeld(before, Date.now()).find((one) => one.kind === 'concentration') : undefined
@@ -1134,6 +1180,12 @@ export async function rollDeathSave(scope: Record<string, number>) {
 }
 
 export function putSlots(expended: number, level?: number) {
+  if (level !== undefined) {
+    const spells = get(getCharacterStore().info).spells
+    const set = Math.max(0, Math.min(spells?.slots?.[level] ?? 0, expended))
+    const more = set - (spells?.expended?.[level] ?? 0)
+    if (more > 0) putRollTally({ spells: more })
+  }
   updateCharacterWithChangeLog(
     'info',
     info => {
@@ -1469,6 +1521,12 @@ export function postFeatureUse(id: string, optionId?: string, system?: RuleSyste
 
 /** Sets how many uses of a feature, or of one of its options, are spent; spending more counts as a use of the feature. */
 export function putFeatureSpent(id: string, spent: number, optionId?: string) {
+  const feat = get(getCharacterStore().feats).find((one) => one.id === id)
+  const option = feat?.uses?.options?.find((one) => one.id === optionId)
+  const held = optionId === undefined ? feat?.uses?.spent ?? 0 : option?.spent ?? 0
+  const top = optionId === undefined ? feat?.uses?.max ?? 0 : option?.max ?? 0
+  const more = Math.max(0, Math.min(top, spent)) - held
+  if (feat?.uses && more > 0) putRollTally({ features: more })
   const usedAt = new Date().toISOString()
   updateCharacterWithChangeLog(
     'feats',

@@ -7,6 +7,10 @@
       "name": "profile",
       "schema": {
         "properties": {
+          "description": {
+            "description": "The player's own free text shown under their name on their player page.",
+            "type": "string"
+          },
           "display_name": {
             "description": "The name shown at the table.",
             "type": "string"

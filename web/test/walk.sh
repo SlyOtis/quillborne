@@ -184,7 +184,7 @@ nim click 'title="Toggle the chat"' >/dev/null
 if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
   [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
-  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 7" "the seven roll statistics over the roll history"
+  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 10" "the ten roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end .pane-stats') === null" "the roll statistics to fold away"
   nim click 'title="Toggle the menu"' >/dev/null
@@ -577,7 +577,10 @@ if visit /main/monsters/new "[...document.querySelectorAll('button')].some((e) =
   check_page plain
 fi
 
-visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page plain
+me="$(sed -n 's/^SAUTH_DEBUG_USER_ID=//p' ../.env)"
+visit "/main/player/$me?tab=settings" "document.querySelector('.user-settings') !== null" "the settings" && check_page plain
+goto "$base/main/user"
+wait_for "location.pathname === '/main/player/$me' && new URLSearchParams(location.search).get('tab') === 'settings'" "the profile address to land on the settings"
 
 if [ "${#failures[@]}" -gt 0 ]; then
   printf '\n%d failed\n' "${#failures[@]}"
