@@ -146,7 +146,7 @@ export interface CampaignMap extends Omit<generated.CampaignMap, 'layers' | 'mar
   plan?: MapDocument | null
 }
 
-export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session'
+export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session' | 'entry'
 
 export type ChatKind = 'message' | 'roll'
 
