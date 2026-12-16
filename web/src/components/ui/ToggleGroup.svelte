@@ -64,7 +64,17 @@
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
+    aspect-ratio: auto;
+    block-size: auto;
+    min-block-size: var(--size-icon);
+    max-block-size: none;
+    padding-inline: var(--space-3);
     border-radius: 0;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg) {
+    inline-size: calc(var(--size-icon) * 0.7);
+    block-size: calc(var(--size-icon) * 0.7);
   }
 
   .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
