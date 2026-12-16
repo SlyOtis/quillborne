@@ -10,6 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
+import { getDateTimeText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
@@ -722,18 +723,16 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
   };
 }
 
-const STAMP: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-
 /** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
 export function getUseLine(entry: Statistics): string {
   if (!entry.last_used_at) return 'Not used yet';
   const uses = entry.use_count ?? 0;
-  return [`Last used ${new Date(entry.last_used_at).toLocaleString('en-GB', STAMP)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
 }
 
 /** The statistics of an entry as the lines of its detail, each one it holds. */
 export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
-  const stamp = (at: string | undefined) => (at ? new Date(at).toLocaleString('en-GB', STAMP) : '');
+  const stamp = (at: string | undefined) => (at ? getDateTimeText(at) : '');
   return [
     { label: 'Added', value: stamp(entry.created_at) },
     { label: 'Changed', value: stamp(entry.updated_at) },
@@ -748,7 +747,7 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
 
 /** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
 export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
-  return spell.prepared_at ? `Prepared ${new Date(spell.prepared_at).toLocaleString('en-GB', STAMP)}` : '';
+  return spell.prepared_at ? `Prepared ${getDateTimeText(spell.prepared_at)}` : '';
 }
 
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */

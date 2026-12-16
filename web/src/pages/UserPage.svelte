@@ -6,6 +6,7 @@
   import type { SheetLayout } from '$lib/api/types'
   import { userDetails, userProfile } from '$lib/stores/auth.store'
   import { INTEGRATIONS, type Integration } from '$lib/integrations'
+  import { DATE_FORMATS, getDateText, getTimeText, TIME_FORMATS, type DateFormat, type TimeFormat } from '$lib/dates'
   import { getAction, putShortcuts, shortcuts } from '$lib/actions'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
@@ -33,6 +34,11 @@
   let soundOn = $state('on')
   let volume = $state(0.7)
   let animationsOn = $state('on')
+  let dateFormat = $state<DateFormat>('nb')
+  let timeFormat = $state<TimeFormat>('24')
+  const SAMPLE = new Date(2026, 11, 16, 14, 5)
+  const DATE_OPTIONS: DropdownOption[] = DATE_FORMATS.map((one) => ({ value: one.value, label: `${one.label} (${getDateText(SAMPLE, one.value)})` }))
+  const TIME_OPTIONS: DropdownOption[] = TIME_FORMATS.map((one) => ({ value: one.value, label: `${one.label} (${getTimeText(SAMPLE, one.value)})` }))
 
   onMount(() => {
     setTheme(getTheme())
@@ -41,6 +47,8 @@
     soundOn = $userProfile?.preferences?.sound_enabled === false ? 'off' : 'on'
     volume = $userProfile?.preferences?.sound_volume ?? 0.7
     animationsOn = $userProfile?.preferences?.animations_enabled === false ? 'off' : 'on'
+    dateFormat = $userProfile?.preferences?.date_format ?? 'nb'
+    timeFormat = $userProfile?.preferences?.time_format ?? '24'
     for (const entry of INTEGRATIONS) {
       if (entry.keyField) keys[entry.keyField] = ''
     }
@@ -148,7 +156,9 @@
         ...$userProfile?.preferences,
         sound_enabled: soundOn === 'on',
         sound_volume: volume,
-        animations_enabled: animationsOn === 'on'
+        animations_enabled: animationsOn === 'on',
+        date_format: dateFormat,
+        time_format: timeFormat
       })
       saved = 'Preferences saved.'
     } catch (reason) {
@@ -296,6 +306,26 @@
 
     <Field label="Animations" id="user-animations" help="Off keeps the dice from tumbling across the screen">
       <Dropdown id="user-animations" label="Animations" bind:value={animationsOn} options={TOGGLES} />
+    </Field>
+
+    <Field label="Dates" id="user-dates" help="How every date in Quillborne is written">
+      <Dropdown
+        id="user-dates"
+        label="Dates"
+        value={dateFormat}
+        options={DATE_OPTIONS}
+        onchange={(next) => (dateFormat = DATE_FORMATS.find((one) => one.value === next)?.value ?? 'nb')}
+      />
+    </Field>
+
+    <Field label="Time" id="user-time">
+      <Dropdown
+        id="user-time"
+        label="Time"
+        value={timeFormat}
+        options={TIME_OPTIONS}
+        onchange={(next) => (timeFormat = TIME_FORMATS.find((one) => one.value === next)?.value ?? '24')}
+      />
     </Field>
 
     {#snippet actions()}

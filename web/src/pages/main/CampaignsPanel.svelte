@@ -6,6 +6,7 @@
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
   import { getCampaignPicture } from '$lib/api';
+  import { getDateText } from '$lib/dates';
 
   let {
     loading = false,
@@ -71,7 +72,7 @@
       <Card
         title={entry.name}
         image={pictures[entry.id]}
-        sub="Campaign started {new Date(entry.created_at).toLocaleDateString()}"
+        sub="Campaign started {getDateText(entry.created_at)}"
         tone="verdigris"
         members={getMembers(entry)}
         onclick={() => openCampaign(entry.id)}

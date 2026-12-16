@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Vehicle, VehicleFields, VehicleRevision } from '$lib/api/types'
+  import { getDateTimeText } from '$lib/dates'
   import { getDef } from '$lib/rules/vehicle'
   import type { InstalledComponent, VehicleSystem } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
@@ -72,7 +73,7 @@
       <li class="vh-entry">
         <div class="vh-line">
           <span class="vh-number">Revision {revision.revision}</span>
-          <span class="vh-meta">{new Date(revision.at).toLocaleString()} · {names[revision.user_id] ?? 'A player'}</span>
+          <span class="vh-meta">{getDateTimeText(revision.at)} · {names[revision.user_id] ?? 'A player'}</span>
           {#if revision.revision === vehicle.revision}
             <span class="vh-now">Current</span>
           {:else}

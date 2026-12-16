@@ -926,8 +926,8 @@ describe('the statistics an entry keeps', () => {
 
   it('writes the quiet line as the last use and the count, or that it is not used yet', () => {
     expect(getUseLine(bless)).toBe('Not used yet')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11 Dec 2026, 14:30 · 3 uses')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 1 })).toBe('Last used 11 Dec 2026, 14:30 · 1 use')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11.12.2026 14:30 · 3 uses')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 1 })).toBe('Last used 11.12.2026 14:30 · 1 use')
   })
 
   it('lists only the statistics an entry holds in its detail', () => {
@@ -1067,7 +1067,7 @@ describe('spells kept prepared through their classes', () => {
     expect(fresh.prepared_at).toBe('2026-12-16T15:03:00.000Z')
     expect(kept.prepared_at).toBe('2026-12-16T15:03:00.000Z')
     expect(dropped).not.toHaveProperty('prepared_at')
-    expect(getPreparedLine(fresh)).toMatch(/^Prepared 16 Dec 2026/)
+    expect(getPreparedLine(fresh)).toMatch(/^Prepared 16\.12\.2026 /)
     expect(getPreparedLine(dropped)).toBe('')
   })
 

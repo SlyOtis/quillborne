@@ -59,6 +59,7 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte'
+  import { getDateText } from '$lib/dates'
   import AssetTooltip from './AssetTooltip.svelte'
   import FileBanner from './FileBanner.svelte'
   import FilePreview from './FilePreview.svelte'
@@ -589,7 +590,7 @@
         type={typeOf(tip.item)}
         format={tip.item.mimeType}
         size={tip.item.size}
-        updated={tip.item.updatedAt ? tip.item.updatedAt.slice(0, 10) : undefined}
+        updated={tip.item.updatedAt ? getDateText(tip.item.updatedAt) : undefined}
         tags={tip.item.tags}
       />
     </div>
