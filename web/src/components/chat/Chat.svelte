@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders } from '$lib/api'
-  import type { Encounter } from '$lib/api/types'
+  import { getCampaign, getCampaignEncountersStream, getCsrfHeaders, putProfilePreferences } from '$lib/api'
+  import type { Encounter, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, rollFormula} from "$lib/chat";
+  import {type ChatLog, detectAction, getChatLog, getRollGroups, getRollStats, isOwnRoll, postUIAction, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
-  import { user, userDetails } from "$lib/stores/auth.store";
+  import { user, userDetails, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
@@ -71,6 +71,12 @@
 
   function putOpened(key: string) {
     opened = opened.includes(key) ? opened.filter((one) => one !== key) : [...opened, key]
+  }
+
+  async function putPreferences(next: Partial<UserPreferences>) {
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, ...next } } : profile))
+    await putProfilePreferences({ ...$userProfile?.preferences, ...next })
+      .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
   }
 
   function rollDie(die: number, amount = 1, bonus = 0) {
@@ -364,15 +370,35 @@
                 {/if}
             </div>
         {:else if pane === 'rolls'}
-            <div class="pane" role="group" aria-label="How rolls are shown">
-                <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
-                <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
-                <Chip on={$rollView.others} onclick={() => rollView.update((view) => ({ ...view, others: !view.others }))}>Dice from others</Chip>
-            </div>
-            <div class="pane" role="group" aria-label="The dice you throw">
-                {#each DICE_STYLES as one (one.id)}
-                    <Chip on={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>{one.title}</Chip>
-                {/each}
+            <div class="pane pane-rolls" role="group" aria-label="How rolls are shown">
+                <section class="pane-part" aria-labelledby="chat-set-rolls">
+                    <h3 class="pane-head" id="chat-set-rolls">Rolls</h3>
+                    <div class="pane-chips">
+                        <Chip on={$rollView.detail === 'compact'} onclick={() => rollView.update((view) => ({ ...view, detail: view.detail === 'compact' ? 'full' : 'compact' }))}>Compact</Chip>
+                        <Chip on={$rollView.grouped} onclick={() => rollView.update((view) => ({ ...view, grouped: !view.grouped }))}>Group actions</Chip>
+                        <Chip on={$rollView.others} onclick={() => rollView.update((view) => ({ ...view, others: !view.others }))}>Dice from others</Chip>
+                        <Chip on={$rollView.labels} onclick={() => rollView.update((view) => ({ ...view, labels: !view.labels }))}>Labels</Chip>
+                    </div>
+                </section>
+                <section class="pane-part" aria-labelledby="chat-set-dice">
+                    <h3 class="pane-head" id="chat-set-dice">Dice</h3>
+                    <div class="pane-chips">
+                        {#each DICE_STYLES as one (one.id)}
+                            <Chip on={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>{one.title}</Chip>
+                        {/each}
+                        <Chip on={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>Animations</Chip>
+                    </div>
+                </section>
+                <section class="pane-part" aria-labelledby="chat-set-table">
+                    <h3 class="pane-head" id="chat-set-table">Table</h3>
+                    <div class="pane-chips">
+                        <Chip on={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>Sound</Chip>
+                        {#if isDm}
+                            <Chip on={$rollHidden} onclick={() => rollHidden.update((hidden) => !hidden)}>Hidden rolls</Chip>
+                        {/if}
+                        <Button variant="plain" size="sm" onclick={() => postUIAction('openThemeDialog')}>Change theme</Button>
+                    </div>
+                </section>
             </div>
         {/if}
         <div class="scroll" bind:this={scroller}>
@@ -606,17 +632,47 @@
         flex-wrap: wrap;
         gap: var(--space-2);
         max-height: 40%;
-        margin: var(--space-2) var(--space-3) 0;
+        margin: 0;
+        padding: var(--space-2) var(--space-3);
         overflow-y: auto;
+        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
     }
 
     .pane-stats {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(2.75rem, 100%), 1fr));
         gap: var(--space-1);
+    }
+
+    .pane-rolls {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: var(--space-2);
+    }
+
+    .pane-part {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .pane-head {
         margin: 0;
-        padding: var(--space-2) var(--space-3);
-        border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--ink-faint);
+    }
+
+    .pane-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1);
     }
 
     .pane-order {

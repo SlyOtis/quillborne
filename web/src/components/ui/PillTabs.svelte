@@ -86,16 +86,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: calc(var(--space-1) + var(--space-0));
     min-width: 0;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) calc(var(--space-2) + var(--space-0));
     border: none;
     border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
@@ -116,7 +116,7 @@
 
   .dnd-pilltabs-tab-on {
     background: var(--metal-wash);
-    color: var(--metal-bright);
+    color: var(--metal);
   }
 
   .dnd-pilltabs-tab:focus-visible {
