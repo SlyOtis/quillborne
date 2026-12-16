@@ -88,6 +88,7 @@
       { id: 'campaigns', title: 'Campaigns' },
       { id: 'characters', title: 'Characters' },
       { id: 'roll', title: 'All characters' },
+      { id: 'player', title: 'Player' },
       { id: 'monsters', title: 'Monsters' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
@@ -359,6 +360,9 @@
       <p class="dnd-label dnd-menu-divide">Content</p>
       {#if !hidden.includes('roll')}
         <Fold title="Characters" glyph="character" variant="row" ontoggle={() => navigate('/main#characters')} />
+      {/if}
+      {#if !hidden.includes('player') && $user}
+        <Fold title="Player" glyph="user" variant="row" on={steps[0] === 'player' && steps[1] === $user.user_id} ontoggle={() => navigate(`/main/player/${$user?.user_id}`)} />
       {/if}
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
