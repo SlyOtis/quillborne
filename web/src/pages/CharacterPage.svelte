@@ -524,6 +524,7 @@
   {:else if id === 'features'}
     <FeaturesTab/>
   {:else if id === 'items'}
+    {#if !carved}<Carried />{/if}
     <InventoryTab/>
   {:else if id === 'story'}
     <BackgroundTab />
@@ -1407,13 +1408,13 @@
   }
 
   .sheet-vitals > :global(*) {
-    flex: 1 1 7rem;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 6rem;
   }
 
   .sheet-vitals > .sheet-still > :global(*) {
-    flex: 2.3 1 15rem;
-    min-width: 0;
+    flex: 2.3 1 0;
+    min-width: 12rem;
   }
 
   .sheet-stats {
@@ -1428,12 +1429,6 @@
     .sheet-stats {
       grid-auto-flow: row;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @container page (max-width: 40rem) {
-    .sheet-vitals {
-      gap: var(--space-2);
     }
   }
 

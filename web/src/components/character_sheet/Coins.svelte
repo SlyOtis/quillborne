@@ -4,6 +4,8 @@
   import type { Purse } from '$lib/party.svelte'
   import type { CoinSpec } from '$lib/rules/spec.types'
   import Field from '$components/ui/Field.svelte'
+  import Glyph from '$components/ui/Glyph.svelte'
+  import Stat from '$components/ui/Stat.svelte'
 
   let {
     title,
@@ -38,45 +40,35 @@
     /** The buttons that act on the typed amounts. */
     acts: Snippet
   } = $props()
-
-  let priced = $derived(coins.find((coin) => coin.value === 1)?.id ?? '')
-
-  function getRate(value: number): string {
-    if (!priced || value === 1) return ''
-    const named = coins.find((coin) => coin.value === value)?.id
-    return value > 1 ? `1 ${named} = ${value} ${priced}` : `1 ${priced} = ${Math.round(1 / value)} ${named}`
-  }
 </script>
 
-<section class="dnd-coins dnd-frame" {id} aria-label={title}>
-  <h3 class="dnd-label dnd-coins-title">{title}</h3>
-    <ul class="coin-row">
-      {#each coins as coin (coin.id)}
-        <li class="coin" title={getRate(coin.value) || coin.title}>
-          <span class="coin-figure">{held[coin.id as Currency] ?? 0}</span>
-          <span class="coin-id">{coin.id}</span>
-          {#if party}<span class="coin-party" title="The party's {coin.id}, the party inventory and every sheet at the table">{party[coin.id as Currency] ?? 0} party</span>{/if}
-        </li>
+<section class="dnd-coins dnd-panel dnd-frame" {id} aria-label={title}>
+  <h3 class="dnd-coins-title"><Glyph name="gem" />{title}</h3>
+  <ul class="dnd-coins-row">
+    {#each coins as coin (coin.id)}
+      <li class="dnd-coins-coin">
+        <Stat value={held[coin.id as Currency] ?? 0} label={coin.id} sub={party ? `${party[coin.id as Currency] ?? 0} party` : undefined} />
+      </li>
+    {/each}
+  </ul>
+  {#if worth.length > 0}
+    <dl class="dnd-facts">
+      {#each worth as line (line.label)}
+        <dt>{line.label}</dt><dd>{line.value}</dd>
       {/each}
-    </ul>
-    {#if worth.length > 0}
-      <dl class="dnd-facts">
-        {#each worth as line (line.label)}
-          <dt>{line.label}</dt><dd>{line.value}</dd>
-        {/each}
-      </dl>
-    {/if}
-    <form class="coin-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
-      <span class="coin-fields">
-        {#each coins as coin (coin.id)}
-          <Field label={coin.id} id="{id}-{coin.id}">
-            <input id="{id}-{coin.id}" class="dnd-num" type="number" min="0" title={coin.title} bind:value={change[coin.id as Currency]} />
-          </Field>
-        {/each}
-      </span>
-      <span class="coin-acts">{@render acts()}</span>
-    </form>
-    {#if status}<span class="coin-status" role="status">{status}</span>{/if}
+    </dl>
+  {/if}
+  <form class="dnd-coins-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
+    <span class="dnd-coins-fields">
+      {#each coins as coin (coin.id)}
+        <Field label={coin.id} id="{id}-{coin.id}">
+          <input id="{id}-{coin.id}" class="dnd-num" type="number" min="0" bind:value={change[coin.id as Currency]} />
+        </Field>
+      {/each}
+    </span>
+    <span class="dnd-coins-acts">{@render acts()}</span>
+  </form>
+  {#if status}<span class="dnd-coins-status" role="status">{status}</span>{/if}
 </section>
 
 <style>
@@ -85,80 +77,61 @@
     gap: var(--space-3);
     min-width: 0;
     padding: var(--space-4) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
     scroll-margin-block-start: var(--space-7);
   }
 
   .dnd-coins-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     margin: 0;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink);
   }
 
-  .coin-row {
+  .dnd-coins-title > :global(svg) {
+    color: var(--metal);
+  }
+
+  .dnd-coins-row,
+  .dnd-coins-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
     gap: var(--space-2);
+  }
+
+  .dnd-coins-row {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .coin {
+  .dnd-coins-coin {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-0);
-    padding: var(--space-3) var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
+    min-width: 0;
   }
 
-  .coin-figure {
-    font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    font-variant-numeric: lining-nums tabular-nums;
-    line-height: 1.1;
-    color: var(--ink);
+  .dnd-coins-coin > :global(*) {
+    flex: 1 1 auto;
   }
 
-  .coin-id {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-
-  .coin-party {
-    font-size: var(--text-xs);
-    color: var(--ink-faint);
-  }
-
-  .coin-adjust {
+  .dnd-coins-adjust {
     display: grid;
     gap: var(--space-3);
   }
 
-  .coin-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
-    gap: var(--space-2);
-  }
-
-  .coin-fields :global(input.dnd-num) {
-    font-family: var(--font-figures);
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-
-  .coin-acts {
+  .dnd-coins-acts {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
-  .coin-status {
+  .dnd-coins-status {
     font-size: var(--text-xs);
     color: var(--ink-dim);
   }

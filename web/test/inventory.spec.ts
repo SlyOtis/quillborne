@@ -58,25 +58,31 @@ describe('a card folds open on its own chevron', () => {
   })
 })
 
-describe('whose inventory is switched below the equipped items', () => {
-  it('switches with a toggle group, not two tabs across the page', () => {
+describe('the inventory is searched, filtered, switched and viewed from one tools row', () => {
+  it('holds the type, whose items, the add plus and the views in one toggle group, no tabs and no chips', () => {
     expect(tab.source).not.toContain('PillTabs')
-    expect(tab.source).toContain('<ToggleGroup label="Whose inventory">')
+    expect(tab.source).toContain('<ToggleGroup label="Show the inventory">')
+    expect(tab.source).toContain('<Dropdown label="Filter by type"')
+    expect(tab.source).toContain('<Dropdown label="Whose items"')
+    expect(tab.source).toContain('<IconBtn title="Add item"')
+    expect(tab.source).not.toContain('>Add item</Button>')
   })
 
-  it('places the switch after the equipped block', () => {
+  it('places the tools row after the equipped block and before the inventory section', () => {
     expect(tab.source.indexOf('class="geartop"')).toBeLessThan(tab.source.indexOf('<ToggleGroup'))
+    expect(tab.source.indexOf('<ToggleGroup')).toBeLessThan(tab.source.indexOf('<Section title="My inventory"'))
   })
 
-  it('keeps the party side in the address', () => {
-    expect(tab.source).toContain("putQuery({inventory: PARTY}, 'push')")
-    expect(tab.source).toContain("putQuery({inventory: null}, 'push')")
+  it('keeps whose items, the view and the filter in the address', () => {
+    expect(tab.source).toContain("putQuery({inventory: value || null}, 'push')")
+    expect(tab.source).toContain("putQuery({itemView: 'grid'}, 'push')")
+    expect(tab.source).toContain("putQuery({itemView: 'table'}, 'push')")
+    expect(tab.source).toContain('putQuery({itemFilter: value || null})')
   })
 })
 
 describe('the weight carried and the purse live in one component', () => {
-  it('draws them through Carried and keeps no copy in the tab', () => {
-    expect(tab.source).toContain('<Carried />')
+  it('keeps no copy of the weight in the tab', () => {
     expect(tab.source).not.toContain('getCarriedWeight')
     expect(tab.source).not.toContain('getEncumbrance')
     expect(carried.source).toContain('getCarriedWeight')
