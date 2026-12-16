@@ -914,7 +914,7 @@
                     <span class="tag tag-count" title="Quantity">×{item.quantity}</span>
                 {/if}
                 {#if isUsed(item)}
-                    <Sigil size="sm" tone="verdigris" title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
+                    <Sigil tone="verdigris" title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
                         <Glyph name={getEquipIcon(item.type)} size="sm" />
                     </Sigil>
                 {:else if item.equippable}

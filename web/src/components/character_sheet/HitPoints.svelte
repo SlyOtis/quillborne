@@ -113,7 +113,7 @@
     </div>
 
     <div class="vitals-acts">
-      <FrameBtn title="Change hit points" size="sm" onclick={() => (changing = true)}><Glyph name="heart" /></FrameBtn>
+      <FrameBtn title="Change hit points" onclick={() => (changing = true)}><Glyph name="heart" /></FrameBtn>
     </div>
   </div>
 

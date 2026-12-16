@@ -527,9 +527,11 @@
             <IconBtn title="Pick dice" tone="ink" expanded={trayOpen} onclick={() => trayOpen = true}>
                 <Glyph name="dice" size="sm" />
             </IconBtn>
-            <IconBtn title="Send" tone="metal" size="lg" disabled={!chatInput.trim().length} onclick={onSend}>
-                <Glyph name="send" size="sm" />
-            </IconBtn>
+            <span class="compose-send">
+                <IconBtn title="Send" tone="metal" disabled={!chatInput.trim().length} onclick={onSend}>
+                    <Glyph name="send" size="sm" />
+                </IconBtn>
+            </span>
             <input bind:this={picture} class="compose-pick" type="file" accept="image/*" aria-label="Choose an image for the chat" onchange={postPicture} />
         </div>
     </div>
@@ -660,6 +662,11 @@
         gap: calc(var(--space-1) + var(--space-0));
         padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + var(--space-0));
         background: var(--ground-veil);
+    }
+
+    .compose-send {
+        display: flex;
+        font-size: calc(1em * 4 / 3);
     }
 
     .compose-offers {
