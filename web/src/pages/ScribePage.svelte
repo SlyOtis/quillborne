@@ -48,7 +48,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
-  import { putQuery, query } from '$lib/navigation'
+  import { getSlug, putQuery, query } from '$lib/navigation'
   import { getDateText } from '$lib/dates'
   import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
   import type { CampaignMap, ObjectAsset } from '$lib/api/types'
@@ -138,20 +138,44 @@
   const hunt = $derived($query.get('q') ?? '')
   let loadedFor = ''
 
-  function show(id: string, next: Mode = 'read') {
+  function show(id: string, next: Mode = 'read', tab: string | null = null) {
     const path = id ? `${HOME}/${id}${next === 'edit' ? '/edit' : ''}` : HOME
-    if (path === $resolvedRoute.path) return
+    if (path === $resolvedRoute.path && tab === $query.get('tab')) return
     const search = new URLSearchParams($query)
+    if (tab) search.set('tab', tab)
+    else search.delete('tab')
     if (own && campaign) search.set('owner', 'mine')
     else search.delete('owner')
     navigate(`${path}${search.size > 0 ? `?${search.toString()}` : ''}`)
+  }
+
+  function openTab(id: string) {
+    if (!strip) return
+    const one = strip.kids.find((kid) => kid.id === id)
+    const tab = one ? getSlug(one.title) : null
+    if (page?.id === strip.main.id) putQuery({ tab }, 'push')
+    else show(strip.main.id, mode, tab)
+  }
+
+  function addTab(choice?: string) {
+    if (!strip) return
+    void postPage(choice === 'linked' ? null : strip.main.id)
   }
 
   function seekPages(text: string) {
     putQuery({ q: text || null })
   }
 
-  const open = $derived(table.pages.find((one) => one.id === openId) ?? null)
+  const page = $derived(table.pages.find((one) => one.id === openId) ?? null)
+  const strip = $derived.by(() => {
+    if (!page) return null
+    const kids = sort(getChildren(table.pages, page.id))
+    if (kids.length > 0) return { main: page, kids }
+    const above = parentOf(page)
+    return above ? { main: above, kids: sort(getChildren(table.pages, above.id)) } : null
+  })
+  const tabbed = $derived(strip?.kids.find((one) => getSlug(one.title) === $query.get('tab')) ?? null)
+  const open = $derived(tabbed ?? page)
   const inside = $derived(table.pages.find((one) => one.id === inId) ?? null)
   const trail = $derived(open ? getTrail(table.pages, open.id).filter((step) => step.id !== open.id) : [])
   const wanted = $derived(hunt.trim().toLowerCase())
@@ -174,13 +198,6 @@
     ...(open ? trail : inside ? getTrail(table.pages, inside.id) : []).map((step) => ({ id: step.id, title: step.title }))
   ])
 
-  const strip = $derived.by(() => {
-    if (!open) return null
-    const kids = sort(getChildren(table.pages, open.id))
-    if (kids.length > 0) return { main: open, kids }
-    const above = parentOf(open)
-    return above ? { main: above, kids: sort(getChildren(table.pages, above.id)) } : null
-  })
   const tabs = $derived<PageTabItem[]>(
     strip ? [{ id: strip.main.id, label: 'Main' }, ...strip.kids.map((one) => ({ id: one.id, label: one.title }))] : []
   )
@@ -311,6 +328,7 @@
     if (!open || !owner || !title || open.title === title) return
     const next = { ...open, title }
     putPage(next)
+    if (tabbed) putQuery({ tab: getSlug(title) })
     void putOne(owner, 'entries', open.id, next).catch((reason) => postNotice(reason instanceof Error ? reason.message : String(reason)))
   }
 
@@ -318,7 +336,7 @@
 
   let banner = $state<ObjectAsset | null>(null)
   let picking = $state(false)
-  const bannerId = $derived(openId)
+  const bannerId = $derived(open?.id ?? '')
   const picture = $derived(assetBannerUrl(banner?.asset_id) ?? '')
 
   async function getBanners(id: string) {
@@ -464,10 +482,10 @@
       </IconBtn>
     {/if}
     <ToggleGroup label="Mode">
-      <IconBtn title="Edit" active={mode === 'edit'} onclick={() => show(open.id, 'edit')}>
+      <IconBtn title="Edit" active={mode === 'edit'} onclick={() => show(openId, 'edit', $query.get('tab'))}>
         <Glyph name="edit" />
       </IconBtn>
-      <IconBtn title="Read" active={mode === 'read'} onclick={() => show(open.id, 'read')}>
+      <IconBtn title="Read" active={mode === 'read'} onclick={() => show(openId, 'read', $query.get('tab'))}>
         <Glyph name="reveal" />
       </IconBtn>
     </ToggleGroup>
@@ -520,7 +538,17 @@
 
 {#snippet bottom()}
   {#if strip}
-    <PageTab {tabs} value={openId} addLabel="New page under {strip.main.title}" onchange={show} onadd={() => postPage(strip?.main.id ?? null)} />
+    <PageTab
+      {tabs}
+      value={open?.id ?? null}
+      addLabel="New page"
+      choices={[
+        { value: 'tab', label: `Tab page of ${strip.main.title}` },
+        { value: 'linked', label: 'Linked page' }
+      ]}
+      onchange={openTab}
+      onadd={addTab}
+    />
   {/if}
 {/snippet}
 
