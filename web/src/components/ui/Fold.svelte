@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
+  import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
     title,
@@ -12,6 +13,8 @@
     variant = 'band',
     size = 'md',
     ontoggle,
+    acts,
+    onact,
     children
   }: {
     /** The name written in the header. */
@@ -32,6 +35,10 @@
     size?: 'md' | 'lg'
     /** Runs when the header is pressed. A fold with no body is a head alone: its glyph stands where the caret would. */
     ontoggle?: () => void
+    /** What the head offers, kept behind three dots that show beside it on hover and focus. */
+    acts?: MenuGroup[]
+    /** Runs with the value of the action picked. */
+    onact?: (value: string) => void
     /** What the fold holds. */
     children?: Snippet
   } = $props()
@@ -41,14 +48,19 @@
 </script>
 
 <section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-marked={Boolean(glyph)} class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
-  <button type="button" class="dnd-fold-head" aria-expanded={empty || leaf ? undefined : open} aria-current={on ? 'page' : undefined} disabled={empty} onclick={ontoggle}>
-    {#if !leaf}<span class="dnd-fold-caret" aria-hidden="true"></span>{/if}
-    {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
-    <span class="dnd-fold-title">{title}</span>
-    {#if count !== undefined}
-      <span class="dnd-fold-count">{count}</span>
+  <div class="dnd-fold-bar">
+    <button type="button" class="dnd-fold-head" aria-expanded={empty || leaf ? undefined : open} aria-current={on ? 'page' : undefined} disabled={empty} onclick={ontoggle}>
+      {#if !leaf}<span class="dnd-fold-caret" aria-hidden="true"></span>{/if}
+      {#if glyph}<span class="dnd-fold-glyph"><Glyph name={glyph} size={size === 'lg' ? 'lg' : 'sm'} /></span>{/if}
+      <span class="dnd-fold-title">{title}</span>
+      {#if count !== undefined}
+        <span class="dnd-fold-count">{count}</span>
+      {/if}
+    </button>
+    {#if acts && acts.length > 0}
+      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={acts} onpick={(value) => onact?.(value)} /></span>
     {/if}
-  </button>
+  </div>
 
   {#if !leaf}
     <div class="dnd-fold-body" inert={!open}>
@@ -64,6 +76,36 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
+  }
+
+  .dnd-fold-bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .dnd-fold-bar > .dnd-fold-head {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnd-fold-more {
+    display: flex;
+    flex: none;
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease);
+  }
+
+  .dnd-fold-bar:hover .dnd-fold-more,
+  .dnd-fold-bar:focus-within .dnd-fold-more,
+  .dnd-fold-more:has(:global([aria-expanded='true'])) {
+    opacity: 1;
+  }
+
+  .dnd-fold-more :global(.dnd-iconbtn) {
+    inline-size: calc(var(--fold-row) - var(--space-3));
+    block-size: calc(var(--fold-row) - var(--space-3));
+    padding: var(--space-1);
   }
 
   .dnd-fold-head {
