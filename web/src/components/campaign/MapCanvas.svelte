@@ -13,6 +13,7 @@
     map,
     canEdit = false,
     addressed = false,
+    inline = false,
     placing = null,
     onPlace,
     onSelect,
@@ -27,6 +28,8 @@
     canEdit?: boolean
     /** Reads the zoom and the centre from the address on load and writes them back as the view moves, so a link opens the same view. */
     addressed?: boolean
+    /** Drawn inside a page: the zoom bar sits at the bottom right and shows only while the map is hovered or holds focus. */
+    inline?: boolean
     /** The marker kind the next click places, or null to pan only. */
     placing?: MapMarker['kind'] | null
     /** Receives the relative coordinates of a placing click. */
@@ -326,7 +329,7 @@
   }
 </script>
 
-<div class="dnd-map">
+<div class="dnd-map" class:dnd-map-inline={inline}>
   <div
     class="dnd-map-viewport"
     class:dnd-map-placing={canEdit && Boolean(placing)}
@@ -598,6 +601,27 @@
     align-items: flex-end;
     gap: var(--space-2);
     max-width: calc(100% - var(--space-6));
+  }
+
+  .dnd-map-inline .dnd-map-dial {
+    top: auto;
+    bottom: var(--space-3);
+    flex-direction: column-reverse;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--speed) var(--ease);
+  }
+
+  .dnd-map-inline:hover .dnd-map-dial,
+  .dnd-map-inline:focus-within .dnd-map-dial {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-map-inline .dnd-map-dial {
+      transition: none;
+    }
   }
 
   .dnd-map-bar {
