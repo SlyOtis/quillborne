@@ -80,7 +80,7 @@
     min-width: 0;
     min-height: 5.5em;
     padding: 0.75em 0.5em;
-    border-radius: var(--radius-lg);
+    border-radius: 0.5em;
     background: var(--ground-veil);
     --stat-light: var(--metal);
     transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
