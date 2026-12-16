@@ -411,13 +411,13 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const wrapped = $derived(5 - slots.length < 2)
+  const wrapped = $derived(4 - slots.length < 2)
   const slotPlaces = $derived<DynamicGridItem[]>([
     { id: 'hp', x: 3, y: 0, w: 2, h: 12, minW: 2, minH: 9 },
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
+    ...['initiative', 'armor', 'inspiration', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
     wrapped
       ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
-      : { id: 'defences', x: 7 + slots.length, y: 0, w: 5 - slots.length, h: 12, minW: 2, minH: 9 },
+      : { id: 'defences', x: 8 + slots.length, y: 0, w: 4 - slots.length, h: 12, minW: 2, minH: 9 },
     { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
   ])
   const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
@@ -492,6 +492,7 @@
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
+  <Inspiration view="tile" />
   {#each slots as slot (slot.id)}
     <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
   {/each}
@@ -499,7 +500,7 @@
 {#snippet part(id: string)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals" style:--sheet-tiles={4 + slots.length}>{@render vitals()}</div>
+    <div class="sheet-vitals" style:--sheet-tiles={5 + slots.length}>{@render vitals()}</div>
     <Carried />
     <div class="sheet-stats">
       <Abilities/>
@@ -639,10 +640,10 @@
         <span class="sheet-pill sheet-pill-name">{$info.name || 'Unnamed Character'}</span>
         <span class="sheet-pill-sep" aria-hidden="true"></span>
       {/if}
-      <span class="sheet-pill" title="Hit points">
+      <span class="sheet-pill sheet-pill-life" title="Hit points">
         <Glyph name="heart" />
         <span>{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</span>
-        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" label="Hit points" /></span>
+        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" /></span>
       </span>
       <span class="sheet-pill-sep" aria-hidden="true"></span>
       <button type="button" class="sheet-pill" title="Show armor class" onclick={() => (armorOpen = true)}>
@@ -850,6 +851,8 @@
                 <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
               {:else if placed.id === 'slot/armor'}
                 {@render armorStat()}
+              {:else if placed.id === 'slot/inspiration'}
+                <Inspiration view="tile" />
               {:else if placed.id.startsWith('slot/')}
                 {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
                 {#if slot}
@@ -1052,6 +1055,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    font-size: var(--text-lg);
   }
 
   .sheet-doom {
@@ -1260,6 +1264,8 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
+    flex: 1 1 auto;
+    max-inline-size: 36rem;
     margin-inline-start: auto;
     padding: var(--space-1) var(--space-5);
     background:
@@ -1342,8 +1348,13 @@
     max-inline-size: 14rem;
   }
 
+  .sheet-pill-life {
+    flex: 1 1 auto;
+  }
+
   .sheet-pill-bar {
-    inline-size: var(--space-7);
+    flex: 1 1 auto;
+    min-inline-size: var(--space-7);
   }
 
   .sheet-pill-sep {
@@ -1405,7 +1416,7 @@
   .sheet-vitals {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-3);
     min-width: 0;
   }
@@ -1497,16 +1508,11 @@
       justify-self: stretch;
       justify-content: space-between;
       margin-inline-start: 0;
+      max-inline-size: none;
     }
 
     .sheet-pill-bar {
-      flex: 1 1 auto;
-      inline-size: auto;
       min-inline-size: var(--space-6);
-    }
-
-    .sheet-pill:first-child {
-      flex: 1 1 auto;
     }
   }
 
