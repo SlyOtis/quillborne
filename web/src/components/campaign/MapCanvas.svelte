@@ -394,13 +394,6 @@
     {/if}
 
     <div class="dnd-map-dial">
-      {#if zoom > map.min_zoom}
-        <div class="dnd-map-minimap" aria-hidden="true">
-          <StoredImage src={map.image_url} alt="" draggable={false} />
-          <span class="dnd-map-window" style:inset={windowInset}></span>
-        </div>
-      {/if}
-
       <div class="dnd-map-bar" role="group" aria-label="Zoom">
         <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" size="sm" /></IconBtn>
         <input
@@ -420,6 +413,12 @@
           {zoom.toFixed(1)}x{#if zoom > map.min_zoom}&nbsp;&middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}{/if}{#if layer}&nbsp;&middot; {layer.title}{/if}
         </span>
       </div>
+      {#if zoom > map.min_zoom}
+        <div class="dnd-map-minimap" aria-hidden="true">
+          <StoredImage src={map.image_url} alt="" draggable={false} />
+          <span class="dnd-map-window" style:inset={windowInset}></span>
+        </div>
+      {/if}
     </div>
   </div>
 </div>
@@ -592,7 +591,7 @@
   .dnd-map-dial {
     position: absolute;
     right: var(--space-3);
-    bottom: var(--space-3);
+    top: var(--space-3);
     z-index: 3;
     display: flex;
     flex-direction: column;

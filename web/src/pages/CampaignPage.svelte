@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
-  import type { Campaign, CampaignMap, Character, Encounter, MapMarkerKind } from '$lib/api/types'
+  import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
@@ -68,8 +68,6 @@
   function openPin(next: string | null) {
     putQuery({ pin: next })
   }
-
-  let placing = $state<MapMarkerKind | null>(null)
 
   const campaignId = $derived(route?.params?.id ?? '')
   const isDm = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
@@ -238,26 +236,11 @@
   </header>
 {/snippet}
 
-{#snippet mapTools()}
-  <CampaignMaps
-    mode="tools"
-    {campaignId}
-    {isDm}
-    locations={places}
-    {npcs}
-    {maps}
-    bind:selectedId={() => mapId, openMap}
-    bind:placing
-    bind:editing={() => pinId, openPin}
-  />
-{/snippet}
-
 <Shell
   drawers
   title={campaign?.name ?? 'Campaign'}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
-  aside={tab === 'maps' && isDm ? mapTools : undefined}
 >
   {#snippet band()}
     <CampaignBar stop={tab} onopen={openRoll} />
@@ -438,14 +421,14 @@
     {:else}
       <div class="camp-canvas">
         <CampaignMaps
-          mode="canvas"
           {campaignId}
           {isDm}
           locations={places}
           {npcs}
           {maps}
+          {sessions}
+          {items}
           bind:selectedId={() => mapId, openMap}
-          bind:placing
           bind:editing={() => pinId, openPin}
         />
       </div>
