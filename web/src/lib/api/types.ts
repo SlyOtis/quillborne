@@ -40,6 +40,7 @@ export interface UserPreferences {
   shortcuts?: Shortcut[]
   date_format?: DateFormat
   time_format?: TimeFormat
+  fold_others?: boolean
 }
 
 export type SheetLayout = 'sheet' | 'tabs'

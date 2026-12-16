@@ -196,6 +196,7 @@ type Spell struct {
 	Duration        string           `bun:"duration" json:"duration"`
 	IsConcentration bool             `bun:"is_concentration" json:"is_concentration"`
 	IsRitual        bool             `bun:"is_ritual" json:"is_ritual"`
+	IsHomebrew      bool             `bun:"is_homebrew" json:"is_homebrew"`
 	School          string           `bun:"school" json:"school"`
 	AttackSave      string           `bun:"attack_save" json:"attack_save"`
 	DamageEffect    string           `bun:"damage_effect" json:"damage_effect"`

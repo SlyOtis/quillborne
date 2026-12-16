@@ -233,6 +233,10 @@
             "description": "Whether the spell needs concentration.",
             "type": "boolean"
           },
+          "is_homebrew": {
+            "description": "Whether a player made the spell by hand in the spell builder; unset for one imported from a source.",
+            "type": "boolean"
+          },
           "is_public": {
             "description": "Whether every signed in player reads it; a campaign's spell is never public.",
             "type": "boolean"

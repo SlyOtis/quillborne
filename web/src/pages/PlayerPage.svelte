@@ -83,7 +83,7 @@
       getAll(owner, 'entries').catch(() => []),
       getAll(owner, 'maps').catch(() => []),
       getAll(owner, 'items').catch(() => []),
-      getSpells({ user_id: id }).catch(() => [])
+      getSpells({ user_id: id, homebrew: true }).catch(() => [])
     ])
       .then(([held, roll, written, drawn, made, cast]) => {
         profile = held[0] ?? null
@@ -173,7 +173,7 @@
 
 {#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void, list?: string, corner?: 'knot')}
   <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 3.5)">
-    {#snippet actions()}{ kindActs(title.toLowerCase(), undefined, list)}{/snippet}
+    {#snippet actions()}{@render kindActs(title.toLowerCase(), undefined, list)}{/snippet}
     {#if loading}
       <div class="dnd-loading"><span class="dnd-spinner"></span></div>
     {:else if rows.length === 0}
@@ -280,7 +280,7 @@
       </Section>
 
       <Section title="Campaigns" note="{runs.length} run, {plays.length} played" count={campaigns.length} seat="calc(var(--space-8) * 3.5)">
-        {#snippet actions()}{@render kindActs('campaign', '/main/create/campaign', '/main/campaigns')}{/snippet}
+        {#snippet actions()}{@render kindActs('campaign', '/main/create/campaign')}{/snippet}
         {#if campaigns.length === 0}
           <p class="player-note">No table of theirs is open to you.</p>
         {:else}
@@ -292,12 +292,12 @@
         {/if}
       </Section>
 
-      {@render resources('Scribe pages', pages, 'No page of theirs is open to you.', (one) => navigate(`/main/scribe/${one.id}`), '/main/scribe')}
+      {@render resources('Scribe pages', pages, 'No page of theirs is open to you.', (one) => navigate(`/main/scribe/${one.id}`), `/main/scribe?player=${playerId}`)}
       {@render resources('Maps', charts, 'No map of theirs is open to you.')}
       {@render resources('Items', items, 'No item of theirs is open to you.', undefined, undefined, 'knot')}
 
       <Section title="Spells" note={count(spells.length, 'spell made', 'spells made')} count={spells.length} seat="calc(var(--space-8) * 4)">
-        {#snippet actions()}{@render kindActs('spell', '/main/spells/new', '/main/spells')}{/snippet}
+        {#snippet actions()}{@render kindActs('spell', '/main/spells/new', `/main/spells?player=${playerId}`)}{/snippet}
         {#if loading}
           <div class="dnd-loading"><span class="dnd-spinner"></span></div>
         {:else if spells.length === 0}

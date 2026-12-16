@@ -97,7 +97,8 @@
 
   let ready = $state(false)
   const campaign = $derived($userCampaigns.find((one) => one.id === $currentCampaignId) ?? $userCampaigns[0] ?? null)
-  const reader = $derived<Owner | null>(ready && $user ? { at: 'user', id: $user.user_id } : null)
+  const player = $derived($query.get('player') ?? '')
+  const reader = $derived<Owner | null>(ready && $user ? { at: 'user', id: player || $user.user_id } : null)
 
   const steps = $derived($resolvedRoute.path.startsWith(`${HOME}/`) ? $resolvedRoute.path.split('/').filter(Boolean).slice(2) : [])
   const openId = $derived(steps[0] ?? '')
@@ -118,7 +119,7 @@
   let loading = $state(held.key === '')
   let saving = $state(false)
   let sharingId = $state('')
-  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || $query.get('owner') === 'mine')
+  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || Boolean(player) || $query.get('owner') === 'mine')
   const owner = $derived<Owner | null>(own ? reader : ready && campaign ? { at: 'campaign', id: campaign.id } : null)
   const table: Scribe['table'] = {
     get pages() {

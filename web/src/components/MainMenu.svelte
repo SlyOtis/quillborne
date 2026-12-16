@@ -178,12 +178,25 @@
 
   function getTabActs(): MenuGroup[] {
     const entries = ENTRIES[tab] ?? []
-    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })) }
+    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })).concat([{ value: 'fold-others', label: 'Close other groups when one opens', on: foldOthers, step: undefined }]) }
     const ordered = tab === 'scribe' ? [{ title: 'Order', items: SORTS.map((one) => ({ value: `sort|${one.value}`, label: one.label })) }] : []
     return [shown, ...ordered]
   }
 
+  async function putFoldOthers(next: boolean) {
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, fold_others: next } } : profile))
+    try {
+      await putProfilePreferences({ ...$userProfile?.preferences, fold_others: next })
+    } catch (reason) {
+      postNotice(reason instanceof Error ? reason.message : String(reason))
+    }
+  }
+
   function pickTabAct(value: string, step?: number) {
+    if (value === 'fold-others') {
+      void putFoldOthers(!foldOthers)
+      return
+    }
     if (!value.startsWith('sort|')) {
       pickSectionAct(value, step === undefined ? 'hide' : 'size', step)
       return
@@ -202,6 +215,7 @@
 
   const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
+  const foldOthers = $derived($userProfile?.preferences?.fold_others === true)
   const current = $derived(
     $userCharacters.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
   )
@@ -242,7 +256,7 @@
   })
 
   function toggle(id: string) {
-    open = open.includes(id) ? open.filter((held) => held !== id) : [...open, id]
+    open = open.includes(id) ? open.filter((held) => held !== id) : [...(foldOthers ? [] : open), id]
     putQuery({ folds: open.join(',') || null })
   }
 
@@ -353,7 +367,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} on={viewOn} onopen={openView} />
+          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} single={foldOthers} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
@@ -446,20 +460,20 @@
 {/snippet}
 
 {#snippet pinnedTree()}
-  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={pinnedRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet recentTree()}
-  <Tree rows={recentRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={recentRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={pages} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
   <div class="dnd-scroll dnd-menu-tree">
-    <Tree rows={shownMine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
+    <Tree rows={shownMine.map(sheetOf)} single={foldOthers} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
