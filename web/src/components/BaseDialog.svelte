@@ -157,7 +157,7 @@
     flex-direction: column;
     color: inherit;
     background: var(--ground-raised);
-    border: none;
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal) 30%, transparent);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     outline: none;
