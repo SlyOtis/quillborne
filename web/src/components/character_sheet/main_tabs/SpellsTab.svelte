@@ -457,7 +457,7 @@
                     id="spell-damage-type"
                     label="Damage type"
                     bind:value={draft.damage.type}
-                    options={[{value: '', label: 'None'}, ...(.system?.damageTypes ?? []).map((damage) => ({value: damage.id, label: damage.title}))]}
+                    options={[{value: '', label: 'None'}, ...($rules.system?.damageTypes ?? []).map((damage) => ({value: damage.id, label: damage.title}))]}
                 />
             </Field>
             <Field label="Healing dice" id="spell-heal-amount">
