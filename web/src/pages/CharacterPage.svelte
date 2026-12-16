@@ -146,6 +146,7 @@
   const paged = $derived(loaded && view === 'sheet' && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
+  const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
   const crowned = $derived(carved || leaf === PAGES[0].id);
   const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -660,11 +661,11 @@
 {/snippet}
 
 <Shell
-  title={$info.name || 'Character'}
+  title={opened || $info.name || 'Character'}
   width="full"
   drawers
-  crumbs={campaign ? [{ id: campaign.id, title: campaign.name }] : []}
-  oncrumb={(id) => navigate(`/main/campaign/${id}`)}
+  crumbs={opened ? [{ id: sheetPath, title: $info.name || 'Character' }] : []}
+  oncrumb={(id) => navigate(id)}
   band={paged ? nav : undefined}
 >
   {#snippet tools()}

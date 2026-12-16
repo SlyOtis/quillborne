@@ -169,8 +169,7 @@
   const rows = $derived(roots.map(limb))
 
   const crumbs = $derived<Crumb[]>([
-    { id: '', title: campaign && !own ? campaign.name : 'Your own' },
-    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }] : []),
+    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }, { id: '', title: campaign && !own ? campaign.name : 'Your own' }] : []),
     ...(open ? trail : inside ? getTrail(table.pages, inside.id) : []).map((step) => ({ id: step.id, title: step.title }))
   ])
 
@@ -455,9 +454,6 @@
 {#snippet actions()}
   {#if table.saving}<span class="dnd-spinner scribe-saving"></span>{/if}
   {#if open}
-    <IconBtn title="Share" onclick={() => share(open)}>
-      <Glyph name="share" size="md" />
-    </IconBtn>
     <IconBtn title={picture ? 'Change banner' : 'Set banner'} onclick={() => (picking = true)}>
       <Glyph name="image" size="md" />
     </IconBtn>
@@ -531,7 +527,7 @@
   <StoredImage src={picture} alt="" />
 {/snippet}
 
-<Shell drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb}>
+<Shell drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb} onshare={open ? () => share(open) : undefined}>
   {#snippet crown()}
     <PageHead
       title="Scribe"

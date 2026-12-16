@@ -21,6 +21,7 @@
     tools,
     crumbs = [],
     oncrumb,
+    onshare,
     children
   }: {
     /** The name written on the bar beside the crest. */
@@ -45,16 +46,18 @@
     crumbs?: Crumb[]
     /** Runs with the id of the crumb pressed. Without it the crumbs are plain words. */
     oncrumb?: (id: string) => void
+    /** Opens the sharing of the thing the page shows, from a share button after the trail; a page with nothing to share leaves it out. */
+    onshare?: () => void
     /** The scrolling body of the page. */
     children?: Snippet
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb, onshare }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined, onshare: undefined } : now
       )
   })
 </script>

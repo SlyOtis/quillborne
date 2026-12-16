@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
 import { resolvedRoute } from 'sly-svelte-location-router';
+import { isResourceKind, RESOURCES } from './resources';
 
 export const sidebarStore = writable<boolean>(false);
 
@@ -33,4 +34,30 @@ export function getSlug(title: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** A step of the trail the bar draws: the address it opens, or empty for a plain word, and its name. */
+export type RouteCrumb = { id: string; title: string };
+
+/** The steps a route sits under, from its section down, without the page itself; a page adds its own record's parents. */
+export function getRouteCrumbs(path: string, campaigns: { id: string; name: string }[]): RouteCrumb[] {
+  const [, main, first, second, third, fourth] = path.split('/');
+  if (main !== 'main' || !first) return [];
+  if ((first === 'spells' || first === 'monsters') && second) return [{ id: `/main/${first}`, title: first === 'spells' ? 'Spells' : 'Monsters' }];
+  if (first === 'vehicles' && second) return [{ id: '/main/vehicles', title: 'The Dock' }];
+  if (first === 'character' && second) return [{ id: '/main#characters', title: 'Characters' }];
+  if (first === 'create' && second === 'character') return [{ id: '/main#characters', title: 'Characters' }];
+  if (first === 'create' && second === 'campaign') return [{ id: '/main/campaigns', title: 'Campaigns' }];
+  if (first === 'player' && second) return [{ id: '', title: 'Players' }];
+  if (first === 'changelog') return [{ id: '/main/scribe', title: 'Scribe' }];
+  if (first === 'campaign' && second) {
+    const campaign = { id: `/main/campaign/${second}`, title: campaigns.find((one) => one.id === second)?.name ?? 'Campaign' };
+    const steps = [{ id: '/main/campaigns', title: 'Campaigns' }];
+    if (!third) return steps;
+    if (third === 'vehicles') return [...steps, campaign];
+    if (!isResourceKind(third)) return [...steps, campaign];
+    return fourth ? [...steps, campaign, { id: `/main/campaign/${second}/${third}`, title: RESOURCES[third].many }] : [...steps, campaign];
+  }
+  if (isResourceKind(first) && second) return [{ id: `/main/${first}`, title: RESOURCES[first].many }];
+  return [];
 }

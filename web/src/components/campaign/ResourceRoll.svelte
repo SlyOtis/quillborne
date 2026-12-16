@@ -257,7 +257,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full" crumbs={[{ id: '', title: campaign ? campaign.name : load ? 'All you reach' : 'Your own' }]}>
+<Shell drawers title={shape.many} width="full">
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
