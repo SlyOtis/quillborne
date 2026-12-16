@@ -3,31 +3,30 @@
   import type { CharacterCurrency, Currency } from '$lib/character.types'
   import type { Purse } from '$lib/party.svelte'
   import type { CoinSpec } from '$lib/rules/spec.types'
-  import Drawer from '$components/ui/Drawer.svelte'
   import Field from '$components/ui/Field.svelte'
 
   let {
-    open = $bindable(false),
     title,
     id,
     coins,
     held,
+    party,
     worth,
     change = $bindable({}),
     onsubmit,
     status = '',
     acts
   }: {
-    /** Whether the drawer is showing. */
-    open?: boolean
-    /** The name written at the head of the drawer. */
+    /** The name written at the head of the coin part. */
     title: string
-    /** What the coin fields' ids start with, unique on the page. */
+    /** The mark the coin part is reached by, and what its fields' ids start with, unique on the page. */
     id: string
     /** The coins of the rule system, in the order it lists them. */
     coins: CoinSpec[]
     /** The coin the purse holds now. */
     held: CharacterCurrency
+    /** The party's total of each coin, written in grey beside the purse's own; without it no party line is drawn. */
+    party?: Purse
     /** Lines of worth under the coins, each a label and an amount already written in the priced coin. */
     worth: { label: string; value: string }[]
     /** The amounts typed into the fields, by coin. */
@@ -49,13 +48,14 @@
   }
 </script>
 
-<Drawer bind:open {title}>
-  <div class="dnd-coin-drawer">
+<section class="dnd-coins dnd-frame" {id} aria-label={title}>
+  <h3 class="dnd-label dnd-coins-title">{title}</h3>
     <ul class="coin-row">
       {#each coins as coin (coin.id)}
         <li class="coin" title={getRate(coin.value) || coin.title}>
           <span class="coin-figure">{held[coin.id as Currency] ?? 0}</span>
           <span class="coin-id">{coin.id}</span>
+          {#if party}<span class="coin-party" title="The party's {coin.id}, the party inventory and every sheet at the table">{party[coin.id as Currency] ?? 0} party</span>{/if}
         </li>
       {/each}
     </ul>
@@ -77,13 +77,21 @@
       <span class="coin-acts">{@render acts()}</span>
     </form>
     {#if status}<span class="coin-status" role="status">{status}</span>{/if}
-  </div>
-</Drawer>
+</section>
 
 <style>
-  .dnd-coin-drawer {
+  .dnd-coins {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--ground-raised);
+    scroll-margin-block-start: var(--space-7);
+  }
+
+  .dnd-coins-title {
+    margin: 0;
   }
 
   .coin-row {
@@ -120,6 +128,11 @@
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .coin-party {
+    font-size: var(--text-xs);
     color: var(--ink-faint);
   }
 

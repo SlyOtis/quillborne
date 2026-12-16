@@ -6,13 +6,16 @@
   import type {RulesState} from "$lib/rules/store";
   import type {ItemSpell} from "$lib/rules/item.types";
   import type {MarMediaAsset} from "@nimling/marblocks/core";
-  import {getAssets, postFile} from "$lib/api";
-  import {getArmorClassBreakdown, getAttunement, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
+  import {getAssets, getCampaignCharactersStream, postFile} from "$lib/api";
+  import type {Character as SheetRow} from "$lib/api/types";
+  import {getArmorClassBreakdown, getAttunement, getInventoryValue, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {addCurrencies, counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putCurrency, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
-  import {putQuery, query} from "$lib/navigation";
-  import {Party, getPurseChange, type Purse} from "$lib/party.svelte";
+  import {putHash, putQuery, query} from "$lib/navigation";
+  import {sheetLayout} from "$lib/dialogs/theme";
+  import {currentCharacterId} from "$lib/stores/character.store";
+  import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
@@ -27,7 +30,7 @@
   import Menu from "$components/ui/Menu.svelte";
   import ItemCard from "$components/campaign/ItemCard.svelte";
   import Carried from "$components/character_sheet/Carried.svelte";
-  import CoinDrawer from "$components/character_sheet/CoinDrawer.svelte";
+  import Coins from "$components/character_sheet/Coins.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
@@ -40,7 +43,7 @@
 
   type InventoryItem = Character['inventory'][number]
 
-  const {inventory, info} = getContext<CharacterContext>('character')
+  const {inventory, info, currency} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
   let coins = $derived(($rules.system?.coins ?? []).map(coin => ({...coin, id: coin.id as Currency})))
@@ -344,7 +347,6 @@
   let partyId = $state('')
   let partyCount = $state(1)
   let partyDrawn = $derived(stash?.items.find(item => item.id === partyId) ?? null)
-  let partyCoinOpen = $state(false)
   let partyAdjust = $state<Purse>({})
   let partyAdjusting = $derived(coins.some(coin => (partyAdjust[coin.id] ?? 0) > 0))
 
@@ -411,11 +413,6 @@
     partyOpen = true
   }
 
-  function openPartyCoin() {
-    if (party) party.told = ''
-    partyCoinOpen = true
-  }
-
   async function take(item: InventoryItem, quantity: number): Promise<boolean> {
     if (!party) return false
     const done = await party.take(item, quantity)
@@ -443,6 +440,36 @@
 
   let coinIds = $derived(coins.map(coin => coin.id))
 
+  let adjust = $state<Purse>({})
+  let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
+  let valuables = $derived(addCurrencies(getInventoryValue($inventory), $currency))
+  let seated = $state<SheetRow[]>([])
+
+  $effect(() => {
+    const id = $currentCampaignId
+    if (!id) {
+      seated = []
+      return
+    }
+    return getCampaignCharactersStream(id, (rows) => (seated = rows))
+  })
+
+  let partyCoin = $derived($currentCampaignId && stash
+    ? Object.fromEntries(coinIds.map(coin => [coin, (stash.coin[coin] ?? 0) + ($currency[coin] ?? 0) + seated.filter(row => row.id !== $currentCharacterId).reduce((all, row) => all + (row.character.currency?.[coin] ?? 0), 0)]))
+    : undefined)
+
+  function putAdjusted(sign: 1 | -1) {
+    putCurrency({...$currency, ...getShiftedPurse($currency, adjust, sign, coinIds)})
+    adjust = {}
+  }
+
+  async function openPartyCoin() {
+    if (party) party.told = ''
+    putHash('party-coin')
+    await tick()
+    document.getElementById('party-coin')?.scrollIntoView({block: 'start', behavior: 'smooth'})
+  }
+
   async function moveCoin(takeCoin: boolean) {
     if (await party?.moveCoin(takeCoin, getPurseChange(partyAdjust, coinIds))) partyAdjust = {}
   }
@@ -454,8 +481,8 @@
 
 
 <div class="root">
-    {#if worn.length || gear.length}
-        <section class="geartop" class:geartop-figured={worn.length > 0} aria-label="Equipped">
+    {#if worn.length || gear.length || $rules.system}
+        <section class="geartop" class:geartop-figured={worn.length > 0} aria-label="Equipped and purse">
             {#if worn.length}
                 <div class="gearfig dnd-frame">
                     {@render figure()}
@@ -464,30 +491,43 @@
                     {/if}
                 </div>
             {/if}
-            <div class="worn dnd-frame">
-                <h3 class="gh"><Glyph name="character" />Equipped</h3>
-                {#if worn.length}
-                    {#each worn as one, at (one.slot.id)}
-                        {@const names = one.items.map(item => item.title).join(', ')}
-                        <button type="button" class="worn-row" class:worn-row-on={chosen === one.slot.id} aria-pressed={chosen === one.slot.id} onclick={() => pickPin(one.slot.id)}>
-                            <span class="worn-pin">{at + 1}</span>
-                            <span class="worn-slot">{one.slot.title}</span>
-                            <span class="worn-items" class:worn-items-empty={!names}>{names || 'Empty'}</span>
-                            {#if one.items.some(item => item.attunement?.attuned)}
-                                <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
-                            {/if}
-                        </button>
-                    {/each}
-                {:else}
-                    {#each gear as item (item.id)}
-                        <button type="button" class="worn-row" onclick={() => openDrawer(item)}>
-                            <span class="worn-slot">{getTypeLine(item)}</span>
-                            <span class="worn-items">{item.title}</span>
-                            {#if item.attunement?.attuned}
-                                <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
-                            {/if}
-                        </button>
-                    {/each}
+            <div class="gearside">
+                {#if worn.length || gear.length}
+                <div class="worn dnd-frame">
+                    <h3 class="gh"><Glyph name="character" />Equipped</h3>
+                    {#if worn.length}
+                        {#each worn as one, at (one.slot.id)}
+                            {@const names = one.items.map(item => item.title).join(', ')}
+                            <button type="button" class="worn-row" class:worn-row-on={chosen === one.slot.id} aria-pressed={chosen === one.slot.id} onclick={() => pickPin(one.slot.id)}>
+                                <span class="worn-pin">{at + 1}</span>
+                                <span class="worn-slot">{one.slot.title}</span>
+                                <span class="worn-items" class:worn-items-empty={!names}>{names || 'Empty'}</span>
+                                {#if one.items.some(item => item.attunement?.attuned)}
+                                    <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
+                                {/if}
+                            </button>
+                        {/each}
+                    {:else}
+                        {#each gear as item (item.id)}
+                            <button type="button" class="worn-row" onclick={() => openDrawer(item)}>
+                                <span class="worn-slot">{getTypeLine(item)}</span>
+                                <span class="worn-items">{item.title}</span>
+                                {#if item.attunement?.attuned}
+                                    <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
+                                {/if}
+                            </button>
+                        {/each}
+                    {/if}
+                </div>
+                {/if}
+                {#if $rules.system}
+                    <Coins bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
+                        {#snippet acts()}
+                            <Button type="submit" size="sm" disabled={!adjusting}>Add</Button>
+                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+                            <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+                        {/snippet}
+                    </Coins>
                 {/if}
             </div>
         </section>
@@ -518,6 +558,16 @@
                 {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
             {/if}
         </div>
+        {#if $rules.system && stash}
+            <Coins bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
+            {#snippet acts()}
+                <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
+                <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
+                <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
+                <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
+            {/snippet}
+            </Coins>
+        {/if}
         {#if told}<span class="picker-note" role="status">{told}</span>{/if}
         <div class="search">
             <SearchInput value={searchInput} onsearch={putSearch} placeholder="Search the party inventory..." label="Search the party inventory" />
@@ -535,9 +585,11 @@
             </ul>
         {/if}
     {:else}
-        <div class="strip">
-            <Carried />
-        </div>
+        {#if $sheetLayout !== 'sheet'}
+            <div class="strip">
+                <Carried />
+            </div>
+        {/if}
         {#if identifyError}
             <span class="picker-note" role="alert">{identifyError}</span>
         {/if}
@@ -746,16 +798,6 @@
     {/if}
 </Drawer>
 
-{#if $rules.system && stash}
-    <CoinDrawer bind:open={partyCoinOpen} bind:change={partyAdjust} title="The party's coin" id="party-adjust" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)} status={told}>
-        {#snippet acts()}
-            <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
-            <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
-            <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
-            <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
-        {/snippet}
-    </CoinDrawer>
-{/if}
 
 
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
@@ -1078,6 +1120,13 @@
     }
 
     .gearfig,
+    .gearside {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
     .worn {
         display: flex;
         flex-direction: column;
