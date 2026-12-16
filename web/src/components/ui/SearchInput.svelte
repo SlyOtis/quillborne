@@ -225,7 +225,7 @@
     padding: var(--space-1);
     list-style: none;
     overflow-y: auto;
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
   }

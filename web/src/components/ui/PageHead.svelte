@@ -88,12 +88,12 @@
     {/if}
   </div>
 
-  {#if center}
-    <div class="dnd-pagehead-part dnd-pagehead-center">{@render center()}</div>
-  {/if}
-
   {#if description}
     <p class="dnd-pagehead-part dnd-pagehead-lede">{description}</p>
+  {/if}
+
+  {#if center}
+    <div class="dnd-pagehead-part dnd-pagehead-center">{@render center()}</div>
   {/if}
 
   {#if tools || view}

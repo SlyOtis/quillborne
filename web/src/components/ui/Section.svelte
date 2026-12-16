@@ -16,7 +16,7 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. A grid of them opens on its first row, with Show all under it when more rows wait behind the fold. */
+    /** How many things the body lists. A grid of them opens on its first row and a sliver of the next under a fade, with Show all under it when more rows wait behind the fold. */
     count?: number
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
@@ -49,7 +49,7 @@
     {@render actions?.()}
   </header>
 
-  <div class="dnd-section-fold" class:dnd-section-shut={count > 0 && !open}>
+  <div class="dnd-section-fold" class:dnd-section-shut={count > 0 && !open} style:--section-count={count}>
     {@render children()}
   </div>
 
@@ -132,19 +132,37 @@
 
   .dnd-section-fold {
     --section-bleed: var(--space-4);
+    --section-open: 1;
     min-width: 0;
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);
   }
 
-  .dnd-section .dnd-section-shut > :global(:first-child) {
-    grid-template-rows: auto;
-    grid-auto-rows: 0;
-    row-gap: 0;
+  .dnd-section-shut {
+    --section-open: 0;
+  }
+
+  .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+    --section-step: calc(var(--section-row, 18rem) + var(--section-gap, var(--space-4)));
+    --section-peek: calc(var(--section-row, 18rem) * 1.2 + var(--section-gap, var(--space-4)));
+    --section-reach: calc(var(--section-step) * var(--section-count));
+    max-height: calc(var(--section-peek) + var(--section-open) * max(var(--section-reach) - var(--section-peek), 0px));
     margin: calc(var(--section-bleed) * -1) calc(var(--section-bleed) * -1) 0;
     padding: var(--section-bleed) var(--section-bleed) 0;
     overflow: hidden;
+    transition: max-height 0.48s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dnd-section .dnd-section-shut > :global(:first-child) {
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2), transparent);
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2), transparent);
     scroll-timeline: --section-more block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+      transition: none;
+    }
   }
 
   .dnd-section-more {

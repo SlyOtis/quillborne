@@ -474,6 +474,7 @@ export const getCampaignEncountersStream = (campaignId: string, onChange: (encou
   )
 
 export const getCampaignChat = (campaignId: string) => apiGet<ChatEntry[]>(`campaign/${campaignId}/chat`)
+export const deleteCampaignChat = (campaignId: string, entryId: string) => apiDelete(`campaign/${campaignId}/chat/${entryId}`)
 
 export async function postCampaignChat(
   campaignId: string,

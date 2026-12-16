@@ -117,7 +117,7 @@
     gap: var(--space-3);
     flex: 1;
     min-width: 0;
-    padding: var(--space-2) var(--space-3);
+    padding: calc(var(--space-1) + var(--space-0)) var(--space-1);
     border: none;
     border-radius: var(--radius-md);
     background: none;
@@ -228,6 +228,6 @@
     align-self: center;
     align-items: center;
     gap: var(--space-1);
-    padding-inline: var(--space-1) var(--space-2);
+    padding-inline: var(--space-1);
   }
 </style>

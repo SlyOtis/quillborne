@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
-  import type { Campaign, CampaignMap, Character, Encounter, MapMarkerKind } from '$lib/api/types'
+  import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
@@ -12,7 +12,6 @@
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
-  import Fold from '$components/ui/Fold.svelte'
   import CampaignBar from '$components/campaign/CampaignBar.svelte'
   import CampaignEncounter from '$components/campaign/CampaignEncounter.svelte'
   import CampaignMaps from '$components/campaign/CampaignMaps.svelte'
@@ -22,7 +21,6 @@
   import Panel from '$components/ui/Panel.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
-  import BaseDialog from '$components/BaseDialog.svelte'
   import Shell from '$components/ui/Shell.svelte'
 
   const { route }: { route?: { params?: Record<string, string> } } = $props()
@@ -62,10 +60,14 @@
   }
 
   function openMap(next: string | null) {
-    putQuery({ map: next }, 'push')
+    putQuery({ map: next, pin: null }, 'push')
   }
-  let placing = $state<MapMarkerKind | null>(null)
-  let editing = $state<string | null>(null)
+
+  const pinId = $derived($query.get('pin'))
+
+  function openPin(next: string | null) {
+    putQuery({ pin: next })
+  }
 
   const campaignId = $derived(route?.params?.id ?? '')
   const isDm = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
@@ -78,20 +80,9 @@
     [...seated].sort((a, b) => Number(b.user_id === $user?.user_id) - Number(a.user_id === $user?.user_id))
   )
   const yours = $derived(seated.filter((entry) => entry.user_id === $user?.user_id).length)
-  let tocOpen = $state(true)
-  let chartsOpen = $state(false)
-
   const visibleMaps = $derived(isDm ? maps : maps.filter((entry) => entry.is_visible))
 
-  const tocRoots = $derived(
-    visibleMaps.filter((entry) => !entry.parent_map_id || !visibleMaps.some((one) => one.id === entry.parent_map_id))
-  )
-
   function openRoll(where: string) {
-    if (where === 'vehicles') {
-      navigate(`/main/campaign/${campaignId}/${where}`)
-      return
-    }
     if (isResourceKind(where)) {
       navigate(`/main/campaign/${campaignId}/${where}`)
       return
@@ -117,9 +108,6 @@
     }
   }
 
-  function childrenOf(parentId: string) {
-    return visibleMaps.filter((entry) => entry.parent_map_id === parentId)
-  }
 
   let stopMaps: (() => void) | null = null
   let stopCharacters: (() => void) | null = null
@@ -219,27 +207,6 @@
   </div>
 {/snippet}
 
-{#snippet branch(entry: CampaignMap)}
-  {@const kin = childrenOf(entry.id)}
-  <button
-    type="button"
-    class="camp-toc-row"
-    class:camp-toc-row-on={mapId === entry.id}
-    onclick={() => openMap(entry.id)}
-  >
-    <span class="camp-toc-row-name">{entry.title}</span>
-    <span class="camp-toc-row-meta">{entry.markers.length} pins</span>
-  </button>
-
-  {#if kin.length > 0}
-    <div class="camp-toc-nest">
-      {#each kin as child (child.id)}
-        {@render branch(child)}
-      {/each}
-    </div>
-  {/if}
-{/snippet}
-
 {#snippet more(where: string, many: number, shown: number)}
   {#if many > shown}
     <Button variant="ghost" size="sm" onclick={() => openRoll(where)}>See all {many}</Button>
@@ -263,7 +230,7 @@
           <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
         <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" size="sm" /> Open the maps</Button>
-        <Button variant="ghost" onclick={() => openTab('members')}><Glyph name="character" size="sm" /> Players</Button>
+        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" size="sm" /> Players</Button>
       </div>
     </div>
   </header>
@@ -276,13 +243,7 @@
   flush={tab === 'maps'}
 >
   {#snippet band()}
-    <CampaignBar stop={tab} onopen={openRoll}>
-      {#snippet tail()}
-        {#if tab === 'maps'}
-          <Button variant="secondary" size="sm" onclick={() => (chartsOpen = true)}>Charts</Button>
-        {/if}
-      {/snippet}
-    </CampaignBar>
+    <CampaignBar stop={tab} onopen={openRoll} />
   {/snippet}
 
   {#if loading}
@@ -293,8 +254,11 @@
       <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>
     </div>
   {:else if campaign}
-    {#if tab === 'overview'}
+    {#if tab !== 'maps'}
       {@render head()}
+    {/if}
+
+    {#if tab === 'overview'}
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length}>
           {#snippet actions()}
@@ -457,45 +421,17 @@
     {:else}
       <div class="camp-canvas">
         <CampaignMaps
-          mode="canvas"
           {campaignId}
           {isDm}
           locations={places}
           {npcs}
           {maps}
+          {sessions}
+          {items}
           bind:selectedId={() => mapId, openMap}
-          bind:placing
-          bind:editing
+          bind:editing={() => pinId, openPin}
         />
       </div>
-    {/if}
-
-    {#if chartsOpen}
-      <BaseDialog bind:isOpen={chartsOpen} title="Charts" width="420px">
-        <div class="camp-charts">
-          <Fold title="Maps" count={visibleMaps.length} open={tocOpen} ontoggle={() => (tocOpen = !tocOpen)}>
-            {#if visibleMaps.length === 0}
-              <p class="camp-note">No map has been charted.</p>
-            {:else}
-              {#each tocRoots as root (root.id)}
-                {@render branch(root)}
-              {/each}
-            {/if}
-          </Fold>
-
-          <CampaignMaps
-            mode="tools"
-            {campaignId}
-            {isDm}
-            locations={places}
-            {npcs}
-            {maps}
-            bind:selectedId={() => mapId, openMap}
-            bind:placing
-            bind:editing
-          />
-        </div>
-      </BaseDialog>
     {/if}
 
   {/if}
@@ -581,6 +517,8 @@
 
   .camp-tiles {
     --camp-tile: calc(var(--space-8) * 2);
+    --section-gap: var(--space-4);
+    --section-row: calc((100cqi + var(--space-4)) / round(down, (100cqi + var(--space-4)) / (var(--camp-tile) + var(--space-4)), 1) * 1.25 + var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
     gap: var(--space-4);
@@ -594,6 +532,8 @@
   .camp-cards,
   .camp-party {
     --camp-card: calc(var(--space-8) * 4);
+    --section-gap: var(--space-3);
+    --section-row: calc(var(--space-8) * 2.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
     gap: var(--space-3);
@@ -605,79 +545,11 @@
     color: var(--ink-faint);
   }
 
-  .camp-charts {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
-  }
-
   .camp-canvas {
     display: flex;
     flex: 1;
     min-width: 0;
     min-height: 0;
-  }
-
-  .camp-toc-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: calc(var(--space-6) + var(--space-1));
-    padding: var(--space-2) var(--space-3);
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-md);
-    color: var(--ink-dim);
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    text-align: start;
-    cursor: pointer;
-    transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
-  }
-
-  .camp-toc-row:hover {
-    background: var(--ground-veil);
-    color: var(--ink);
-  }
-
-  .camp-toc-row:active {
-    transform: scale(0.98);
-  }
-
-  .camp-toc-row-on,
-  .camp-toc-row-on:hover {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-
-  .camp-toc-row:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  .camp-toc-nest {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding-inline-start: var(--space-3);
-    margin-inline-start: var(--space-3);
-    border-inline-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .camp-toc-row-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .camp-toc-row-meta {
-    font-family: var(--font-figures);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink-faint);
   }
 
   .camp-note {

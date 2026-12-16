@@ -1,7 +1,8 @@
 <script lang="ts">
   import { getFileUrl } from '$lib/api'
   import type { CampaignMap, MapMarker } from '$lib/api/types'
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, untrack, type Snippet } from 'svelte'
+  import { putQuery } from '$lib/navigation'
   import MapIcon from './MapIcon.svelte'
   import Card from '$components/ui/Card.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -17,7 +18,8 @@
     onSelect,
     onDescend,
     lookup,
-    onOpen
+    onOpen,
+    controls
   }: {
     /** The map being drawn, with its layers and markers. */
     map: CampaignMap
@@ -37,6 +39,8 @@
     lookup?: (marker: MapMarker) => { name: string; note: string; body: string; image?: string; href?: string } | null
     /** Receives a marker whose card was followed to the record it stands for. */
     onOpen?: (marker: MapMarker) => void
+    /** The host's glyph controls, drawn at the end of the bar after the zoom. */
+    controls?: Snippet
   } = $props()
 
   let hovered = $state<string | null>(null)
@@ -212,16 +216,6 @@
   })
 
   let writing: ReturnType<typeof setTimeout> | undefined
-
-  function putQuery(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
-  }
 
   $effect(() => {
     if (!addressed || aim) return
@@ -400,13 +394,6 @@
     {/if}
 
     <div class="dnd-map-dial">
-      {#if zoom > map.min_zoom}
-        <div class="dnd-map-minimap" aria-hidden="true">
-          <StoredImage src={map.image_url} alt="" draggable={false} />
-          <span class="dnd-map-window" style:inset={windowInset}></span>
-        </div>
-      {/if}
-
       <div class="dnd-map-bar" role="group" aria-label="Zoom">
         <IconBtn title="Zoom out" disabled={zoom <= map.min_zoom} onclick={() => step(1 / 1.4)}><Glyph name="zoomout" size="sm" /></IconBtn>
         <input
@@ -421,10 +408,17 @@
         />
         <IconBtn title="Zoom in" disabled={zoom >= map.max_zoom} onclick={() => step(1.4)}><Glyph name="zoomin" size="sm" /></IconBtn>
         <IconBtn title="Whole map" onclick={reset}><Glyph name="fit" size="sm" /></IconBtn>
+        {@render controls?.()}
         <span class="dnd-map-where">
           {zoom.toFixed(1)}x{#if zoom > map.min_zoom}&nbsp;&middot; {Math.round(centre.x * 100)}, {Math.round(centre.y * 100)}{/if}{#if layer}&nbsp;&middot; {layer.title}{/if}
         </span>
       </div>
+      {#if zoom > map.min_zoom}
+        <div class="dnd-map-minimap" aria-hidden="true">
+          <StoredImage src={map.image_url} alt="" draggable={false} />
+          <span class="dnd-map-window" style:inset={windowInset}></span>
+        </div>
+      {/if}
     </div>
   </div>
 </div>
@@ -445,7 +439,7 @@
     height: 100%;
     min-height: 20rem;
     overflow: hidden;
-    background-color: var(--ground-raised);
+    background-color: var(--ground-deep);
     background-image:
       linear-gradient(to right, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
       linear-gradient(to bottom, var(--map-line-coarse) var(--border-hair), transparent var(--border-hair)),
@@ -597,7 +591,7 @@
   .dnd-map-dial {
     position: absolute;
     right: var(--space-3);
-    bottom: var(--space-3);
+    top: var(--space-3);
     z-index: 3;
     display: flex;
     flex-direction: column;
@@ -610,7 +604,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-0);
-    max-width: 100%;
+    inline-size: max-content;
+    max-inline-size: 100%;
     padding: var(--space-0) var(--space-3) var(--space-0) var(--space-0);
     background: var(--ground-raised);
     border-radius: var(--radius-pill);
@@ -643,9 +638,7 @@
   }
 
   .dnd-map-where {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     padding-inline-start: var(--space-2);
     font-family: var(--font-body);
     font-variant-numeric: lining-nums tabular-nums;
@@ -655,8 +648,8 @@
 
   .dnd-map-slider {
     --map-rail: color-mix(in srgb, var(--ink) 18%, transparent);
-    flex: 0 1 6rem;
-    min-width: 3rem;
+    flex: none;
+    inline-size: 6em;
     height: var(--space-4);
     margin: 0 var(--space-1);
     padding: 0;
