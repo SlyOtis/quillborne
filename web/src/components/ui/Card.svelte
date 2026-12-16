@@ -263,6 +263,7 @@
 
   .dnd-card-members {
     display: flex;
+    font-size: var(--text-xs);
   }
 
   .dnd-card-row:has(.dnd-card-members) {
@@ -281,8 +282,9 @@
 
   .dnd-card-members :global(.dnd-presence-item) {
     --presence-ring: var(--ground-raised);
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+    inline-size: 2em;
+    block-size: 2em;
+    font-size: inherit;
   }
 
   .dnd-card-medallion {
