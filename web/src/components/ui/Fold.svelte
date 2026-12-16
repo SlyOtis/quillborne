@@ -39,7 +39,7 @@
     /** What the head offers, kept behind three dots that show beside it on hover and focus. */
     acts?: MenuGroup[]
     /** Runs with the value of the action picked. */
-    onact?: (value: string) => void
+    onact?: (value: string, step?: number) => void
     /** What the fold holds. */
     children?: Snippet
   } = $props()
@@ -63,7 +63,7 @@
       {/if}
     </button>
     {#if acts && acts.length > 0}
-      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={acts} onpick={(value) => onact?.(value)} /></span>
+      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={acts} onpick={(value, step) => onact?.(value, step)} /></span>
     {/if}
   </div>
 

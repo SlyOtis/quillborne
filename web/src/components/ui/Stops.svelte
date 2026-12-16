@@ -176,9 +176,9 @@
     gap: var(--space-1);
     min-width: calc(var(--space-8) * 2);
     padding: var(--space-2);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: var(--ground-deep);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
   }
 
   .dnd-stops-pick {
