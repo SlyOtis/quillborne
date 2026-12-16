@@ -544,9 +544,50 @@ a:hover {
 
 .mar-overlay {
   border-color: transparent;
-  border-radius: var(--radius-md);
-  background: var(--ground-lift);
+  border-radius: var(--radius-lg);
+  background: var(--ground-deep);
   box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.mar-overlay-slashMenu,
+.mar-overlay-blockMenu {
+  gap: var(--space-0);
+  min-width: 16rem;
+  max-width: min(26rem, calc(100vw - var(--space-5) * 2));
+  padding: var(--space-1);
+}
+
+.mar-overlay-row {
+  padding: calc(var(--space-1) + var(--space-0)) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.mar-overlay-row:has(> .mar-overlay-row-icon) {
+  grid-template-columns: 1.75em minmax(0, 1fr) auto;
+}
+
+.mar-overlay-row-icon {
+  grid-row: 1;
+}
+
+.mar-overlay-row-icon ~ .mar-overlay-row-note {
+  grid-row: 1;
+  grid-column: 3;
+  text-align: end;
+}
+
+.mar-overlay-row:not(:has(> .mar-overlay-row-icon)) {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.mar-overlay-sub {
+  gap: var(--space-0);
 }
 
 .mar-block-drag-ghost {
