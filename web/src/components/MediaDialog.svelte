@@ -64,7 +64,6 @@
   let error = $state<string | null>(null)
   let input = $state<HTMLInputElement>()
   let camera = $state<HTMLInputElement>()
-  let preview = $state('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let asked = 0
 
@@ -84,16 +83,6 @@
     const wait = timer === undefined ? 0 : 300
     timer = setTimeout(() => void seek(words), wait)
     return () => clearTimeout(timer)
-  })
-
-  $effect(() => {
-    if (!held?.type.startsWith('image/')) {
-      preview = ''
-      return
-    }
-    const url = URL.createObjectURL(held)
-    preview = url
-    return () => URL.revokeObjectURL(url)
   })
 
   async function seek(words: string) {
@@ -129,6 +118,14 @@
     error = null
     held = file
     tab = 'upload'
+    void send(file)
+  }
+
+  function paste(event: ClipboardEvent) {
+    const file = event.clipboardData?.files?.[0]
+    if (!file || uploading) return
+    event.preventDefault()
+    hold(file)
   }
 
   function choose(event: Event) {
@@ -143,19 +140,21 @@
     hold(event.dataTransfer?.files?.[0])
   }
 
-  async function send() {
-    if (!held) return
+  async function send(file: File) {
     uploading = true
     error = null
     try {
-      onclose(await uploadFile(held, kind))
+      onclose(await uploadFile(file, kind))
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
+      held = null
     } finally {
       uploading = false
     }
   }
 </script>
+
+<svelte:window onpaste={paste} />
 
 <BaseDialog
   isOpen={true}
@@ -220,47 +219,37 @@
       </div>
     {:else}
       <div class="dnd-media-panel" role="tabpanel" id="dnd-media-panel-upload" aria-labelledby="dnd-media-tab-upload">
-        <div
-          class="dnd-media-drop"
-          class:dnd-media-drop-live={dragging}
-          role="region"
-          aria-label="Drop zone for {names.one}"
-          ondragover={(event) => {
-            event.preventDefault()
-            dragging = true
-          }}
-          ondragleave={() => (dragging = false)}
-          ondrop={drop}
-        >
-          {#if preview}
-            <img class="dnd-media-preview" src={preview} alt="{held?.name}, ready to upload" />
-          {:else}
-            <span class="dnd-media-drop-mark" aria-hidden="true">
-              {#if uploading}<span class="dnd-spinner"></span>{:else}<Glyph name={held ? getMimeGlyph(held.type) : 'upload'} />{/if}
-            </span>
-          {/if}
-          {#if held}
-            <span class="dnd-media-held">
-              <span class="dnd-media-held-name">{held.name}</span>
-              <span class="dnd-media-held-note">{getSize(held.size)}, {uploading ? 'uploading' : 'ready to upload'}</span>
-            </span>
-          {:else}
-            <span class="dnd-media-held">
-              <span class="dnd-media-held-name">Drop {names.one} here</span>
-              <span class="dnd-media-held-note">or choose one from this device</span>
-            </span>
-          {/if}
-          <span class="dnd-media-sources">
-            <Button variant="secondary" size="sm" disabled={uploading} onclick={() => input?.click()}>
-              {held ? 'Choose another' : 'Choose a file'}
-            </Button>
-            {#if kind === 'image'}
-              <IconBtn title="Take a photo" disabled={uploading} onclick={() => camera?.click()}>
+        {#if uploading && held}
+          <div class="dnd-media-held" role="status">
+            <span class="dnd-media-held-name">{held.name}</span>
+            <span class="dnd-media-held-note">{getSize(held.size)}, uploading</span>
+            <span class="dnd-media-progress" aria-hidden="true"></span>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="dnd-media-drop"
+            class:dnd-media-drop-live={dragging}
+            aria-label="Drop {names.one} here, paste it or click to browse"
+            onclick={() => input?.click()}
+            ondragover={(event) => {
+              event.preventDefault()
+              dragging = true
+            }}
+            ondragleave={() => (dragging = false)}
+            ondrop={drop}
+          >
+            <span class="dnd-media-drop-mark" aria-hidden="true"><Glyph name="cloudupload" /></span>
+            <span class="dnd-media-held-note">Drop {names.one} here, paste it or click to browse</span>
+          </button>
+          {#if kind === 'image'}
+            <span class="dnd-media-sources">
+              <IconBtn title="Take a photo" onclick={() => camera?.click()}>
                 <Glyph name="camera" />
               </IconBtn>
-            {/if}
-          </span>
-        </div>
+            </span>
+          {/if}
+        {/if}
       </div>
     {/if}
 
@@ -275,13 +264,11 @@
 
     <footer class="dnd-media-foot">
       <span class="dnd-media-foot-note">
-        {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{held ? held.name : 'Nothing chosen yet'}{/if}
+        {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{uploading ? 'Uploading' : `It is stored as soon as it lands`}{/if}
       </span>
       <Button variant="ghost" size="sm" disabled={uploading} onclick={() => onclose(null)}>Cancel</Button>
       {#if tab === 'pick'}
         <Button variant="primary" size="sm" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
-      {:else}
-        <Button variant="primary" size="sm" loading={uploading} disabled={!held} onclick={send}>Upload it</Button>
       {/if}
     </footer>
   </div>
@@ -447,17 +434,45 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: calc(var(--space-8) * 2);
+    padding: var(--space-4);
+    border: calc(var(--border-hair) * 2) dashed color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink-dim);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-media-drop-live,
-  .dnd-media-drop:focus-within {
-    background: var(--metal-wash);
-    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
+  .dnd-media-drop:hover,
+  .dnd-media-drop:focus-visible {
+    outline: none;
+    border-color: var(--metal);
+    color: var(--metal);
+  }
+
+  .dnd-media-progress {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--space-1);
+    margin-block-start: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, transparent, var(--metal), transparent) 0 0 / 40% 100% no-repeat, var(--ground-veil);
+    animation: dnd-media-run 1.2s var(--ease) infinite;
+  }
+
+  @keyframes dnd-media-run {
+    from {
+      background-position: -40% 0, 0 0;
+    }
+
+    to {
+      background-position: 140% 0, 0 0;
+    }
   }
 
   .dnd-media-drop-mark {
@@ -466,16 +481,10 @@
     color: var(--metal);
   }
 
-  .dnd-media-preview {
-    max-inline-size: 100%;
-    max-block-size: min(14rem, 32vh);
-    border-radius: var(--radius-md);
-    object-fit: contain;
-  }
-
   .dnd-media-held {
     display: grid;
     justify-items: center;
+    padding: var(--space-5) var(--space-4);
     gap: var(--space-0);
     min-width: 0;
     max-width: 100%;
@@ -532,5 +541,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-faint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-media-progress {
+      animation: none;
+    }
   }
 </style>

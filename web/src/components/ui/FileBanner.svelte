@@ -34,7 +34,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) calc(var(--space-2) + var(--space-0));
     background: var(--ground-raised);
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
@@ -48,11 +48,9 @@
 
   .dnd-filebanner-name {
     overflow: hidden;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-md);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     text-overflow: ellipsis;
     white-space: nowrap;
