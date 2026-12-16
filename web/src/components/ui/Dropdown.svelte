@@ -107,20 +107,23 @@
 
 <style>
   .dnd-dropdown {
+    --dropdown-row: 1.75em;
     position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
     min-width: 0;
-    min-height: 2.25rem;
+    min-height: var(--dropdown-row);
     border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    color: var(--ink);
+    background: none;
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-dropdown:hover {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
   .dnd-dropdown-glyph,
@@ -131,7 +134,7 @@
   }
 
   .dnd-dropdown-glyph {
-    inset-inline-start: var(--space-3);
+    inset-inline-start: calc(var(--space-2) + var(--space-0));
     color: var(--metal);
   }
 
@@ -143,22 +146,23 @@
   .dnd-dropdown-pick {
     flex: none;
     field-sizing: content;
-    min-height: 2.25rem;
-    padding: var(--space-1) calc(var(--space-5) + var(--space-1)) var(--space-1) var(--space-3);
+    min-height: var(--dropdown-row);
+    padding: 0 calc(var(--space-4) + var(--space-2)) 0 calc(var(--space-2) + var(--space-0));
     border: none;
     border-radius: var(--radius-pill);
     background: none;
     color: inherit;
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: inherit;
+    font-weight: 500;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     appearance: none;
   }
 
   .dnd-dropdown-marked .dnd-dropdown-pick {
-    padding-inline-start: calc(var(--space-6) + var(--space-1));
+    padding-inline-start: calc(var(--space-5) + var(--space-2));
   }
 
   .dnd-dropdown-pick:focus-visible {
