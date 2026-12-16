@@ -37,8 +37,8 @@
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
-  import Shell from '$components/ui/Shell.svelte'
+  import PageHead from '$components/ui/PageHead.svelte'
+  import Shell, { type Crumb } from '$components/ui/Shell.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
 
@@ -642,12 +642,12 @@
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
   backdrop={ground}
+  {crumbs}
+  oncrumb={navigate}
 >
   {#snippet crown()}
     <PageHead
       title={one.title}
-      {crumbs}
-      oncrumb={navigate}
       heading={writing ? heading : undefined}
       {actions}
       center={!writing && line ? center : undefined}
