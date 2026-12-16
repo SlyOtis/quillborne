@@ -3,7 +3,7 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellsInfo, Statistics} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
@@ -311,7 +311,21 @@ export async function rollPassive(name: string, modifier: number) {
   }
 }
 
-export async function rollAttack(name: string, modifier: number, entry?: CountedEntry) {
+/** The attacks whose last roll to hit was a natural 20, so their next damage roll adds the maximum of its dice. */
+export const superCrits = writable<string[]>([])
+
+/** Marks an attack as having rolled a natural 20 to hit, or clears the mark once its damage is rolled. */
+export function putSuperCrit(name: string, on: boolean) {
+  superCrits.update(names => on ? [...names.filter(one => one !== name), name] : names.filter(one => one !== name))
+}
+
+/** Calls a save into the roll log before the damage that rides on it: the DC and the save the targets make. */
+export function postSaveCall(name: string, dc: number, save: string) {
+  writeRollLog('save', `${name}: DC ${dc}, the target makes a ${save} save. Damage follows.`, `DC ${dc}`, dc, dc, String(dc))
+}
+
+/** Rolls an attack into the log and answers the natural roll of the d20. */
+export async function rollAttack(name: string, modifier: number, entry?: CountedEntry): Promise<number> {
   const res = await rollD20();
   const total = res.sum + modifier;
   
@@ -343,9 +357,10 @@ export async function rollAttack(name: string, modifier: number, entry?: Counted
       }
     }));
   }
+  return res.sum;
 }
 
-export async function rollAttackWithAmmo(name: string, modifier: number, ammoId: string, entry?: CountedEntry) {
+export async function rollAttackWithAmmo(name: string, modifier: number, ammoId: string, entry?: CountedEntry): Promise<number> {
   // Consume ammunition first
   consumeAmmunition(ammoId);
   
@@ -353,15 +368,17 @@ export async function rollAttackWithAmmo(name: string, modifier: number, ammoId:
   return rollAttack(name, modifier, entry);
 }
 
-export async function rollDamage(name: string, die: number, amount: number, bonus: number, entry?: CountedEntry) {
+/** Rolls damage into the log; a super crit adds the maximum of the dice on top of the roll. */
+export async function rollDamage(name: string, die: number, amount: number, bonus: number, entry?: CountedEntry, crit = false) {
   const res = await rollDie(die, amount);
-  const totalDamage = res.sum + bonus;
-  
+  const most = crit ? die * amount : 0;
+  const totalDamage = res.sum + bonus + most;
+
   // Determine if it's a critical hit (natural 20 or max damage)
   const maxPossibleDamage = (die * amount) + bonus;
-  const isCritical = res.rolls.some(roll => roll === die) || totalDamage === maxPossibleDamage;
-  
-  writeRollLog('damage', `Rolled ${name} damage ${amount}d${die}`, `${amount}d${die}`, res.sum, totalDamage, res.rolls.join(','), entry);
+  const isCritical = crit || res.rolls.some(roll => roll === die) || totalDamage === maxPossibleDamage;
+
+  writeRollLog('damage', `Rolled ${name} damage ${amount}d${die}${crit ? `, super crit plus ${most}` : ''}`, `${amount}d${die}`, res.sum, totalDamage, res.rolls.join(','), entry);
   
   // Trigger sound and damage display animation
   if (typeof window !== 'undefined') {
@@ -381,10 +398,10 @@ export async function rollDamage(name: string, die: number, amount: number, bonu
   }
 }
 
-export async function rollDamageWithAmmo(name: string, die: number, amount: number, bonus: number, ammoId: string, entry?: CountedEntry) {
+export async function rollDamageWithAmmo(name: string, die: number, amount: number, bonus: number, ammoId: string, entry?: CountedEntry, crit = false) {
   // Note: Ammunition is already consumed in rollAttackWithAmmo
   // This is just for the damage roll when using damage button separately
-  return rollDamage(name, die, amount, bonus, entry);
+  return rollDamage(name, die, amount, bonus, entry, crit);
 }
 
 export function consumeAmmunition(ammoId: string) {
@@ -729,6 +746,11 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
   ].filter(line => line.value);
 }
 
+/** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
+export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
+  return spell.prepared_at ? `Prepared ${new Date(spell.prepared_at).toLocaleString('en-GB', STAMP)}` : '';
+}
+
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */
 export function putStatistics(entry: CountedEntry, count: Parameters<typeof getCountedEntry>[1]) {
   const now = new Date().toISOString();
@@ -978,8 +1000,27 @@ export async function getResolvedRules(): Promise<ResolvedCharacter> {
   return getResolvedCharacter(system, getSheet(character, system))
 }
 
+/** Whether damage takes the character to zero hit points, temporary ones spent first. */
+export function isDownedBy(hp: Pick<CharacterInfo['hp'], 'current' | 'temporary'>, amount: number): boolean {
+  return hp.current - Math.max(0, amount - (hp.temporary || 0)) <= 0
+}
+
+/** What is held after a long rest: concentration and forms end, what lasts on its own stays. */
+export function getHeldAfterLongRest(held: CharacterHeld[]): CharacterHeld[] {
+  return held.filter((one) => one.kind !== 'concentration' && one.kind !== 'form')
+}
+
+/** What is held after damage: at zero hit points concentration ends, otherwise it waits on a save against the most damage taken. */
+export function getHeldAfterDamage(held: CharacterHeld[], amount: number, downed: boolean): CharacterHeld[] {
+  if (downed) return held.filter((one) => one.kind !== 'concentration')
+  return held.map((one) => one.kind === 'concentration' ? { ...one, damage: Math.max(one.damage ?? 0, amount) } : one)
+}
+
 export function putDamage(amount: number) {
   if (!(amount > 0)) return
+
+  const before = get(getCharacterStore().info)
+  const dropped = isDownedBy(before.hp, amount) ? getHeld(before, Date.now()).find((one) => one.kind === 'concentration') : undefined
 
   updateCharacterWithChangeLog(
     'info',
@@ -993,11 +1034,11 @@ export function putDamage(amount: number) {
           temporary: temporary - absorbed,
           current: Math.max(0, info.hp.current - (amount - absorbed))
         },
-        held: info.held?.map((one) => one.kind === 'concentration' ? { ...one, damage: Math.max(one.damage ?? 0, amount) } : one)
+        held: info.held && getHeldAfterDamage(info.held, amount, isDownedBy(info.hp, amount))
       }
     },
     ChangeActions.HP_CHANGE,
-    `Took ${amount} damage`,
+    dropped ? `Took ${amount} damage and fell to 0 HP, ending concentration on ${dropped.title}` : `Took ${amount} damage`,
     { value: amount }
   )
 }
@@ -1024,9 +1065,9 @@ export function putHealing(amount?: number) {
 export function putTemporaryHitPoints(amount: number) {
   updateCharacterWithChangeLog(
     'info',
-    info => ({ ...info, hp: { ...info.hp, temporary: Math.max(0, amount || 0) } }),
+    info => ({ ...info, hp: { ...info.hp, temporary: Math.max(info.hp.temporary || 0, amount || 0) } }),
     ChangeActions.HP_CHANGE,
-    `Set ${amount} temporary HP`,
+    `Gained ${amount} temporary HP, the higher kept`,
     { value: amount }
   )
 }
@@ -1069,6 +1110,20 @@ export function putDeathSave(roll: number, scope: Record<string, number>) {
     ChangeActions.DEATH_SAVE,
     `Rolled ${roll} on a death save`,
     { value: roll }
+  )
+}
+
+/** Sets the death saves by hand, each count kept between zero and the most the system allows. */
+export function putDeathSaves(successes: number, failures: number, scope: Record<string, number>) {
+  const saves = {
+    successes: Math.max(0, Math.min(scope['derived.deathSaveSuccesses'] ?? 3, successes)),
+    failures: Math.max(0, Math.min(scope['derived.deathSaveFailures'] ?? 3, failures))
+  }
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, hp: { ...info.hp, deathSaves: saves } }),
+    ChangeActions.DEATH_SAVE,
+    `Set death saves to ${saves.successes} saved and ${saves.failures} failed`
   )
 }
 
@@ -1115,10 +1170,19 @@ export function putSpellcasting(spells: SpellsInfo) {
   )
 }
 
+/** A spell as it is stored: one that is prepared carries when it was prepared, kept while it stays prepared, and one that is not carries none. */
+export function getPreparedSpell(spell: CharacterSpell, before?: CharacterSpell, now = new Date().toISOString()): CharacterSpell {
+  const prepared = spell.prepared || Boolean(spell.alwaysPrepared)
+  const { prepared_at: _held, ...rest } = spell
+  if (!prepared) return { ...rest, prepared }
+  const kept = before?.prepared || before?.alwaysPrepared ? before.prepared_at ?? spell.prepared_at : undefined
+  return { ...rest, prepared, prepared_at: kept ?? now }
+}
+
 export function postSpell(spell: CharacterSpell) {
   updateCharacterWithChangeLog(
     'spells',
-    spells => [...(spells ?? []), spell],
+    spells => [...(spells ?? []), getPreparedSpell(spell)],
     ChangeActions.SPELL_ADD,
     `Added spell: ${spell.title}`
   )
@@ -1127,7 +1191,7 @@ export function postSpell(spell: CharacterSpell) {
 export function putSpell(spell: CharacterSpell) {
   updateCharacterWithChangeLog(
     'spells',
-    spells => (spells ?? []).map(entry => entry.id === spell.id ? { ...spell, prepared: spell.prepared || Boolean(spell.alwaysPrepared) } : entry),
+    spells => (spells ?? []).map(entry => entry.id === spell.id ? getPreparedSpell(spell, entry) : entry),
     ChangeActions.SPELL_CHANGE,
     `Changed spell: ${spell.title}`
   )
@@ -1173,6 +1237,46 @@ export function getCastingLines(spells: SpellsInfo | undefined, resolved: Resolv
       ...(one.note ? { note: one.note } : {})
     }
   })
+}
+
+export type PreparedCount = {
+  id: string
+  title: string
+  level?: number
+  prepared: number
+  prepares?: number
+  cantrips: number
+  cantripsMax?: number
+}
+
+/** How many spells each casting class keeps prepared and how many cantrips it knows, against its limits; always prepared spells count against nothing. */
+export function getPreparedCounts(spells: CharacterSpell[], classes: SpellcastingClass[]): PreparedCount[] {
+  return classes.map((one) => {
+    const own = spells.filter((spell) => spell.class === one.id && !spell.alwaysPrepared)
+    return {
+      id: one.id,
+      title: one.title,
+      ...(one.level ? { level: one.level } : {}),
+      prepared: own.filter((spell) => spell.level > 0 && spell.prepared).length,
+      ...(one.prepares !== undefined ? { prepares: one.prepares } : {}),
+      cantrips: own.filter((spell) => spell.level === 0).length,
+      ...(one.cantrips !== undefined ? { cantripsMax: one.cantrips } : {})
+    }
+  })
+}
+
+/** Whether a class has room for one more spell of the level: a cantrip against its cantrips, any other against what it prepares; a class without a limit always has room. */
+export function hasPreparedRoom(count: PreparedCount, level: number): boolean {
+  const limit = level === 0 ? count.cantripsMax : count.prepares
+  return limit === undefined || (level === 0 ? count.cantrips : count.prepared) < limit
+}
+
+/** The class a spell is prepared through: the first casting class named in its class list with room for it. Undefined when none of the character's classes names it, null when every one that does is full. */
+export function getPreparingClass(counts: PreparedCount[], names: string[], level: number): string | null | undefined {
+  const words = names.map((one) => one.trim().toLowerCase())
+  const named = counts.filter((one) => words.includes(one.title.trim().toLowerCase()))
+  if (!named.length) return undefined
+  return named.find((one) => hasPreparedRoom(one, level))?.id ?? null
 }
 
 /** The save DC and the attack a spell is cast with: its class's, or the one the system derives when it names none. */
@@ -1347,6 +1451,19 @@ export function postFeatureUse(id: string, optionId?: string, system?: RuleSyste
       { id: form.id, title: form.title, kind: 'form', until: now + form.minutes * 60000 }
     ])
   }
+
+  const title = `${feat?.title ?? 'A feature'}${option ? `: ${option.title}` : ''}`
+  const save = option ? option.save : feat?.uses?.save
+  if (save && system) {
+    const scope = getResolvedCharacter(system, getSheet(getCharacterState(store), system)).scope
+    postSaveCall(title, scope['derived.spellSaveDc'] ?? 0, system.attributes.find((one) => one.id === save)?.short ?? save.toUpperCase())
+  }
+  const roll = option ? option.roll : feat?.uses?.roll
+  if (roll) {
+    const omen = system?.omens?.find((one) => one.feat === id)
+    const reading = omen ? getHeld(get(store.info), Date.now()).find((one) => one.kind === 'omen' && one.id === omen.id) : undefined
+    void rollFormula('roll', reading ? `${title}, ${reading.title}` : title, roll, { part: 'feats', id })
+  }
   return true
 }
 
@@ -1372,6 +1489,21 @@ export function putFeatureSpent(id: string, spent: number, optionId?: string) {
     }),
     ChangeActions.SPELL_SLOT_CHANGE,
     `Set ${spent} uses spent`
+  )
+}
+
+/** Sets the book a feature is printed in; an empty one clears it. */
+export function putFeatureBook(id: string, book: string) {
+  const named = book.trim()
+  updateCharacterWithChangeLog(
+    'feats',
+    feats => feats.map((feat) => {
+      if (feat.id !== id) return feat
+      const { book: _held, ...rest } = feat
+      return named ? { ...rest, book: named } : rest
+    }),
+    ChangeActions.BACKGROUND_CHANGE,
+    named ? `Set the book of a feature to ${named}` : 'Clear the book of a feature'
   )
 }
 
@@ -1508,8 +1640,9 @@ export async function postCast(spell: CharacterSpell, slot: number, resolved: Re
   const casting = resolved ? getSpellCasting(spell, getCastingLines(info.spells, resolved), resolved.scope) : { attack: 0, saveDc: 0 }
   const level = free ? spell.level : Math.max(slot, spell.level)
 
-  if (spell.attack) await rollAttack(spell.title, casting.attack, entry)
-  for (const damage of getCastDice(spell.damage, spell.higherLevel, spell.level, level)) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus, entry)
+  const natural = spell.attack ? await rollAttack(spell.title, casting.attack, entry) : 0
+  if (!spell.attack && spell.save) postSaveCall(spell.title, casting.saveDc, resolved?.system.attributes.find((one) => one.id === spell.save)?.short ?? spell.save.toUpperCase())
+  for (const damage of getCastDice(spell.damage, spell.higherLevel, spell.level, level)) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus, entry, natural === 20)
   for (const healing of getCastDice(spell.healing, spell.higherLevel, spell.level, level)) await rollFormula('heal', `${spell.title} healing`, getDamageFormula(healing), entry)
 
   if (!resolved || free || slot === 0 || !spell.healing?.length) return true
@@ -1521,6 +1654,11 @@ export async function postCast(spell: CharacterSpell, slot: number, resolved: Re
   return true
 }
 
+/** The hit points hit dice give back: the roll and the per die healing, times the system's hit die multiplier. */
+export function getHitDieHealing(roll: number, spend: number, scope: Record<string, number>): number {
+  return Math.max(0, (roll + spend * (scope['derived.hitDieHealing'] ?? 0)) * (scope['derived.hitDieMultiplier'] ?? 1))
+}
+
 export async function postShortRest(dice: number, resolved: ResolvedCharacter) {
   const store = getCharacterStore()
   const die = get(store.info).class?.hitDice?.die || 8
@@ -1530,7 +1668,7 @@ export async function postShortRest(dice: number, resolved: ResolvedCharacter) {
   let healing = 0
   if (spend > 0) {
     const res = await rollDie(die, spend)
-    healing = Math.max(0, res.sum + spend * (resolved.scope['derived.hitDieHealing'] ?? 0))
+    healing = getHitDieHealing(res.sum, spend, resolved.scope)
     writeRollLog('heal', `Spent ${spend} hit dice on a short rest`, `${spend}d${die}`, res.sum, healing, res.rolls.join(','))
   }
 
@@ -1586,7 +1724,8 @@ export async function postLongRest(resolved: ResolvedCharacter) {
         hitDiceSpent: Math.max(0, (info.hp.hitDiceSpent ?? 0) - regain)
       },
       slots: info.slots ? { ...info.slots, expended: 0 } : info.slots,
-      spells: info.spells ? { ...info.spells, expended: {} } : info.spells
+      spells: info.spells ? { ...info.spells, expended: {} } : info.spells,
+      held: info.held && getHeldAfterLongRest(info.held)
     }),
     ChangeActions.LONG_REST,
     'Long rest'
@@ -1608,6 +1747,36 @@ export async function postLongRest(resolved: ResolvedCharacter) {
 
   await postRecharge(getRestRecharges(resolved.system.recharges ?? [], 'long'))
   await postOmens(resolved.system, 'long')
+}
+
+/** Brings every tracked count of the sheet back to full: hit points, hit dice, death saves, slots, uses and inspiration. */
+export function putSheetReset() {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({
+      ...info,
+      inspiration: false,
+      hp: { ...info.hp, current: info.hp.max, temporary: 0, deathSaves: restedDeathSaves, hitDiceSpent: 0 },
+      slots: info.slots ? { ...info.slots, expended: 0 } : info.slots,
+      spells: info.spells ? { ...info.spells, expended: {} } : info.spells
+    }),
+    ChangeActions.LONG_REST,
+    'Reset the sheet'
+  )
+
+  updateCharacterWithChangeLog(
+    'special',
+    special => special ? { ...special, current: special.max } : special,
+    ChangeActions.LONG_REST,
+    'Reset the sheet'
+  )
+
+  updateCharacterWithChangeLog(
+    'feats',
+    feats => (feats ?? []).map(feat => feat.uses ? { ...feat, uses: { ...feat.uses, spent: 0, options: feat.uses.options?.map(option => ({ ...option, spent: 0 })) } } : feat),
+    ChangeActions.LONG_REST,
+    'Reset the sheet'
+  )
 }
 
 /** Rolls a dice expression such as `1d6 + 1` into the roll log and answers its total. */
@@ -1686,6 +1855,67 @@ export async function postItemUse(item: InventoryItem, system: RuleSystem) {
   if (!isConsumable(item, system)) return
   const held = get(getCharacterStore().inventory).find(entry => entry.id === item.id)
   if (held) putItem({ ...held, quantity: held.quantity - 1 })
+}
+
+/** The highest level of spell slot the character holds, zero with none. */
+export function getHighestSlot(spells: SpellsInfo | undefined): number {
+  return Math.max(0, ...Object.entries(spells?.slots ?? {}).filter(([, count]) => Number(count) > 0).map(([level]) => Number(level)))
+}
+
+/** The DC of the check reading a scroll's spell takes: ten and its level when it is above the reader's highest slot, else zero. */
+export function getScrollDc(level: number, highest: number): number {
+  return level > highest ? 10 + level : 0
+}
+
+/**
+ * Reads a spell from a scroll. A spell above the reader's highest slot takes a check with the casting ability against
+ * the scroll's DC; the scroll is used up either way and crumbles on a miss. Answers whether the spell was cast.
+ */
+export async function postScrollRead(item: InventoryItem, spell: ItemSpell, resolved: ResolvedCharacter): Promise<boolean> {
+  const store = getCharacterStore()
+  const spells = get(store.info).spells
+  const dc = getScrollDc(spell.level, getHighestSlot(spells))
+  const entry: CountedEntry = { part: 'inventory', id: item.id }
+  let cast = true
+  if (dc > 0) {
+    const ability = spells?.modifier || spells?.classes?.[0]?.ability || ''
+    const modifier = ability ? resolved.scope[`mod.${getAttributeId(ability)}`] ?? 0 : 0
+    const res = await rollD20()
+    const total = res.sum + modifier
+    cast = total >= dc
+    writeRollLog('ability', `Read ${spell.name} from ${item.title} ${res.formula}, DC ${dc}: ${cast ? 'the spell is cast' : 'the scroll crumbles and the spell is lost'}`, res.formula, res.sum, total, res.rolls.join(','), entry)
+  } else {
+    putStatistics(entry, { use: 1 })
+  }
+  if (cast && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('playSpellCast'))
+  if (cast && spell.attack !== undefined) await rollAttack(spell.name, spell.attack, entry)
+  const held = get(store.inventory).find(one => one.id === item.id)
+  if (held) putItem({ ...held, quantity: held.quantity - 1 })
+  return cast
+}
+
+/** Keeps the trinkets the character carries from the road, and forgets a rolled one that is gone. */
+export function putTrinkets(trinkets: string[]) {
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, trinkets, trinket: info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined }),
+    ChangeActions.INVENTORY_CHANGE,
+    'Changed the trinkets'
+  )
+}
+
+/** Rolls one die over the trinkets into the roll log and marks the one it lands on. */
+export async function postTrinketRoll() {
+  const trinkets = get(getCharacterStore().info).trinkets ?? []
+  if (!trinkets.length) return
+  const res = await rollDie(trinkets.length, 1)
+  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1]}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
+  updateCharacterWithChangeLog(
+    'info',
+    info => ({ ...info, trinket: res.sum - 1 }),
+    ChangeActions.INVENTORY_CHANGE,
+    `Rolled the trinket ${trinkets[res.sum - 1]}`
+  )
 }
 
 export function putCondition(condition: ConditionInfo) {

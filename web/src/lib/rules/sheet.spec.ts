@@ -18,7 +18,7 @@ import longswordDocument from '../../../public/sources/items/longsword.json'
 import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSlotPins, getSpentInventory, getTierId, getWeaponAttacks, getWornSlots, isActionShown } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getGlossaryEntry, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getReplacedAttunement, getRestRecharges, getRollBreakdown, getRollSentence, getSaveNotes, getSheet, getSkillId, getSlotPins, getSpentInventory, getTierId, getWeaponAttacks, getWornSlots, isActionShown } from './sheet'
 import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -153,6 +153,21 @@ describe('what a character wears', () => {
       { kind: 'advantage', title: 'Constitution', note: 'against poison' },
       { kind: 'bonus', title: 'Saving Throws', value: 1 }
     ])
+  })
+
+  it('writes how a save is made, the Cloak of Protection as its own line and the lines summing to the bonus', () => {
+    const cloaked = held(cloak, true, true)
+    const warded = resolve(cloaked)
+    const breakdown = getRollBreakdown('save', 'wis', getAppliedItems([cloaked], core), warded)
+    expect(breakdown?.total).toBe(warded.saves.find((save) => save.id === 'wis')?.value)
+    expect(breakdown?.lines.at(-1)).toEqual({ title: cloak.name, value: 1 })
+    expect(breakdown?.lines.reduce((all, line) => all + line.value, 0)).toBe(breakdown?.total)
+    expect(getRollSentence(breakdown!)).toMatch(/^Wisdom [+-]\d+.* \+ Cloak of Protection \+1 = [+-]\d+\.$/)
+  })
+
+  it('notes a skill held at no tier as not proficient', () => {
+    const skill = bare.skills.find((one) => one.multiplier === 0)!
+    expect(getRollBreakdown('skill', skill.id, [], bare)?.lines[0].note).toBe('not proficient')
   })
 
   it('notes no save for an advantage that names none', () => {
@@ -673,5 +688,19 @@ describe('trinkets', () => {
   it('fall under the quick filter that takes what no other does, and are worn in no slot', () => {
     expect(getItemFilter(charm, core)).toBe('misc')
     expect(getItemSlot(charm, core)).toBe('')
+  })
+})
+
+describe('the glossary of sheet terms', () => {
+  it('finds a term by its kind, title, alias or plural', () => {
+    expect(getGlossaryEntry(core, 'languages', 'Elvish')?.id).toBe('languageElvish')
+    expect(getGlossaryEntry(core, 'armor', 'Shield')?.id).toBe('armorShields')
+    expect(getGlossaryEntry(core, 'tools', "thieves' tools")?.id).toBe('toolThieves')
+  })
+
+  it('keeps a word apart by the row it is written in', () => {
+    expect(getGlossaryEntry(core, 'languages', 'Celestial')?.id).toBe('languageCelestial')
+    expect(getGlossaryEntry(core, 'creatureTypes', 'Celestial')?.id).toBe('creatureCelestial')
+    expect(getGlossaryEntry(core, 'weapons', 'Clubs')).toBeUndefined()
   })
 })

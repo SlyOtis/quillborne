@@ -14,6 +14,8 @@ export type AttributeSpec = {
   min: number
   max: number
   modifier: Expression
+  /** What the attribute stands for, shown when its name is opened. */
+  description?: string
 }
 
 export type SkillSpec = {
@@ -21,6 +23,8 @@ export type SkillSpec = {
   title: string
   attribute: string
   modifier?: Expression
+  /** What the skill covers, shown when its name is opened. */
+  description?: string
 }
 
 export type SaveSpec = {
@@ -35,12 +39,22 @@ export type SenseSpec = {
   title: string
   value: Expression
   unit?: string
+  /** What the sense does, shown when its name is opened. */
+  description?: string
 }
 
 export type TitledSpec = {
   id: string
   title: string
   description?: string
+}
+
+/** A term the sheet defines when it is opened: a language, an armor, weapon or tool proficiency, or a creature type. */
+export type GlossarySpec = TitledSpec & {
+  /** The sheet row the term is written in: `languages`, `armor`, `weapons`, `tools` or `creatureTypes`. */
+  kind: string
+  /** Other ways the term is written. */
+  aliases?: string[]
 }
 
 export type MeasureSpec = TitledSpec & {
@@ -299,6 +313,10 @@ export type RuleSystem = {
   omens?: OmenSpec[]
   /** The coins, worth the most first. */
   coins?: CoinSpec[]
+  /** What any creature can do in a fight, each with the rule it follows. */
+  combat?: TitledSpec[]
+  /** The terms the sheet defines when they are opened. */
+  glossary?: GlossarySpec[]
 }
 
 export type RuleSystemOverlay = Partial<Omit<RuleSystem, 'id' | 'title' | 'version'>> & {

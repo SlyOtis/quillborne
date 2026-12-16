@@ -1,8 +1,9 @@
 import type { ActionType, Character, CharacterAction, CharacterCurrency, CharacterInventoryItem, CharacterProficiency, CharacterSkill, Damage, Proficiency, Range } from '../character.types'
 import { getResolvedCharacter } from './derive'
 import { getExpressionNames, getExpressionValue } from './expression'
+import { getSigned } from './monster'
 import type { ItemGrants } from './item.types'
-import type { ArmorCategorySpec, CharacterSheet, EncumbranceSpec, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem, SlotSpec } from './spec.types'
+import type { ArmorCategorySpec, CharacterSheet, EncumbranceSpec, GlossarySpec, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem, SlotSpec } from './spec.types'
 
 export type AppliedItem = CharacterInventoryItem & { grants: ItemGrants }
 
@@ -133,6 +134,53 @@ export function getSaveNotes(items: AppliedItem[], system: RuleSystem): SaveNote
     ...advantages,
     ...[...bonuses].map(([id, value]): SaveNote => ({ kind: 'bonus', title: system.bonuses?.find((one) => one.id === id)?.title ?? id, value }))
   ]
+}
+
+export type RollLine = { title: string; value: number; note?: string }
+
+export type RollBreakdown = { lines: RollLine[]; total: number }
+
+/**
+ * How a save or a skill modifier is made: the attribute's modifier, noted when the character is not proficient, the
+ * proficiency bonus at the tier it is held, each applying item's bonus the formula reads, and whatever else the formula
+ * adds as one more line, so the lines always sum to the total.
+ */
+export function getRollBreakdown(part: 'save' | 'skill', id: string, items: AppliedItem[], resolved: ResolvedCharacter): RollBreakdown | null {
+  const entry = (part === 'save' ? resolved.saves : resolved.skills).find((one) => one.id === id)
+  const spec = (part === 'save' ? resolved.system.saves : resolved.system.skills).find((one) => one.id === id)
+  if (!entry || !spec) return null
+
+  const tier = resolved.system.proficiencyTiers.find((one) => one.id === entry.tier)
+  const attribute = resolved.attributes.find((one) => one.id === entry.attribute)
+  const lines: RollLine[] = [{
+    title: attribute?.title ?? entry.attribute,
+    value: resolved.scope[`mod.${entry.attribute}`] ?? 0,
+    note: entry.multiplier > 0 ? undefined : (tier?.title ?? 'not proficient').toLowerCase()
+  }]
+  if (entry.multiplier > 0) lines.push({ title: tier?.title ?? 'Proficient', value: resolved.proficiency * entry.multiplier })
+
+  const read = new Set(getExpressionNames(spec.modifier ?? `mod.${spec.attribute} + prof * tier`))
+  for (const item of items) {
+    const value = item.grants.bonuses.filter((one) => read.has(`bonus.${one.id}`)).reduce((all, one) => all + one.value, 0)
+    if (value !== 0) lines.push({ title: item.title, value })
+  }
+
+  const counted = lines.reduce((all, line) => all + line.value, 0)
+  if (counted !== entry.value) lines.push({ title: 'Other', value: entry.value - counted })
+  return { lines, total: entry.value }
+}
+
+/** A breakdown written out as one sentence: `Wisdom +4 + Proficient +4 + Cloak of Protection +1 = +9.` */
+export function getRollSentence(breakdown: RollBreakdown): string {
+  const parts = breakdown.lines.map((line) => `${line.title} ${getSigned(line.value)}${line.note ? ` (${line.note})` : ''}`)
+  return `${parts.join(' + ')} = ${getSigned(breakdown.total)}.`
+}
+
+/** The term the system defines for a word written in a sheet row of that kind, by its title or one of its aliases, singular or plural. */
+export function getGlossaryEntry(system: RuleSystem, kind: string, word: string): GlossarySpec | undefined {
+  const wanted = word.trim().toLowerCase()
+  const names = [wanted, wanted.replace(/s$/, ''), `${wanted}s`]
+  return (system.glossary ?? []).find((one) => one.kind === kind && [one.title, ...(one.aliases ?? [])].some((name) => names.includes(name.toLowerCase())))
 }
 
 /** The system's armor category a carried item is, from its own field or else the first of its tags the system names. */

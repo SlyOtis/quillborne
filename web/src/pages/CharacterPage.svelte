@@ -24,7 +24,7 @@
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
   import AdditionalSlots from "$character-sheet/main_tabs/AdditionalSlots.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getCharacterStore, getFeatLeft, getHeld, postLongRest, putFeatureSpent, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, getFeatLeft, getHeld, postLongRest, putFeatureSpent, putSheetReset, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
   import Carried from "$character-sheet/Carried.svelte";
   import { getRulesStore } from "$lib/rules/store";
@@ -145,7 +145,7 @@
   const carved = $derived($sheetLayout === 'sheet');
   const paged = $derived(loaded && view === 'sheet' && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
-  const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
+  const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
   const crowned = $derived(carved || leaf === PAGES[0].id);
   const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -378,6 +378,20 @@
   const portraits = $derived([...new Set([$info.imageUrl, ...($info.pictures ?? []).map((one) => one.url)].filter((one): one is string => Boolean(one)))])
   let shortResting = $state(false)
 
+  let resetting = $state(false)
+  let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+  function resetSheet() {
+    clearTimeout(resetTimer)
+    if (!resetting) {
+      resetting = true
+      resetTimer = setTimeout(() => (resetting = false), 3000)
+      return
+    }
+    resetting = false
+    putSheetReset()
+  }
+
   function longRest() {
     if (!$rules.resolved) return
     postLongRest($rules.resolved)
@@ -572,31 +586,27 @@
 
 {#snippet marks()}
   <span class="sheet-marks" aria-label="Spell slots and limited use features">
-    <span class="sheet-marks-row">
-      {#each SLOT_LEVELS as level (level)}
-        <AdditionalSlots {level} view="dots" />
-      {/each}
-      <AdditionalSlots view="dots" />
-    </span>
-    <span class="sheet-marks-row">
-      <Inspiration />
-      {#each limited as feat (feat.id)}
-        {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
-        {#if own.length}
-          {#each own as option (option.id)}
-            <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={(current) => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
-          {/each}
-        {:else}
-          <Pool title={feat.title} max={feat.uses?.max ?? 0} current={getFeatLeft($feats, feat)} view="dots" onput={(current) => putFeatureSpent(feat.id, (feat.uses?.max ?? 0) - current)} />
-        {/if}
-      {/each}
-      {#if $special && $special.max > 0}
-        <Pool title={$special.name} note={$special.regain} max={$special.max} current={$special.current} view="dots" onput={(current) => special.update((held) => ({ ...held, current }))} />
+    {#each SLOT_LEVELS as level (level)}
+      <AdditionalSlots {level} view="dots" />
+    {/each}
+    <AdditionalSlots view="dots" />
+    <Inspiration />
+    {#each limited as feat (feat.id)}
+      {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
+      {#if own.length}
+        {#each own as option (option.id)}
+          <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={(current) => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
+        {/each}
+      {:else}
+        <Pool title={feat.title} max={feat.uses?.max ?? 0} current={getFeatLeft($feats, feat)} view="dots" onput={(current) => putFeatureSpent(feat.id, (feat.uses?.max ?? 0) - current)} />
       {/if}
-      {#each counters as pool (pool.id)}
-        <Pool title={pool.title} note={pool.description} max={pool.max} current={pool.remaining} view="dots" />
-      {/each}
-    </span>
+    {/each}
+    {#if $special && $special.max > 0}
+      <Pool title={$special.name} note={$special.regain} max={$special.max} current={$special.current} view="dots" onput={(current) => special.update((held) => ({ ...held, current }))} />
+    {/if}
+    {#each counters as pool (pool.id)}
+      <Pool title={pool.title} note={pool.description} max={pool.max} current={pool.remaining} view="dots" />
+    {/each}
   </span>
 {/snippet}
 
@@ -738,6 +748,12 @@
       <span class="sheet-tool-word">Copy this character</span>
     </button>
     {#if owned}
+      <button type="button" class="sheet-tool" class:sheet-tool-warn={resetting} onclick={resetSheet}>
+        <span class="sheet-tool-glyph"><Glyph name="revert" size="sm" /></span>
+        <span class="sheet-tool-word">{resetting ? 'Press again to reset' : 'Reset the whole sheet'}</span>
+      </button>
+    {/if}
+    {#if owned}
       <button type="button" class="sheet-tool" disabled={working} onclick={() => (deleting = true)}>
         <span class="sheet-tool-glyph"><Glyph name="remove" size="sm" /></span>
         <span class="sheet-tool-word">Delete this character</span>
@@ -773,7 +789,7 @@
             {@render named()}
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">Level {$info.level || 1} · {kin}</span>
+            <span class="sheet-kin">{kin}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -977,6 +993,11 @@
     opacity: 0.5;
   }
 
+  .sheet-tool-warn .sheet-tool-word,
+  .sheet-tool-warn .sheet-tool-glyph {
+    color: var(--state-bad);
+  }
+
   .sheet-tool-glyph {
     display: flex;
     flex: none;
@@ -1078,7 +1099,7 @@
 
   .sheet-crown {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
@@ -1087,7 +1108,7 @@
 
   .sheet-lines {
     display: grid;
-    flex: 1 1 12rem;
+    flex: 0 1 auto;
     gap: var(--space-1);
     min-width: 0;
   }
@@ -1204,7 +1225,8 @@
   .sheet-head-tools {
     display: flex;
     flex-wrap: nowrap;
-    flex: 0 1 auto;
+    flex: 1 1 0;
+    justify-content: flex-end;
     min-width: 0;
     align-items: center;
     gap: var(--space-1);
@@ -1352,25 +1374,20 @@
   .sheet-marks {
     display: flex;
     flex: 0 1 auto;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: var(--space-1);
-    min-width: 0;
-    margin-inline-end: var(--space-2);
-  }
-
-  .sheet-marks-row {
-    display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-3);
+    gap: 0 var(--space-3);
     min-width: 0;
-    max-inline-size: 100%;
+    max-inline-size: min(62vw, 47.5rem);
+    block-size: 1lh;
+    margin-inline-end: var(--space-2);
     overflow: hidden;
+    font-size: var(--text-xs);
+    line-height: 1.5;
   }
 
-  .sheet-marks-row:empty {
+  .sheet-marks:empty {
     display: none;
   }
 
@@ -1487,6 +1504,16 @@
 
     .sheet-pill:first-child {
       flex: 1 1 auto;
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    .sheet-crown {
+      flex-wrap: wrap;
+    }
+
+    .sheet-lines {
+      flex: 1 1 12rem;
     }
 
     .sheet-marks {

@@ -4,9 +4,12 @@
   import type {CharacterContext} from "$lib/types";
   import type {Character, Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
+  import type {ItemSpell} from "$lib/rules/item.types";
+  import type {MarMediaAsset} from "@nimling/marblocks/core";
+  import {getAssets, postFile} from "$lib/api";
   import {getArmorClassBreakdown, getAttunement, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item} from "$lib/resources";
-  import {counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
+  import {counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {putQuery, query} from "$lib/navigation";
   import {Party, getPurseChange, type Purse} from "$lib/party.svelte";
@@ -15,6 +18,7 @@
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
   import GalleryDialog from "$components/GalleryDialog.svelte";
+  import MediaDialog from "$components/MediaDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -36,7 +40,7 @@
 
   type InventoryItem = Character['inventory'][number]
 
-  const {inventory} = getContext<CharacterContext>('character')
+  const {inventory, info} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
   let coins = $derived(($rules.system?.coins ?? []).map(coin => ({...coin, id: coin.id as Currency})))
@@ -184,7 +188,18 @@
   }
 
   function useItem(item: InventoryItem) {
-    if ($rules.system) void postItemUse(item, $rules.system)
+    const scroll = getScrollSpell(item)
+    if (scroll && $rules.resolved) void postScrollRead(item, scroll, $rules.resolved)
+    else if ($rules.system) void postItemUse(item, $rules.system)
+  }
+
+  function getScrollSpell(item: InventoryItem): ItemSpell | undefined {
+    return item.type === 'scroll' ? item.grants?.spells[0] : undefined
+  }
+
+  function getScrollLine(spell: ItemSpell): string {
+    const dc = getScrollDc(spell.level, getHighestSlot($info.spells))
+    return dc ? `a check against DC ${dc}, as level ${spell.level} is above your highest slot; it crumbles on a miss` : 'no check, the spell is within your slots'
   }
 
   function isAsked(item: InventoryItem): boolean {
@@ -236,12 +251,53 @@
   }
 
   function getFace(item: InventoryItem): string {
-    return getOrigin(item)?.image || categories.find(one => one.id === item.type)?.art || ''
+    return item.image || getOrigin(item)?.image || categories.find(one => one.id === item.type)?.art || ''
   }
 
   function getPictures(item: InventoryItem): string[] {
-    const held = getOrigin(item)?.images ?? []
-    return held.length ? held : [getFace(item)]
+    const held = [item.image ?? '', ...(getOrigin(item)?.images ?? [])].filter(Boolean)
+    return held.length ? [...new Set(held)] : [getFace(item)]
+  }
+
+  const ITEM_STYLE = ' Hyper realistic product photograph, single subject centered on a dark weathered wooden surface, soft warm side light, shallow depth of field, earthy brown, rust and moss tones, dirt and wear clearly visible, no grey tones, square 1:1, no people, no text, no watermark.'
+  let imagingId = $state('')
+  let imaged = $derived($inventory.find(item => item.id === imagingId) ?? null)
+  let choosing = $state(false)
+  let prompting = $state(false)
+  let copied = $state(false)
+  let draftTrinket = $state('')
+  let trinkets = $derived($info.trinkets ?? [])
+
+  function getPrompt(item: InventoryItem): string {
+    return `${item.title}. ${item.description ?? ''}`.trim() + ITEM_STYLE
+  }
+
+  function openImaging(item: InventoryItem) {
+    imagingId = item.id
+    prompting = false
+    copied = false
+  }
+
+  async function copyPrompt(item: InventoryItem) {
+    try {
+      await navigator.clipboard.writeText(getPrompt(item))
+      copied = true
+      setTimeout(() => (copied = false), 1500)
+    } catch {
+      prompting = true
+    }
+  }
+
+  function putImage(asset: MarMediaAsset | null) {
+    choosing = false
+    if (asset && imaged) putItem({...imaged, image: asset.url})
+  }
+
+  function postTrinket(event: SubmitEvent) {
+    event.preventDefault()
+    const text = draftTrinket.trim()
+    draftTrinket = ''
+    if (text) putTrinkets([...trinkets, text])
   }
 
   function openPicture(item: InventoryItem) {
@@ -517,6 +573,33 @@
                 <p class="cards-empty">{asked || quick ? 'Nothing in the inventory answers to that.' : 'Nothing carried yet. Add an item to fill the pack.'}</p>
             {/if}
         </div>
+        <section class="bonds dnd-frame" aria-label="Trinkets from the road">
+            <h3 class="gh">
+                <Glyph name="dice" size="sm" />Trinkets from the road
+                <span class="gh-note">{trinkets.length}</span>
+                <IconBtn title={trinkets.length ? `Roll a d${trinkets.length} trinket` : 'Add a trinket to roll one'} disabled={!trinkets.length} onclick={() => void postTrinketRoll()}>
+                    <Glyph name="dice" size="sm" />
+                </IconBtn>
+            </h3>
+            <ol class="bonds-list">
+                {#each trinkets as one, at (at)}
+                    <li class="bond" class:bond-on={at === $info.trinket}>
+                        <span class="trinket-num">{at + 1}</span>
+                        <span class="bond-name"><b>{one}</b></span>
+                        {#if at === $info.trinket}<span class="tag tag-on">Rolled</span>{/if}
+                        <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at))} />
+                    </li>
+                {:else}
+                    <li class="bond bonds-none">No trinkets yet. Add what the road gave them, then roll one.</li>
+                {/each}
+            </ol>
+            <form class="trinkets-add" onsubmit={postTrinket}>
+                <Field label="Add a trinket" id="trinket-new">
+                    <input id="trinket-new" type="text" maxlength="160" placeholder="A tin whistle that calls lost small animals" bind:value={draftTrinket} />
+                </Field>
+                <Button variant="secondary" size="sm" type="submit" disabled={!draftTrinket.trim()}>Add</Button>
+            </form>
+        </section>
         {#if attunement}
             <section class="bonds dnd-frame" aria-label="Attunement" bind:this={bonds}>
                 <h3 class="gh"><Glyph name="link" size="sm" />Attunement</h3>
@@ -552,6 +635,43 @@
         {/if}
     {/if}
 </div>
+
+
+<BaseDialog isOpen={Boolean(imaged)} onClose={() => (imagingId = '')} title={imaged?.title ?? 'Picture'} width="min(26rem, 94vw)">
+    {#if imaged}
+        <div class="imaging">
+            <button type="button" class="imaging-face" title="Upload a picture of {imaged.title}" onclick={() => (choosing = true)}>
+                {#if imaged.image}
+                    <StoredImage src={imaged.image} alt={imaged.title} />
+                {:else}
+                    <Glyph name={getEquipIcon(imaged.type)} size="lg" />
+                    <span>Click to upload</span>
+                {/if}
+            </button>
+            {#if prompting}
+                <Field label="Image prompt" id="item-prompt" help="Copy it into the image model you use">
+                    <textarea id="item-prompt" rows="5" readonly value={getPrompt(imaged)}></textarea>
+                </Field>
+            {/if}
+            <div class="imaging-acts">
+                <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
+                {#if imaged.image}
+                    <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
+                {/if}
+            </div>
+        </div>
+    {/if}
+</BaseDialog>
+
+{#if choosing && imaged}
+    <MediaDialog
+        kind="image"
+        current={imaged.image}
+        getAssets={(query, wanted) => getAssets(query, wanted, {kind: 'user'})}
+        uploadFile={(file) => postFile(file, {kind: 'user'})}
+        onclose={putImage}
+    />
+{/if}
 
 <BaseDialog bind:isOpen={adding} title="Add an item" width="min(56rem, 94vw)" maxHeight="88vh">
     <div class="picker">
@@ -794,7 +914,7 @@
                     <span class="tag tag-count" title="Quantity">×{item.quantity}</span>
                 {/if}
                 {#if isUsed(item)}
-                    <Sigil size="sm" tone="verdigris" title={shared ? `Take ${item.title} and use it` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
+                    <Sigil size="sm" tone="verdigris" title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
                         <Glyph name={getEquipIcon(item.type)} size="sm" />
                     </Sigil>
                 {:else if item.equippable}
@@ -863,6 +983,12 @@
                                     <Button variant="secondary" size="sm" title="Attune to {item.title}" onclick={() => attune(item)}>Attune</Button>
                                 {/if}
                             {/if}
+                            {#if item.type === 'scroll'}
+                                {#each item.grants?.spells ?? [] as spell (spell.name)}
+                                    <Button variant="secondary" size="sm" title="Read {spell.name}: {getScrollLine(spell)}" disabled={!$rules.resolved} onclick={() => $rules.resolved && void postScrollRead(item, spell, $rules.resolved)}>Read {spell.name}</Button>
+                                {/each}
+                            {/if}
+                            <Button variant="ghost" size="sm" title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>Picture</Button>
                             <Button variant="ghost" size="sm" title="Show {item.title}" onclick={() => openDrawer(item)}>Details</Button>
                             <Button variant="danger" size="sm" title="Remove {item.title}" onclick={() => deleteItem(item.id)}>Remove</Button>
                         {/if}
@@ -1392,6 +1518,71 @@
         .card-name {
             white-space: normal;
         }
+    }
+
+    .trinket-num {
+        flex: none;
+        min-inline-size: 1.5em;
+        font-family: var(--font-figures);
+        font-weight: 600;
+        text-align: center;
+        color: var(--metal);
+    }
+
+    .trinkets-add {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-2);
+    }
+
+    .trinkets-add > :global(:first-child) {
+        flex: 1 1 auto;
+    }
+
+    .imaging {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding: var(--space-5);
+    }
+
+    .imaging-face {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        aspect-ratio: 1;
+        overflow: hidden;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-md);
+        background: var(--ground-raised);
+        color: var(--ink-faint);
+        font: inherit;
+        font-size: var(--text-sm);
+        cursor: pointer;
+    }
+
+    .imaging-face:hover {
+        color: var(--ink);
+    }
+
+    .imaging-face:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .imaging-face :global(img) {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+
+    .imaging-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
     }
 
     .bonds {

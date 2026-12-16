@@ -1,7 +1,7 @@
 <script lang="ts">
   import {rollSave} from "$lib/engine";
 
-  const {title, short, modifier, proficient}: {
+  const {title, short, modifier, proficient, open = false, oninfo}: {
     /** The name of the save, written in the roll log. */
     title: string
     /** The caps abbreviation shown on the row. */
@@ -10,6 +10,10 @@
     modifier: number
     /** Marks the save as one the character is proficient in. */
     proficient: boolean
+    /** Whether its definition is showing. */
+    open?: boolean
+    /** Opens what the save is and how its bonus is made. */
+    oninfo?: () => void
   } = $props()
 
   const sign = $derived(modifier < 0 ? '' : '+')
@@ -22,7 +26,7 @@
 
 <div class="save" class:save-proficient={proficient}>
   <span class="save-pip"></span>
-  <span class="save-short">{short}</span>
+  <button type="button" class="save-short" title="What the {title} save is" aria-expanded={open} onclick={oninfo}>{short}</button>
   <button type="button" class="save-bonus" title="Roll {title} save" onclick={roll}>{sign}{modifier}</button>
 </div>
 
@@ -51,11 +55,27 @@
 
   .save-short {
     flex: 1;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color var(--speed) var(--ease);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-align: start;
     color: var(--ink-dim);
+  }
+
+  .save-short:hover {
+    color: var(--metal-bright);
+  }
+
+  .save-short:focus-visible {
+    outline: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--focus-ring);
   }
 
   .save-bonus {

@@ -18,6 +18,7 @@
   import type { CharacterPicture } from "$lib/character.types";
   import { putQuery, query } from "$lib/navigation";
   import { navigate } from "sly-svelte-location-router";
+  import { aiService, getReadPicture, hasReplicateKey } from "$lib/ai";
 
   const {background, info} = getContext<CharacterContext>('character')
 
@@ -42,6 +43,7 @@
   let uploading = $state(false)
   let editing = $state<CharacterPicture | null>(null)
   let draftTag = $state('')
+  let describing = $state<string[]>([])
 
   function getPictures(content: string): string[] {
     return Object.values(marDocumentFromJson(content).blocks ?? {})
@@ -87,6 +89,20 @@
       uploading = false
     }
     if (urls.length) postPictures(urls)
+    if ($hasReplicateKey) for (const url of urls) describe({url}, false)
+  }
+
+  function describe(picture: CharacterPicture, force: boolean) {
+    if (describing.includes(picture.url)) return
+    describing = [...describing, picture.url]
+    aiService.postPictureReading(picture.url)
+      .then((reading) => {
+        const next = getReadPicture(kept.find((one) => one.url === picture.url) ?? picture, reading, force, getTag, TAG_COUNT)
+        putPicture(next)
+        if (editing?.url === next.url) editing = {...next, tags: [...(next.tags ?? [])]}
+      })
+      .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)))
+      .finally(() => (describing = describing.filter((one) => one !== picture.url)))
   }
 
   function openEditor(picture: CharacterPicture) {
@@ -169,6 +185,9 @@
 {/snippet}
 
 {#snippet notes()}
+    <Field label="Alignment" id="character-alignment" help="Written after the class under the name">
+        <input id="character-alignment" value={$info.alignment ?? ''} placeholder="Neutral Good" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} />
+    </Field>
     <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
         <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
     </Field>
@@ -190,7 +209,9 @@
                     <div class="dnd-story-picture" class:dnd-story-picture-main={main}>
                         <button type="button" class="dnd-story-picture-face" title={picture.title || `Show picture ${at + 1} of ${$info.name || 'the character'}`} onclick={() => openPicture(at)}>
                             <StoredImage src={picture.url} alt={picture.title || $info.name || 'Character'} />
-                            {#if picture.title || picture.tags?.length}
+                            {#if describing.includes(picture.url)}
+                                <span class="dnd-story-picture-word">Describing</span>
+                            {:else if picture.title || picture.tags?.length}
                                 <span class="dnd-story-picture-word">{picture.title || picture.tags?.slice(0, 4).join(', ')}</span>
                             {/if}
                         </button>
@@ -281,6 +302,7 @@
                     <IconBtn title="Add the tag" disabled={!getTag(draftTag)} onclick={postTag}><Glyph name="add" size="sm" /></IconBtn>
                 </div>
                 <div class="dnd-story-editor-acts">
+                    <IconBtn title={$hasReplicateKey ? (describing.includes(editing.url) ? 'Describing the picture' : 'Describe it again with AI, on your Replicate key') : 'Add a Replicate key on your profile to describe pictures with AI'} disabled={!$hasReplicateKey || describing.includes(editing.url)} onclick={() => { if (editing) describe(editing, true) }}><Glyph name="sparkles" size="sm" /></IconBtn>
                     <IconBtn title="Use as portrait" active={editing.url === $info.imageUrl} onclick={() => { if (editing) putPortrait(editing.url); editing = null }}><Glyph name="user" size="sm" /></IconBtn>
                     {#if isRemovable(editing)}
                         <IconBtn title="Delete the picture" tone="bane" onclick={deleteEditing}><Glyph name="trash" size="sm" /></IconBtn>
