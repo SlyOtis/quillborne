@@ -56,8 +56,7 @@
     '^': { type: 'monster', word: 'monster', label: 'Monsters', glyph: 'claw' }
   };
 
-  const SYNTAX: { cap: string; word?: string; does: string }[] = [
-    ...Object.entries(SIGILS).map(([cap, one]) => ({ cap, word: `${one.word}:`, does: one.label.toLowerCase() })),
+  const MODIFIERS: { cap: string; does: string }[] = [
     { cap: '#', does: 'tag' },
     { cap: '-', does: 'exclude' }
   ];
@@ -506,8 +505,13 @@
 
   <div class="foot">
     <span class="syntax">
-      {#each SYNTAX as one (one.cap)}
-        <span class="keys"><kbd class="cap">{one.cap}</kbd>{#if one.word}<kbd class="cap">{one.word}</kbd>{/if} {one.does}</span>
+      {#each Object.entries(SIGILS) as [cap, one] (cap)}
+        <span class="kind" title="{cap} or {one.word}: finds {one.label.toLowerCase()}"><kbd class="cap">{cap}</kbd>{one.word}</span>
+      {/each}
+    </span>
+    <span class="mods">
+      {#each MODIFIERS as one (one.cap)}
+        <span class="mod"><kbd class="cap">{one.cap}</kbd>{one.does}</span>
       {/each}
     </span>
     <span class="foot-keys">
@@ -745,8 +749,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-2) var(--space-4);
     padding: var(--space-2) var(--space-4);
     border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     font-size: var(--text-xs);
@@ -754,17 +757,44 @@
   }
 
   .syntax,
+  .mods,
   .foot-keys {
     display: inline-flex;
     flex-wrap: wrap;
-    flex-shrink: 0;
     max-width: 100%;
     align-items: center;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-1);
   }
 
   .foot-keys {
+    gap: var(--space-1) var(--space-3);
     margin-inline-start: auto;
+  }
+
+  .kind,
+  .mod {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-end: var(--space-2);
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+  }
+
+  .kind > .cap,
+  .mod > .cap {
+    padding-inline-end: var(--space-1);
+    background: none;
+    color: inherit;
+  }
+
+  .kind {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .mod {
+    background: color-mix(in srgb, var(--verdigris) 13%, transparent);
+    color: var(--verdigris);
   }
 
   .keys {
