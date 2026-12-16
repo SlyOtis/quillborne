@@ -244,22 +244,12 @@
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', $userCampaigns.length, tables)}
-      <div class="dnd-menu-tree">
-        <Tree
-          rows={[{ id: 'monsters', title: 'Monsters', glyph: 'claw' }]}
-          on={steps[0] === 'monsters' ? 'monsters' : ''}
-          onopen={() => navigate('/main/monsters')}
-        />
-      </div>
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'spells', title: 'Spells', glyph: 'sparkles' }]} on={steps[0] === 'spells' ? 'spells' : ''} onopen={() => navigate('/main/spells')} />
-      </div>
+      <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
       {#if mine.length > 1}
         {@render section('characters', 'Characters', mine.length, roster)}
       {/if}
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'items', title: 'Items', glyph: 'chest' }]} on={steps[0] === 'items' ? 'items' : ''} onopen={() => navigate('/main/items')} />
-      </div>
+      <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
     {:else}
       <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
       {#if loading}
@@ -310,7 +300,7 @@
 </nav>
 
 {#snippet section(id: string, title: string, count: number, body: Snippet)}
-  <Fold {title} {count} variant="row" open={open.includes(id)} ontoggle={() => toggle(id)}>
+  <Fold {title} {count} variant="row" empty={count === 0} open={open.includes(id)} ontoggle={() => toggle(id)}>
     {@render body()}
   </Fold>
 {/snippet}
@@ -336,14 +326,14 @@
 {/snippet}
 
 {#snippet roster()}
-  <div class="dnd-scroll dnd-menu-tree">
+  <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
     <Tree rows={mine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
 {#snippet tables()}
   {#if $userCampaigns.length > 0}
-    <div class="dnd-scroll dnd-menu-tree">
+    <div class="dnd-scroll dnd-menu-tree dnd-menu-kids">
       <Tree
         rows={$userCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
         on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
@@ -371,16 +361,16 @@
   .dnd-menu-rail {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: stretch;
     min-width: 0;
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--menu-pad);
   }
 
   .dnd-menu-rail-acts {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    padding-inline-end: var(--space-3);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-menu-body {
@@ -394,6 +384,14 @@
   .dnd-menu-tree {
     max-height: calc(var(--menu-row) * var(--menu-rows));
     overflow-y: auto;
+  }
+
+  .dnd-menu-entry {
+    padding-inline-start: var(--space-2);
+  }
+
+  .dnd-menu-kids {
+    padding-inline-start: calc(var(--space-2) + var(--space-0));
   }
 
   .dnd-menu-note {

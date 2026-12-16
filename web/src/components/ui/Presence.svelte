@@ -92,7 +92,7 @@
     font-weight: 600;
     color: var(--ink-dim);
     user-select: none;
-    transition: transform var(--speed) var(--ease), color var(--speed) var(--ease);
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-presence-item ~ .dnd-presence-item {
@@ -106,7 +106,6 @@
   button.dnd-presence-item:hover {
     z-index: 3;
     color: var(--ink);
-    transform: translateY(calc(var(--space-0) * -1));
   }
 
   button.dnd-presence-item:focus-visible {

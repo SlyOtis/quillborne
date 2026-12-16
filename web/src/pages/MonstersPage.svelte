@@ -683,7 +683,8 @@
   .lair-fold {
     display: grid;
     flex: 1 1 100%;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     min-width: 0;
     margin-block-start: calc(var(--space-3) * -1);
     opacity: 0;
@@ -694,7 +695,7 @@
   }
 
   .lair-fold-open {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
     margin-block-start: 0;
     opacity: 1;
   }
