@@ -111,7 +111,7 @@ const sigilGlyphs = (source: string): string[] =>
   (source.match(/<Sigil[\s\S]*?<\/Sigil>/g) ?? []).flatMap((block) => [...block.matchAll(/<Glyph name="([^"]+)"/g)].map((match) => match[1]))
 
 const bar: [string, string, number][] = [
-  ['the frame handles', region(read('src/components/Frame.svelte'), '<header class="dnd-shell-bar">', '</header>'), 4]
+  ['the frame handles', region(read('src/components/Frame.svelte'), '<header class="dnd-shell-bar">', '</header>'), 5]
 ]
 
 describe('no bar call site decides the sigil design', () => {
