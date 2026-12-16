@@ -20,7 +20,7 @@
 
   let loading = $state(false)
   let error = $state<string | null>(null)
-  let open = $state($query.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages', 'maps'])
+  let open = $state($query.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
   let reached = $state('')
   const hunt = $derived($query.get('menuSearch') ?? '')
 
@@ -215,21 +215,25 @@
     steps[0] === 'campaign' && steps[1] === campaignId && $query.get('tab') === 'maps' ? ($query.get('map') ?? shownMaps[0]?.id ?? '') : ''
   )
 
-  function getMapActs(row: TreeRow) {
-    return [{ title: row.title, items: [{ value: 'open', label: 'Open' }] }]
+  const campaignRows = $derived([...pages, ...mapRows].sort((a, b) => a.title.localeCompare(b.title)))
+
+  function isMap(id: string): boolean {
+    return shownMaps.some((one) => one.id === id)
   }
 
-  function openMap(id: string) {
-    navigate(`/main/campaign/${campaignId}?tab=maps&map=${id}`)
+  function openRow(id: string) {
+    if (isMap(id)) navigate(`/main/campaign/${campaignId}?tab=maps&map=${id}`)
+    else openPage(id)
   }
 
   function getPageActs(row: TreeRow) {
+    if (isMap(row.id)) return [{ title: row.title, items: [{ value: 'open', label: 'Open' }] }]
     return [{ title: row.title, items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
   }
 
   function pickPageAct(value: string, row: TreeRow) {
     if (value === 'pin') putPinned(row.id)
-    else openPage(row.id)
+    else openRow(row.id)
   }
 
   function openCharacter(characterId: string) {
@@ -306,8 +310,7 @@
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', pagesTitle, kept.length, pagesTree)}
-        {@render section('maps', 'Maps', shownMaps.length, mapsTree)}
+        {@render section('pages', pagesTitle, kept.length + shownMaps.length, pagesTree)}
       {/if}
       <div class="dnd-menu-tree dnd-menu-entry">
         <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
@@ -364,11 +367,7 @@
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
-{/snippet}
-
-{#snippet mapsTree()}
-  <Tree rows={mapRows} on={mapOpen} search={hunt} acts={getMapActs} onact={(value, row) => openMap(row.id)} onopen={openMap} />
+  <Tree rows={campaignRows} on={mapOpen || scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openRow} />
 {/snippet}
 
 {#snippet roster()}
