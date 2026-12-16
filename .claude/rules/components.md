@@ -62,7 +62,7 @@ A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped
 
 - Good: a `Button` that will not fit gets a prop on `Button`, or the fix lands in `Button`. Bad: a `<span>` or a `<div>` around it with flex, padding or a width.
 - Good: a new colour is a token in `:root` and in all five themes. Bad: a hex, an `rgb()` or a branch on `data-theme` in a component.
-- Good: state a reader can return to lives in a query parameter. Bad: a view, a sort or a selection kept only in component state.
+- Good: every tab, search, filter, sort, view and sub navigation of a page lives in the router or the address, as a path segment or a query parameter named for what it holds with a readable value, and every section is reached by its `#` hash. Bad: any of them kept only in component state, or a key that does not say what it holds.
 - Good: a page shows what the api answered. Bad: a component that filters rows by who may see them.
 
 ## Seen before done
