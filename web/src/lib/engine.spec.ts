@@ -129,7 +129,10 @@ import {
   putSuperCrit,
   rollAttack,
   rollDamage,
-  superCrits
+  superCrits,
+  rollTally,
+  putRollTally,
+  deleteRollLog
 } from './engine'
 
 const vault = (): Character => {
@@ -1148,5 +1151,18 @@ describe('the attack cards rolling as one', () => {
 
     expect(postFeatureUse('channel-divinity', 'turn', system)).toBe(true)
     expect(logged()[1]).toMatch(/^Channel Divinity: Turn Undead: DC \d+, the target makes a WIS save\. Damage follows\.$/i)
+  })
+})
+
+describe('the tally this device keeps beside the log', () => {
+  it('adds damage taken, slots and uses spent, and clears with the log', () => {
+    deleteRollLog()
+    putRollTally({ taken: 7 })
+    putRollTally({ spells: 1, features: 2 })
+
+    expect(get(rollTally)).toEqual({ taken: 7, spells: 1, features: 2 })
+
+    deleteRollLog()
+    expect(get(rollTally)).toEqual({ taken: 0, spells: 0, features: 0 })
   })
 })

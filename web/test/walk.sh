@@ -184,7 +184,7 @@ nim click 'title="Toggle the chat"' >/dev/null
 if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
   [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
-  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 7" "the seven roll statistics over the roll history"
+  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 10" "the ten roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end .pane-stats') === null" "the roll statistics to fold away"
   nim click 'title="Toggle the menu"' >/dev/null
