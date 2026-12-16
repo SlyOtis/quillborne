@@ -541,6 +541,78 @@ a:hover {
   color: var(--mar-text-color);
 }
 
+.mar-overlay {
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--ground-deep);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.mar-overlay-slashMenu,
+.mar-overlay-blockMenu {
+  gap: var(--space-0);
+  min-width: 16rem;
+  max-width: min(26rem, calc(100vw - var(--space-5) * 2));
+  padding: var(--space-1);
+}
+
+.mar-overlay-row {
+  padding: calc(var(--space-1) + var(--space-0)) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.mar-overlay-row:has(> .mar-overlay-row-icon) {
+  grid-template-columns: 1.75em minmax(0, 1fr) auto;
+}
+
+.mar-overlay-row-icon {
+  grid-row: 1;
+}
+
+.mar-overlay-row-icon ~ .mar-overlay-row-note {
+  grid-row: 1;
+  grid-column: 3;
+  text-align: end;
+}
+
+.mar-overlay-row:not(:has(> .mar-overlay-row-icon)) {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.mar-overlay-sub {
+  gap: var(--space-0);
+}
+
+.mar-block-drag-ghost {
+  border-color: transparent;
+  box-shadow: var(--shadow-md);
+}
+
+.mar-table-edge-btn,
+.mar-be-input .mar-slider-handle {
+  box-shadow: var(--shadow-sm);
+}
+
+@keyframes mar-block-lift {
+  0% {
+    opacity: 0.3;
+    transform: rotate(0) scale(1);
+    box-shadow: var(--shadow-sm);
+  }
+
+  to {
+    opacity: 0.5;
+    transform: rotate(1.5deg) scale(1.03);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
 .dnd-scroll {
   overflow: auto;
   scrollbar-width: thin;
