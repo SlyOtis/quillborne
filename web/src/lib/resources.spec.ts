@@ -11,6 +11,7 @@ vi.mock('./api', () => ({
   getSpells: (filter: { owner_id?: string } = {}) => Promise.resolve(wire.spells[filter.owner_id ?? 'mine'] ?? []),
   getResources: (owner: { at: string, id: string }, kind: string) =>
     Promise.resolve(wire.stored[`${owner.at}/${owner.id}/${kind}`] ?? []),
+  getReachedResources: (kind: string) => Promise.resolve(wire.stored[`reach/${kind}`] ?? []),
   putResource: (id: string, values: Record<string, unknown>) => {
     wire.puts.push({ id, values })
     return Promise.resolve()
@@ -43,6 +44,7 @@ import {
   getCarriedItem,
   getCarriedItems,
   getDamageLine,
+  getEntryRoom,
   getCarriedSpell,
   getCastingKind,
   getEmptySpellFilter,
@@ -205,6 +207,25 @@ describe('getReachedSpells', () => {
     wire.spells = { mine: [spell({ id: 'a' })] }
 
     expect((await getReachedSpells([])).map((one) => one.id)).toEqual(['a'])
+  })
+})
+
+describe('getEntryRoom', () => {
+  it('lists every page the reader reaches, wherever it is kept, by its name', async () => {
+    wire.stored['reach/entries'] = [
+      { id: 'b', name: 'Tobrin', sa_owner_id: 'camp-1' },
+      { id: 'a', name: 'Ember Road', sa_owner_id: 'home', parent_id: 'b' }
+    ]
+
+    const found = await getEntryRoom()
+
+    expect(found.map((one) => [one.id, one.parent_id])).toEqual([['a', 'b'], ['b', '']])
+  })
+
+  it('answers nothing when the reader reaches no page', async () => {
+    wire.stored['reach/entries'] = []
+
+    expect(await getEntryRoom()).toEqual([])
   })
 })
 
