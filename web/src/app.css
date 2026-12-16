@@ -821,7 +821,7 @@ a:hover {
 .dnd-unfold {
   --unfold-open: 0;
   min-width: 0;
-  max-height: calc(var(--unfold-open) * var(--unfold-reach, calc(var(--space-8) * 16)));
+  max-height: calc(var(--unfold-open) * var(--unfold-reach, calc(var(--space-8) * 6)));
   overflow: hidden;
   transition: max-height var(--unfold-time, 0.22s) cubic-bezier(0.4, 0, 0.2, 1);
 }

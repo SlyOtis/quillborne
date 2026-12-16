@@ -591,7 +591,7 @@
                                 {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open}>
+                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 8)">
                             <div>
                                 {#if seenIds.includes(one.id)}
                                     {@const carried = getCarriedItem(one)}

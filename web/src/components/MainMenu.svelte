@@ -482,6 +482,7 @@
 
   .dnd-menu-body {
     display: flex;
+    --fold-item: 1.75em;
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
