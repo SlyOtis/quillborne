@@ -600,6 +600,9 @@ func DeleteResource(ctx *echo.Context) error {
 		if _, err := tx.NewDelete().Model((*db.ResourceUpdate)(nil)).Where("resource_id = ?", resourceID).Exec(tctx); err != nil {
 			return err
 		}
+		if _, err := tx.NewUpdate().Model((*db.Resource)(nil)).Set("sa_deleted_at = NOW()").Where("kind = ?", db.RESOURCE_KIND_HIDDEN).Where("sa_parent_id = ?", resourceID).Exec(tctx); err != nil {
+			return err
+		}
 		return sdb.Write(tctx, tx, "DeleteResource", "delete", db.OBJECT_TYPE_RESOURCE, resource.ID, resource.OwnerID, ac.UserClaimID, resource.Name)
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))

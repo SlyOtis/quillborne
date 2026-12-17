@@ -346,4 +346,10 @@ func TestUnhidingDeletesTheGuardedRow(t *testing.T) {
 	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("the block could not be hidden again: %d %+v", status, made.Error)
 	}
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": pageID}, handler.DeleteResource); status != http.StatusOK {
+		t.Fatalf("DeleteResource: %d", status)
+	}
+	if status, _ := getHidden(t, dungeonMaster, pageID, "g1"); status != http.StatusNotFound {
+		t.Fatalf("a burned page's guarded block is still read: %d", status)
+	}
 }
