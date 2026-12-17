@@ -1237,6 +1237,7 @@
 
   .sheet-pills {
     position: relative;
+    container: pills / inline-size;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -1323,11 +1324,30 @@
 
   .sheet-pill-life {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .sheet-pill-bar {
     flex: 1 1 auto;
-    min-inline-size: var(--space-7);
+    min-inline-size: var(--space-4);
+  }
+
+  @container pills (width < 18rem) {
+    .sheet-pill {
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+    }
+
+    .sheet-pill-name,
+    .sheet-pill-name + .sheet-pill-sep {
+      display: none;
+    }
+  }
+
+  @container pills (width < 12rem) {
+    .sheet-pill-bar {
+      display: none;
+    }
   }
 
   .sheet-pill-sep {

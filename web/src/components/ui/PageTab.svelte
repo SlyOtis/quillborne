@@ -89,6 +89,8 @@
           aria-selected={tab.id === active}
           class="dnd-pagetab-item"
           class:dnd-pagetab-item-on={tab.id === active}
+          class:dnd-frame={tab.id === active}
+          class:dnd-frame-bracket={tab.id === active}
           title={tab.label}
           onclick={() => onchange?.(tab.id)}
         >
@@ -197,21 +199,8 @@
 
   .dnd-pagetab-item-on,
   .dnd-pagetab-item-on:hover {
-    background: none;
-    color: var(--metal);
-  }
-
-  .dnd-pagetab-item-on::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--space-2);
-    inset-block-end: var(--border-hair);
-    block-size: 0.5rem;
-    background: var(--metal);
-    opacity: 0.85;
-    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    pointer-events: none;
+    background: var(--metal-wash);
+    color: var(--metal-bright);
   }
 
   .dnd-pagetab-item:focus-visible {
