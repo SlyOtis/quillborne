@@ -5,6 +5,7 @@
     tone = 'metal',
     count,
     active = false,
+    filled = false,
     disabled = false,
     title,
     onclick,
@@ -16,6 +17,8 @@
     count?: number
     /** Lights the circle to mark the sigil as chosen. */
     active?: boolean
+    /** Draws the one filled act of a card, the die or the cast, as a gold square with the glyph in ink-on. */
+    filled?: boolean
     /** Blocks interaction and dims the sigil. */
     disabled?: boolean
     /** Reads as the accessible name and the native tooltip. */
@@ -31,6 +34,7 @@
   type="button"
   class="dnd-sigil dnd-sigil-{tone}"
   class:dnd-sigil-active={active}
+  class:dnd-sigil-filled={filled}
   aria-pressed={active || undefined}
   aria-label={title}
   {title}
@@ -63,6 +67,23 @@
     max-block-size: 100%;
     color: var(--sigil-tone);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
+  }
+
+  .dnd-sigil-filled {
+    border-radius: var(--radius-md);
+    background: var(--metal);
+    color: var(--ink-on);
+  }
+
+  .dnd-sigil-filled:hover:not(:disabled),
+  .dnd-sigil-filled.dnd-sigil-active {
+    background: var(--metal-bright);
+    color: var(--ink-on);
+  }
+
+  .dnd-sigil-filled :global(svg),
+  .dnd-sigil-filled:hover:not(:disabled) :global(svg) {
+    filter: none;
   }
 
   .dnd-sigil-metal {

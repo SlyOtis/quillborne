@@ -10,7 +10,6 @@
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses, {getLimitedTerms} from "./FeatureUses.svelte";
   import Chip from "$components/ui/Chip.svelte";
-  import Term from "$components/ui/Term.svelte";
   import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -104,7 +103,7 @@
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
                 {#if getItemTerms(item).length}
                     <span class="terms">
-                        {#each getItemTerms(item) as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+                        {#each getItemTerms(item) as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
                     </span>
                 {/if}
             </li>
@@ -280,10 +279,10 @@
     }
 
     .terms {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
         min-width: 0;
-        font-size: var(--text-xs);
-        line-height: 1.6;
-        color: var(--ink-faint);
     }
 
     .chosen {

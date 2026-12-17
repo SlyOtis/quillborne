@@ -883,7 +883,6 @@ a:hover {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   z-index: 0;
   background: color-mix(in srgb, var(--metal) 55%, transparent);
   -webkit-mask:
