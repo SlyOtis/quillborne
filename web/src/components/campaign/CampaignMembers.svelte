@@ -208,7 +208,7 @@
     <p class="table-alarm" role="alert">{error}</p>
   {/if}
 
-  <Section title="Players" note="{players.length} at the table" count={players.length} seat="calc(var(--space-8) * 2)">
+  <Section title="Players" note="{players.length} at the table" peek>
     {#snippet actions()}
       {#if isDm}
         <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name="add" /></IconBtn>
@@ -234,7 +234,7 @@
     </div>
   </Section>
 
-  <Section title="Characters" note="{characters.length} brought" count={characters.length} seat="calc(var(--space-8) * 2)">
+  <Section title="Characters" note="{characters.length} brought" peek>
     {#snippet actions()}
       {#if free.length > 0}
         <IconBtn title="Bring a character" disabled={busy} onclick={() => (bringing = true)}><Glyph name="character" /></IconBtn>
@@ -252,7 +252,7 @@
     {/if}
   </Section>
 
-  <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
+  <Section title="NPCs" note="{npcs.length} met" peek>
     {#snippet actions()}
       {#if isDm}
         <IconBtn title="Add an NPC" onclick={onnpc}><Glyph name="add" /></IconBtn>
@@ -399,9 +399,6 @@
 
   .table-tiles {
     --table-tile: calc(var(--space-8) * 2);
-    --section-gap: var(--space-4);
-    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--table-tile) + var(--space-4)), 1));
-    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--table-tile), 100%), 1fr));
     gap: var(--space-4);
