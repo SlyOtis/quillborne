@@ -153,6 +153,9 @@
             "type": "string",
             "x-immutable": true
           },
+          "guards": {
+            "description": "The guards of the campaign, claims of its organization made to hide and not to share, each {name, description, user_ids}; a guarded block names its guard by name."
+          },
           "is_active": {
             "description": "Whether the campaign is being played.",
             "type": "boolean"
@@ -902,6 +905,60 @@
         "sensitive": [],
         "immutable": [
           "/author_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
+      "name": "hidden",
+      "schema": {
+        "properties": {
+          "block": {
+            "description": "The id of the guarded block in its page's document.",
+            "type": "string"
+          },
+          "content": {
+            "description": "The hidden block document."
+          },
+          "guard": {
+            "description": "The name of the guard it hides behind, one of the guards of the page's campaign.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "The key of the resource record.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The player who hid it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          }
+        },
+        "required": [
+          "parent_id",
+          "user_id",
+          "block",
+          "guard"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "resource",
+        "campaign"
+      ],
+      "refs": {
+        "parent_id": "resource"
+      },
+      "filters": [
+        "owner_id",
+        "user_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}

@@ -59,7 +59,7 @@ There is no rule file and no readers list. Access is a claim bound to the row, g
 
 - The creator holds the row through their own grant. Every new row is also bound to the app's Member claim with entry only, so it exists for the organization but grants no read; what every player reads is bound with read.
 - A campaign makes two claims when it is created. **Owner** is granted to the one who runs it, the dungeon master. **Player** is the default claim of every seated player. Every binding names its own mask, so the table reads what is bound read and writes only what is bound write.
-- No claim inherits, so a binding never cascades. A row made under another copies that row's bindings when it is created.
+- No claim inherits, so a binding never cascades. A row made under another copies that row's bindings when it is created; a guarded block is the one row that does not, and is bound as `claimius.md` 29.2 says.
 - What only some may see is a binding left out: a hidden roll is not bound to the Player claim, so it reaches the dungeon master alone.
 - A row with a crew or readers of its own makes its own claim for them, granted to the players it names, read from the rows and never from the body.
 - Public or not is one binding: entry only for what its maker alone reads, entry and read once public.
