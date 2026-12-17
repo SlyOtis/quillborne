@@ -347,10 +347,11 @@
       <Field id="campaign-invite" label="Their email">
         <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
       </Field>
-      <div class="table-acts">
-        <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -366,10 +367,11 @@
           options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
         />
       </Field>
-      <div class="table-acts">
-        <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -380,10 +382,11 @@
         The campaign goes for good, with its maps, its encounters and everything you wrote in it. Every character
         sheet stays with its player.
       </p>
-      <div class="table-acts">
-        <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -420,13 +423,6 @@
     --table-field: calc(var(--space-8) * 4);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--table-field), 100%), 1fr));
-    gap: var(--space-3);
-  }
-
-  .table-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-3);
   }
 

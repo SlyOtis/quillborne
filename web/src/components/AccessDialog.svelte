@@ -601,11 +601,11 @@
         {@render children()}
       </section>
     {/if}
-
-    <footer class="access-foot">
-      <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
-    </footer>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -756,13 +756,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  .access-foot {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
   }
 
   .access-alarm {

@@ -909,10 +909,11 @@
     <p class="sheet-doom-note">
       The sheet and the source material stored with it are removed for good. A copy made earlier stays.
     </p>
-    <div class="sheet-doom-acts">
-      <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -1052,12 +1053,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
-  }
-
-  .sheet-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .sheet-name::first-letter {

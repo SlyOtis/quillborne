@@ -326,7 +326,6 @@
     margin: 0;
     color: var(--ink-dim);
     font-style: italic;
-    text-shadow: 0 1px 0 var(--ground-deep);
   }
 
   .page-broke {

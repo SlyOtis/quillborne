@@ -111,10 +111,10 @@
     {#if error}
       <p class="dnd-friend-error" role="alert">{error}</p>
     {/if}
-    <div class="dnd-friend-acts">
-      <Button variant="primary" loading={busy} disabled={picked.length === 0 && !address} onclick={add}>Add</Button>
-    </div>
   </div>
+  {#snippet actions()}
+    <Button variant="primary" loading={busy} disabled={picked.length === 0 && !address} onclick={add}>Add</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -128,13 +128,5 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--state-bad);
-  }
-
-  .dnd-friend-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--space-3);
   }
 </style>

@@ -239,15 +239,15 @@
       <p class="dnd-media-alarm" role="alert">{error}</p>
     {/if}
 
-    <footer class="dnd-media-foot">
-      <span class="dnd-media-foot-note">
-        {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{uploading ? 'Uploading' : `It is stored as soon as it lands`}{/if}
-      </span>
-      {#if tab === 'pick'}
-        <Button variant="primary" size="sm" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
-      {/if}
-    </footer>
+    <span class="dnd-media-foot-note">
+      {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{uploading ? 'Uploading' : `It is stored as soon as it lands`}{/if}
+    </span>
   </div>
+  {#snippet actions()}
+    {#if tab === 'pick'}
+      <Button variant="primary" size="sm" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
+    {/if}
+  {/snippet}
 </BaseDialog>
 
 {#snippet add()}
@@ -510,14 +510,7 @@
     color: var(--ink);
   }
 
-  .dnd-media-foot {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
   .dnd-media-foot-note {
-    flex: 1;
     min-width: 0;
     overflow: hidden;
     font-size: var(--text-xs);

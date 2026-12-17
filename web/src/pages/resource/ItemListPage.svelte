@@ -178,14 +178,12 @@
         {/each}
       </div>
     {/if}
-    <div class="loot-foot">
-      <span class="loot-note" role="status">{told}</span>
-    </div>
+    <span class="loot-note" role="status">{told}</span>
   </div>
 </BaseDialog>
 
 <BaseDialog bind:isOpen={sharing} title="Share coin" width="min(36rem, 94vw)">
-  <form class="loot" onsubmit={(event) => { event.preventDefault(); void share() }}>
+  <form id="loot-share" class="loot" onsubmit={(event) => { event.preventDefault(); void share() }}>
     <span class="loot-coins">
       {#each system?.coins ?? [] as coin (coin.id)}
         <Field label={coin.id} id="share-{coin.id}">
@@ -201,11 +199,12 @@
         </Field>
       {/each}
     </span>
-    <div class="loot-foot">
-      <span class="loot-note" role="status">{told}</span>
-      <Button type="submit" size="sm" loading={busy} disabled={busy || party.length === 0}>Split among {party.length} characters</Button>
-    </div>
+    <span class="loot-note" role="status">{told}</span>
   </form>
+
+  {#snippet actions()}
+    <Button size="sm" type="submit" form="loot-share" loading={busy} disabled={busy || party.length === 0}>Split among {party.length} characters</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -229,19 +228,6 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-2);
-  }
-
-  .loot-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-  }
-
-  .loot-foot > .loot-note {
-    flex: 1;
-    min-width: 0;
   }
 
   .loot-note {

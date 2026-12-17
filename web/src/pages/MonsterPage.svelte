@@ -298,10 +298,11 @@
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" width="32rem">
   <div class="beast-doom">
     <p class="beast-note">The monster leaves the bestiary for good, for everyone who could read it.</p>
-    <div class="beast-doom-acts">
-      <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -388,12 +389,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .beast-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   @container page (max-width: 860px) {

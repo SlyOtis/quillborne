@@ -202,11 +202,10 @@
           </ul>
         </section>
       {/if}
-
-      <footer class="actions">
-        <Button variant="primary" disabled={!levelled} onclick={confirmLevelUp}>Level up</Button>
-      </footer>
     </div>
+    {#snippet actions()}
+      <Button variant="primary" disabled={!levelled} onclick={confirmLevelUp}>Level up</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -390,13 +389,6 @@
     padding-inline-start: var(--space-5);
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    justify-content: flex-end;
   }
 
   @media (max-width: 40rem) {

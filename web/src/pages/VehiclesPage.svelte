@@ -344,10 +344,11 @@
           options={[{ value: '', label: 'Your own waters' }, ...campaigns.map((entry) => ({ value: entry.id, label: entry.name }))]}
         />
       </Field>
-      <div class="dock-acts dock-acts-end">
-        <Button variant="primary" loading={busy} disabled={!name.trim() || !plan} onclick={build}>Build</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" loading={busy} disabled={!name.trim() || !plan} onclick={build}>Build</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -408,17 +409,6 @@
     background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .dock-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .dock-acts-end {
-    justify-content: flex-end;
   }
 
   .dock-file {

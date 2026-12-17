@@ -647,12 +647,13 @@
         />
       </Field>
     </div>
-    <div class="fray-acts">
-      <Button variant="primary" size="sm" loading={busy} disabled={!offer} onclick={joinMonsters}>
-        {offer ? (many > 1 ? `Add ${offer.beast.name} \u00d7 ${many}` : `Add ${offer.beast.name}`) : 'Choose a monster'}
-      </Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" size="sm" loading={busy} disabled={!offer} onclick={joinMonsters}>
+      {offer ? (many > 1 ? `Add ${offer.beast.name} \u00d7 ${many}` : `Add ${offer.beast.name}`) : 'Choose a monster'}
+    </Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -679,13 +680,6 @@
     --fray-field: calc(var(--space-8) * 3);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--fray-field), 100%), 1fr));
-    gap: var(--space-3);
-  }
-
-  .fray-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-3);
   }
 

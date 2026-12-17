@@ -119,16 +119,15 @@
     {:else if error}
       <p class="dnd-shortcut-alarm" role="alert">{error}</p>
     {/if}
-
-    <div class="dnd-shortcut-acts">
-      {#if picked && pinned.has(picked)}
-        <IconBtn title="Unpin this action" tone="bane" disabled={busy} onclick={unpin}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
-      {/if}
-      <Button variant="primary" size="sm" loading={busy} disabled={!picked || Boolean(taken)} onclick={pin}>
-        {picked && pinned.has(picked) ? 'Save' : 'Pin'}
-      </Button>
-    </div>
   </div>
+  {#snippet actions()}
+    {#if picked && pinned.has(picked)}
+      <IconBtn title="Unpin this action" tone="bane" disabled={busy} onclick={unpin}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+    {/if}
+    <Button variant="primary" size="sm" loading={busy} disabled={!picked || Boolean(taken)} onclick={pin}>
+      {picked && pinned.has(picked) ? 'Save' : 'Pin'}
+    </Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -299,12 +298,5 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--state-bad);
-  }
-
-  .dnd-shortcut-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 </style>

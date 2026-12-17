@@ -340,7 +340,7 @@
     if (asset && imaged) putItem({...imaged, image: asset.url})
   }
 
-  function postTrinket(event: SubmitEvent) {
+  function postTrinket(event: Event) {
     event.preventDefault()
     const name = draftTrinket.trim()
     const note = draftNote.trim()
@@ -596,9 +596,9 @@
                 {#if $rules.system}
                     <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
                         {#snippet acts()}
-                            <Button type="submit" variant={side === PARTY ? 'ghost' : 'primary'} size="sm" disabled={!adjusting}>Add</Button>
-                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
                             <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+                            <Button variant={side === PARTY ? 'ghost' : 'primary'} size="sm" type="submit" form="coin-adjust" disabled={!adjusting}>Add</Button>
                         {/snippet}
                     </Purse>
                 {/if}
@@ -639,10 +639,10 @@
             {#if $rules.system && stash}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
                 {#snippet acts()}
-                    <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
                     <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
                     <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
                     <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
+                    <Button size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse" type="submit" form="party-coin-adjust">Take</Button>
                 {/snippet}
                 </Purse>
             {/if}
@@ -747,7 +747,7 @@
 </div>
 
 <BaseDialog isOpen={trinketing} onClose={() => (trinketing = false)} title="Add a trinket" description="A keepsake with a story; the roll throws a die as large as the list and marks the one it lands on." width="min(26rem, 94vw)">
-    <form class="trinkets-add" onsubmit={postTrinket}>
+    <form id="trinket-add" class="trinkets-add" onsubmit={postTrinket}>
         <Field label="Trinket" id="trinket-new">
             <input id="trinket-new" type="text" maxlength="160" placeholder="A tin whistle that calls lost small animals" bind:value={draftTrinket} />
         </Field>
@@ -757,11 +757,10 @@
         <Field label="Mark it as the rolled trinket" id="trinket-rolled" inline>
             <Switch id="trinket-rolled" label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
         </Field>
-        <div class="trinkets-acts">
-            <Button variant="plain" size="sm" onclick={() => (trinketing = false)}>Cancel</Button>
-            <Button variant="primary" size="sm" type="submit" disabled={!draftTrinket.trim()}>Add</Button>
-        </div>
     </form>
+    {#snippet actions()}
+        <Button variant="primary" size="sm" type="submit" form="trinket-add" disabled={!draftTrinket.trim()}>Add</Button>
+    {/snippet}
 </BaseDialog>
 
 
@@ -781,14 +780,16 @@
                     <textarea id="item-prompt" rows="5" readonly value={getPrompt(imaged)}></textarea>
                 </Field>
             {/if}
-            <div class="imaging-acts">
-                <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
-                {#if imaged.image}
-                    <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
-                {/if}
-            </div>
         </div>
     {/if}
+    {#snippet actions()}
+        {#if imaged}
+            <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
+            {#if imaged.image}
+                <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
+            {/if}
+        {/if}
+    {/snippet}
 </BaseDialog>
 
 {#if choosing && imaged}
@@ -840,12 +841,11 @@
                 {/each}
             </div>
         {/if}
-        <div class="picker-foot">
-            <span class="picker-note" role="status">{added}</span>
-            <Button variant="ghost" size="sm" title="Write an item of your own" onclick={writeOwn}>Write your own</Button>
-            <Button variant="secondary" size="sm" onclick={() => (adding = false)}>Done</Button>
-        </div>
+        <span class="picker-note" role="status">{added}</span>
     </div>
+    {#snippet actions()}
+        <Button variant="ghost" size="sm" title="Write an item of your own" onclick={writeOwn}>Write your own</Button>
+    {/snippet}
 </BaseDialog>
 
 <Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
@@ -1785,12 +1785,6 @@
         gap: var(--space-3);
     }
 
-    .trinkets-acts {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--space-2);
-    }
-
     .imaging {
         display: flex;
         flex-direction: column;
@@ -1829,12 +1823,6 @@
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
-    }
-
-    .imaging-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
     }
 
     .bonds-ask {
@@ -2011,19 +1999,6 @@
 
     .picker-fold {
         --unfold-time: 0.28s;
-    }
-
-    .picker-foot {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--space-2);
-    }
-
-    .picker-foot > .picker-note {
-        flex: 1;
-        min-width: 0;
     }
 
     .picker-note {

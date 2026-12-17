@@ -26,10 +26,11 @@
     <Field label="Real distance between the two points, in metres" {id}>
       <input {id} type="text" inputmode="decimal" bind:value={metres} onkeydown={e => e.key === 'Enter' && apply()} />
     </Field>
-    <span class="dnd-calibration-dialog-actions">
-      <Button variant="primary" disabled={!(value > 0)} onclick={apply}>Apply</Button>
-    </span>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" disabled={!(value > 0)} onclick={apply}>Apply</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -37,11 +38,5 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .dnd-calibration-dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
   }
 </style>

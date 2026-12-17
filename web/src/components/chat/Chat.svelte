@@ -564,22 +564,20 @@
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
             </Field>
         </div>
-        <div class="tray-roll">
-            <Button variant="primary" fill onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
-            <ToggleGroup label="Advantage or disadvantage, kept until changed">
-                {#each MODES as mode (mode.id)}
-                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                        <Glyph name={mode.glyph} />
-                    </IconBtn>
-                {/each}
-            </ToggleGroup>
-        </div>
-        {#if isDm}
-            <div class="tray-foot">
-                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
-            </div>
-        {/if}
     </div>
+    {#snippet actions()}
+        {#if isDm}
+            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
+        {/if}
+        <ToggleGroup label="Advantage or disadvantage, kept until changed">
+            {#each MODES as mode (mode.id)}
+                <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                    <Glyph name={mode.glyph} />
+                </IconBtn>
+            {/each}
+        </ToggleGroup>
+        <Button variant="primary" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+    {/snippet}
 </BaseDialog>
 
 <style>
@@ -1061,18 +1059,6 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
         align-items: end;
         gap: var(--space-2);
-    }
-
-    .tray-roll {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: stretch;
-        gap: var(--space-2);
-    }
-
-    .tray-foot {
-        display: flex;
-        justify-content: flex-start;
     }
 
     .status {

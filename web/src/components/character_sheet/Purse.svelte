@@ -66,8 +66,8 @@
   {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
 </section>
 
-<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} description="Type the coin to add or remove, then press the act; nothing changes until you do." width="min(30rem, 100%)">
-  <form class="dnd-purse-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
+<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} description="Type the coin to add or remove, then press the act; nothing changes until you do." width="min(30rem, 100%)" actions={acts}>
+  <form id="{id}-adjust" class="dnd-purse-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
     <span class="dnd-purse-fields">
       {#each coins as coin (coin.id)}
         <Field label={coin.title} id="{id}-{coin.id}">
@@ -75,7 +75,6 @@
         </Field>
       {/each}
     </span>
-    <span class="dnd-purse-acts">{@render acts()}</span>
     {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
   </form>
 </BaseDialog>
@@ -164,12 +163,6 @@
   .dnd-purse-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
-    gap: var(--space-2);
-  }
-
-  .dnd-purse-acts {
-    display: flex;
-    flex-wrap: wrap;
     gap: var(--space-2);
   }
 

@@ -140,13 +140,12 @@
         {/each}
       </ol>
     {/if}
-
-    <footer class="dnd-songimport-foot">
-      <Button variant="primary" loading={busy} disabled={left === 0} onclick={send}>
-        Import {left} {left === 1 ? 'song' : 'songs'}
-      </Button>
-    </footer>
   </div>
+  {#snippet actions()}
+    <Button variant="primary" loading={busy} disabled={left === 0} onclick={send}>
+      Import {left} {left === 1 ? 'song' : 'songs'}
+    </Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -262,12 +261,5 @@
     display: flex;
     flex: none;
     height: var(--space-6);
-  }
-
-  .dnd-songimport-foot {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
-    padding-top: var(--space-2);
   }
 </style>

@@ -311,10 +311,11 @@
   <BaseDialog bind:isOpen={scuttling} title="Scuttle {vehicle.name}">
     <div class="vp-drop">
       <p class="vp-quiet">The vessel goes for good, with its history. The crew keep their sheets and their perks.</p>
-      <div class="vp-acts">
-        <Button variant="danger" loading={busy} onclick={scuttle}>Scuttle</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="danger" loading={busy} onclick={scuttle}>Scuttle</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -332,13 +333,6 @@
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
-  }
-
-  .vp-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .vp-quiet {
