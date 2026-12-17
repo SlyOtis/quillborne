@@ -5,7 +5,8 @@
   import { getBlockHost } from '$lib/blocks'
   import MapCanvas from '$components/campaign/MapCanvas.svelte'
   import Field from './Field.svelte'
-  import MapTools from './MapTools.svelte'
+  import MapTools, { getPinEditing } from './MapTools.svelte'
+  import { query } from '$lib/navigation'
   import StoredImage from './StoredImage.svelte'
 
   const {
@@ -90,6 +91,7 @@
         {placing}
         onPlace={place}
         onEdit={writable ? (marker) => (editing = marker.id) : undefined}
+        edits={writable && getPinEditing($query, id)}
         onOpen={follow}
         inline
       />

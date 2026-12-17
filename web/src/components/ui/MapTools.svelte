@@ -10,6 +10,11 @@
   ]
 
   export const KINDS: MapMarkerKind[] = FAMILIES.flatMap((family) => family.kinds)
+
+  /** Whether a press on a pin of this map opens its editor: the tools stand open or edit mode is on. */
+  export function getPinEditing(search: URLSearchParams, id: string): boolean {
+    return search.get('tools') === id || search.get('edit') === id
+  }
 </script>
 
 <script lang="ts">
@@ -17,7 +22,8 @@
   import type { MapMarker } from '$lib/api/types'
   import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
-  import Dropdown from './Dropdown.svelte'
+  import Button from './Button.svelte'
+  import SearchInput from './SearchInput.svelte'
   import Field from './Field.svelte'
   import Fold from './Fold.svelte'
   import Glyph from './Glyph.svelte'
@@ -40,6 +46,7 @@
     onpin,
     actions,
     editor,
+    foot,
     children
   }: {
     /** The map the tools work on; the panel stands open while the address names it under `tools`. */
@@ -66,11 +73,15 @@
     actions?: Snippet
     /** The fields of the open pin that only this map knows, under its own. */
     editor?: Snippet<[MapMarker]>
+    /** The open pin's acts that only this map knows, in the dialog's foot before Done. */
+    foot?: Snippet<[MapMarker]>
     /** The map's own tools, folds after the pins. */
     children?: Snippet
   } = $props()
 
   const open = $derived($query.get('tools') === id)
+  const editing = $derived($query.get('edit') === id)
+  const iconSearch = $derived($query.get('iconSearch') ?? '')
 
   function toggle() {
     putQuery({ tools: open ? null : id })
@@ -85,6 +96,9 @@
     <Glyph name="wrench" />
     <span class="dnd-maptools-title">Map tools</span>
     {@render actions?.()}
+    <IconBtn title={editing ? 'Stop editing the pins' : 'Edit the pins on a press'} active={editing} onclick={() => putQuery({ edit: editing ? null : id })}>
+      <Glyph name="edit" />
+    </IconBtn>
     <IconBtn title={open ? 'Collapse the tools' : 'Expand the tools'} expanded={open} onclick={toggle}>
       <Glyph name="chevrondown" />
     </IconBtn>
@@ -121,6 +135,13 @@
 
 {#if marker}
   <BaseDialog isOpen title={marker.title} description="Name this pin, say what is here and pick its icon; each change is kept on the map as you make it." onClose={() => onclose?.()}>
+    {#snippet head()}
+      <span class="dnd-maptools-dialog-head">
+        <span class="dnd-maptools-dialog-mark"><MapIcon kind={marker.kind} /></span>
+        <h2 class="dnd-maptools-dialog-name">{marker.title}</h2>
+        <Menu label="More for {marker.title}" glyph="morevert" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
+      </span>
+    {/snippet}
     <div class="dnd-maptools-form">
       <Field label="Title" id="pin-title-{id}">
         <input id="pin-title-{id}" value={marker.title} onchange={(e) => onput?.({ title: e.currentTarget.value })} />
@@ -128,14 +149,23 @@
       <Field label="Description" id="pin-description-{id}">
         <textarea id="pin-description-{id}" rows="2" value={marker.description ?? ''} onchange={(e) => onput?.({ description: e.currentTarget.value })}></textarea>
       </Field>
-      <Field label="Icon" id="pin-kind-{id}">
-        <Dropdown id="pin-kind-{id}" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => onput?.({ kind: next as MapMarkerKind })} />
-      </Field>
-      {@render editor?.(marker)}
-      <div class="dnd-maptools-acts">
-        <Menu label="More for {marker.title}" glyph="morevert" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
+      <div class="dnd-maptools-picker" role="group" aria-label="Icon">
+        <span class="dnd-label">Icon</span>
+        <SearchInput value={iconSearch} placeholder="Search the icons..." label="Search the icons" onsearch={(next) => putQuery({ iconSearch: next || null })} />
+        <div class="dnd-maptools-kinds">
+          {#each KINDS.filter((kind) => kind.includes(iconSearch.trim().toLowerCase())) as kind (kind)}
+            <IconBtn title="A {kind} pin" active={marker.kind === kind} onclick={() => onput?.({ kind })}>
+              <MapIcon {kind} />
+            </IconBtn>
+          {/each}
+        </div>
       </div>
+      {@render editor?.(marker)}
     </div>
+    {#snippet actions()}
+      {@render foot?.(marker)}
+      <Button variant="primary" size="sm" onclick={() => onclose?.()}>Done</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -197,11 +227,6 @@
     gap: var(--space-2);
   }
 
-  .dnd-maptools-acts {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .dnd-maptools-kinds {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -223,5 +248,38 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
+  }
+
+  .dnd-maptools-dialog-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnd-maptools-dialog-mark {
+    display: inline-flex;
+    color: var(--metal);
+  }
+
+  .dnd-maptools-dialog-name {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .dnd-maptools-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
 </style>

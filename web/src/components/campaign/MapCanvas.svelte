@@ -20,6 +20,7 @@
     placing = null,
     onPlace,
     onEdit,
+    edits = false,
     onDescend,
     lookup,
     onOpen,
@@ -39,6 +40,8 @@
     onPlace?: (x: number, y: number) => void
     /** Opens the pin editor on a marker; given, the pin's detail carries its edit act. */
     onEdit?: (marker: MapMarker) => void
+    /** Pressing a pin opens its editor rather than its detail, while the tools stand open or edit mode is on. */
+    edits?: boolean
     /** Receives a linked marker the viewer zoomed past, to open the map it stands for. */
     onDescend?: (marker: MapMarker) => void
     /** Answers what a pin stands for, drawn in the card that opens on hover. */
@@ -376,7 +379,7 @@
         class="dnd-map-pin dnd-map-pin-{marker.kind}"
         class:dnd-map-pin-hidden={!marker.is_visible}
         style="left: {screen(marker).x}px; top: {screen(marker).y}px"
-        onclick={(event) => { event.stopPropagation(); openDetail(marker) }}
+        onclick={(event) => { event.stopPropagation(); if (edits && onEdit) onEdit(marker); else openDetail(marker) }}
         onpointerenter={() => (hovered = marker.id)}
         onpointerleave={() => (hovered = hovered === marker.id ? null : hovered)}
         onfocus={() => (hovered = marker.id)}
