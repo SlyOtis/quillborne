@@ -486,7 +486,7 @@
                             <span class="run-author">{group.author}</span>
                         {/if}
                         {#if folds}
-                            <Button variant="plain" size="sm" fill expanded={open} onclick={() => putOpened(group.key)}>{open ? 'Show fewer' : `Show all ${group.items.length}`}</Button>
+                            <Button variant="plain" tone="ink" size="sm" fill expanded={open} onclick={() => putOpened(group.key)}>{open ? 'Show fewer' : `Show all ${group.items.length}`}</Button>
                             <ul class="run-items run-earlier" inert={!open} use:collapse={{ open }}>
                                 {#each group.items.slice(0, -1) as logItem}
                                     <ChatItem {logItem} {showHidden} />
@@ -923,7 +923,6 @@
 
     .order-head b {
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         color: var(--ink);
     }
 
@@ -998,7 +997,6 @@
     .run-author {
         padding-inline: var(--space-2);
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-wide);
@@ -1044,7 +1042,7 @@
     .tray-last b {
         font-family: var(--font-figures);
         font-size: var(--text-2xl);
-        font-weight: 600;
+        font-weight: 700;
         line-height: 1;
         color: var(--ink);
     }

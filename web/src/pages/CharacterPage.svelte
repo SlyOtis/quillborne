@@ -1016,8 +1016,9 @@
   }
 
   .sheet-name::first-letter {
-    color: var(--metal-bright);
-    font-variation-settings: var(--font-flourish-axes);
+    font-size: 2em;
+    line-height: 1;
+    color: var(--metal);
   }
 
   .sheet-name {
@@ -1237,6 +1238,7 @@
 
   .sheet-pills {
     position: relative;
+    container: pills / inline-size;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -1282,7 +1284,6 @@
     border: none;
     background: none;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
@@ -1323,11 +1324,25 @@
 
   .sheet-pill-life {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .sheet-pill-bar {
     flex: 1 1 auto;
-    min-inline-size: var(--space-7);
+    min-inline-size: var(--space-4);
+  }
+
+  @container pills (width < 18rem) {
+    .sheet-pill {
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+    }
+  }
+
+  @container pills (width < 12rem) {
+    .sheet-pill-bar {
+      display: none;
+    }
   }
 
   .sheet-pill-sep {

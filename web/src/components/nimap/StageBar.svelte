@@ -40,7 +40,7 @@
       <span class="dnd-stage-bar-title">{title}</span>
     {/if}
     {#if levels && levels.levels.length > 1}
-      <Field label="Level" inline id={`${id}-level`}>
+      <Field label="Level" layout="inline" id={`${id}-level`}>
         <Dropdown
           id={`${id}-level`}
           label="Level"
@@ -97,10 +97,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 </style>

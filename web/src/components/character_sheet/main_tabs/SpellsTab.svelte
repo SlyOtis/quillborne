@@ -1091,7 +1091,6 @@
     .figure dt,
     .casting-label {
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
@@ -1103,9 +1102,9 @@
         margin: 0;
         font-family: var(--font-figures);
         font-size: var(--text-xl);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
-        letter-spacing: var(--tracking-tight);
+        letter-spacing: var(--tracking-wide);
         color: var(--ink);
     }
 
@@ -1166,7 +1165,7 @@
 
     .counts b {
         font-family: var(--font-figures);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: tabular-nums lining-nums;
         color: var(--metal-bright);
     }
@@ -1232,7 +1231,6 @@
 
     .slot-level {
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-md);
         font-weight: 600;
         font-variant-caps: small-caps;
@@ -1401,9 +1399,9 @@
         gap: var(--space-3);
         min-width: 0;
         padding: 0;
-        font-family: var(--font-prose);
-        font-size: var(--text-sm);
-        line-height: 1.65;
+        font-family: var(--font-body);
+        font-size: var(--text-md);
+        line-height: 1.6;
         color: var(--ink-dim);
     }
 

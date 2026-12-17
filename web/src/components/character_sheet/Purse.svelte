@@ -6,6 +6,7 @@
   import Field from '$components/ui/Field.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
 
   let {
@@ -18,6 +19,7 @@
     change = $bindable({}),
     onsubmit,
     status = '',
+    onstep,
     acts
   }: {
     /** The name written at the head of the coin part. */
@@ -38,11 +40,28 @@
     onsubmit: () => void
     /** A line saying what the last act did. */
     status?: string
+    /** Sets what is held of one coin at once, from its popover in the row; without it the row is a plain line of figures. */
+    onstep?: (coin: Currency, amount: number) => void
     /** The buttons that act on the typed amounts. */
     acts: Snippet
   } = $props()
 
   let changing = $state(false)
+  const priced = $derived(coins.find((coin) => coin.value === 1)?.id ?? '')
+
+  function getHeld(coin: CoinSpec): number {
+    return held[coin.id as Currency] ?? 0
+  }
+
+  function getTip(coin: CoinSpec): string {
+    const worth = Number((getHeld(coin) * coin.value).toFixed(2))
+    return `${coin.title}: ${getHeld(coin)} held${party ? `, ${party[coin.id as Currency] ?? 0} in the party` : ''}, worth ${worth} ${priced}`
+  }
+
+  function putStep(coin: CoinSpec, by: number) {
+    const id = coin.id as Currency
+    change = { ...change, [id]: Math.max(0, (change[id] ?? 0) + by) }
+  }
 </script>
 
 <section class="dnd-purse dnd-panel dnd-frame" {id} aria-label={title}>
@@ -52,11 +71,14 @@
   </header>
   <ul class="dnd-purse-row">
     {#each coins as coin (coin.id)}
-      <li class="dnd-purse-coin" style:--purse-tone="var(--{coin.tone ?? 'metal'})" aria-label="{held[coin.id as Currency] ?? 0} {coin.title}{party ? `, the party ${party[coin.id as Currency] ?? 0}` : ''}">
-        <Glyph name="coin" />
-        <span class="dnd-purse-figure">{held[coin.id as Currency] ?? 0}</span>
-        {#if party}<span class="dnd-purse-party">/ {party[coin.id as Currency] ?? 0}</span>{/if}
-        <span class="dnd-purse-id">{coin.id}</span>
+      <li class="dnd-purse-coin" style:--purse-tone="var(--{coin.tone ?? 'metal'})">
+        {#if onstep}
+          <Menu label="{coin.title} held" title={getTip(coin)} groups={[{ title: coin.title, items: [{ value: coin.id, label: coin.title, step: { at: getHeld(coin), min: 0, max: 999999 } }] }]} onpick={(value, amount) => onstep(value as Currency, amount ?? getHeld(coin))}>
+            {#snippet opener()}{@render face(coin)}{/snippet}
+          </Menu>
+        {:else}
+          <span class="dnd-purse-face" title={getTip(coin)}>{@render face(coin)}</span>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -66,15 +88,28 @@
   {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
 </section>
 
-<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} description="Type the coin to add or remove, then press the act; nothing changes until you do." width="min(30rem, 100%)" actions={acts}>
+{#snippet face(coin: CoinSpec)}
+  <Glyph name="coin" />
+  <span class="dnd-purse-figure">{getHeld(coin)}</span>
+  {#if party}<span class="dnd-purse-party">/ {party[coin.id as Currency] ?? 0}</span>{/if}
+  <span class="dnd-purse-id">{coin.id}</span>
+{/snippet}
+
+<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} description="Step or type the coin to add or remove, then press the act; nothing changes until you do." width="min(36rem, 100%)" actions={acts}>
   <form id="{id}-adjust" class="dnd-purse-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
-    <span class="dnd-purse-fields">
-      {#each coins as coin (coin.id)}
-        <Field label={coin.title} id="{id}-{coin.id}">
-          <input id="{id}-{coin.id}" class="dnd-num" type="number" min="0" bind:value={change[coin.id as Currency]} />
+    {#each coins as coin (coin.id)}
+      <span class="dnd-purse-cell" style:--field-glyph-ink="var(--{coin.tone ?? 'metal'})">
+        <Field label={coin.title} id="{id}-{coin.id}" glyph="coin" help="{getHeld(coin)} held">
+          <input id="{id}-{coin.id}" class="dnd-num" type="number" min="0" placeholder="0" bind:value={change[coin.id as Currency]} />
+          {#snippet action()}
+            <span class="dnd-purse-steps">
+              <IconBtn title="One more {coin.title}" onclick={() => putStep(coin, 1)}><Glyph name="arrowup" /></IconBtn>
+              <IconBtn title="One fewer {coin.title}" disabled={(change[coin.id as Currency] ?? 0) <= 0} onclick={() => putStep(coin, -1)}><Glyph name="arrowdown" /></IconBtn>
+            </span>
+          {/snippet}
         </Field>
-      {/each}
-    </span>
+      </span>
+    {/each}
     {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
   </form>
 </BaseDialog>
@@ -84,7 +119,7 @@
     display: grid;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-3) var(--space-4);
     scroll-margin-block-start: var(--space-7);
   }
 
@@ -102,7 +137,6 @@
     gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     color: var(--ink);
@@ -129,16 +163,22 @@
     white-space: nowrap;
   }
 
-  .dnd-purse-coin > :global(svg) {
+  .dnd-purse-coin :global(.dnd-glyph),
+  .dnd-purse-coin :global(svg) {
     align-self: center;
     color: var(--purse-tone);
   }
 
+  .dnd-purse-face {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
   .dnd-purse-figure {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--ink);
   }
@@ -157,13 +197,19 @@
 
   .dnd-purse-adjust {
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr));
+    gap: var(--space-2);
   }
 
-  .dnd-purse-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
-    gap: var(--space-2);
+  .dnd-purse-adjust > .dnd-purse-status {
+    grid-column: 1 / -1;
+  }
+
+  .dnd-purse-steps {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: var(--text-xs);
   }
 
   .dnd-purse-status {
