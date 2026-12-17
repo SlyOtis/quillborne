@@ -167,7 +167,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
     color: var(--metal);
   }
 

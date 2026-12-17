@@ -319,9 +319,9 @@
     const record = getRecord(pin)
     const child = pin.link_map_id ? visible.find((one) => one.id === pin.link_map_id) : null
     const lines = [
+      getExcerpt(record?.body || pin.description || ''),
       record ? `${record.word}: ${record.title}.` : '',
-      child ? `Opens the map ${child.title}.` : '',
-      getExcerpt(record?.body || pin.description || '')
+      child ? `Opens the map ${child.title}.` : ''
     ]
     return {
       name: pin.title,
@@ -337,14 +337,10 @@
     if (card.href) navigate(card.href)
   }
 
-  function follow(pin: MapMarker) {
-    if (pin.link_map_id && visible.some((map) => map.id === pin.link_map_id)) {
-      selectedId = pin.link_map_id
-      editing = null
-      return
-    }
-    if (!may.pins) return
-    editing = pin.id
+  function descend(pin: MapMarker) {
+    if (!pin.link_map_id || !visible.some((map) => map.id === pin.link_map_id)) return
+    selectedId = pin.link_map_id
+    editing = null
   }
 
   function pickLayer(action: string, layerId: string) {
@@ -395,8 +391,8 @@
       addressed
       {placing}
       onPlace={place}
-      onSelect={follow}
-      onDescend={follow}
+      onEdit={may.pins ? (pin) => (editing = pin.id) : undefined}
+      onDescend={descend}
       {lookup}
       onOpen={open}
       {controls}

@@ -75,11 +75,6 @@
     reader?.openMention({ id: name, type: '', href: name })
   }
 
-  function select(marker: MapMarker) {
-    if (!writable) return follow(marker)
-    editing = marker.id
-  }
-
   function commit(event: Event) {
     updateAttributes?.({ address: (event.currentTarget as HTMLInputElement).value.trim() })
   }
@@ -94,7 +89,7 @@
         canEdit={writable}
         {placing}
         onPlace={place}
-        onSelect={select}
+        onEdit={writable ? (marker) => (editing = marker.id) : undefined}
         onOpen={follow}
         inline
       />

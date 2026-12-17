@@ -9,6 +9,8 @@
   import StoredImage from '$components/ui/StoredImage.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Drawer from '$components/ui/Drawer.svelte'
+  import Button from '$components/ui/Button.svelte'
 
   const {
     map,
@@ -17,7 +19,7 @@
     inline = false,
     placing = null,
     onPlace,
-    onSelect,
+    onEdit,
     onDescend,
     lookup,
     onOpen,
@@ -35,19 +37,33 @@
     placing?: MapMarker['kind'] | null
     /** Receives the relative coordinates of a placing click. */
     onPlace?: (x: number, y: number) => void
-    /** Receives a marker the viewer clicked. */
-    onSelect?: (marker: MapMarker) => void
+    /** Opens the pin editor on a marker; given, the pin's detail carries its edit act. */
+    onEdit?: (marker: MapMarker) => void
     /** Receives a linked marker the viewer zoomed past, to open the map it stands for. */
     onDescend?: (marker: MapMarker) => void
     /** Answers what a pin stands for, drawn in the card that opens on hover. */
     lookup?: (marker: MapMarker) => { name: string; note: string; body: string; image?: string; href?: string } | null
-    /** Receives a marker whose card was followed to the record it stands for. */
+    /** Follows a marker to the record or page it stands for, from its detail. */
     onOpen?: (marker: MapMarker) => void
     /** The host's glyph controls, drawn at the end of the bar after the zoom. */
     controls?: Snippet
   } = $props()
 
   let hovered = $state<string | null>(null)
+  let detailId = $state<string | null>(untrack(() => (addressed ? new URLSearchParams(location.search).get('detail') : null)))
+  const detail = $derived(map.markers.find((marker) => marker.id === detailId) ?? null)
+  const told = $derived(detail ? lookup?.(detail) ?? null : null)
+
+  function openDetail(marker: MapMarker) {
+    hovered = null
+    detailId = marker.id
+    if (addressed) putQuery({ detail: marker.id })
+  }
+
+  function closeDetail() {
+    detailId = null
+    if (addressed) putQuery({ detail: null })
+  }
   let sheet = $state<HTMLCanvasElement>()
   let inked = $state(0)
 
@@ -360,7 +376,7 @@
         class="dnd-map-pin dnd-map-pin-{marker.kind}"
         class:dnd-map-pin-hidden={!marker.is_visible}
         style="left: {screen(marker).x}px; top: {screen(marker).y}px"
-        onclick={(event) => { event.stopPropagation(); onSelect?.(marker) }}
+        onclick={(event) => { event.stopPropagation(); openDetail(marker) }}
         onpointerenter={() => (hovered = marker.id)}
         onpointerleave={() => (hovered = hovered === marker.id ? null : hovered)}
         onfocus={() => (hovered = marker.id)}
@@ -376,19 +392,23 @@
       {@const card = lookup?.(shown) ?? null}
       <div
         class="dnd-map-card"
-        role="tooltip"
+        role="presentation"
         style:left="{screen(shown).x}px"
         style:top="{screen(shown).y}px"
         onpointerenter={() => (hovered = shown.id)}
         onpointerleave={() => (hovered = null)}
       >
         <Card
+          layout="pin"
+          corner="compass"
           title={card?.name ?? shown.title}
+          kind={card?.note ?? shown.kind}
           sub={card?.body || shown.description}
-          badge={card?.note}
-          image={card?.image}
-          onclick={() => (card?.href ? onOpen?.(shown) : onSelect?.(shown))}
-        />
+          image={card?.image || undefined}
+          onclick={() => openDetail(shown)}
+        >
+          {#snippet mark()}<MapIcon kind={shown.kind} />{/snippet}
+        </Card>
       </div>
     {/if}
 
@@ -432,6 +452,37 @@
     </div>
   </div>
 </div>
+
+<Drawer bind:open={() => Boolean(detail), (next) => { if (!next) closeDetail() }} title={detail?.title ?? ''} description="A pin on {map.title}, and what it stands for.">
+  {#snippet head()}
+    {#if detail}
+      <span class="dnd-map-detail-head">
+        <span class="dnd-map-detail-mark"><MapIcon kind={detail.kind} size={18} /></span>
+        <h2 class="dnd-map-detail-name">{detail.title}</h2>
+        {#if onEdit}
+          <IconBtn title="Edit {detail.title}" onclick={() => detail && onEdit?.(detail)}><Glyph name="edit" /></IconBtn>
+        {/if}
+      </span>
+    {/if}
+  {/snippet}
+  {#if detail}
+    <div class="dnd-map-detail">
+      <span class="dnd-label">{detail.kind}</span>
+      {#if told?.image}
+        <span class="dnd-map-detail-picture"><StoredImage src={told.image} alt="" /></span>
+      {/if}
+      {#if told?.body}<p class="dnd-map-detail-text">{told.body}</p>{/if}
+      <div class="dnd-map-detail-acts">
+        {#if told?.href && onOpen}
+          <Button variant="secondary" size="sm" onclick={() => detail && onOpen?.(detail)}>Open its page</Button>
+        {/if}
+        {#if detail.link_map_id && onDescend}
+          <Button variant="secondary" size="sm" onclick={() => { const pin = detail; closeDetail(); if (pin) onDescend?.(pin) }}>Open the map</Button>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</Drawer>
 
 <style>
   .dnd-map {
@@ -545,25 +596,6 @@
     position: absolute;
     z-index: 5;
     transform: translate(-50%, calc(-100% - var(--space-6)));
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    width: min(15rem, 80vw);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    text-align: start;
-    white-space: normal;
-  }
-
-  .dnd-map-card::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    width: var(--space-2);
-    height: var(--space-2);
-    transform: translate(-50%, -50%) rotate(45deg);
-    background: var(--ground-raised);
   }
 
   .dnd-map-pin-label {
@@ -752,5 +784,63 @@
   .dnd-map-layer {
     font-size: var(--text-xs);
     color: var(--ink-dim);
+  }
+
+  .dnd-map-detail-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnd-map-detail-mark {
+    display: inline-flex;
+    color: var(--metal);
+  }
+
+  .dnd-map-detail-name {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .dnd-map-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dnd-map-detail-picture {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+  }
+
+  .dnd-map-detail-picture :global(img) {
+    display: block;
+    width: 100%;
+  }
+
+  .dnd-map-detail-text {
+    margin: 0;
+    font-family: var(--font-prose);
+    font-size: var(--text-md);
+    line-height: 1.6;
+    color: var(--ink-dim);
+  }
+
+  .dnd-map-detail-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 </style>

@@ -14,6 +14,8 @@
     layout = 'row',
     frame = 'thin',
     corner,
+    kind,
+    mark,
     on = false,
     map = false,
     onclick,
@@ -34,12 +36,16 @@
     members?: PresenceUser[]
     /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
-    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Banner lays the picture, or the contour map and the initial, under the whole card with the words over its foot. */
-    layout?: 'row' | 'tile' | 'face' | 'banner'
+    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Banner lays the picture, or the contour map and the initial, under the whole card with the words over its foot. Pin is the compact card a map mark opens on hover, its sub held to one line. */
+    layout?: 'row' | 'tile' | 'face' | 'banner' | 'pin'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
-    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell, a crown for a player. */
-    corner?: 'knot' | 'rune' | 'crown'
+    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell, a crown for a player, a compass for a map mark. */
+    corner?: 'knot' | 'rune' | 'crown' | 'compass'
+    /** The kind of thing the card stands for, a quiet word over its name. */
+    kind?: string
+    /** Drawn in the medallion in place of the initial when there is no picture, such as a map mark's glyph. */
+    mark?: Snippet
     /** Marks the card as the one being read. */
     on?: boolean
     /** Draws the contour map behind the initial when the card has no picture, the mark of a campaign without a banner. */
@@ -70,10 +76,12 @@
     <span class="dnd-card-members"><Presence users={members} /></span>
   {/if}
 
-  {#if layout === 'row' || layout === 'tile' || (layout === 'face' && image)}
+  {#if layout === 'row' || layout === 'tile' || layout === 'pin' || (layout === 'face' && image)}
     <span class="dnd-card-medallion" class:dnd-map={layout === 'tile' || (map && !image)} class:dnd-map-full={layout === 'tile' || (map && !image)}>
       {#if image}
         <span class="dnd-card-portrait"><StoredImage src={image} alt="" /></span>
+      {:else if mark}
+        <span class="dnd-card-mark">{@render mark()}</span>
       {:else}
         <span class="dnd-card-initial">{initial}</span>
       {/if}
@@ -81,6 +89,7 @@
   {/if}
 
   <span class="dnd-card-body">
+    {#if kind}<span class="dnd-label dnd-card-kind">{kind}</span>{/if}
     <span class="dnd-card-title">{title}</span>
     {#if tags && tags.length > 0}
       <span class="dnd-card-tags">
@@ -184,6 +193,14 @@
     --card-corner-tr: var(--frame-crown-tr);
     --card-corner-br: var(--frame-crown-br);
     --card-corner-bl: var(--frame-crown-bl);
+  }
+
+  .dnd-card-compass {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-compass-tl);
+    --card-corner-tr: var(--frame-compass-tr);
+    --card-corner-br: var(--frame-compass-br);
+    --card-corner-bl: var(--frame-compass-bl);
   }
 
   .dnd-card::after {
@@ -572,5 +589,44 @@
     top: var(--space-4);
     right: var(--space-4);
     background: linear-gradient(var(--metal-wash), var(--metal-wash)), color-mix(in srgb, var(--ground-deep) 80%, transparent);
+  }
+
+  .dnd-card-pin {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'medallion body';
+    align-items: center;
+    column-gap: var(--space-3);
+    inline-size: min(16rem, 80vw);
+    padding: var(--space-3);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dnd-card-pin .dnd-card-medallion {
+    grid-area: medallion;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: var(--radius-pill);
+  }
+
+  .dnd-card-pin .dnd-card-body {
+    grid-area: body;
+    gap: 0;
+  }
+
+  .dnd-card-pin .dnd-card-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dnd-card-mark {
+    display: inline-flex;
+    font-size: var(--text-lg);
+    color: var(--metal-bright);
+  }
+
+  .dnd-card-kind {
+    line-height: 1.2;
   }
 </style>
