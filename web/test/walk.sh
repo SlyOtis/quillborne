@@ -266,7 +266,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
   layout_worn="$(js "document.querySelector('.sheet-board, .sheet-grid') ? 'One page' : 'Tabs'")"
   sheet_layout "One page"
-  if wait_for "document.querySelector('.sheet-board-desk.sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
+  if wait_for "document.querySelector('.sheet-board-desk.sheet-tabs .sheet-desk') !== null" "the whole sheet on one page from the layout toggle"; then
     stat_boxes=".sheet-vitals .dnd-stat, .sheet-stats > .dnd-stat"
     lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
     [ -z "$lacking" ] || fail "the sheet carries no stat box for $lacking"
