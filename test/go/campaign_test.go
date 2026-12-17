@@ -548,3 +548,31 @@ func TestAGuardIsNeverTakenForASeatAtTheTable(t *testing.T) {
 		t.Fatalf("a guard changed who sits at the table: %s", string(read.Data))
 	}
 }
+
+func TestUnseatingAPlayerTakesBackTheGuardsTheyHeldAtThatTable(t *testing.T) {
+	requireStack(t)
+	_, pageID, guardID := postGuardedPage(t)
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+		t.Fatalf("PostResourceHidden: %d %+v", status, made.Error)
+	}
+	grantGuard(t, guardID, player)
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusOK {
+		t.Fatalf("a holder of the guard was answered %d", status)
+	}
+	page := db.Resource{ID: uuid.MustParse(pageID)}
+	if err := db.Instance().NewSelect().Model(&page).WherePK().Scan(context.Background()); err != nil {
+		t.Fatalf("page: %v", err)
+	}
+	campaignID := page.OwnerID.String()
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "user_id": player.String()}, handler.DeleteCampaignPlayer); status != http.StatusOK {
+		t.Fatalf("DeleteCampaignPlayer: %d", status)
+	}
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
+		t.Fatalf("an unseated player still reads the guarded block: %d", status)
+	}
+	_, listed := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetCampaignGuards)
+	guards := make([]db.Guard, 0)
+	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 || len(guards[0].UserIDs) != 0 {
+		t.Fatalf("the unseated player still holds the guard: %s", string(listed.Data))
+	}
+}
