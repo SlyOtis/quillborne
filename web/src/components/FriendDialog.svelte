@@ -123,7 +123,6 @@
     display: grid;
     gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-5);
   }
 
   .dnd-friend-error {

@@ -417,7 +417,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<BaseDialog isOpen={isOpen} onClose={uiStore.closeSearchDialog} width="min(40rem, 92vw)" place="top" showCloseButton={false} closeOnEscape={false}>
+<BaseDialog isOpen={isOpen} onClose={uiStore.closeSearchDialog} width="min(40rem, 92vw)" place="top" showCloseButton={false} closeOnEscape={false} padded={false}>
   <div class="head">
     <span class="head-glyph"><Glyph name="search" /></span>
     {#if scoped && campaign}

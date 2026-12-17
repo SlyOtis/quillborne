@@ -226,7 +226,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-5);
   }
 
   .gains {
@@ -416,10 +415,6 @@
   }
 
   @media (max-width: 40rem) {
-    .ledger {
-      padding: var(--space-4);
-    }
-
     .raise {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

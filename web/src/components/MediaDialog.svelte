@@ -285,7 +285,6 @@
   .dnd-media {
     display: grid;
     gap: var(--space-3);
-    padding: 0 var(--space-5) var(--space-4);
   }
 
   .dnd-media-panel {

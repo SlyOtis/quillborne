@@ -852,7 +852,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-5);
   }
 
   .description {
