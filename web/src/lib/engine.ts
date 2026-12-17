@@ -14,7 +14,7 @@ import { getDateTimeText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
-import { currentCampaignId } from "./stores/campaign.store";
+import { chatCampaignId } from "./stores/campaign.store";
 
 const rollStore = writable<RollLog>(JSON.parse(localStorage.getItem('roll_log') || '[]'))
 const sidebarStore = writable(JSON.parse(localStorage.getItem('sidebar') || 'true'))
@@ -507,7 +507,7 @@ export function writeRollLog(
 ) {
   const item: RollLogItem = {type, text, formula, roll, total, details, rolledAt: Date()}
   if (entry) putStatistics(entry, { roll: 1, damage: type === 'damage' ? total : 0, healing: type === 'heal' ? total : 0 })
-  const campaignId = get(currentCampaignId);
+  const campaignId = get(chatCampaignId);
 
   if (campaignId) {
     postCampaignChat(campaignId, asRollEntry(item))
