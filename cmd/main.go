@@ -61,9 +61,10 @@ func main() {
 		level = slog.LevelError
 	}
 
-	e := echo.New()
-	e.Logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
-	e.IPExtractor = echo.ExtractIPFromXFFHeader()
+	e := handler.GetEcho(echo.Config{
+		Logger:      slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})),
+		IPExtractor: echo.ExtractIPFromXFFHeader(),
+	})
 
 	shutdownTelemetry, err := nimtel.Init(context.Background(), nimtel.Config{
 		ServiceName:    os.Getenv("SAUTH_APP_SLUG"),
