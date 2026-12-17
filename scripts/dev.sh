@@ -28,7 +28,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Waiting for database to be ready..."
-until docker logs "$DB_NAME" 2>&1 | grep -q "ready for start up"; do
+until docker logs "$DB_NAME" 2>&1 | grep -qE "ready for start up|Skipping initialization"; do
     sleep 1
 done
 until docker logs "$DB_NAME" 2>&1 | tail -5 | grep -q "database system is ready to accept connections"; do
