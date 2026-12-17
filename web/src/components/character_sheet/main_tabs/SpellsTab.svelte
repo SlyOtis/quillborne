@@ -23,6 +23,7 @@
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Fold from "$components/ui/Fold.svelte";
   import Picker, {type Pick} from "$components/ui/Picker.svelte";
   import Marked from "$components/Marked.svelte";
   import Menu from "$components/ui/Menu.svelte";
@@ -33,9 +34,9 @@
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
   import type {DropdownOption} from "$components/ui/Dropdown.svelte";
 
-  let {compact = false}: {
-    /** Draws the compact form the one page layout's panel takes: a slimmer casting panel and one dense row per spell, its chips, lines and stats behind the row's own fold. */
-    compact?: boolean
+  let {view = 'cards'}: {
+    /** The design the tab is drawn in: cards, or the one page layout's panel, a slimmer casting panel and one row per spell whose chips, lines and stats open under it. */
+    view?: 'cards' | 'rows'
   } = $props()
 
   const {info, spells, inventory, feats} = getContext<CharacterContext>('character')
@@ -542,12 +543,42 @@
 {#snippet card(spell: CharacterSpell)}
     {@const open = getOpenSlots(spell)}
     {@const free = getFree(spell)}
-    <li class="spell" class:spell-compact={compact} use:counted={{part: 'spells', id: spell.id}}>
+    {@const more = [
+        ...(spell.attack ? [{value: 'attack', label: 'Attack only, no slot spent'}] : []),
+        ...(spell.damage?.length ? [{value: 'damage', label: 'Damage only, no slot spent'}] : []),
+        ...(spell.level > 0 && open.length > 1 ? open.map(level => ({value: `slot:${level}`, label: `Cast with a level ${level} slot`, on: level === getSlot(spell)})) : []),
+        ...(free && free.left > 0 ? [{value: 'free', label: `Cast free from ${free.title}, ${free.left} left`}] : []),
+        ...(isRitual(spell) && spell.level > 0 ? [{value: 'ritual', label: 'Cast as a ritual, no slot'}] : []),
+        ...(spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell)) ? [] : [{value: 'prepare', label: spell.prepared ? 'Unprepare' : 'Prepare'}]),
+        {value: 'edit', label: 'Edit the spell'},
+        {value: 'remove', label: 'Remove the spell'}
+    ]}
+    {@const actSpell = (value: string) => value === 'attack' ? rollSpellAttack(spell) : value === 'damage' ? rollSpellDamage(spell) : value.startsWith('slot:') ? (picked = {...picked, [spell.id]: value.slice(5)}, cast(spell)) : value === 'free' ? cast(spell, true) : value === 'ritual' ? castRitual(spell) : value === 'prepare' ? putPrepared(spell) : value === 'edit' ? openSpell(spell) : deleteSpell(spell.id)}
+    {#if view === 'rows'}
+    <li use:counted={{part: 'spells', id: spell.id}}>
+        <Fold
+            variant="row"
+            glyph={getSchoolGlyph(spell.school)}
+            title={spell.title}
+            count={getKey(spell)}
+            open={opened[spell.id] === true}
+            ontoggle={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}
+            menu={[{title: spell.title, items: more}]}
+            onact={(value) => actSpell(value)}
+        >
+            {#snippet acts()}
+                <IconBtn title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}" disabled={spell.level > 0 && !open.length} onclick={() => cast(spell)}><Glyph name="sparkles" /></IconBtn>
+            {/snippet}
+            {@render spellMore(spell)}
+            {@render spellDetail(spell)}
+        </Fold>
+    </li>
+    {:else}
+    <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
         <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
         <span class="spell-name">
             <b class="spell-label" title={spell.title}>{spell.title}</b>
         </span>
-        {#if compact && getKey(spell)}<span class="spell-key">{getKey(spell)}</span>{/if}
         <span class="spell-acts">
             <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
                 <Glyph name="info" />
@@ -562,19 +593,7 @@
                     <Glyph name="flame" />
                 </IconBtn>
             {/if}
-            <Menu
-                label="More for {spell.title}"
-                glyph="morevert"
-                groups={[{title: spell.title, items: [
-                    ...(spell.level > 0 && open.length > 1 ? open.map(level => ({value: `slot:${level}`, label: `Cast with a level ${level} slot`, on: level === getSlot(spell)})) : []),
-                    ...(free && free.left > 0 ? [{value: 'free', label: `Cast free from ${free.title}, ${free.left} left`}] : []),
-                    ...(isRitual(spell) && spell.level > 0 ? [{value: 'ritual', label: 'Cast as a ritual, no slot'}] : []),
-                    ...(spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell)) ? [] : [{value: 'prepare', label: spell.prepared ? 'Unprepare' : 'Prepare'}]),
-                    {value: 'edit', label: 'Edit the spell'},
-                    {value: 'remove', label: 'Remove the spell'}
-                ]}]}
-                onpick={value => value.startsWith('slot:') ? (picked = {...picked, [spell.id]: value.slice(5)}, cast(spell)) : value === 'free' ? cast(spell, true) : value === 'ritual' ? castRitual(spell) : value === 'prepare' ? putPrepared(spell) : value === 'edit' ? openSpell(spell) : deleteSpell(spell.id)}
-            />
+            <Menu label="More for {spell.title}" glyph="morevert" groups={[{title: spell.title, items: more.filter(one => one.value !== 'attack' && one.value !== 'damage')}]} onpick={actSpell} />
             <FrameBtn
                 filled
                 title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"
@@ -584,20 +603,14 @@
                 <Glyph name="sparkles" />
             </FrameBtn>
         </span>
-        {#if compact}
-            <div class="spell-more" inert={opened[spell.id] !== true} use:collapse={{ open: opened[spell.id] === true }}>
-                {@render spellMore(spell)}
+        {@render spellMore(spell)}
+        {#if opened[spell.id]}
+            <div class="spell-detail">
                 {@render spellDetail(spell)}
             </div>
-        {:else}
-            {@render spellMore(spell)}
-            {#if opened[spell.id]}
-                <div class="spell-detail">
-                    {@render spellDetail(spell)}
-                </div>
-            {/if}
         {/if}
     </li>
+    {/if}
 {/snippet}
 
 {#snippet libraryCard(one: Spell)}
@@ -645,7 +658,7 @@
     {/if}
 {/snippet}
 
-<div class="root" class:root-compact={compact}>
+<div class="root" class:root-compact={view === 'rows'}>
     <div class="casting dnd-frame">
         <dl class="figures">
             <div class="figure dnd-frame dnd-frame-sm">
@@ -1484,55 +1497,12 @@
         font-size: var(--text-sm);
     }
 
-    .root-compact .slot-pip {
-        inline-size: 0.75rem;
-        block-size: 0.75rem;
-    }
-
-    .root-compact .hint {
-        display: none;
-    }
-
     .root-compact .book,
     .root-compact .list {
         gap: var(--space-2);
     }
 
     .root-compact ul {
-        gap: var(--space-1);
-    }
-
-    .spell-compact {
-        gap: 0 var(--space-2);
-        padding: var(--space-1) var(--space-2);
-        border-radius: var(--radius-md);
-    }
-
-    .spell-compact .spell-name {
-        flex: 1 1 8rem;
-    }
-
-    .spell-compact .spell-school {
-        font-size: var(--text-md);
-    }
-
-    .spell-compact .spell-acts {
-        block-size: 1.75em;
-    }
-
-    .spell-key {
-        flex: none;
-        font-size: var(--text-xs);
-        font-variant-numeric: lining-nums tabular-nums;
-        white-space: nowrap;
-        color: var(--ink-dim);
-    }
-
-    .spell-more {
-        display: flex;
-        flex: 1 1 100%;
-        flex-direction: column;
-        gap: var(--space-2);
-        min-width: 0;
+        gap: 0;
     }
 </style>

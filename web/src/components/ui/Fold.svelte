@@ -11,10 +11,13 @@
     glyph,
     open: shown = false,
     empty = false,
+    folds = true,
+    used = false,
     on = false,
     variant = 'band',
     size = 'md',
     ontoggle,
+    menu,
     acts,
     onact,
     children
@@ -29,6 +32,10 @@
     open?: boolean
     /** Holds nothing: the head is dimmed, has no caret and does not open. */
     empty?: boolean
+    /** Whether the body holds anything this time; false draws the head alone, with no caret, as a row with nothing under it. */
+    folds?: boolean
+    /** Marks the row as spent for now: its ink dims, nothing else changes. */
+    used?: boolean
     /** Marks the head as the page being read. */
     on?: boolean
     /** `band` is a header row, `row` a flush line in a list. */
@@ -38,7 +45,9 @@
     /** Runs when the header is pressed. A fold with no body is a head alone: its glyph stands where the caret would. */
     ontoggle?: () => void
     /** What the head offers, kept behind three dots that show beside it on hover and focus. */
-    acts?: MenuGroup[]
+    menu?: MenuGroup[]
+    /** The one act that stands at the end of the head, a bare icon button, the rest kept in `menu`. */
+    acts?: Snippet
     /** Runs with the value of the action picked. */
     onact?: (value: string, step?: number) => void
     /** What the fold holds. */
@@ -46,10 +55,10 @@
   } = $props()
 
   const open = $derived(shown && !empty)
-  const leaf = $derived(!children)
+  const leaf = $derived(!children || !folds)
 </script>
 
-<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-used={used} class:dnd-fold-on={on}>
   <div class="dnd-fold-bar">
     {#if !leaf}
       <span class="dnd-fold-chevron">
@@ -63,8 +72,11 @@
         <span class="dnd-fold-count">{count}</span>
       {/if}
     </button>
-    {#if acts && acts.length > 0}
-      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={acts} onpick={(value, step) => onact?.(value, step)} /></span>
+    {#if menu && menu.length > 0}
+      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={menu} onpick={(value, step) => onact?.(value, step)} /></span>
+    {/if}
+    {#if acts}
+      <span class="dnd-fold-acts">{@render acts()}</span>
     {/if}
   </div>
 
@@ -241,6 +253,30 @@
 
   .dnd-fold-row {
     gap: 0;
+  }
+
+  .dnd-fold-used .dnd-fold-head,
+  .dnd-fold-used .dnd-fold-glyph {
+    color: var(--ink-faint);
+  }
+
+  .dnd-fold-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .dnd-fold-row .dnd-fold-bar {
+    border-radius: var(--radius-sm);
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-fold-row .dnd-fold-bar:hover {
+    background: var(--ground-veil);
+  }
+
+  .dnd-fold-row .dnd-fold-head:hover:not(:disabled) {
+    background: none;
   }
 
   .dnd-fold-row .dnd-fold-inner {

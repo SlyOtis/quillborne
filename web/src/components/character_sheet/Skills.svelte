@@ -54,15 +54,9 @@
         const least = $rules.system ? getLeast($rules.system, getHeld($info, Date.now()), `check.${attribute}`, $rules.resolved?.scope ?? {}) : 0
         await rollSkill(name, modifier, proficiency, rect.left + rect.width / 2, rect.top + rect.height / 2, least);
     }
-
-
-  const {compact = false}: {
-    /** Draws the card slimmer, as the One page layout's column wants it. */
-    compact?: boolean
-  } = $props()
 </script>
 
-<div class="root dnd-frame" class:compact={compact}>
+<div class="root dnd-frame">
     <header class="head">
         <h3 class="dnd-heading">Skills</h3>
     </header>
@@ -92,7 +86,7 @@
     .root {
         container-type: inline-size;
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
     }
@@ -208,20 +202,6 @@
         }
     }
 
-    .compact {
-        padding: var(--space-3);
-    }
 
-    .compact .head {
-        margin-block-end: var(--space-2);
-    }
 
-    .compact .head h3 {
-        font-size: var(--text-md);
-    }
-
-    .compact .skill,
-    .compact .bonus {
-        min-block-size: 1.75em;
-    }
 </style>

@@ -135,12 +135,13 @@ components:
     backgroundColor: "{colors.metal-wash}"
     textColor: "{colors.metal-bright}"
   pill-tabs:
-    backgroundColor: "{colors.ground-veil}"
-    textColor: "{colors.ink-dim}"
-    rounded: "{rounded.pill}"
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-faint}"
+    rounded: "{rounded.sm}"
   pill-tabs-on:
-    backgroundColor: "{colors.ground-lift}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.metal-wash}"
+    textColor: "{colors.metal-bright}"
+    rounded: "{rounded.sm}"
   page-tab-on:
     backgroundColor: "{colors.metal-wash}"
     textColor: "{colors.metal-bright}"
@@ -236,7 +237,7 @@ The app frame is a grid: the bar on top, the menu drawer on the start edge, the 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Items and Story in one tabbed panel; Items holds the gear figure, the equipped gear and every other item. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab writes it to the address as a named query parameter and swaps the part in place, so nothing reloads and the scroll holds; a sheet with no tab in its address opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These seventeen are the whole of it.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These sixteen are the whole of it.
 
 - **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture, and behind the initial of any campaign without a banner, its card, its page and the hearth's feature, through the `map` of `Portrait` and `Card`.
 - **The lamp light**: a soft gold or ember radial at one corner of the sheet's crown, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
@@ -247,11 +248,10 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The seal** (`--frame-seal-tl` to `--frame-seal-bl`): every dialog's edge, a double rule that turns each corner around a diamond holding a diamond, its inner rule ending in a small diamond and a dot, the corners joined by a hairline, in `--metal` at 55 percent; with the flourishes off the dialog keeps a plain hairline.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The graticule**: the backdrop carries a faint map grid in gold.
-- **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
 - **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
 - **The neatline**: a plain pressable stat carries a faint gold line on its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
-- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
+- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
 - **The attuned mark**: an item the character is attuned to carries the link glyph, and the word Attuned where a line has room, wherever the sheet lists it; nothing glows, not the name, the row or the card.
@@ -271,7 +271,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
@@ -316,7 +316,7 @@ The changelog shipped in `web/public/changelog.json`, read through the block rea
 A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
 
 ### Tabs
-Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
+Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-veil` hover at `--radius-sm`, and the chosen tab a simple rounded ground, `--metal-wash` at `--radius-sm`, with `--metal-bright` ink; no underline, no corner marks. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
 A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, the chosen toggle on `--metal-wash` with `--metal-bright` ink; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.

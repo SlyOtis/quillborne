@@ -56,14 +56,16 @@
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Fold from "$components/ui/Fold.svelte";
+  import type {MenuGroup} from "$components/ui/Menu.svelte";
 
-  let {actions, now, compact = false}: {
+  let {actions, now, view = 'cards'}: {
     /** The attacks of one action type, one row each. */
     actions: CharacterAction[]
     /** The time held spells and forms are read against. */
     now: number
-    /** Draws each attack as one dense row whose chips, notes and use stats open under it, for the one page layout's panel. */
-    compact?: boolean
+    /** The design they are drawn in: a card each, or one row each whose chips, notes and use stats open under it, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
   } = $props()
 
   const {inventory, info, spells, feats} = getContext<CharacterContext>('character')
@@ -181,6 +183,24 @@
     if (slot === undefined) return
     if (await postCast(spell, slot, $rules.resolved, withFree)) putActionUsed(row.action.name, true)
   }
+
+  function getRowMenu(row: Attack): MenuGroup[] {
+    if (row.dry) return []
+    const items = [
+      ...(!row.save ? [{value: 'hit', label: 'Roll to hit'}] : []),
+      ...row.hurts.map((hurt, at) => ({value: `hurt:${at}`, label: `Roll ${hurt.name} damage`})),
+      ...(row.leveled?.slotLeft ? [{value: 'cast', label: `Cast ${row.leveled.title} with the lowest slot left`}] : []),
+      ...(row.leveled?.free && row.leveled.free.left > 0 ? [{value: 'free', label: `Cast free from ${row.leveled.free.title}, ${row.leveled.free.left} left`}] : [])
+    ]
+    return items.length ? [{title: row.action.name, items}] : []
+  }
+
+  function actRow(row: Attack, value: string) {
+    if (value === 'hit') rollToHit(row)
+    else if (value === 'cast') cast(row, false)
+    else if (value === 'free') cast(row, true)
+    else if (value.startsWith('hurt:')) rollHurt(row, row.hurts[Number(value.slice(5))])
+  }
 </script>
 
 {#snippet named(row: Attack)}
@@ -229,25 +249,38 @@
     {/if}
 {/snippet}
 
-{#if compact}
+{#if view === 'rows'}
 <ul class="dnd-attack-rows">
     {#each rows as row (row.id)}
         {@const open = unfolded[row.id] === true}
-        <li class="dnd-attack-row" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} class:dnd-attack-row-open={open} use:counted={row.entry}>
-            <span class="dnd-attack-line">
-                <span class="dnd-attack-glyph" title={row.kind}><Glyph name={row.glyph} /></span>
-                <button type="button" class="dnd-attack-fold" aria-expanded={open} onclick={() => (unfolded = {...unfolded, [row.id]: !open})}>
-                    {@render named(row)}
-                    <span class="dnd-attack-key" class:dry={row.dry}>{row.save ? `DC ${row.save.dc} ${row.save.word}` : `${sign(row.toHit)} to hit`}{#if row.hurts.length}<small> · {row.hurts.map(hurt => hurt.title).join(' or ')}</small>{/if}</span>
-                </button>
-                {@render acts(row)}
-            </span>
-            <div class="dnd-attack-more" inert={!open} use:collapse={{ open }}>
-                {@render chips(row)}
-                {#if $superCrits.includes(row.action.name)}<small class="dnd-attack-crit"><Glyph name="bolt" />Super crit</small>{/if}
-                {@render noted(row)}
-                {@render stamp(row)}
-            </div>
+        {@const crit = $superCrits.includes(row.action.name)}
+        <li use:counted={row.entry}>
+            <Fold
+                variant="row"
+                glyph={row.glyph}
+                title={row.action.name}
+                count={`${row.save ? `DC ${row.save.dc} ${row.save.word}` : `${sign(row.toHit)} to hit`}${row.hurts.length ? ` · ${row.hurts.map(hurt => hurt.title).join(' or ')}` : ''}`}
+                {open}
+                ontoggle={() => (unfolded = {...unfolded, [row.id]: !open})}
+                folds={row.terms.length > 0 || Boolean(row.needs || row.notes || row.counts)}
+                used={row.used}
+                menu={getRowMenu(row)}
+                onact={(value) => actRow(row, value)}
+            >
+                {#snippet acts()}
+                    {#if row.hurts.length}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></IconBtn>
+                    {:else if !row.save}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}><Glyph name="bullseye" /></IconBtn>
+                    {/if}
+                {/snippet}
+                {#if row.terms.length || crit || row.needs || row.notes || row.counts}
+                    {@render chips(row)}
+                    {#if crit}<small class="dnd-attack-crit"><Glyph name="bolt" />Super crit</small>{/if}
+                    {@render noted(row)}
+                    {@render stamp(row)}
+                {/if}
+            </Fold>
         </li>
     {/each}
 </ul>
@@ -432,87 +465,5 @@
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    .dnd-attack-row {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
-    }
-
-    .dnd-attack-row:last-child {
-        background-image: none;
-    }
-
-    .dnd-attack-line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-        min-block-size: 1.75em;
-        padding: var(--space-1);
-    }
-
-    .dnd-attack-line .dnd-attack-acts {
-        block-size: var(--size-icon);
-    }
-
-    .dnd-attack-fold {
-        display: flex;
-        flex: 1 1 auto;
-        align-items: baseline;
-        gap: var(--space-2);
-        min-width: 0;
-        padding: 0;
-        border: none;
-        background: none;
-        font: inherit;
-        text-align: start;
-        color: inherit;
-        cursor: pointer;
-    }
-
-    .dnd-attack-fold .name {
-        flex: 0 1 auto;
-        font-size: var(--text-sm);
-    }
-
-    .dnd-attack-fold:hover .name,
-    .dnd-attack-row-open .name {
-        color: var(--metal-bright);
-    }
-
-    .dnd-attack-fold:focus-visible {
-        outline: none;
-        border-radius: var(--radius-sm);
-        box-shadow: var(--focus-ring);
-    }
-
-    .dnd-attack-key {
-        flex: none;
-        font-family: var(--font-figures);
-        font-size: var(--text-sm);
-        font-variant-numeric: lining-nums tabular-nums;
-        white-space: nowrap;
-        color: var(--ink);
-    }
-
-    .dnd-attack-key small {
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        color: var(--ink-dim);
-    }
-
-    .dnd-attack-more {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        min-width: 0;
-        padding-inline: var(--space-1);
-    }
-
-    .dnd-attack-row-open .dnd-attack-more {
-        padding-block-end: var(--space-2);
     }
 </style>

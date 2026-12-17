@@ -31,16 +31,16 @@
   import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import Pool from "$components/ui/Pool.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
+  import Fold from "$components/ui/Fold.svelte";
 
-  let {feat, view = 'card', termKey = 'actionTerm', compact = false}: {
+  let {feat, view = 'card', termKey = 'actionTerm'}: {
     /** The feature the card draws, and spends when it has uses. */
     feat: Feat
-    /** The design it is drawn in: the whole card, or only the uses and their buttons, for a row that draws the rest itself. */
-    view?: 'card' | 'uses'
+    /** The design it is drawn in: the whole card; one row whose chips, text and use stats open under it, for the one page layout's panel; or only the uses and their buttons, for a row that draws the rest itself. */
+    view?: 'card' | 'row' | 'uses'
     /** The address key its chips add a filter to: `actionTerm` on the Actions tab, `featureTerm` on the Features tab. */
     termKey?: string
-    /** Draws the card as one dense row whose chips, text and use stats open under it, for the one page layout's panel. */
-    compact?: boolean
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -128,23 +128,26 @@
             {/each}
         {/if}
     </div>
-{:else if compact}
-<li class="dnd-uses-item" class:dnd-uses-item-open={unfolded} use:counted={{part: 'feats', id: feat.id}}>
-    <span class="dnd-uses-line">
-        <span class="dnd-uses-glyph"><Glyph name={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'} /></span>
-        <button type="button" class="dnd-uses-fold" aria-expanded={unfolded} title={feat.title} onclick={() => (unfolded = !unfolded)}>
-            <span class="dnd-uses-name">{feat.title}</span>
-            <span class="dnd-uses-key">{uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}</span>
-        </button>
-        <span class="dnd-uses-acts">
-            {@render menu()}
-            {#if uses && !own.length}{@render use(shared[0])}{/if}
-        </span>
-    </span>
-    <div class="dnd-uses-more" inert={!unfolded} use:collapse={{ open: unfolded }}>
+{:else if view === 'row'}
+<li use:counted={{part: 'feats', id: feat.id}}>
+    <Fold
+        variant="row"
+        glyph={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'}
+        title={feat.title}
+        count={uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}
+        open={unfolded}
+        ontoggle={() => (unfolded = !unfolded)}
+        menu={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]}
+        onact={pick}
+    >
+        {#snippet acts()}
+            {#if uses && !own.length}
+                <IconBtn disabled={left === 0} title={shared[0] ? `Use ${feat.title}: ${shared[0].title}` : `Use ${feat.title} and spend one`} onclick={() => postFeatureUse(feat.id, shared[0]?.id, $rules.system)}><Glyph name="bolt" /></IconBtn>
+            {/if}
+        {/snippet}
         {@render chips()}
         {@render tail()}
-    </div>
+    </Fold>
 </li>
 {:else}
 <li class="dnd-uses dnd-frame" use:counted={{part: 'feats', id: feat.id}}>
@@ -277,85 +280,5 @@
         line-height: 1.6;
         color: var(--ink-dim);
         overflow-wrap: anywhere;
-    }
-
-    .dnd-uses-item {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        list-style: none;
-        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
-    }
-
-    .dnd-uses-item:last-child {
-        background-image: none;
-    }
-
-    .dnd-uses-line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-        min-block-size: 1.75em;
-        padding: var(--space-1);
-    }
-
-    .dnd-uses-line .dnd-uses-acts {
-        block-size: var(--size-icon);
-    }
-
-    .dnd-uses-fold {
-        display: flex;
-        flex: 1 1 auto;
-        align-items: baseline;
-        gap: var(--space-2);
-        min-width: 0;
-        padding: 0;
-        border: none;
-        background: none;
-        font: inherit;
-        text-align: start;
-        color: inherit;
-        cursor: pointer;
-    }
-
-    .dnd-uses-name {
-        min-width: 0;
-        overflow: hidden;
-        font-size: var(--text-sm);
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--ink);
-    }
-
-    .dnd-uses-fold:hover .dnd-uses-name,
-    .dnd-uses-item-open .dnd-uses-name {
-        color: var(--metal-bright);
-    }
-
-    .dnd-uses-fold:focus-visible {
-        outline: none;
-        border-radius: var(--radius-sm);
-        box-shadow: var(--focus-ring);
-    }
-
-    .dnd-uses-key {
-        flex: none;
-        font-size: var(--text-xs);
-        white-space: nowrap;
-        color: var(--ink-dim);
-    }
-
-    .dnd-uses-more {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        min-width: 0;
-        padding-inline: var(--space-1);
-    }
-
-    .dnd-uses-item-open .dnd-uses-more {
-        padding-block-end: var(--space-2);
     }
 </style>

@@ -87,7 +87,7 @@
   .dnd-section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 1em;
     min-width: 0;
   }
 
@@ -106,7 +106,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
+    font-size: 1.5em;
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.2;
@@ -151,7 +151,7 @@
   }
 
   .dnd-section-fold :global(.dnd-section-title) {
-    font-size: var(--text-md);
+    font-size: 1em;
   }
 
   .dnd-section-bleed {
