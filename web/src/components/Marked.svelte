@@ -134,9 +134,8 @@
     :global(.marked-root :is(h1, h2, h3, h4)) {
         margin: var(--space-5) 0 var(--space-2);
         font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-weight: 600;
-        letter-spacing: var(--tracking-tight);
+        letter-spacing: var(--tracking-wide);
         line-height: 1.25;
         color: var(--ink);
     }

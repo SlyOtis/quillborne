@@ -115,7 +115,6 @@
 
   .dnd-rule-panel-value {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
     font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;

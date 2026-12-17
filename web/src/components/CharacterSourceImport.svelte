@@ -868,10 +868,9 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .niche-title {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 
@@ -1006,10 +1005,9 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .drop-title {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 

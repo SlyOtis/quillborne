@@ -478,7 +478,6 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     text-overflow: ellipsis;

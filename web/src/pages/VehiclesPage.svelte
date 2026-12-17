@@ -371,10 +371,9 @@
   .dock-name {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-3xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     line-height: 1.1;
     color: var(--ink);
   }
@@ -449,9 +448,8 @@
 
   .dock-perk-name {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 

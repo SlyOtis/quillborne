@@ -853,7 +853,6 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-chip-initial {
     display: flex;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     line-height: 1;

@@ -242,7 +242,6 @@
 
   .gain-value {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
@@ -259,10 +258,9 @@
   .ward-title {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 
@@ -327,7 +325,6 @@
     display: block;
     margin-bottom: var(--space-1);
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
     color: var(--ink);
   }

@@ -473,9 +473,8 @@
 
   .dnd-table-td-lead {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     transition: color var(--speed) var(--ease);
   }

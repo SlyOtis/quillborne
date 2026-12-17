@@ -102,7 +102,6 @@
     gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     color: var(--ink);
@@ -136,7 +135,6 @@
 
   .dnd-purse-figure {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
