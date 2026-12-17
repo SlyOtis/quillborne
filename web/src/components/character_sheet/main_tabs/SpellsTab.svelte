@@ -21,6 +21,7 @@
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
+  import Picture from "$components/ui/Picture.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Fold from "$components/ui/Fold.svelte";
@@ -575,7 +576,7 @@
     </li>
     {:else}
     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
-        <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
+        <span class="spell-school"><Picture src={spell.image ?? ''} glyph={getSchoolGlyph(spell.school)} alt={spell.title} onput={(address) => putSpell({...spell, image: address})} /></span>
         <span class="spell-name">
             <b class="spell-label" title={spell.title}>{spell.title}</b>
         </span>

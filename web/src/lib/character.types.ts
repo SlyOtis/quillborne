@@ -392,6 +392,8 @@ export interface SpellcastingClass {
 /** Known/prepared spell */
 export interface CharacterSpell extends Statistics {
   id: string
+  /** A picture of the spell of its own, drawn in its card's tile in place of its school's glyph */
+  image?: string
   /** The spell row it was picked from, when it came from one. */
   spell_id?: string
   title: string
