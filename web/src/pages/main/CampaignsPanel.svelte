@@ -5,6 +5,7 @@
   import { user } from "$lib/stores/auth.store";
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
+  import Chip from "$components/ui/Chip.svelte";
   import { getCampaignPicture } from '$lib/api';
   import { getDateText } from '$lib/dates';
 
@@ -53,9 +54,10 @@
     <span>No chronicle has been opened</span>
   </div>
 {:else}
-  <div class="dnd-cards">
+  <div class="dnd-cards dnd-cards-wide">
     {#each shown as entry (entry.id)}
       <Card
+        layout="banner"
         title={entry.name}
         image={pictures[entry.id]}
         map
@@ -64,26 +66,8 @@
         members={getMembers(entry)}
         onclick={() => openCampaign(entry.id)}
       >
-        <span class="camps-role" class:camps-role-dm={entry.dm_id === $user?.user_id}>{entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</span>
+        <Chip still on={entry.dm_id === $user?.user_id}>{entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</Chip>
       </Card>
     {/each}
   </div>
 {/if}
-
-<style>
-  .camps-role {
-    align-self: flex-start;
-    margin-block-start: var(--space-2);
-    padding: var(--space-0) var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-dim);
-  }
-
-  .camps-role-dm {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-</style>
