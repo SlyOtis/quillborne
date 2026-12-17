@@ -134,14 +134,14 @@
       </section>
     {/if}
 
-    <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length} seat="calc(var(--space-8) * 4)">
+    <Section title="Campaigns" note={String($userCampaigns.length)} peek>
       {#snippet actions()}
         <IconBtn title="Raise a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
       <CampaignsPanel search={campaignSearch} {profiles} />
     </Section>
 
-    <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length} seat="calc(var(--space-8) * 2 + var(--space-5))">
+    <Section title="Characters" note={String($userCharacters.length)} peek>
       {#snippet actions()}
         <IconBtn title="Forge a new character" onclick={createCharacter}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}

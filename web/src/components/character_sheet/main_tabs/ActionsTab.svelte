@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {getContext, type Snippet} from "svelte";
+  import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
@@ -48,7 +48,6 @@
   const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!)) && carries(getItemTerms(item))) : [])
   const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
-  let closed = $state<Record<string, boolean>>({})
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
@@ -58,16 +57,6 @@
             <FeatureUses {feat} />
         {/each}
     </ul>
-{/snippet}
-
-{#snippet fold(id: string)}
-    <IconBtn title="{closed[id] ? 'Open' : 'Close'} {id}" expanded={!closed[id]} onclick={() => (closed = {...closed, [id]: !closed[id]})}><Glyph name={closed[id] ? 'unfold' : 'fold'} /></IconBtn>
-{/snippet}
-
-{#snippet folded(id: string, body: Snippet)}
-    <div class="dnd-unfold" class:dnd-unfold-open={!closed[id]} inert={closed[id]} style:--unfold-reach="calc(var(--space-8) * 60)">
-        {@render body()}
-    </div>
 {/snippet}
 
 {#snippet others()}
@@ -155,11 +144,8 @@
     <div class="main">
         <div class="groups">
             {#each groups as group (group.type)}
-                <Section title={group.title}>
-                    {#snippet actions()}{@render fold(group.title)}{/snippet}
-                    <div class="dnd-unfold" class:dnd-unfold-open={!closed[group.title]} inert={closed[group.title]} style:--unfold-reach="calc(var(--space-8) * 60)">
-                        <ActionAttack actions={group.attacks} {now} />
-                    </div>
+                <Section title={group.title} fold>
+                    <ActionAttack actions={group.attacks} {now} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
@@ -174,28 +160,24 @@
     </div>
 
     {#if limited.length}
-        <Section title="Limited use features">
-            {#snippet actions()}{@render fold('Limited use features')}{/snippet}
+        <Section title="Limited use features" fold>
             {@render omen()}
-            {@render folded('Limited use features', uses)}
+            {@render uses()}
         </Section>
     {/if}
     {#if specials.length}
-        <Section title="Other actions">
-            {#snippet actions()}{@render fold('Other actions')}{/snippet}
-            {@render folded('Other actions', others)}
+        <Section title="Other actions" fold>
+            {@render others()}
         </Section>
     {/if}
     {#if usable.length}
-        <Section title="Usable items">
-            {#snippet actions()}{@render fold('Usable items')}{/snippet}
-            {@render folded('Usable items', items)}
+        <Section title="Usable items" fold>
+            {@render items()}
         </Section>
     {/if}
     {#if combat.length}
-        <Section title="Actions in combat">
-            {#snippet actions()}{@render fold('Actions in combat')}{/snippet}
-            {@render folded('Actions in combat', moves)}
+        <Section title="Actions in combat" fold>
+            {@render moves()}
         </Section>
     {/if}
 </div>

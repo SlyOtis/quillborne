@@ -8,7 +8,7 @@ const table = component('src/components/ui/Table.svelte')
 describe('the attacks lie in a table, one row each, as the sheet showed them before the cards', () => {
   it('groups the rows under Actions, Bonus actions, Reactions and Other, in that order, each a section of its own', () => {
     expect([...tab.source.matchAll(/\{type: '(\w+)', title: '([^']+)'/g)].map(([, , title]) => title)).toEqual(['Actions', 'Bonus actions', 'Reactions', 'Other'])
-    expect(tab.source).toContain('<Section title={group.title}>')
+    expect(tab.source).toContain('<Section title={group.title} fold>')
   })
 })
 

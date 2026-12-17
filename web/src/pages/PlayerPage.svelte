@@ -184,7 +184,7 @@
 {/snippet}
 
 {#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void, list?: string, corner?: 'knot')}
-  <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 3.5)">
+  <Section {title} note={count(rows.length, 'kept', 'kept')} peek>
     {#snippet actions()}{@render kindActs(title.toLowerCase(), undefined, list)}{/snippet}
         {#if rows.length === 0}
       <p class="player-note">{empty}</p>
@@ -261,7 +261,7 @@
     {#if tab === 'settings'}
       <PlayerSettings />
     {:else}
-      <Section title="Characters" note="{characters.length} on the roll" count={characters.length} seat="calc(var(--space-8) * 2)">
+      <Section title="Characters" note="{characters.length} on the roll" peek>
         {#snippet actions()}{@render kindActs('character', '/main/create/character')}{/snippet}
                 {#if characters.length === 0}
           <p class="player-note">No character of theirs is open to you.</p>
@@ -287,7 +287,7 @@
         {/if}
       </Section>
 
-      <Section title="Campaigns" note="{runs.length} run, {plays.length} played" count={campaigns.length} seat="calc(var(--space-8) * 3.5)">
+      <Section title="Campaigns" note="{runs.length} run, {plays.length} played" peek>
         {#snippet actions()}{@render kindActs('campaign', '/main/create/campaign')}{/snippet}
         {#if campaigns.length === 0}
           <p class="player-note">No table of theirs is open to you.</p>
@@ -304,12 +304,12 @@
       {@render resources('Maps', charts, 'No map of theirs is open to you.')}
       {@render resources('Items', items, 'No item of theirs is open to you.', undefined, undefined, 'knot')}
 
-      <Section title="Spells" note={count(spells.length, 'spell made', 'spells made')} count={spells.length} seat="calc(var(--space-8) * 4)">
+      <Section title="Spells" note={count(spells.length, 'spell made', 'spells made')} peek>
         {#snippet actions()}{@render kindActs('spell', '/main/spells/new', `/main/spells?player=${playerId}`)}{/snippet}
                 {#if spells.length === 0}
           <p class="player-note">No spell of their own making is open to you.</p>
         {:else}
-          <div class="player-rows player-spells">
+          <div class="player-rows">
             {#each spells as one (one.id)}
               <Card
                 title={one.name}
@@ -484,17 +484,10 @@
 
   .player-rows {
     --player-seat: calc(var(--space-8) * 3.5);
-    --section-gap: var(--space-2);
-    --section-cols: max(1, round(down, (100cqi + var(--space-2)) / (var(--player-seat) + var(--space-2)), 1));
-    --section-row: calc(var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--player-seat), 100%), 1fr));
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  .player-spells {
-    --section-row: calc(var(--space-8) * 2.25);
   }
 
   .player-spell-line {
@@ -523,9 +516,6 @@
   }
 
   .player-tiles {
-    --section-gap: var(--space-4);
-    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (9rem + var(--space-4)), 1));
-    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-4);

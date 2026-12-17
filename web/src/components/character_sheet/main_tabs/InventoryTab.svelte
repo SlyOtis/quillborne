@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
@@ -826,7 +827,7 @@
                                 {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 8)">
+                        <div class="picker-fold" inert={!open} use:collapse={{ open }}>
                             <div>
                                 {#if seenIds.includes(one.id)}
                                     {@const carried = getCarriedItem(one)}
@@ -1143,7 +1144,7 @@
                 {/if}
             </span>
         </div>
-        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
+        <div class="card-fold" inert={!open} use:collapse={{ open }}>
             <div>
                 <div class="card-body">
                     {#if item.description}<p class="card-text">{item.description}</p>{/if}
@@ -1185,13 +1186,13 @@
 {/snippet}
 
 {#snippet group(id: string, title: string, items: InventoryItem[], load: string, glyph: GlyphName, store?: InventoryItem)}
-    <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}" count={items.length} bind:open={() => shown.includes(id), (on) => putShown(id, on)}>
+    <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}" peek bind:open={() => shown.includes(id), (on) => putShown(id, on)}>
         {#snippet actions()}
             {#if store}
                 <IconBtn title="Show {store.title}" tone="ink" onclick={() => openDrawer(store)}><Glyph name={glyph} /></IconBtn>
             {/if}
         {/snippet}
-        <ul class="cards cards-fold">
+        <ul class="cards">
             {#each items as item (item.id)}
                 {@render card(item, false, true)}
             {/each}
@@ -1470,11 +1471,6 @@
         flex-direction: column;
         gap: var(--space-5);
         min-width: 0;
-    }
-
-    .cards-fold {
-        --section-row: calc(clamp(2.75rem, 9cqi, 4rem) + var(--space-3) * 2);
-        --section-gap: var(--space-2);
     }
 
     .cards {
@@ -2022,10 +2018,6 @@
     .picker-item {
         display: grid;
         gap: var(--space-2);
-    }
-
-    .picker-fold {
-        --unfold-time: 0.28s;
     }
 
     .picker-note {
