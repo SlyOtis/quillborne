@@ -214,7 +214,7 @@
         <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
       {/if}
     {/snippet}
-    <div class="table-tiles">
+    <div class="dnd-cards dnd-cards-tiles">
       {#each players as player (player.user_id)}
         {@const seated = player.user_id !== campaign.dm_id}
         <Card
@@ -245,7 +245,7 @@
     {#if characters.length === 0}
       <p class="table-note">No character has been brought to the campaign.</p>
     {:else}
-      <div class="table-tiles">
+      <div class="dnd-cards dnd-cards-tiles">
         {#each characters as entry (entry.id)}
           {@render tile(entry)}
         {/each}
@@ -262,7 +262,7 @@
     {#if npcs.length === 0}
       <p class="table-note">Nobody has been met yet.</p>
     {:else}
-      <div class="table-tiles">
+      <div class="dnd-cards dnd-cards-tiles">
         {#each npcs as entry (entry.id)}
           {@render tile(entry)}
         {/each}
@@ -397,18 +397,6 @@
     min-width: 0;
   }
 
-  .table-tiles {
-    --table-tile: calc(var(--space-8) * 2);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--table-tile), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .table-tiles :global(.dnd-card-tile) {
-    width: auto;
-  }
-
   .table-owner {
     flex-basis: 100%;
     color: var(--ink-faint);
@@ -441,10 +429,4 @@
     color: var(--ink);
   }
 
-  @container page (max-width: 44rem) {
-    .table-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
-  }
 </style>

@@ -105,6 +105,9 @@
   --mark-capsule: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2030%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16%20.5C9%20.5%204%206%201%2015C4%2024%209%2029.5%2016%2029.5%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M.6%2015L2.2%2013.4L3.8%2015L2.2%2016.6Z%22%20fill%3D%22%23fff%22%20stroke%3D%22none%22%2F%3E%3C%2Fsvg%3E");
   --frame-arm: clamp(1.6rem, 1.2rem + 1vw, 2.6rem);
   --frame-arm-sm: clamp(0.9rem, 0.75rem + 0.4vw, 1.25rem);
+  --cards-tile: 12rem;
+  --cards-row: 16rem;
+  --cards-wide: 18rem;
   --shape-shield: polygon(50% 0, 80% 3%, 94% 8%, 100% 15%, 100% 86%, 98% 94%, 92% 100%, 8% 100%, 2% 94%, 0 86%, 0 15%, 6% 8%, 20% 3%);
   --rule-fade: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 8%, transparent) 14% 86%, transparent);
   --vine-tone: color-mix(in srgb, var(--metal) 30%, transparent);
@@ -860,6 +863,22 @@ a:hover {
   .dnd-collapse {
     transition: none;
   }
+}
+
+.dnd-cards {
+  --cards-min: var(--cards-row);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--cards-min), 100%), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dnd-cards-tiles {
+  --cards-min: var(--cards-tile);
+}
+
+.dnd-cards-wide {
+  --cards-min: var(--cards-wide);
 }
 
 .dnd-frame {

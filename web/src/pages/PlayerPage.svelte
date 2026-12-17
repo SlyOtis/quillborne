@@ -191,7 +191,7 @@
         {#if rows.length === 0}
       <p class="player-note">{empty}</p>
     {:else}
-      <div class="player-rows">
+      <div class="dnd-cards">
         {#each rows as one (one.id)}
           <Card title={one.title} sub={one.description} image={one.image || undefined} tone={corner ? 'ember' : 'metal'} {corner} onclick={open ? () => open(one) : undefined} />
         {/each}
@@ -268,7 +268,7 @@
                 {#if characters.length === 0}
           <p class="player-note">No character of theirs is open to you.</p>
         {:else}
-          <div class="player-tiles">
+          <div class="dnd-cards dnd-cards-tiles">
             {#each characters as entry (entry.id)}
               {@const mine = entry.user_id === $user?.user_id}
               <Card
@@ -294,7 +294,7 @@
         {#if campaigns.length === 0}
           <p class="player-note">No table of theirs is open to you.</p>
         {:else}
-          <div class="player-rows">
+          <div class="dnd-cards">
             {#each campaigns as one (one.id)}
               <Card title={one.name} sub={one.dm_id === playerId ? 'Dungeon master' : 'Player'} image={pictures[one.id] || undefined} map tone="verdigris" onclick={() => navigate(`/main/campaign/${one.id}`)} />
             {/each}
@@ -311,7 +311,7 @@
                 {#if spells.length === 0}
           <p class="player-note">No spell of their own making is open to you.</p>
         {:else}
-          <div class="player-rows">
+          <div class="dnd-cards">
             {#each spells as one (one.id)}
               <Card
                 title={one.name}
@@ -485,14 +485,6 @@
     outline: none;
   }
 
-  .player-rows {
-    --player-seat: calc(var(--space-8) * 3.5);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--player-seat), 100%), 1fr));
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
   .player-spell-line {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -516,17 +508,6 @@
     justify-content: end;
     min-width: 0;
     block-size: var(--player-face);
-  }
-
-  .player-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .player-tiles :global(.dnd-card-tile) {
-    width: auto;
   }
 
   .player-note {

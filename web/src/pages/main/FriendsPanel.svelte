@@ -35,7 +35,7 @@
       <span>No friend has answered the call yet. Add one by their email to seat them at your table.</span>
     </div>
   {:else}
-    <div class="friends-list">
+    <div class="dnd-cards">
       {#each friends as entry (entry.user_id)}
         <Card
           title={entry.display_name || entry.email}
@@ -70,14 +70,6 @@
 
   .friends-empty > .dnd-empty-mark {
     flex: none;
-  }
-
-  .friends-list {
-    --friends-seat: 16rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--friends-seat), 100%), 1fr));
-    gap: var(--space-3);
-    min-width: 0;
   }
 
   .friends-alarm {

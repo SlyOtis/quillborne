@@ -647,7 +647,7 @@
             {:else if view === 'table'}
                 {@render table(partyItems, true)}
             {:else}
-                <ul class="cards" class:cards-grid={view === 'grid'}>
+                <ul class="cards" class:dnd-cards={view === 'grid'} class:cards-grid={view === 'grid'}>
                     {#each partyItems as item (item.id)}
                         {@render card(item, true, false)}
                     {:else}
@@ -667,7 +667,7 @@
             {#if view === 'table'}
                 {@render table(listed, false)}
             {:else if view === 'grid'}
-                <ul class="cards cards-grid">
+                <ul class="cards cards-grid dnd-cards">
                     {#each listed as item (item.id)}
                         {@render card(item, false, true)}
                     {:else}
@@ -1441,7 +1441,7 @@
 
     .cards-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+        gap: var(--space-4);
         align-items: start;
     }
 

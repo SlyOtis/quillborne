@@ -269,7 +269,7 @@
       {:else}
         {#each groups as group (group.id)}
           <Section title={group.title} note="{group.vehicles.length} moored">
-            <div class="dock-grid">
+            <div class="dnd-cards">
               {#each group.vehicles as entry (entry.id)}
                 <Card
                   title={entry.name}
@@ -411,13 +411,6 @@
 
   .dock-file {
     display: none;
-  }
-
-  .dock-grid {
-    --dock-card: calc(var(--space-8) * 3.5);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--dock-card), 100%), 1fr));
-    gap: var(--space-4);
   }
 
   .dock-perks {
