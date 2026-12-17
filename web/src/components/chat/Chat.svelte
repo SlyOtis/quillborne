@@ -8,6 +8,7 @@
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import { collapse } from "$lib/collapse";
   import Menu from "$components/ui/Menu.svelte";
   import Section from "$components/ui/Section.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -474,18 +475,22 @@
         <div class="scroll" bind:this={scroller}>
             <ul>
                 {#each groups as group (group.key)}
-                    {@const open = !$rollView.grouped || opened.includes(group.key)}
+                    {@const folds = $rollView.grouped && group.items.length > 1}
+                    {@const open = !folds || opened.includes(group.key)}
                     <li class="run" class:run-own={group.author === getAuthor().author_name}>
                         {#if group.author}
                             <span class="run-author">{group.author}</span>
                         {/if}
+                        {#if folds}
+                            <Button variant="plain" size="sm" fill expanded={open} onclick={() => putOpened(group.key)}>{open ? 'Show fewer' : `Show all ${group.items.length}`}</Button>
+                            <ul class="run-items run-earlier" inert={!open} use:collapse={{ open }}>
+                                {#each group.items.slice(0, -1) as logItem}
+                                    <ChatItem {logItem} {showHidden} />
+                                {/each}
+                            </ul>
+                        {/if}
                         <ul class="run-items">
-                            {#if $rollView.grouped && group.items.length > 1}
-                                <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
-                                    <IconBtn title={open ? 'Show the latest only' : `Show ${group.items.length - 1} earlier`} tone="ink" expanded={open} count={open ? undefined : group.items.length - 1} onclick={() => putOpened(group.key)}><Glyph name={open ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} /></IconBtn>
-                                </li>
-                            {/if}
-                            {#each open ? group.items : group.items.slice(-1) as logItem}
+                            {#each folds ? group.items.slice(-1) : group.items as logItem}
                                 <ChatItem {logItem} {showHidden} />
                             {/each}
                         </ul>
@@ -999,12 +1004,6 @@
         gap: var(--space-1);
         margin: 0;
         padding: 0;
-        list-style: none;
-    }
-
-    .earlier {
-        display: flex;
-        justify-content: center;
         list-style: none;
     }
 
