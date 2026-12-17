@@ -339,18 +339,6 @@
 
   const ROW = 4
   const GAP = 8
-  let heights = $state<Record<string, number>>({})
-  let natural = $state<Record<string, number>>({})
-
-  $effect(() => {
-    const held = untrack(() => stretched)
-    for (const [id, height] of Object.entries(heights)) {
-      if (held.includes(id)) continue
-      const rows = Math.ceil((height + GAP) / (ROW + GAP))
-      if (untrack(() => natural[id]) !== rows) natural = { ...untrack(() => natural), [id]: rows }
-    }
-  })
-
   const sheetPlaces: DynamicGridItem[] = [
     { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 6 },
     { id: 'senses', x: 0, y: 1, w: 3, h: 12, minW: 2, minH: 6 },
@@ -361,7 +349,6 @@
     { id: 'rules', x: 0, y: 5, w: 6, h: 21, minW: 3, minH: 9 },
     { id: 'actions', x: 6, y: 0, w: 6, h: 66, minW: 4, minH: 24 }
   ]
-  const LEFT = ['saves', 'senses', 'defences', 'proficiencies']
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
   let gridMode = $state<DynamicGridMode>('fixed')
@@ -417,30 +404,11 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const grownPlaces = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  const places = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = natural[place.id]
-    const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
-    return { ...place, ...own, h }
+    return own && own.h > 0 ? { ...place, ...own } : { ...place, ...own, h: place.h }
   }))
-  const places = $derived.by(() => {
-    const laid = new Map(grownPlaces.map((place) => [place.id, { ...place }]))
-    const tall = (ids: string[]) => ids.reduce((all, id) => all + (laid.get(id)?.h ?? 0), 0)
-    const stretch = (id: string | undefined, by: number) => {
-      const place = id ? laid.get(id) : undefined
-      if (place && by > 0 && !(layout[place.id]?.h > 0)) place.h += by
-    }
-    const under = ['conditions', 'rules'].filter((id) => laid.has(id))
-    const top = Math.max(tall(LEFT), tall(['skills']))
-    stretch(LEFT[LEFT.length - 1], top - tall(LEFT))
-    stretch('skills', top - tall(['skills']))
-    const side = top + tall(under)
-    const desk = tall(['actions'])
-    if (desk < side) stretch('actions', side - desk)
-    else stretch(under[under.length - 1], desk - side)
-    return [...laid.values()]
-  })
-  const stretched = $derived(places.filter((place) => place.h > (natural[place.id] ?? place.h)).map((place) => place.id))
+  const boarded = $derived(!arranging && Object.keys(layout).length === 0)
 
 
   let imageUrl = $derived.by(() => {
@@ -468,7 +436,7 @@
 {#snippet senses()}<Senses />{/snippet}
 {#snippet proficiencies()}<Proficiencies />{/snippet}
 {#snippet tabs()}
-  <section class="sheet-desk" aria-label="Actions and inventory" bind:offsetHeight={heights.actions}>
+  <section class="sheet-desk" aria-label="Actions and inventory">
     <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
@@ -820,6 +788,28 @@
         <div class="sheet-stats">
           <Abilities/>
         </div>
+        {#if boarded}
+        <div class="sheet-board" bind:clientWidth={room}>
+          <div class="sheet-board-left">
+            {@render group('saves', 'Saving throws', saves)}
+            {@render group('senses', 'Senses', senses)}
+            {@render group('defences', 'Defences', defences)}
+            {@render group('proficiencies', 'Proficiencies', proficiencies)}
+          </div>
+          <div class="sheet-board-skills">
+            {@render group('skills', 'Skills', skills)}
+          </div>
+          <div class="sheet-board-under">
+            {@render group('conditions', 'Conditions', conditions)}
+            {#if rulePanels.length > 0}
+              {@render group('rules', 'Rules', ruleBlocks)}
+            {/if}
+          </div>
+          <div class="sheet-board-desk sheet-tabs">
+            {@render group('actions', 'Actions and inventory', tabs)}
+          </div>
+        </div>
+        {:else}
         <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
           <DynamicGrid
             items={places}
@@ -842,7 +832,7 @@
                   </div>
                 </div>
               {:else}
-              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || stretched.includes(placed.id)} bind:offsetHeight={heights[placed.id]}>
+              <div class="sheet-cell sheet-cell-fill">
               {#if placed.id === 'saves'}
                 {@render group('saves', 'Saving throws', saves)}
               {:else if placed.id === 'rules'}
@@ -863,6 +853,7 @@
             {/snippet}
           </DynamicGrid>
         </div>
+        {/if}
       </div>
     </div>
     {:else}
@@ -1130,12 +1121,64 @@
     box-shadow: var(--focus-ring);
   }
 
+  .sheet-board {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 6fr);
+    grid-template-areas:
+      'left skills desk'
+      'under under desk';
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .sheet-board-left,
+  .sheet-board-skills,
+  .sheet-board-under {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .sheet-board-left {
+    grid-area: left;
+  }
+
+  .sheet-board-skills {
+    grid-area: skills;
+  }
+
+  .sheet-board-under {
+    grid-area: under;
+  }
+
+  .sheet-board-desk {
+    grid-area: desk;
+  }
+
+  .sheet-board-left > :global(:last-child),
+  .sheet-board-skills > :global(:last-child),
+  .sheet-board-under > :global(:last-child),
+  .sheet-board-desk > :global(:last-child) {
+    flex: 1 1 auto;
+  }
+
+  @container page (max-width: 48rem) {
+    .sheet-board {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'left' 'skills' 'under' 'desk';
+      grid-template-rows: none;
+    }
+  }
+
   .sheet-grid {
     min-width: 0;
   }
 
   .sheet-grid :global(.dnd-grid-item) {
-    overflow: visible;
+    overflow: auto;
   }
 
   .sheet-cell {
