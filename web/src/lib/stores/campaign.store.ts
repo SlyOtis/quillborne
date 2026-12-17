@@ -1,6 +1,6 @@
 import { getCampaignPresenceStream, type Unsubscribe } from '../api'
 import type { Campaign } from '../api/types'
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 
 // Current campaign
 export const currentCampaign = writable<Campaign | null>(null);
@@ -8,6 +8,20 @@ export const currentCampaignId = writable<string | null>(null);
 
 // All user campaigns
 export const userCampaigns = writable<Campaign[]>([]);
+
+/** The campaign the chat reads and writes: the one the route names, kept while a route names none, or the player's one campaign. */
+export const chatCampaignId = writable<string | null>(null);
+
+currentCampaignId.subscribe((id) => {
+  if (id) chatCampaignId.set(id);
+});
+
+userCampaigns.subscribe((list) => {
+  chatCampaignId.update((held) => {
+    if (held && (held === get(currentCampaignId) || list.some((one) => one.id === held))) return held;
+    return list.length === 1 ? list[0].id : null;
+  });
+});
 
 // Campaign loading states
 export const isLoadingCampaigns = writable(false);

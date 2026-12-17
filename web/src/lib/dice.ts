@@ -180,7 +180,11 @@ export function getThrows(dice: { shape: DieShape; value: number }[], aspect: nu
   })
 
   const side = random() < 0.5 ? -1 : 1
+  const rows = Math.max(1, Math.floor((halfZ * 2) / 2.6))
   const bodies = dice.map(({ shape }, index) => {
+    const row = index % rows
+    const column = Math.floor(index / rows)
+    const z = (row - (Math.min(dice.length, rows) - 1) / 2) * 2.6
     const body = new CANNON.Body({
       mass: 1,
       material: bone,
@@ -188,14 +192,14 @@ export function getThrows(dice: { shape: DieShape; value: number }[], aspect: nu
         vertices: shape.vertices.map((point) => new CANNON.Vec3(...point)),
         faces: shape.faces
       }),
-      position: new CANNON.Vec3(side * (halfX - 1.5), 4 + index * 0.6, (random() - 0.5) * halfZ * (index % 2 ? -0.8 : 0.8)),
+      position: new CANNON.Vec3(side * (halfX - 1.5 - column * 2.6), 4 + random() * 1.5, z),
       angularDamping: 0.1,
       linearDamping: 0.1
     })
     body.sleepSpeedLimit = 0.2
     body.sleepTimeLimit = 0.25
     body.quaternion.setFromEuler(random() * Math.PI * 2, random() * Math.PI * 2, random() * Math.PI * 2)
-    body.velocity.set(-side * (9 + random() * 7), -2, (random() - 0.5) * 8)
+    body.velocity.set(-side * (9 + random() * 7), -2, -z * 1.4 + (random() - 0.5) * 4)
     body.angularVelocity.set((random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30)
     world.addBody(body)
     return body

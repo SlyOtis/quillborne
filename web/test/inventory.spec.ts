@@ -59,16 +59,17 @@ describe('a card folds open on its own chevron', () => {
 })
 
 describe('the inventory is searched, filtered, switched and viewed from one tools row', () => {
-  it('holds the filters, whose items and the views in the shared ItemFilters group, no tabs and no chips', () => {
+  it('holds the filters and the views in the shared ItemFilters group, no tabs and no chips', () => {
     expect(tab.source).not.toContain('PillTabs')
     expect(tab.source).toContain('<ItemFilters bind:filter={() => carriedFilter, putCarriedFilter}')
     expect(tab.source).toContain('kinds={side === PARTY ? partyKinds : filters}')
-    expect(tab.source).toContain('<Dropdown label="Whose items"')
+    expect(tab.source).not.toContain('<Dropdown label="Whose items"')
     expect(tab.source).not.toContain('>Add item</Button>')
   })
 
   it('puts the add plus on the inventory section', () => {
     expect(tab.source).toMatch(/<Section title="My inventory"[^]*?<IconBtn title="Add item"/)
+    expect(tab.source).toMatch(/<Section title="My inventory"[^]*?\{@render whose\(\)\}/)
   })
 
   it('places the tools row after the equipped block and before the inventory section', () => {
@@ -77,7 +78,8 @@ describe('the inventory is searched, filtered, switched and viewed from one tool
   })
 
   it('keeps whose items, the view and the filters in the address', () => {
-    expect(tab.source).toContain("putQuery({inventory: value || null}, 'push')")
+    expect(tab.source).toContain("putQuery({inventory: PARTY}, 'push')")
+    expect(tab.source).toContain("putQuery({inventory: null}, 'push')")
     expect(tab.source).toContain("putQuery({itemView: 'grid'}, 'push')")
     expect(tab.source).toContain("putQuery({itemView: 'table'}, 'push')")
     expect(tab.source).toContain("putQuery({itemFilter: next.type || null, itemRarity: next.rarities.join(',') || null, itemBond: next.bond || null})")
