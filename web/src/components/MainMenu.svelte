@@ -1,6 +1,6 @@
 <script lang="ts">
   import Loader from '$components/ui/Loader.svelte'
-  import { isNpc, putProfilePreferences } from '$lib/api'
+  import { getCampaignId, getVehicles, isNpc, putProfilePreferences } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
@@ -93,7 +93,8 @@
       { id: 'monsters', title: 'Monsters' },
       { id: 'bestiary', title: 'Bestiary' },
       { id: 'spells', title: 'Spells' },
-      { id: 'items', title: 'Items' }
+      { id: 'items', title: 'Items' },
+      { id: 'vehicles', title: 'Vehicles' }
     ],
     scribe: [
       { id: 'pinned', title: 'Pinned' },
@@ -316,12 +317,43 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
+  let docked = $state(false)
+
+  $effect(() => {
+    const room = current && $userProfile ? getCampaignId(current, $userProfile) : null
+    if (!room) {
+      docked = false
+      return
+    }
+    let live = true
+    getVehicles(room)
+      .then((vessels) => {
+        if (live) docked = (vessels ?? []).length > 0
+      })
+      .catch(() => {
+        if (live) docked = false
+      })
+    return () => (live = false)
+  })
+
+  const sheetRows = $derived<TreeRow[]>(
+    current
+      ? [
+          sheetOf(current),
+          ...(views.length > 0
+            ? views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))
+            : docked
+              ? [{ id: 'dock', title: 'Dock', glyph: 'anchor' as const }]
+              : [])
+        ]
+      : []
+  )
   const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
     const view = views.find((one) => one.id === id)
-    if (!view) return openCharacter(id)
+    if (!view) return id === 'dock' ? navigate(`/main/character/${current.id}/dock`) : openCharacter(id)
     navigate(view.id === 'sheet' ? `/main/character/${current.id}` : `/main/character/${current.id}/${view.id}`)
   }
 
@@ -367,7 +399,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} single={foldOthers} on={viewOn} onopen={openView} />
+          <Tree rows={sheetRows} single={foldOthers} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
@@ -392,6 +424,9 @@
       {/if}
       {#if !hidden.includes('items')}
         <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
+      {/if}
+      {#if !hidden.includes('vehicles')}
+        <Fold title="Vehicles" glyph="anchor" variant="row" on={steps[0] === 'vehicles'} ontoggle={() => navigate('/main/vehicles')} />
       {/if}
     {:else}
       <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
@@ -475,9 +510,9 @@
   {#if $userCampaigns.length > 0}
     <div class="dnd-scroll dnd-menu-tree">
       <Tree
-        rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
-        on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
-        onopen={(id) => navigate(`/main/campaign/${id}`)}
+        rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: entry.id === campaignId ? [{ id: `vehicles|${entry.id}`, title: 'Vehicles', glyph: 'anchor' as const }] : [] }))}
+        on={steps[0] === 'campaign' ? (steps[2] === 'vehicles' ? `vehicles|${steps[1]}` : steps[1] ?? '') : ''}
+        onopen={(id) => navigate(id.startsWith('vehicles|') ? `/main/campaign/${id.slice('vehicles|'.length)}/vehicles` : `/main/campaign/${id}`)}
       />
     </div>
   {/if}
