@@ -795,20 +795,29 @@ func TestHidingAMapTakesItAndItsOpenAreasFromTheTableAndShowingGivesThemBack(t *
 		if _, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps); listed(t, seen, mapID) {
 			t.Fatalf("%s: a seated player lists a hidden map", when)
 		}
+		if getMarkRead(t, player, mapID) {
+			t.Fatalf("%s: a seated player holds read on a hidden map", when)
+		}
 		if status, _ := getMapMarks(t, player, campaignID, mapID); !refused(status) {
 			t.Fatalf("%s: a seated player listed the marks of a hidden map: %d", when, status)
 		}
 		if getMarkRead(t, player, openID) {
 			t.Fatalf("%s: a seated player holds read on an open area of a hidden map", when)
 		}
-		if _, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps); !listed(t, all, mapID) {
-			t.Fatalf("%s: the dungeon master does not list the hidden map", when)
+		_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps)
+		if row := found(t, all, mapID); row == nil || row["is_visible"] != false {
+			t.Fatalf("%s: the dungeon master does not list the map as hidden: %v", when, row)
 		}
 	}
 	shown := func(when string) {
 		t.Helper()
-		if _, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps); !listed(t, seen, mapID) {
-			t.Fatalf("%s: a seated player does not list a shown map", when)
+		_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+		if row := found(t, seen, mapID); row == nil || row["is_visible"] != true {
+			t.Fatalf("%s: a seated player does not list the map as shown: %v", when, row)
+		}
+		_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps)
+		if row := found(t, all, mapID); row == nil || row["is_visible"] != true {
+			t.Fatalf("%s: the dungeon master does not list the map as shown: %v", when, row)
 		}
 		status, marks := getMapMarks(t, player, campaignID, mapID)
 		if status != http.StatusOK || !listed(t, marks, openID) {

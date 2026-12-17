@@ -796,3 +796,42 @@ func TestAGuardHolderExportsTheirMarksWhileTheMapIsHidden(t *testing.T) {
 		t.Fatalf("a holder of the guard does not export the pin of a hidden map")
 	}
 }
+
+func TestAMapImportsAndExportsWhetherTheTableSeesIt(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	asPlayer := requireStateServer(t, player)
+	key := "state-shown-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Shown","description":"","is_active":true,"player_ids":["` + player.String() + `"]}}`
+	chart := func(name string, visible bool) string {
+		return `{"group":"campaign_map","key":"` + key + `-` + name + `","data":{"user_id":"` + dungeonMaster.String() + `","title":"The ` + name + `","image_url":"","is_visible":` + fmt.Sprint(visible) + `,"min_zoom":1,"max_zoom":8,"markers":[]},"refs":{"owner_id":"` + key + `"}}`
+	}
+	exported := func(from stateServer) map[string]any {
+		visible := map[string]any{}
+		for _, line := range from.export(state.GroupCampaignMap) {
+			if strings.HasPrefix(line.Key, key+"-") {
+				visible[strings.TrimPrefix(line.Key, key+"-")] = line.Data["is_visible"]
+			}
+		}
+		return visible
+	}
+
+	if imported := server.importLines(campaign, chart("vale", true), chart("crypt", false)); imported.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", imported)
+	}
+	if visible := exported(server); visible["vale"] != true || visible["crypt"] != false {
+		t.Fatalf("the export does not keep the shown map shown and the hidden map hidden: %v", visible)
+	}
+	if visible := exported(asPlayer); visible["vale"] != true || visible["crypt"] != nil {
+		t.Fatalf("a seated player does not export the shown map alone: %v", visible)
+	}
+
+	if imported := server.importLines(campaign, chart("vale", false), chart("crypt", true)); imported.Counts[nstate.OutcomeCreated] != 0 || imported.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", imported)
+	}
+	if visible := exported(server); visible["vale"] != false || visible["crypt"] != true {
+		t.Fatalf("an import does not hide the shown map and show the hidden one: %v", visible)
+	}
+	if visible := exported(asPlayer); visible["vale"] != nil || visible["crypt"] != true {
+		t.Fatalf("a seated player does not export the newly shown map alone: %v", visible)
+	}
+}
