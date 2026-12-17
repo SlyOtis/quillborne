@@ -279,8 +279,7 @@ func GetResource(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -291,7 +290,11 @@ func GetResource(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	resource := db.Resource{ID: resourceID}
-	if err := db.Instance().NewSelect().Model(&resource).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&resource).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -300,9 +303,6 @@ func GetResource(ctx *echo.Context) error {
 	}
 	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
-	}
-	if withAccess {
-		resource.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, getResourceRecord(resource), 1)
 }

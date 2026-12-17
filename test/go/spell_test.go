@@ -291,3 +291,31 @@ func TestAnotherPlayerFindsAPublicHomebrewSpellThroughTheFilterButNeverAPrivateO
 		t.Fatalf("another player's homebrew list holds a private homebrew spell")
 	}
 }
+
+func TestASpellAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	privateID := postSpell(t, dungeonMaster, `{"name":"Cinder Whisper","level":1}`)
+	publicID := postSpell(t, dungeonMaster, `{"name":"Hearth Ward","level":1,"is_public":true}`)
+	private := map[string]string{"id": privateID}
+	public := map[string]string{"id": publicID}
+
+	if status, _ := call(t, player, http.MethodGet, "/api/spell/"+privateID+"?with=access", "", private, handler.GetSpell); status != http.StatusNotFound {
+		t.Fatalf("another player read the spell with its access: %d", status)
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, "/api/spell/"+privateID+"?with=access", "", private, handler.GetSpell)
+	if status != http.StatusOK {
+		t.Fatalf("the writer was refused their spell: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the writer of a private spell", getAccess(t, getRow(t, own)), true)
+	status, made := call(t, dungeonMaster, http.MethodGet, "/api/spell/"+publicID+"?with=access", "", public, handler.GetSpell)
+	if status != http.StatusOK {
+		t.Fatalf("the writer was refused their public spell: %d %+v", status, made.Error)
+	}
+	wantAccess(t, "the writer of a public spell", getAccess(t, getRow(t, made)), true)
+	status, read := call(t, player, http.MethodGet, "/api/spell/"+publicID+"?with=access", "", public, handler.GetSpell)
+	if status != http.StatusOK {
+		t.Fatalf("another player was refused the public spell: %d %+v", status, read.Error)
+	}
+	wantAccess(t, "another player", getAccess(t, getRow(t, read)), false)
+}

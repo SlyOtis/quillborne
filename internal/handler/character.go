@@ -240,8 +240,7 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -252,7 +251,11 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	character := db.Character{ID: characterID}
-	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&character).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -260,9 +263,6 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	putCharacterMetadata(&character)
-	if withAccess {
-		character.Access = uc
-	}
 	return respond.JSON(ctx, http.StatusOK, character, 1)
 }
 
