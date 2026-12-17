@@ -53,12 +53,10 @@
       </IconBtn>
     </div>
     <p class="dnd-shortrest-help">Zero rests without rolling a die.</p>
-
-    <div class="dnd-shortrest-acts">
-      <Button variant="ghost" size="sm" onclick={() => (isOpen = false)}>Cancel</Button>
-      <Button variant="primary" size="sm" loading={resting} disabled={!$rules.resolved} onclick={rest}>Rest</Button>
-    </div>
   </div>
+  {#snippet actions()}
+    <Button variant="primary" size="sm" loading={resting} disabled={!$rules.resolved} onclick={rest}>Rest</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -89,11 +87,5 @@
     font-size: var(--text-xs);
     text-align: center;
     color: var(--ink-faint);
-  }
-
-  .dnd-shortrest-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
   }
 </style>

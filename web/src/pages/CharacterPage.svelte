@@ -49,7 +49,7 @@
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
-  import Fold from "$components/ui/Fold.svelte";
+  import Section from "$components/ui/Section.svelte";
   import PillTabs from "$components/ui/PillTabs.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -333,7 +333,6 @@
   }
 
   let room = $state(0)
-  let shut = $state<Record<string, boolean>>({})
 
   const tight = $derived(room > 0 && room < 760)
 
@@ -446,11 +445,11 @@
   </section>
 {/snippet}
 
-{#snippet group(id: string, title: string, body: Snippet)}
+{#snippet group(title: string, body: Snippet)}
   {#if tight}
-    <Fold {title} open={shut[id] !== true} ontoggle={() => (shut = { ...shut, [id]: shut[id] !== true })}>
+    <Section {title}>
       {@render body()}
-    </Fold>
+    </Section>
   {:else}
     {@render body()}
   {/if}
@@ -791,22 +790,22 @@
         {#if boarded}
         <div class="sheet-board" bind:clientWidth={room}>
           <div class="sheet-board-left">
-            {@render group('saves', 'Saving throws', saves)}
-            {@render group('senses', 'Senses', senses)}
-            {@render group('defences', 'Defences', defences)}
-            {@render group('proficiencies', 'Proficiencies', proficiencies)}
+            {@render group('Saving throws', saves)}
+            {@render group('Senses', senses)}
+            {@render group('Defences', defences)}
+            {@render group('Proficiencies', proficiencies)}
           </div>
           <div class="sheet-board-skills">
-            {@render group('skills', 'Skills', skills)}
+            {@render group('Skills', skills)}
           </div>
           <div class="sheet-board-under">
-            {@render group('conditions', 'Conditions', conditions)}
+            {@render group('Conditions', conditions)}
             {#if rulePanels.length > 0}
-              {@render group('rules', 'Rules', ruleBlocks)}
+              {@render group('Rules', ruleBlocks)}
             {/if}
           </div>
           <div class="sheet-board-desk sheet-tabs">
-            {@render group('actions', 'Actions and inventory', tabs)}
+            {@render group('Actions and inventory', tabs)}
           </div>
         </div>
         {:else}
@@ -828,25 +827,25 @@
               {#if placed.id === 'actions'}
                 <div class="sheet-cell sheet-cell-fill">
                   <div class="sheet-tabs">
-                    {@render group('actions', 'Actions and inventory', tabs)}
+                    {@render group('Actions and inventory', tabs)}
                   </div>
                 </div>
               {:else}
               <div class="sheet-cell sheet-cell-fill">
               {#if placed.id === 'saves'}
-                {@render group('saves', 'Saving throws', saves)}
+                {@render saves()}
               {:else if placed.id === 'rules'}
-                {@render group('rules', 'Rules', ruleBlocks)}
+                {@render ruleBlocks()}
               {:else if placed.id === 'skills'}
-                {@render group('skills', 'Skills', skills)}
+                {@render skills()}
               {:else if placed.id === 'senses'}
-                {@render group('senses', 'Senses', senses)}
+                {@render senses()}
               {:else if placed.id === 'defences'}
-                {@render group('defences', 'Defences', defences)}
+                {@render defences()}
               {:else if placed.id === 'proficiencies'}
-                {@render group('proficiencies', 'Proficiencies', proficiencies)}
+                {@render proficiencies()}
               {:else if placed.id === 'conditions'}
-                {@render group('conditions', 'Conditions', conditions)}
+                {@render conditions()}
               {/if}
               </div>
               {/if}
@@ -901,11 +900,11 @@
     <p class="sheet-doom-note">
       The sheet and the source material stored with it are removed for good. A copy made earlier stays.
     </p>
-    <div class="sheet-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -1045,12 +1044,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
-  }
-
-  .sheet-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .sheet-name::first-letter {

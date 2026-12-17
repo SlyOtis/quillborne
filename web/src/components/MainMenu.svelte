@@ -10,8 +10,7 @@
   import Menu, { type MenuGroup } from '$components/ui/Menu.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Button from '$components/ui/Button.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import PillTabs from '$components/ui/PillTabs.svelte'
   import { actionBlocks, getAction, shortcuts } from '$lib/actions'
@@ -414,22 +413,16 @@
     {#each $shortcuts as pin (pin.action)}
       {@const action = getAction(pin.action)}
       {#if action}
-        <Button
-          variant="plain"
-          size="sm"
+        <IconBtn
           title={$actionBlocks[action.id] ? `${action.title}: ${$actionBlocks[action.id]}` : pin.key ? `${action.title} (${pin.key})` : action.title}
           disabled={Boolean($actionBlocks[action.id])}
           onclick={action.run}
         >
           <Glyph name={action.glyph} />
-          <span class="dnd-menu-foot-word">{action.title}</span>
-        </Button>
+        </IconBtn>
       {/if}
     {/each}
-    <Button variant="plain" size="sm" title="Pin an action" onclick={() => uiStore.openSearchDialog()}>
-      <Glyph name="add" />
-      <span class="dnd-menu-foot-word">Pin</span>
-    </Button>
+    <IconBtn title="Pin an action" onclick={() => uiStore.openSearchDialog()}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
   </footer>
 
   <div class="dnd-menu-user">
@@ -661,17 +654,5 @@
   .dnd-menu-user-mail {
     font-size: var(--text-xs);
     color: var(--ink-faint);
-  }
-
-  .dnd-menu-foot > :global(.dnd-button) {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .dnd-menu-foot-word {
-    max-inline-size: calc(var(--menu-row) * 3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 </style>

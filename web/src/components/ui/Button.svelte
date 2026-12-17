@@ -7,6 +7,7 @@
     variant = 'primary',
     size = 'md',
     type = 'button',
+    form,
     disabled = false,
     fill = false,
     loading = false,
@@ -23,6 +24,8 @@
     size?: 'sm' | 'md' | 'lg'
     /** Native button type. Submit inside a form, button everywhere else. */
     type?: 'button' | 'submit' | 'reset'
+    /** The id of the form a submit button outside it submits, as in a dialog's foot. */
+    form?: string
     /** Blocks interaction and dims the button. */
     disabled?: boolean
     /** Stretches the button to the width of its container. */
@@ -46,6 +49,7 @@
 
 <button
   {type}
+  {form}
   {title}
   aria-label={label}
   class="dnd-button dnd-button-{variant} dnd-button-{size}"

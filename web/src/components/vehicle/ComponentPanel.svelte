@@ -12,10 +12,11 @@
     getState
   } from '$lib/rules/vehicle'
   import type { ComponentState, Condition, Crewman, Placed, Tone, VehicleContext } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
-  import Fold from '$components/ui/Fold.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     ctx,
@@ -49,7 +50,6 @@
   let entry = $state('')
   let bypass = $state(false)
   let message = $state('')
-  let details = $state(false)
 
   const panel = $derived(getComponentPanel(ctx, component, crewman))
   const held = $derived(getState(ctx, component))
@@ -145,7 +145,7 @@
           onkeydown={(event) => event.key === 'Enter' && apply()}
         />
         {#snippet action()}
-          <Button variant="secondary" size="sm" disabled={!entry.trim()} onclick={apply}>Apply</Button>
+          <IconBtn title="Apply the hit points" disabled={!entry.trim()} onclick={apply}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
         {/snippet}
       </Field>
       <label class="vc-bypass">
@@ -206,10 +206,10 @@
           {#if !mode.unavailable}
             <div class="vc-mode-acts">
               {#if mode.bonus != null}
-                <Button variant="secondary" size="sm" onclick={() => rollHit(mode.name, mode.bonus ?? 0)}>Roll to hit</Button>
+                <IconBtn title="Roll to hit" onclick={() => rollHit(mode.name, mode.bonus ?? 0)}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
               {/if}
               {#if mode.damageDice}
-                <Button variant="ghost" size="sm" onclick={() => rollDamage(mode.damageDice ?? '')}>Roll damage</Button>
+                <IconBtn title="Roll damage" onclick={() => rollDamage(mode.damageDice ?? '')}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
               {/if}
             </div>
           {/if}
@@ -222,52 +222,54 @@
     <p class="vc-warning">{warning}</p>
   {/each}
 
-  <Fold title="Details and rules" variant="row" open={details} ontoggle={() => (details = !details)}>
+  <Section title="Details and rules">
     <div class="vc-details">
       {#each panel.sections as section (section.title)}
-        <section class="vc-section" aria-label={section.title}>
-          <h3 class="dnd-label vc-section-title">{section.title}</h3>
-          {#if section.kind === 'stats'}
-            <dl class="dnd-facts">
-              {#each section.rows as row (row.label)}
-                <dt>{row.label}</dt>
-                <dd class="vc-tone-{row.tone ?? 'default'}">
-                  {row.value}{#if row.detail}<span class="vc-detail"> · {row.detail}</span>{/if}{#if row.pendingRuling}<span class="vc-pending"> · ruling pending</span>{/if}
-                </dd>
-              {/each}
-            </dl>
-          {:else if section.kind === 'text'}
-            {#each section.items as item, index (index)}
-              <p class="vc-text vc-tone-{item.tone ?? 'default'}">
-                {#if item.title}<strong>{item.title}.</strong>{/if}
-                {item.body}
-              </p>
-            {/each}
-          {:else if section.kind === 'perks'}
-            {#each section.perks as perk (perk.name)}
-              <p class="vc-text"><strong>{perk.name}{perk.count > 1 ? ` ×${perk.count}` : ''}.</strong> {perk.summary}</p>
-            {/each}
-          {:else if section.kind === 'modes'}
-            {#each section.modes as mode (mode.key)}
-              <div class="vc-formula">
-                <p class="vc-text"><strong>{mode.name}.</strong> {mode.formula}</p>
-                <p class="vc-text vc-detail">{mode.damage}</p>
-                {#each [...mode.properties, ...mode.notes] as note (note)}
-                  <p class="vc-text vc-detail">{note}</p>
+        <Section title={section.title}>
+          <div class="vc-section">
+            {#if section.kind === 'stats'}
+              <dl class="dnd-facts">
+                {#each section.rows as row (row.label)}
+                  <dt>{row.label}</dt>
+                  <dd class="vc-tone-{row.tone ?? 'default'}">
+                    {row.value}{#if row.detail}<span class="vc-detail"> · {row.detail}</span>{/if}{#if row.pendingRuling}<span class="vc-pending"> · ruling pending</span>{/if}
+                  </dd>
                 {/each}
-              </div>
-            {/each}
-          {/if}
-        </section>
+              </dl>
+            {:else if section.kind === 'text'}
+              {#each section.items as item, index (index)}
+                <p class="vc-text vc-tone-{item.tone ?? 'default'}">
+                  {#if item.title}<strong>{item.title}.</strong>{/if}
+                  {item.body}
+                </p>
+              {/each}
+            {:else if section.kind === 'perks'}
+              {#each section.perks as perk (perk.name)}
+                <p class="vc-text"><strong>{perk.name}{perk.count > 1 ? ` ×${perk.count}` : ''}.</strong> {perk.summary}</p>
+              {/each}
+            {:else if section.kind === 'modes'}
+              {#each section.modes as mode (mode.key)}
+                <div class="vc-formula">
+                  <p class="vc-text"><strong>{mode.name}.</strong> {mode.formula}</p>
+                  <p class="vc-text vc-detail">{mode.damage}</p>
+                  {#each [...mode.properties, ...mode.notes] as note (note)}
+                    <p class="vc-text vc-detail">{note}</p>
+                  {/each}
+                </div>
+              {/each}
+            {/if}
+          </div>
+        </Section>
       {/each}
-      <section class="vc-section" aria-label="Core rules">
-        <h3 class="dnd-label vc-section-title">Core rules</h3>
-        {#each ctx.system.text.coreRules as rule (rule.title)}
-          <p class="vc-text"><strong>{rule.title}.</strong> {rule.body}</p>
-        {/each}
-      </section>
+      <Section title="Core rules">
+        <div class="vc-section">
+          {#each ctx.system.text.coreRules as rule (rule.title)}
+            <p class="vc-text"><strong>{rule.title}.</strong> {rule.body}</p>
+          {/each}
+        </div>
+      </Section>
     </div>
-  </Fold>
+  </Section>
 </article>
 
 <style>
@@ -474,17 +476,11 @@
   .vc-details {
     display: grid;
     gap: var(--space-4);
-    padding-block: var(--space-3);
   }
 
   .vc-section {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .vc-section-title {
-    margin: 0;
-    color: var(--metal-bright);
   }
 
   .vc-text {

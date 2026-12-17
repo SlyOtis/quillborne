@@ -3,7 +3,7 @@
   import { clock, getWhenText, getWhenTitle } from '$lib/dates'
   import { getDef } from '$lib/rules/vehicle'
   import type { InstalledComponent, VehicleSystem } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
+  import Menu from '$components/ui/Menu.svelte'
 
   const {
     vehicle,
@@ -77,7 +77,7 @@
           {#if revision.revision === vehicle.revision}
             <span class="vh-now">Current</span>
           {:else}
-            <Button variant="ghost" size="sm" loading={busy} onclick={() => restore(revision)}>Restore</Button>
+            <Menu label="Actions for revision {revision.revision}" glyph="morevert" groups={[{ title: `Revision ${revision.revision}`, items: [{ value: 'restore', label: 'Restore this revision' }] }]} onpick={() => !busy && restore(revision)} />
           {/if}
         </div>
         <p class="vh-note">{revision.note}</p>

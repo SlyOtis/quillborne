@@ -1,7 +1,8 @@
 <script lang="ts">
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import { ACTIONS, getShortcutKey, putShortcuts, shortcuts } from '$lib/actions'
 
   let { isOpen = $bindable(false) }: {
@@ -109,7 +110,7 @@
         {!picked ? 'Pick an action first' : listening ? 'Press a key' : key || 'No key yet'}
       </button>
       {#if key}
-        <Button variant="ghost" size="sm" onclick={() => (key = '')}>Clear</Button>
+        <IconBtn title="Clear the key" onclick={() => (key = '')}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
       {/if}
     </div>
 
@@ -118,17 +119,15 @@
     {:else if error}
       <p class="dnd-shortcut-alarm" role="alert">{error}</p>
     {/if}
-
-    <div class="dnd-shortcut-acts">
-      {#if picked && pinned.has(picked)}
-        <Button variant="danger" size="sm" disabled={busy} onclick={unpin}>Unpin</Button>
-      {/if}
-      <Button variant="ghost" size="sm" onclick={() => (isOpen = false)}>Cancel</Button>
-      <Button variant="primary" size="sm" loading={busy} disabled={!picked || Boolean(taken)} onclick={pin}>
-        {picked && pinned.has(picked) ? 'Save' : 'Pin'}
-      </Button>
-    </div>
   </div>
+  {#snippet actions()}
+    {#if picked && pinned.has(picked)}
+      <IconBtn title="Unpin this action" tone="bane" disabled={busy} onclick={unpin}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+    {/if}
+    <Button variant="primary" size="sm" loading={busy} disabled={!picked || Boolean(taken)} onclick={pin}>
+      {picked && pinned.has(picked) ? 'Save' : 'Pin'}
+    </Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -299,12 +298,5 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--state-bad);
-  }
-
-  .dnd-shortcut-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 </style>
