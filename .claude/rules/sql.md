@@ -40,7 +40,7 @@ The `sql` agent holds this file. What the tables mean is `data.md` The tables, w
 
 ## Which database
 
-19. The local database is the session's: `just build-db` removes the container and the volume and builds the image from `database/` with this checkout's files, the image runs `smig upgrade` and `smig up` on first start, `just dev-db` starts it and `just migrate <smig args>` runs smig against it. It is rebuilt freely and without asking.
+19. The local database is the session's: `just build-db` removes the container, keeps the volume and builds the image from `database/` with this checkout's files, the image runs `smig upgrade` and `smig up` on first start and `just dev` runs them again against a kept volume, `just clean` drops the volume, `just dev-db` starts it and `just migrate <smig args>` runs smig against it. It is rebuilt freely and without asking.
 20. A deployed database is the owner's. It is migrated by the deploy's migrate job, the smig binary inside the environment, which `scripts/migrate.sh` refuses to start while `SAUTH_DEBUG_USER_ID` is set. A session never runs smig, `psql` or `just migrate` against it.
 21. `smig lint` before a commit. `smig check` writes to the ledger and runs against the local database only. `smig test` is never run.
 22. A middleware pin moves `go.mod` and the `ref` of the `Claimius Schema` step in one commit.

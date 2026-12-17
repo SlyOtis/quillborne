@@ -47,7 +47,7 @@ export interface UserPreferences {
 
 export type SheetLayout = 'sheet' | 'tabs'
 
-export type DetailView = 'panel' | 'dialog'
+export type DetailView = 'panel' | 'dialog' | 'scroll'
 
 export interface Shortcut {
   action: string

@@ -36,7 +36,7 @@ Another agent or the table consults you before a table changes, and hands you th
 
 ```
 just migrate lint                 file names and SQL shape, no database
-just build-db                     the local image from database/, container and volume removed first
+just build-db                     the local image from database/, container removed first, volume kept
 just dev-db                       the local database alone; just dev for the whole stack and the import
 just migrate stat                 where the local ledger stands
 grep -n "claimius\." database/base/*.sql database/migrations/*.sql database/system/*.sql     only the functions of sql.md 16, and comments that name a claimius table

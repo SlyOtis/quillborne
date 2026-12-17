@@ -16,6 +16,7 @@
   import {addCurrencies, counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putCurrency, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {getSlug, putHash, putQuery, query} from "$lib/navigation";
+  import {detailView} from "$lib/dialogs/theme";
   import {getTagMarks} from "$lib/tags";
   import {currentCharacterId} from "$lib/stores/character.store";
   import {Party, getPurseChange, getShiftedPurse, type Purse as PurseChange} from "$lib/party.svelte";
@@ -23,7 +24,6 @@
   import {currentCampaignId} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
-  import GalleryDialog from "$components/GalleryDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
@@ -33,6 +33,7 @@
   import Menu from "$components/ui/Menu.svelte";
   import ItemCard from "$components/campaign/ItemCard.svelte";
   import Purse from "$components/character_sheet/Purse.svelte";
+  import Carried from "$components/character_sheet/Carried.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
@@ -44,6 +45,7 @@
   import Section from "$components/ui/Section.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
   import Tally from "$components/ui/Tally.svelte";
+  import Picture from "$components/ui/Picture.svelte";
   import SearchInput from "$components/ui/SearchInput.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
@@ -138,7 +140,23 @@
     const group = getGroupId(mark)
     if (group) putShown(group, true)
     await tick()
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
     document.getElementById(mark)?.scrollIntoView({behavior: 'smooth', block: 'start'})
+  }
+
+  function getShowTitle(item: InventoryItem): string {
+    return $detailView === 'scroll' ? `Go to ${item.title} in the list` : `Show ${item.title}`
+  }
+
+  function showItem(item: InventoryItem) {
+    if ($detailView === 'scroll') void reach(anchors.get(item.id) ?? '')
+    else openDrawer(item)
+  }
+
+  function showSlot(id: string) {
+    const held = worn.find(one => one.slot.id === id)?.items[0]
+    if (held) showItem(held)
+    else void reach(getSlotMark(id))
   }
 
   let landed = false
@@ -153,7 +171,7 @@
   function keyPin(event: KeyboardEvent, id: string) {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    void reach(getSlotMark(id))
+    showSlot(id)
   }
 
   function getPin(id: string, at: number) {
@@ -317,9 +335,6 @@
   let drawerOpen = $state(false)
   let drawnId = $state('')
   let drawn = $derived($inventory.find(item => item.id === drawnId) ?? null)
-  let pictured = $state<InventoryItem | null>(null)
-  let galleryOpen = $state(false)
-  let galleryAt = $state(0)
 
   function getOrigin(item: InventoryItem): Item | undefined {
     return item.origin && !item.unidentified ? room?.find(one => one.id === item.origin?.id) : undefined
@@ -381,12 +396,6 @@
     draftRolled = false
     trinketing = false
     if (name) putTrinkets([...trinkets, note ? {name, note} : {name}], rolled ? trinkets.length : undefined)
-  }
-
-  function openPicture(item: InventoryItem) {
-    pictured = item
-    galleryAt = Math.max(0, getPictures(item).indexOf(getFace(item)))
-    galleryOpen = true
   }
 
   $effect(() => {
@@ -576,7 +585,7 @@
                             <div class="worn-row" class:worn-row-attuned={one.items.some(item => item.attunement?.attuned)} id={getSlotMark(one.slot.id)}>
                                 <span class="worn-pin">{at + 1}</span>
                                 <span class="worn-slot">{one.slot.title}</span>
-                                <span class="worn-items" class:worn-items-empty={!one.items.length}>{#each one.items as item, i (item.id)}<button type="button" class="worn-name" title="Go to {item.title}" onclick={() => reach(anchors.get(item.id) ?? '')}>{item.title}</button>{i < one.items.length - 1 ? ', ' : ''}{:else}Empty{/each}</span>
+                                <span class="worn-items" class:worn-items-empty={!one.items.length}>{#each one.items as item, i (item.id)}<button type="button" class="worn-name" title={getShowTitle(item)} onclick={() => showItem(item)}>{item.title}</button>{i < one.items.length - 1 ? ', ' : ''}{:else}Empty{/each}</span>
                                 {#each one.items as item (item.id)}{@render marks(item)}{/each}
                                 {#if one.items.some(item => item.attunement?.attuned)}
                                     <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
@@ -585,7 +594,7 @@
                         {/each}
                     {:else}
                         {#each gear as item (item.id)}
-                            <button type="button" class="worn-row worn-row-press" class:worn-row-attuned={Boolean(item.attunement?.attuned)} title="Go to {item.title}" onclick={() => reach(anchors.get(item.id) ?? '')}>
+                            <button type="button" class="worn-row worn-row-press" class:worn-row-attuned={Boolean(item.attunement?.attuned)} title={getShowTitle(item)} onclick={() => showItem(item)}>
                                 <span class="worn-slot">{getTypeLine(item)}</span>
                                 <span class="worn-items">{item.title}</span>
                                 {@render marks(item)}
@@ -600,9 +609,9 @@
                 {#if $rules.system}
                     <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)} onstep={(coin, amount) => putCurrency({...$currency, [coin]: amount})}>
                         {#snippet acts()}
-                            <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
-                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
-                            <Button variant={side === PARTY ? 'ghost' : 'primary'} size="sm" type="submit" form="coin-adjust" disabled={!adjusting}>Add</Button>
+                            <Button variant="ghost" size="sm" title="Clear the typed coin" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+                            <Button variant="danger" size="sm" title="Take the typed coin out of your purse" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+                            <Button variant={side === PARTY ? 'ghost' : 'primary'} size="sm" type="submit" form="coin-adjust" title="Put the typed coin into your purse" disabled={!adjusting}>Add</Button>
                         {/snippet}
                     </Purse>
                 {/if}
@@ -668,6 +677,7 @@
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
             {/snippet}
+            {#if mode !== 'rows'}<Carried party={partyCoin} />{/if}
             {#if view === 'table'}
                 {@render table(listed, false)}
             {:else if view === 'grid'}
@@ -732,7 +742,7 @@
                     <li class="row" class:row-rolled={at === $info.trinket}>
                         <span class="row-roll" title="Rolled as {at + 1} on the d{trinkets.length}">{at + 1}</span>
                         <span class="row-name row-text" title={one.note ? `${one.name} · ${one.note}` : one.name}>{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
-                        {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
+                        {#if at === $info.trinket}<Chip still title="The trinket the last roll landed on">Rolled</Chip>{/if}
                         <span class="row-acts">
                             <Menu label="More" glyph="morevert" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
                         </span>
@@ -758,7 +768,7 @@
         </Field>
     </form>
     {#snippet actions()}
-        <Button variant="primary" size="sm" type="submit" form="trinket-add" disabled={!draftTrinket.trim()}>Add</Button>
+        <Button variant="primary" size="sm" type="submit" form="trinket-add" title="Add the trinket to the list" disabled={!draftTrinket.trim()}>Add</Button>
     {/snippet}
 </BaseDialog>
 
@@ -907,9 +917,6 @@
     {/if}
 </Drawer>
 
-{#if pictured}
-    <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={getPictures(pictured)} main={getFace(pictured)} alt={pictured.title} />
-{/if}
 
 {#snippet figure()}
     <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
@@ -934,14 +941,13 @@
                 tabindex="0"
                 aria-label="{one.slot.title}: {names || 'empty'}"
                 data-slot={one.slot.id}
-                onclick={() => reach(getSlotMark(one.slot.id))}
+                onclick={() => showSlot(one.slot.id)}
                 onkeydown={event => keyPin(event, one.slot.id)}
             >
-                <title>{one.slot.title}: {names || 'empty'}</title>
                 <path class="figure-lead" d="M{pin.lead.x} {pin.lead.y} L{one.slot.x * 360} {one.slot.y * 560}" stroke-width="1.2" />
                 <circle class="figure-dot" cx={one.slot.x * 360} cy={one.slot.y * 560} r="3.5" />
                 <foreignObject x={pin.box.x} y={pin.box.y} width="44" height="44">
-                    <span class="figure-box dnd-frame dnd-frame-setting"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} /></span>
+                    <span class="figure-box dnd-frame dnd-frame-setting" title="{one.slot.title}: {names || 'empty'}"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} /></span>
                 </foreignObject>
                 <g class="figure-pin" transform="translate({pin.mark.x} {pin.mark.y})">
                     <circle r="9" />
@@ -954,16 +960,16 @@
 
 {#snippet whose()}
     <span class="whose">
-        <button type="button" class="whose-word" class:whose-on={side !== PARTY} aria-pressed={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}>Personal</button>
+        <button type="button" class="whose-word" class:whose-on={side !== PARTY} aria-pressed={side !== PARTY} title="Show your own items" onclick={() => putQuery({inventory: null}, 'push')}>Personal</button>
         {#if $currentCampaignId}
             <span class="whose-cut">/</span>
-            <button type="button" class="whose-word" class:whose-on={side === PARTY} aria-pressed={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}>Party</button>
+            <button type="button" class="whose-word" class:whose-on={side === PARTY} aria-pressed={side === PARTY} title="Show the party's items" onclick={() => putQuery({inventory: PARTY}, 'push')}>Party</button>
         {/if}
         <span class="whose-size">
-            <button type="button" class="whose-word" class:whose-on={side !== PARTY} title="Show the personal inventory" onclick={() => putQuery({inventory: null}, 'push')}>{$inventory.length} · {getWeight($inventory)} lb</button>
+            <button type="button" class="whose-word" class:whose-on={side !== PARTY} title="You carry {$inventory.length} {$inventory.length === 1 ? 'item' : 'items'} weighing {getWeight($inventory)} lb" onclick={() => putQuery({inventory: null}, 'push')}>{$inventory.length} · {getWeight($inventory)} lb</button>
             {#if $currentCampaignId}
                 <span class="whose-cut">/</span>
-                <button type="button" class="whose-word" class:whose-on={side === PARTY} title={partyName ? `Show the party inventory of ${partyName}` : 'Show the party inventory'} onclick={() => putQuery({inventory: PARTY}, 'push')}>{stash?.items.length ?? 0} · {partyWeight} lb</button>
+                <button type="button" class="whose-word" class:whose-on={side === PARTY} title="The party{partyName ? ` of ${partyName}` : ''} keeps {stash?.items.length ?? 0} {(stash?.items.length ?? 0) === 1 ? 'item' : 'items'} weighing {partyWeight} lb" onclick={() => putQuery({inventory: PARTY}, 'push')}>{stash?.items.length ?? 0} · {partyWeight} lb</button>
             {/if}
         </span>
     </span>
@@ -974,7 +980,7 @@
     {#if tagged.length}
         <span class="marks" role="img" aria-label="Tags: {tagged.map(one => one.tag).join(', ')}" title={tagged.map(one => `#${one.tag}`).join(' ')}>
             {#each tagged as one (one.tag)}
-                <span class="mark mark-{one.tone}"><Glyph name={one.glyph} /></span>
+                <span class="mark mark-{one.tone}" title={one.tag.charAt(0).toUpperCase() + one.tag.slice(1)}><Glyph name={one.glyph} /></span>
             {/each}
         </span>
     {/if}
@@ -1002,41 +1008,35 @@
     {@const wornIn = !shared && item.equipped ? getSlot(item) : ''}
     {@const open = opened.includes(item.id)}
     <div class="card-head" class:card-head-detail={detail}>
-        {#if thumb}
-            <button type="button" class="card-thumb dnd-frame dnd-frame-sm" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
-                <StoredImage src={thumb} alt={item.title} />
-            </button>
-        {:else}
-            <span class="card-thumb dnd-frame dnd-frame-sm" aria-hidden="true"><Glyph name={getEquipIcon(item.type)} /></span>
-        {/if}
+        <Picture src={thumb} images={thumb ? getPictures(item) : []} glyph={getEquipIcon(item.type)} alt={item.title} onput={shared ? undefined : (address) => putItem({...item, image: address})} />
         <div class="card-lines">
             {#if detail}
                 <h2 class="card-name" title={item.title} style:color={getRarityInk(item.rarity)}>{item.title}</h2>
             {:else}
                 <h4 class="card-name" title={item.title}>
-                    <Button variant="plain" size="sm" rarity={item.rarity} label={anchored || shared ? `Show ${item.title}` : `Go to ${item.title}`} onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : reach(anchors.get(item.id) ?? ''))}>{item.title}</Button>
+                    <Button variant="plain" size="sm" rarity={item.rarity} label={anchored || shared ? `Show ${item.title}` : getShowTitle(item)} title={anchored || shared ? `Show ${item.title}` : getShowTitle(item)} onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : showItem(item))}>{item.title}</Button>
                 </h4>
             {/if}
             <span class="card-tags">
                 {@render marks(item)}
-                <Chip outline onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</Chip>
+                <Chip outline title="Show only what answers to {getTypeLine(item)}" onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</Chip>
                 {#if item.rarity && item.rarity !== 'common'}
-                    <Chip outline rarity={item.rarity} onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</Chip>
+                    <Chip outline rarity={item.rarity} title="Show only what answers to {item.rarity}" onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</Chip>
                 {/if}
                 {#if item.attunement?.required}
-                    <Chip outline still>{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</Chip>
+                    <Chip outline still title={item.attunement.attuned ? `Attuned to ${item.title}` : `${item.title} works only once attuned`}>{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</Chip>
                 {/if}
                 {#if gives}
-                    <Chip outline still on={Boolean($rules.system && isItemApplied(item, $rules.system))}>{gives}</Chip>
+                    <Chip outline still title={$rules.system && isItemApplied(item, $rules.system) ? `${item.title} gives ${gives} now` : `${item.title} gives ${gives} when it applies`} on={Boolean($rules.system && isItemApplied(item, $rules.system))}>{gives}</Chip>
                 {/if}
                 {#if (item.properties?.capacity ?? 0) > 0}
-                    <Chip outline still>Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</Chip>
+                    <Chip outline still title="What it holds of what it can carry">Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</Chip>
                 {/if}
                 {#if wornIn}
-                    <Chip outline glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
+                    <Chip outline title="Worn in the {slots.find(one => one.id === wornIn)?.title.toLowerCase()} slot; go to its row in Equipped" glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
                 {/if}
                 {#if item.unidentified}
-                    <Chip outline still glyph="conceal">Unidentified</Chip>
+                    <Chip outline still title="The table does not know what this is yet" glyph="conceal">Unidentified</Chip>
                 {/if}
             </span>
         </div>
@@ -1088,10 +1088,6 @@
                 <IconBtn title="Take {item.title} into your inventory" disabled={moving} onclick={() => take(item, detail ? partyCount : item.quantity)}>
                     <Glyph name="backpack" />
                 </IconBtn>
-            {:else}
-                <IconBtn title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>
-                    <Glyph name="picture" />
-                </IconBtn>
             {/if}
             {#if detail}
                 {#if !shared && item.origin && !item.unidentified}
@@ -1108,7 +1104,7 @@
                 </IconBtn>
             {/if}
             <span class="card-more" class:card-more-detail={detail}>
-                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [{value: 'remove', label: shared ? 'Remove from the party' : 'Remove'}]}]} onpick={() => { if (shared) void removeParty(item); else deleteItem(item.id); if (detail) drawerOpen = false }} />
+                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [...(shared ? [] : [{value: 'picture', label: 'Picture prompt'}]), {value: 'remove', label: shared ? 'Remove from the party' : 'Remove'}]}]} onpick={(value) => { if (value === 'picture') { openImaging(item); return } if (shared) void removeParty(item); else deleteItem(item.id); if (detail) drawerOpen = false }} />
             </span>
         </span>
     </div>
@@ -1489,37 +1485,6 @@
 
     .card-head-detail {
         flex: 1;
-    }
-
-    .card-thumb {
-        display: grid;
-        place-items: center;
-        flex: none;
-        inline-size: clamp(2.75rem, 9cqi, 4rem);
-        aspect-ratio: 1;
-        overflow: hidden;
-        padding: 0;
-        border: none;
-        border-radius: var(--radius-md);
-        background: var(--ground-lift);
-        box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--metal) 28%, transparent);
-        color: var(--ink-dim);
-    }
-
-    button.card-thumb {
-        cursor: zoom-in;
-    }
-
-    button.card-thumb:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-
-    .card-thumb :global(img) {
-        display: block;
-        inline-size: 100%;
-        block-size: 100%;
-        object-fit: cover;
     }
 
     .card-lines {
