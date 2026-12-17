@@ -9,13 +9,14 @@ const alignment = (from: unknown) => tab.nodes(from, (node) => node.type === 'Re
 const traits = () => tab.nodes(tab.parsed.fragment, (node) => node.type === 'Component' && node.name === 'Section' && tab.attribute(node, 'title') === 'Traits')
 
 describe('the alignment is the first trait', () => {
-  it('stands as the first row of Traits and is gone from the notes', () => {
+  it('stands as the first row of Traits, a Field on the label column, and is gone from the notes', () => {
     const [section] = traits()
-    const rows = tab.nodes(section, (node) => node.type === 'RegularElement' && tab.classes(node).includes('dnd-story-trait'))
+    const rows = tab.nodes(section, (node) => (node.type === 'Component' && node.name === 'Field') || (node.type === 'RegularElement' && tab.classes(node).includes('dnd-story-trait')))
     const notes = tab.nodes(tab.parsed.fragment, (node) => node.type === 'SnippetBlock' && node.expression.name === 'notes')
 
     expect(alignment(tab.parsed.fragment)).toHaveLength(1)
     expect(alignment(rows[0])).toHaveLength(1)
+    expect(tab.attribute(rows[0], 'layout')).toBe('column')
     expect(notes).toHaveLength(1)
     expect(alignment(notes[0])).toEqual([])
   })

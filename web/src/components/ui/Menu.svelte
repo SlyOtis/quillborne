@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import Button from './Button.svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
@@ -12,6 +13,7 @@
     label,
     title,
     glyph,
+    opener,
     groups,
     onpick
   }: {
@@ -21,6 +23,8 @@
     title?: string
     /** Opens the menu from a glyph button in place of the worded one. */
     glyph?: GlyphName
+    /** Drawn inside a plain button that opens the menu, for an opener that shows a figure of its own, such as a coin and what is held of it. */
+    opener?: Snippet
     /** The choices, each group under a quiet heading of its own. */
     groups: MenuGroup[]
     /** Runs with the value of the choice picked, then the menu closes; a stepped row runs it with its next number and stays open. */
@@ -48,7 +52,8 @@
 
   function raise(node: HTMLElement) {
     node.showPopover()
-    rows()[0]?.focus()
+    const first = rows()[0] ?? node.querySelector<HTMLInputElement>('.dnd-menu-step-at')
+    first?.focus()
   }
 
   function pick(value: string) {
@@ -84,7 +89,9 @@
 <svelte:window onpointerdown={onDown} />
 
 <span bind:this={anchor} class="dnd-menu">
-  {#if glyph}
+  {#if opener}
+    <button type="button" class="dnd-menu-opener" title={title ?? label} aria-label={label} aria-expanded={open} onclick={show}>{@render opener()}</button>
+  {:else if glyph}
     <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} /></IconBtn>
   {:else}
     <Button variant="secondary" size="sm" {title} onclick={show}>
@@ -107,7 +114,7 @@
             {#if item.step}
               {@const step = item.step}
               <IconBtn title="Fewer" disabled={step.at <= step.min} onclick={() => onpick(item.value, step.at - 1)}><Glyph name="minus" /></IconBtn>
-              <span class="dnd-menu-step-at">{step.at}</span>
+              <input class="dnd-menu-step-at" type="number" min={step.min} max={step.max} value={step.at} aria-label={item.label} onchange={(event) => onpick(item.value, Math.min(step.max, Math.max(step.min, Math.floor(Number(event.currentTarget.value) || 0))))} />
               <IconBtn title="More" disabled={step.at >= step.max} onclick={() => onpick(item.value, step.at + 1)}><Glyph name="add" /></IconBtn>
             {/if}
           </div>
@@ -236,8 +243,40 @@
     block-size: 1.75em;
   }
 
+  .dnd-menu-opener {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-menu-opener:hover,
+  .dnd-menu-opener[aria-expanded='true'] {
+    background: var(--ground-veil);
+  }
+
+  .dnd-menu-opener:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
   .dnd-menu-step-at {
     min-inline-size: 2ch;
+    inline-size: 6ch;
+    padding: var(--space-0) var(--space-1);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--ground-veil);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    appearance: textfield;
     font-family: var(--font-figures);
     font-variant-numeric: tabular-nums lining-nums;
     text-align: center;
