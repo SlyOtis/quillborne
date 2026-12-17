@@ -129,6 +129,7 @@
   })
 
   const attributes = $derived($rules.system?.attributes ?? [])
+  const ability = $derived(attributes.find((one) => one.id === ($info.spells?.modifier ?? '')))
   const saveDc = $derived($rules.resolved?.scope['derived.spellSaveDc'])
   const attack = $derived($rules.resolved?.scope['derived.spellAttack'] ?? 0)
   const spellcasting = $derived($info.spells ?? {modifier: '', slots: {}})
@@ -366,10 +367,10 @@
 <div class="root">
     <div class="casting dnd-frame">
     <Section title="Spellcasting">
-        {#snippet actions()}
-            <IconBtn title="Set the spellcasting ability, the casting classes and the slots per level" onclick={() => (setting = true)}><Glyph name="gear" /></IconBtn>
-        {/snippet}
     <dl class="figures">
+            {#if ability}
+                <div class="figure"><dt>Ability</dt><dd>{ability.short} {sign($rules.resolved?.scope[`mod.${ability.id}`] ?? 0)}</dd></div>
+            {/if}
             {#each lines as line (line.id)}
                 <div class="figure">
                     <dt>{line.title}</dt>
@@ -396,10 +397,11 @@
     </div>
         <p class="hint">Press a pip to spend a slot, press it again to get it back. Slots return on a long rest; cantrips are unlimited, and a ritual costs no slot but takes ten minutes longer.</p>
     </Section>
-    </div>
-
-    <BaseDialog isOpen={setting} onClose={() => (setting = false)} title="Spellcasting" width="48rem">
-    <p class="draft-note">The ability the spells are cast with, the classes that cast them and the slots each level holds.</p>
+    <button type="button" class="setting-row" aria-expanded={setting} onclick={() => (setting = !setting)}>
+        <span>Ability, casting classes and slots per level</span>
+        <Glyph name={setting ? 'fold' : 'unfold'} />
+    </button>
+    <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
     <div class="setting">
     <Field label="Spellcasting ability" id="spell-ability">
             <Dropdown
@@ -470,7 +472,9 @@
         <p class="spent">Slots spent: {spentSlots}</p>
     {/if}
     </div>
-    </BaseDialog>
+    </div>
+    </div>
+
 
     <div class="book">
     <div class="filters">
@@ -872,8 +876,31 @@
     .setting {
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-3);
         min-width: 0;
+        padding-block-start: var(--space-2);
+    }
+
+    .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        inline-size: 100%;
+        min-block-size: 2.25rem;
+        padding: var(--space-1) 0;
+        border: none;
+        background: var(--rule-fade) top / 100% var(--border-hair) no-repeat;
+        font: inherit;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .setting-row:hover,
+    .setting-row[aria-expanded='true'] {
+        color: var(--metal-bright);
     }
 
     .draft-note {
