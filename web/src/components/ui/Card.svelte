@@ -366,8 +366,7 @@
 
   .dnd-card-initial {
     font-family: var(--font-display);
-    font-style: italic;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--metal-bright);
   }
 

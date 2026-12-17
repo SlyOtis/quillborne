@@ -110,8 +110,7 @@
     font-family: var(--font-display);
     font-size: 34cqh;
     line-height: 1;
-    font-weight: 600;
-    font-style: italic;
+    font-weight: 700;
     color: var(--metal-bright);
   }
 

@@ -1016,7 +1016,9 @@
   }
 
   .sheet-name::first-letter {
-    color: var(--metal-bright);
+    font-size: 2em;
+    line-height: 1;
+    color: var(--metal);
   }
 
   .sheet-name {

@@ -3,7 +3,7 @@
 
   const {
     title,
-    tone = 'ink',
+    tone,
     frame = 'none',
     active = false,
     expanded,
@@ -38,7 +38,7 @@
 
 <button
   type="button"
-  class="dnd-iconbtn dnd-iconbtn-{tone} dnd-iconbtn-{frame}"
+  class="dnd-iconbtn {tone ? `dnd-iconbtn-${tone}` : ''} dnd-iconbtn-{frame}"
   class:dnd-iconbtn-on={active}
   class:dnd-iconbtn-counted={count !== undefined}
   aria-pressed={active || undefined}
@@ -93,7 +93,7 @@
   }
 
   .dnd-iconbtn-ink {
-    --icon-tone: var(--ink);
+    --icon-tone: var(--ink-faint);
   }
 
   .dnd-iconbtn > :global(svg) {
@@ -109,6 +109,10 @@
 
   .dnd-iconbtn:hover:not(:disabled) {
     background: var(--metal-wash);
+  }
+
+  .dnd-iconbtn-ink:hover:not(:disabled) {
+    --icon-tone: var(--ink);
   }
 
   .dnd-iconbtn:active:not(:disabled) {

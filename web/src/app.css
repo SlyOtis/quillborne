@@ -957,7 +957,8 @@ a:hover {
 }
 
 .dnd-flourish {
-  font-style: italic;
+  font-family: var(--font-display);
+  font-weight: 700;
   color: var(--metal-bright);
 }
 
