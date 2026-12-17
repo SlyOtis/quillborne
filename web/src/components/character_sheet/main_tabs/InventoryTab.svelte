@@ -553,7 +553,7 @@
                                 <span class="slotpanel-bond" class:slotpanel-bond-on={item.attunement.attuned}><Glyph name="link" />{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</span>
                             {/if}
                             <span class="slotpanel-acts">
-                                <Menu label="More" glyph="more" title="Act on {item.title}" groups={[{title: item.title, items: [...(item.attunement?.required ? [item.attunement.attuned ? {value: 'end', label: 'End attunement'} : {value: 'attune', label: 'Attune'}] : []), {value: 'unequip', label: 'Unequip'}]}]} onpick={(value) => value === 'attune' ? attune(item) : value === 'end' ? endAttunement(item) : putEquipped(item, false, getSlot(item))} />
+                                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [...(item.attunement?.required ? [item.attunement.attuned ? {value: 'end', label: 'End attunement'} : {value: 'attune', label: 'Attune'}] : []), {value: 'unequip', label: 'Unequip'}]}]} onpick={(value) => value === 'attune' ? attune(item) : value === 'end' ? endAttunement(item) : putEquipped(item, false, getSlot(item))} />
                             </span>
                         </div>
                     {:else}
@@ -735,7 +735,7 @@
                         <span class="row-name row-text" title={one.note ? `${one.name} · ${one.note}` : one.name}>{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
                         {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
                         <span class="row-acts">
-                            <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
+                            <Menu label="More" glyph="morevert" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
                         </span>
                     </li>
                 {:else}
@@ -1102,7 +1102,7 @@
                 </IconBtn>
             </span>
         </div>
-        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open}>
+        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
             <div>
                 <div class="card-body">
                     {#if item.description}<p class="card-text">{item.description}</p>{/if}
@@ -1181,7 +1181,7 @@
                 <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
             </IconBtn>
             {/snippet}
-        <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut}>
+        <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut} style:--unfold-reach="calc(var(--space-8) * {items.length * 4 + 2})">
             <div>
                 <ul class="cards">
                     {#each items as item (item.id)}
@@ -1481,14 +1481,9 @@
         background: color-mix(in srgb, var(--metal) 14%, var(--ground-raised));
     }
 
-    .row-name-attuned,
-    .card-attuned .card-name > :global(.dnd-button),
-    .worn-item-attuned,
     .worn-row-attuned .worn-bond,
-    .row-attuned .row-name > :global(.dnd-button),
     .row-attuned .row-state {
         color: var(--metal-bright);
-        filter: var(--attuned-glow);
     }
 
     .cards-grid {
@@ -2044,11 +2039,6 @@
         color: var(--metal-bright);
     }
 
-    .slotpanel-name-attuned {
-        color: var(--metal-bright);
-        filter: var(--attuned-glow);
-    }
-
     .slotpanel-bond {
         display: inline-flex;
         align-items: center;
@@ -2059,10 +2049,6 @@
 
     .slotpanel-bond-on {
         color: var(--metal-bright);
-    }
-
-    .slotpanel-bond-on > :global(svg) {
-        filter: var(--attuned-glow);
     }
 
     .slotpanel-acts {
