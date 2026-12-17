@@ -170,8 +170,7 @@
   onMount(() => {
     setTheme(getTheme());
 
-    const guarded = takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`);
-    (guarded ? Promise.resolve(guarded) : getCharacter(characterId))
+    Promise.resolve(takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`) ?? getCharacter(characterId))
       .then((document) => {
         if (!document?.character) {
           missing = "That character does not exist, or it is not shared with you.";
@@ -1453,11 +1452,9 @@
   }
 
   .sheet-tool-choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     cursor: default;
-  }
-
-  .sheet-tool-choice > :global(.dnd-togglegroup) {
-    margin-inline-start: auto;
   }
 
 

@@ -40,8 +40,8 @@
   }
 </script>
 
-{#snippet row(label: string, hint: string)}
-  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
+{#snippet row(label: string, hints: string[], chosen = 0)}
+  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span></span>
 {/snippet}
 
 <BaseDialog bind:isOpen title="Appearance" description="Choose how Quillborne looks and reads; each choice takes hold the moment you make it." width="min(30rem, 94vw)">
@@ -69,7 +69,7 @@
     <section class="set-part" aria-labelledby="look-reading">
       <h3 class="set-head" id="look-reading">Reading</h3>
       <div class="set-row">
-        {@render row('Text size', 'Every word and figure in the app')}
+        {@render row('Text size', ['Every word and figure in the app'])}
         <Dropdown
           id="look-text"
           label="Text size"
@@ -83,15 +83,15 @@
     <section class="set-part" aria-labelledby="look-marks">
       <h3 class="set-head" id="look-marks">Marks and motion</h3>
       <div class="set-row">
-        {@render row('Flourishes', 'The leaf corners and the vine rails')}
+        {@render row('Flourishes', ['The leaf corners and the vine rails'])}
         <Switch label="Flourishes" on={display.flourish} onchange={(next) => putDisplay({ flourish: next })} />
       </div>
       <div class="set-row">
-        {@render row('Motion', 'Fades, slides and hover changes')}
+        {@render row('Motion', ['Fades, slides and hover changes'])}
         <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
       </div>
       <div class="set-row">
-        {@render row('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
+        {@render row('Layout', SHEET_LAYOUTS.map((one) => one.note), SHEET_LAYOUTS.findIndex((one) => one.id === $sheetLayout))}
         <ToggleGroup label="Sheet layout">
           {#each SHEET_LAYOUTS as one (one.id)}
             <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
@@ -133,18 +133,41 @@
   }
 
   .set-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    column-gap: var(--space-3);
     min-width: 0;
     padding-block: var(--space-1);
   }
 
   .set-words {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+    display: contents;
+  }
+
+  .set-row > .set-words > .set-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .set-row > .set-words > .set-hint {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .set-row > .set-words > .set-hint > * {
+    grid-area: 1 / 1;
+  }
+
+  .set-row > .set-words > .set-hint > [aria-hidden='true'] {
+    visibility: hidden;
+  }
+
+  .set-row > :global(:not(.set-words)) {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .set-label {

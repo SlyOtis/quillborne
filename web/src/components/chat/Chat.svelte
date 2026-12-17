@@ -407,7 +407,7 @@
                 </div>
                 {#if isDm}
                     <div class="set-row">
-                        <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint">{$rollHidden ? 'Hidden: they reach only you' : 'Open: the whole table sees them'}</span></span>
+                        <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint"><span aria-hidden={$rollHidden}>Open: the whole table sees them</span><span aria-hidden={!$rollHidden}>Hidden: they reach only you</span></span></span>
                         <ToggleGroup label="Who sees your rolls">
                             <IconBtn title="Open to the table" active={!$rollHidden} onclick={() => rollHidden.set(false)}>
                                 <Glyph name="reveal" />
@@ -424,7 +424,7 @@
                     <h3 class="dnd-heading">Dice</h3>
                 </header>
                 <div class="set-row">
-                    <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{DICE_STYLES.find((one) => one.id === $rollView.dice)?.title}</span></span>
+                    <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{#each DICE_STYLES as one (one.id)}<span aria-hidden={one.id !== $rollView.dice}>{one.title}</span>{/each}</span></span>
                     <ToggleGroup label="Dice style">
                         {#each DICE_STYLES as one (one.id)}
                             <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
@@ -435,7 +435,7 @@
                 </div>
                 {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
                 <div class="set-row">
-                    <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
+                    <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{#each DICE_THROWS as one (one.id)}<span aria-hidden={one.id !== $rollView.throwing}>{one.title}</span>{/each}</span></span>
                     <ToggleGroup label="Dice throw">
                         {#each DICE_THROWS as one (one.id)}
                             <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
@@ -850,7 +850,7 @@
     .set-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: 'label control' 'hint hint';
+        grid-template-rows: auto auto;
         align-items: center;
         column-gap: var(--space-3);
         min-width: 0;
@@ -861,18 +861,38 @@
         display: contents;
     }
 
+    .set-row > .set-words > .set-label {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .set-row > .set-words > .set-hint {
+        display: grid;
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .set-row > .set-words > .set-hint > * {
+        grid-area: 1 / 1;
+    }
+
+    .set-row > .set-words > .set-hint > [aria-hidden='true'] {
+        visibility: hidden;
+    }
+
+    .set-row > :global(:not(.set-words)) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
     .set-label {
-        grid-area: label;
         font-size: var(--text-sm);
         color: var(--ink);
     }
 
     .set-hint {
-        grid-area: hint;
-        overflow: hidden;
+        margin: 0;
         font-size: var(--text-xs);
-        text-overflow: ellipsis;
-        white-space: nowrap;
         color: var(--ink-faint);
     }
 
