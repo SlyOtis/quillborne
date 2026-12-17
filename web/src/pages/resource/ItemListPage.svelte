@@ -163,7 +163,7 @@
   {/snippet}
 </ResourceRoll>
 
-<BaseDialog bind:isOpen={giving} title="Give loot" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={giving} title="Give loot" description="Choose who it goes to, then press an item you reach; it lands in that character's inventory at once." width="min(56rem, 94vw)" maxHeight="88vh">
   <div class="loot">
     <Dropdown label="Give to" value={to} options={party.map((one) => ({ value: one.id, label: one.name }))} glyph="character" onchange={(value) => (to = value)} />
     <SearchInput bind:value={hunt} placeholder="Search the items you reach..." label="Search the items you reach" />
@@ -180,7 +180,7 @@
   </div>
 </BaseDialog>
 
-<BaseDialog bind:isOpen={sharing} title="Share coin" width="min(36rem, 94vw)">
+<BaseDialog bind:isOpen={sharing} title="Share coin" description="Type the coin to hand out; Split shares it out among the characters of the party." width="min(36rem, 94vw)">
   <form id="loot-share" class="loot" onsubmit={(event) => { event.preventDefault(); void share() }}>
     <span class="loot-coins">
       {#each system?.coins ?? [] as coin (coin.id)}

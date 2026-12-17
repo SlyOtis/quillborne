@@ -95,8 +95,9 @@
     border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-xs);
+    font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;

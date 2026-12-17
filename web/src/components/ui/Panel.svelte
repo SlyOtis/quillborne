@@ -56,7 +56,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2) var(--space-3);
-    padding: var(--space-3) var(--space-3) 0;
+    padding: var(--space-4) var(--space-5) 0;
   }
 
   .dnd-panelbox-title {
@@ -87,6 +87,6 @@
   }
 
   .dnd-panelbox-pad-md .dnd-panelbox-body {
-    padding: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 </style>

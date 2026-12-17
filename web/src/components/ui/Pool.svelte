@@ -112,7 +112,7 @@
     flex: none;
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1.2;
     color: var(--ink);

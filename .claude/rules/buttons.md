@@ -9,9 +9,9 @@ paths:
 
 `Button` carries a word. A pill in sentence case: primary, secondary, ghost, danger and plain, which is the words alone with no fill. Anything the user reads as a sentence is this and nothing else.
 
-`FrameBtn` is a glyph inside a plain round button, built on `Sigil`, with no ground at rest, a gold wash on hover and focus, and its glyph `--metal` on that wash when chosen; `filled` draws the one filled act of a card, a gold square with its glyph in `--ink-on`. Reach for it when the control is a landmark the eye should find without reading.
+`FrameBtn` is a glyph inside a plain round button, built on `Sigil`, with no ground at rest and its veil on hover and focus. Reach for it when the control is a landmark the eye should find without reading.
 
-`IconBtn` is a glyph and nothing around it. No border, no background at rest, only a gold wash on hover. It rests in `--ink`, or in `--ink-faint` with `tone="ink"` for a head's own glyphs, and turns `--metal` on the wash when chosen. It is the default for a glyph-only control, and `FrameBtn` is the exception that has to earn its fill.
+`IconBtn` is a glyph and nothing around it. No border, no background at rest, only a round veil on hover. It is the default for a glyph-only control, and `FrameBtn` is the exception that has to earn its fill.
 
 `Stat` is the pressable plate that shows a figure. A roll, a score, a toggle that reads as a number.
 

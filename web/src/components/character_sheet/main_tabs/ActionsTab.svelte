@@ -242,6 +242,7 @@
         gap: var(--space-2);
         margin: 0;
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-lg);
         font-weight: 600;
         color: var(--ink);
@@ -296,7 +297,7 @@
         flex: none;
         font-family: var(--font-figures);
         font-size: var(--text-sm);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: tabular-nums lining-nums;
         color: var(--metal);
     }
@@ -357,8 +358,8 @@
     .move-text {
         margin: 0;
         padding-block: var(--space-1) var(--space-2);
-        font-family: var(--font-body);
-        font-size: var(--text-md);
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
         line-height: 1.6;
         color: var(--ink-dim);
     }

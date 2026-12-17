@@ -76,7 +76,7 @@
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 500;
     line-height: 1.45;
     white-space: nowrap;

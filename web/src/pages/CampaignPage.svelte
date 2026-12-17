@@ -417,11 +417,6 @@
     border-radius: var(--radius-lg);
   }
 
-  .camp-hero-cover :global(.dnd-portrait) {
-    width: 100%;
-    aspect-ratio: auto;
-  }
-
   .camp-hero-words {
     display: flex;
     flex-direction: column;
@@ -445,7 +440,7 @@
     max-width: var(--size-read-max);
     margin: 0;
     font-family: var(--font-prose);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     line-height: 1.65;
     color: var(--ink-dim);
     overflow-wrap: anywhere;

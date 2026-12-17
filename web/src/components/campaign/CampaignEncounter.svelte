@@ -612,7 +612,7 @@
   {/if}
 </div>
 
-<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" description="Pick a monster from the bestiary, say how many and how their hit points are set; Add puts them in the fight." width="min(56rem, 94vw)" maxHeight="88vh">
   <div class="fray-picker">
     <SearchInput bind:value={hunt} placeholder="Search the bestiary..." label="Search the bestiary" autofocus />
     <span class="fray-count">{found.length} of {offers.length}</span>
@@ -725,8 +725,9 @@
   .fray-initiative {
     align-self: center;
     font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--metal-bright);
   }
@@ -796,9 +797,10 @@
   .fray-name {
     min-width: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;

@@ -60,6 +60,7 @@
     padding: var(--space-0) var(--space-5);
     background: var(--carried-rule) top / 100% var(--border-hair) no-repeat, var(--carried-rule) bottom / 100% var(--border-hair) no-repeat;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
@@ -118,7 +119,7 @@
   .dnd-carried-figure {
     font-family: var(--font-figures);
     font-size: var(--text-md);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     white-space: nowrap;
     color: var(--ink);
@@ -136,7 +137,7 @@
   }
 
   .dnd-carried-word {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);

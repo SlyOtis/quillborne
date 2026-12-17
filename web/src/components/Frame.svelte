@@ -861,6 +861,7 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-chip-initial {
     display: flex;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     line-height: 1;
@@ -945,7 +946,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-scroll {
     --shell-hold-max: var(--size-page-max);
-    --shell-hold-pad: var(--space-4);
+    --shell-hold-pad: clamp(var(--space-4), 3cqi, var(--space-7));
     position: relative;
     z-index: 2;
     flex: 1;
@@ -966,9 +967,9 @@ import Toast from '$components/ui/Toast.svelte'
     container: page / inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-6);
     min-width: 0;
-    padding: var(--space-3) var(--shell-hold-pad) var(--space-8);
+    padding: clamp(var(--space-4), 3cqi, var(--space-6)) var(--shell-hold-pad) var(--space-8);
     max-width: min(100%, var(--shell-hold-max));
     margin: 0 auto;
   }
@@ -1046,7 +1047,7 @@ import Toast from '$components/ui/Toast.svelte'
     background: var(--ground-deep);
     box-shadow: var(--shadow-float);
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 500;
     letter-spacing: normal;
     text-transform: none;

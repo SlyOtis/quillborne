@@ -429,7 +429,7 @@ func TestQuboAnswersItsLoginOnTheGrovePage(t *testing.T) {
 		page stream.LoginPage
 		want []string
 	}{
-		{stream.LoginPage{Name: "qubo", Product: "quillborne", Title: "Signed in", Message: "qubo has your sign in. Return to your terminal; you can close this tab.", Template: qubo.LoginPage}, []string{"<title>Signed in · Quillborne</title>", "Quillborne · qubo", `<h1 class="name">Signed in</h1>`, "qubo has your sign in.", `<main class="" aria-live="polite">`, "family=Cinzel"}},
+		{stream.LoginPage{Name: "qubo", Product: "quillborne", Title: "Signed in", Message: "qubo has your sign in. Return to your terminal; you can close this tab.", Template: qubo.LoginPage}, []string{"<title>Signed in · Quillborne</title>", "Quillborne · qubo", `<h1 class="name">Signed in</h1>`, "qubo has your sign in.", `<main class="" aria-live="polite">`, "family=Fraunces"}},
 		{stream.LoginPage{Name: "qubo", Product: "quillborne", Title: "Not signed in", Message: "This sign in did not come from your terminal. Start it again with qubo login.", Failed: true, Template: qubo.LoginPage}, []string{"<title>Not signed in · Quillborne</title>", `<h1 class="name">Not signed in</h1>`, "Start it again with qubo login.", `<main class="failed" aria-live="polite">`}},
 	}
 	for _, c := range cases {

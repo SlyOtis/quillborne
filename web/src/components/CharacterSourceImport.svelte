@@ -718,10 +718,8 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 </script>
 
 {#if isOpen && !showImportDialog}
-  <BaseDialog bind:isOpen title="Character sources" onClose={closeDialog} width="48rem">
+  <BaseDialog bind:isOpen title="Character sources" description="The class books and pages your sheet levels up from; add one, switch it off or remove it here." onClose={closeDialog} width="48rem">
     <div class="content">
-      <p class="description">Manage character progression sources for level-up capabilities</p>
-
       <section class="part">
         <header class="head">
           <h3 class="dnd-heading">Sources</h3>
@@ -774,10 +772,8 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 {/if}
 
 {#if showImportDialog}
-  <BaseDialog bind:isOpen={showImportDialog} title="Import a character source" onClose={closeImportDialog} width="40rem">
+  <BaseDialog bind:isOpen={showImportDialog} title="Import a character source" description="Drop in a class description, a PDF or an image; its level progression is read out and kept among your sources." onClose={closeImportDialog} width="40rem">
     <div class="content">
-      <p class="description">Upload character class descriptions, PDFs, or images to extract level progression data</p>
-
       {#if processing}
         <Loader />
       {:else}
@@ -862,12 +858,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     margin-inline-start: auto;
   }
 
-  .description {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
   .niche {
     display: flex;
     flex-direction: column;
@@ -882,9 +872,10 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .niche-title {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 
@@ -1004,9 +995,10 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
   .drop-title {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 

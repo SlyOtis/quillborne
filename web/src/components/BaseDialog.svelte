@@ -134,9 +134,11 @@
       <p id="dialog-description" class="dialog-description">{description}</p>
     {/if}
 
-    <div class="dialog-content dnd-scroll" class:dialog-padded={padded}>
-      {@render children?.()}
-    </div>
+    {#if children}
+      <div class="dialog-content dnd-scroll" class:dialog-padded={padded}>
+        {@render children()}
+      </div>
+    {/if}
 
     {#if actions}
       <footer class="dialog-foot">{@render actions()}</footer>
@@ -162,6 +164,7 @@
 
   .dialog {
     --dialog-shift: -50%;
+    --dialog-arm: calc(var(--radius-md) * 4);
     position: fixed;
     inset: 50% auto auto 50%;
     height: auto;
@@ -173,11 +176,47 @@
     flex-direction: column;
     color: inherit;
     background: var(--ground-raised);
-    border: var(--border-hair) solid color-mix(in srgb, var(--metal) 30%, transparent);
+    border: none;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     outline: none;
     animation: dialog-enter 0.22s var(--ease);
+  }
+
+  .dialog::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--metal) 55%, transparent);
+    -webkit-mask:
+      var(--frame-seal-tl) left top / var(--dialog-arm) no-repeat,
+      var(--frame-seal-tr) right top / var(--dialog-arm) no-repeat,
+      var(--frame-seal-br) right bottom / var(--dialog-arm) no-repeat,
+      var(--frame-seal-bl) left bottom / var(--dialog-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--dialog-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--dialog-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--dialog-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--dialog-arm)) no-repeat;
+    mask:
+      var(--frame-seal-tl) left top / var(--dialog-arm) no-repeat,
+      var(--frame-seal-tr) right top / var(--dialog-arm) no-repeat,
+      var(--frame-seal-br) right bottom / var(--dialog-arm) no-repeat,
+      var(--frame-seal-bl) left bottom / var(--dialog-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--dialog-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--dialog-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--dialog-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--dialog-arm)) no-repeat;
+    pointer-events: none;
+  }
+
+  :global(:root[data-flourish='off']) .dialog {
+    border: var(--border-hair) solid color-mix(in srgb, var(--metal) 30%, transparent);
+  }
+
+  :global(:root[data-flourish='off']) .dialog::after {
+    display: none;
   }
 
   .dialog-top {
@@ -193,14 +232,23 @@
     padding: var(--space-4) var(--space-3) var(--space-1) var(--space-5);
   }
 
+  .dialog-header:has(+ .dialog-description) {
+    padding-bottom: 0;
+  }
+
+  .dialog-header:has(> .dialog-title):has(+ .dialog-description) {
+    align-items: flex-end;
+  }
+
   .dialog-title {
     margin: 0;
     flex: 1;
     min-width: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.2;
     color: var(--ink);
   }
@@ -209,7 +257,8 @@
     margin: 0;
     padding: 0 var(--space-5) var(--space-2);
     font-size: var(--text-sm);
-    line-height: 1.45;
+    line-height: 1.4;
+    text-wrap: pretty;
     color: var(--ink-dim);
   }
 

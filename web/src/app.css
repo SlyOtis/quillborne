@@ -1,20 +1,23 @@
 :root {
-  --font-display: 'Cinzel', 'Cormorant SC', Georgia, serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-prose: 'Source Serif 4', Georgia, serif;
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-prose: 'Literata', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
-  --font-figures: 'Cinzel', 'Cormorant SC', Georgia, serif;
+  --font-figures: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-display-axes: 'SOFT' 60, 'WONK' 0;
+  --font-flourish-axes: 'SOFT' 100, 'WONK' 1;
 
-  --text-xs: 0.6875rem;
-  --text-sm: 0.78125rem;
-  --text-md: 0.875rem;
-  --text-lg: 1rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 2rem;
-  --text-3xl: clamp(1.5rem, 1rem + 1.6vw, 2.125rem);
+  --text-xs: clamp(0.74rem, 0.68rem + 0.12vw, 0.84rem);
+  --text-sm: clamp(0.84rem, 0.78rem + 0.14vw, 0.96rem);
+  --text-md: clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem);
+  --text-lg: clamp(1.12rem, 1.02rem + 0.24vw, 1.3rem);
+  --text-xl: clamp(1.38rem, 1.22rem + 0.38vw, 1.68rem);
+  --text-2xl: clamp(1.8rem, 1.56rem + 0.6vw, 2.3rem);
+  --text-3xl: clamp(2.3rem, 1.9rem + 1vw, 3.2rem);
 
   --tracking-caps: 0.08em;
-  --tracking-wide: 0.05em;
+  --tracking-wide: 0.01em;
+  --tracking-tight: -0.015em;
 
   --space-0: 2px;
   --space-1: 4px;
@@ -91,6 +94,10 @@
   --frame-crown-tr: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%2840%200%29%20scale%28-1%201%29%22%3E%3Cpath%20d%3D%22M.5%2040V16A15.5%2015.5%200%200%201%2016%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M6%2015L7.5%207L11.5%2011L15%205L18.5%2011L22.5%207L24%2015Z%22%2F%3E%3Cpath%20d%3D%22M6%2018.5H24%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%225%22%20r%3D%220.9%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2230%22%20r%3D%220.9%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   --frame-crown-br: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%2840%2040%29%20scale%28-1%20-1%29%22%3E%3Cpath%20d%3D%22M.5%2040V16A15.5%2015.5%200%200%201%2016%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M6%2015L7.5%207L11.5%2011L15%205L18.5%2011L22.5%207L24%2015Z%22%2F%3E%3Cpath%20d%3D%22M6%2018.5H24%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%225%22%20r%3D%220.9%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2230%22%20r%3D%220.9%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   --frame-crown-bl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%280%2040%29%20scale%281%20-1%29%22%3E%3Cpath%20d%3D%22M.5%2040V16A15.5%2015.5%200%200%201%2016%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M6%2015L7.5%207L11.5%2011L15%205L18.5%2011L22.5%207L24%2015Z%22%2F%3E%3Cpath%20d%3D%22M6%2018.5H24%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%225%22%20r%3D%220.9%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2230%22%20r%3D%220.9%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-seal-tl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22%22%3E%3Cpath%20d%3D%22M.5%2040V10.5A10%2010%200%200%201%2010.5%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2029V12A7.5%207.5%200%200%201%2012%204.5H29%22%2F%3E%3Cpath%20d%3D%22M11%207.5L14.5%2011L11%2014.5L7.5%2011Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Cpath%20d%3D%22M11%209.5L12.5%2011L11%2012.5L9.5%2011Z%22%2F%3E%3Cpath%20d%3D%22M31%203L32.5%204.5L31%206L29.5%204.5ZM3%2031L4.5%2029.5L6%2031L4.5%2032.5Z%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%224.5%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%2235%22%20r%3D%22.7%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-seal-tr: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%2840%200%29%20scale%28-1%201%29%22%3E%3Cpath%20d%3D%22M.5%2040V10.5A10%2010%200%200%201%2010.5%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2029V12A7.5%207.5%200%200%201%2012%204.5H29%22%2F%3E%3Cpath%20d%3D%22M11%207.5L14.5%2011L11%2014.5L7.5%2011Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Cpath%20d%3D%22M11%209.5L12.5%2011L11%2012.5L9.5%2011Z%22%2F%3E%3Cpath%20d%3D%22M31%203L32.5%204.5L31%206L29.5%204.5ZM3%2031L4.5%2029.5L6%2031L4.5%2032.5Z%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%224.5%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%2235%22%20r%3D%22.7%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-seal-br: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%2840%2040%29%20scale%28-1%20-1%29%22%3E%3Cpath%20d%3D%22M.5%2040V10.5A10%2010%200%200%201%2010.5%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2029V12A7.5%207.5%200%200%201%2012%204.5H29%22%2F%3E%3Cpath%20d%3D%22M11%207.5L14.5%2011L11%2014.5L7.5%2011Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Cpath%20d%3D%22M11%209.5L12.5%2011L11%2012.5L9.5%2011Z%22%2F%3E%3Cpath%20d%3D%22M31%203L32.5%204.5L31%206L29.5%204.5ZM3%2031L4.5%2029.5L6%2031L4.5%2032.5Z%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%224.5%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%2235%22%20r%3D%22.7%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --frame-seal-bl: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cg%20transform%3D%22translate%280%2040%29%20scale%281%20-1%29%22%3E%3Cpath%20d%3D%22M.5%2040V10.5A10%2010%200%200%201%2010.5%20.5H40%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2029V12A7.5%207.5%200%200%201%2012%204.5H29%22%2F%3E%3Cpath%20d%3D%22M11%207.5L14.5%2011L11%2014.5L7.5%2011Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Cpath%20d%3D%22M11%209.5L12.5%2011L11%2012.5L9.5%2011Z%22%2F%3E%3Cpath%20d%3D%22M31%203L32.5%204.5L31%206L29.5%204.5ZM3%2031L4.5%2029.5L6%2031L4.5%2032.5Z%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%224.5%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%2235%22%20r%3D%22.7%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   --frame-notch: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2012%2030%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M12%20.5L.75%2015L12%2029.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fsvg%3E");
   --frame-setting: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-linejoin='round'%3E%3Cpath d='M6 1.5H42L46.5 6V42L42 46.5H6L1.5 42V6Z' stroke-width='1.2'/%3E%3Cpath d='M8.5 5H39.5L43 8.5V39.5L39.5 43H8.5L5 39.5V8.5Z' stroke-width='0.9' stroke-opacity='0.75'/%3E%3Cpath d='M24 0L26 1.5L24 3L22 1.5ZM24 45L26 46.5L24 48L22 46.5ZM0 24L1.5 22L3 24L1.5 26ZM45 24L46.5 22L48 24L46.5 26Z' fill='%23fff' stroke='none'/%3E%3C/svg%3E");
   --mark-vine: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2012%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.7%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%206C10%202%2018%201%2030%205S52%2011%2066%206S88%201%20104%206S130%2011%20148%205S176%201%20192%206S222%2010%20240%206%22%2F%3E%3Cpath%20d%3D%22M0%206C14%2010%2026%2011%2038%207S64%201%2084%206S118%2011%20136%206S168%201%20186%206S214%2010%20240%206%22%20stroke-width%3D%22.45%22%2F%3E%3Cpath%20d%3D%22M30%205q3-5%208-5q-2%205-8%205zM66%206q-3%205-7%205q2-5%207-5zM104%206q4-6%2010-5q-3%206-10%205zM148%205q2-3%205-3q-1%203-5%203zM192%206q-3%205-8%204q2-4%208-4zM226%208q3-4%207-3q-2%204-7%203zM12%204q2-3%205-2q-1%203-5%202z%22%2F%3E%3Cpath%20d%3D%22M120%208q3%203%200%205q-3%201-2-2M170%204q-2-3%201-4q3%200%202%203%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
@@ -243,7 +250,7 @@
   color-scheme: dark;
   font-family: var(--font-body);
   font-size: var(--text-md);
-  line-height: 1.5;
+  line-height: 1.55;
   font-weight: 400;
   color: var(--ink);
   background-color: var(--ground);
@@ -423,9 +430,10 @@ h4,
 h5,
 h6 {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: var(--tracking-wide);
-  line-height: 1.2;
+  font-variation-settings: var(--font-display-axes);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
   color: var(--ink);
   margin: 0;
 }
@@ -476,9 +484,10 @@ a:hover {
 
 .dnd-heading {
   font-family: var(--font-display);
+  font-variation-settings: var(--font-display-axes);
   font-size: var(--text-xl);
-  font-weight: 700;
-  letter-spacing: var(--tracking-wide);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
   line-height: 1.2;
   color: var(--ink);
   margin: 0;
@@ -486,12 +495,12 @@ a:hover {
 
 .dnd-heading-hero {
   font-size: var(--text-3xl);
-  font-weight: 700;
-  line-height: 1;
+  font-weight: 600;
+  line-height: 1.05;
 }
 
 .dnd-label {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
@@ -506,8 +515,9 @@ a:hover {
 
 .dnd-value {
   font-family: var(--font-figures);
+  font-variation-settings: var(--font-display-axes);
   font-size: var(--text-2xl);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--ink);
   line-height: 1;
@@ -667,7 +677,7 @@ a:hover {
 }
 
 .dnd-caption {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
@@ -686,7 +696,7 @@ a:hover {
   color: var(--ink);
   font-family: var(--font-figures);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   text-align: center;
   -moz-appearance: textfield;
@@ -957,8 +967,8 @@ a:hover {
 }
 
 .dnd-flourish {
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-style: italic;
+  font-variation-settings: var(--font-flourish-axes);
   color: var(--metal-bright);
 }
 

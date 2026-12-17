@@ -302,9 +302,10 @@
 
   .tome-title {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     text-decoration: none;
     overflow-wrap: anywhere;

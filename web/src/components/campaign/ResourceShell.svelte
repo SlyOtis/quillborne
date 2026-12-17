@@ -967,11 +967,7 @@
     {/if}
 
     {#if dropOpen}
-      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}">
-        <div class="page-drop">
-          <p class="page-drop-lede">{one.title} goes for good, with its pictures and every edit written into it. Its sub pages stay on the roll.</p>
-        </div>
-
+      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}" description="{one.title} goes for good, with its pictures and every edit written into it; its sub pages stay on the roll.">
         {#snippet actions()}
           <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
         {/snippet}
@@ -1286,17 +1282,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ember);
-  }
-
-  .page-drop {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .page-drop-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .page-alarm {

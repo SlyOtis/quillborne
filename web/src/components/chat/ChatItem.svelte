@@ -172,9 +172,10 @@
     h4 {
         margin: 0;
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-sm);
         font-weight: 600;
-        letter-spacing: var(--tracking-wide);
+        letter-spacing: var(--tracking-tight);
         color: var(--ink);
     }
 
@@ -202,8 +203,9 @@
     .roll-total {
         min-width: 2ch;
         font-family: var(--font-figures);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xl);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: tabular-nums lining-nums;
         line-height: 1;
         text-align: center;
@@ -248,8 +250,9 @@
     .formatted-content :global(h4) {
         margin: var(--space-3) 0 var(--space-1);
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-weight: 600;
-        letter-spacing: var(--tracking-wide);
+        letter-spacing: var(--tracking-tight);
         color: var(--ink);
     }
 

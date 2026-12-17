@@ -391,7 +391,7 @@
 
   .dnd-item-details-heads,
   .dnd-item-details-caption {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);

@@ -923,6 +923,7 @@
 
     .order-head b {
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         color: var(--ink);
     }
 
@@ -997,6 +998,7 @@
     .run-author {
         padding-inline: var(--space-2);
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-wide);
@@ -1042,7 +1044,7 @@
     .tray-last b {
         font-family: var(--font-figures);
         font-size: var(--text-2xl);
-        font-weight: 700;
+        font-weight: 600;
         line-height: 1;
         color: var(--ink);
     }

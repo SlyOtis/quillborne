@@ -272,7 +272,7 @@
     <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={pictures} main={$info.imageUrl} alt={$info.name || 'Character'} canWrite onmain={putPortrait} />
 {/if}
 
-<BaseDialog isOpen={Boolean(editing)} onClose={() => (editing = null)} title={editing?.title || 'Picture'} width="56rem">
+<BaseDialog isOpen={Boolean(editing)} onClose={() => (editing = null)} title={editing?.title || 'Picture'} description="Name, describe and tag this picture of your character; each change is kept as you make it." width="56rem">
     {#if editing}
         <div class="dnd-story-editor">
             <span class="dnd-story-editor-image"><StoredImage src={editing.url} alt={editing.title || $info.name || 'Character'} /></span>
@@ -333,9 +333,9 @@
     .dnd-story-text {
         --mar-block-inset: 0;
         --mar-block-pad-x: 0;
-        max-width: 68ch;
+        max-width: 80ch;
         font-family: var(--font-prose);
-        font-size: var(--text-lg);
+        font-size: var(--text-md);
         line-height: 1.7;
     }
 
@@ -361,7 +361,7 @@
 
     .dnd-story-trait dt {
         padding-block-start: var(--space-0);
-        font-family: var(--font-display);
+        font-family: var(--font-body);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);

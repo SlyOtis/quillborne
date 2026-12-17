@@ -262,11 +262,6 @@
     display: block;
   }
 
-  .raise-face-glass :global(.dnd-portrait) {
-    width: 100%;
-    aspect-ratio: auto;
-  }
-
   .raise-drop-note {
     margin: 0;
     font-size: var(--text-sm);

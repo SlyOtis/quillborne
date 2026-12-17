@@ -346,9 +346,9 @@
     .dnd-attack-figure b {
         font-family: var(--font-figures);
         font-size: var(--text-xl);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
-        letter-spacing: var(--tracking-wide);
+        letter-spacing: var(--tracking-tight);
         line-height: 1;
         color: var(--ink);
     }

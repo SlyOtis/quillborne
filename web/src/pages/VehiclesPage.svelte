@@ -325,7 +325,7 @@
 {/snippet}
 
 {#if building}
-  <BaseDialog bind:isOpen={building} title="Build a vessel">
+  <BaseDialog bind:isOpen={building} title="Build a vessel" description="Name her, pick the plan she is built from and the waters she sails in; Build launches her and takes you aboard.">
     <div class="dock-build">
       <Field id="build-name" label="What she is called" required>
         <input id="build-name" type="text" maxlength="120" placeholder="The Gull’s Revenge" bind:value={name} disabled={busy} />
@@ -369,9 +369,10 @@
   .dock-name {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-3xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.1;
     color: var(--ink);
   }
@@ -446,8 +447,9 @@
 
   .dock-perk-name {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 

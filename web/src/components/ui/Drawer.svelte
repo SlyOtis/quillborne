@@ -9,6 +9,7 @@
   let {
     open = $bindable(false),
     title = '',
+    description = '',
     head,
     children
   }: {
@@ -16,6 +17,7 @@
     open?: boolean
     /** The name written at the head of the detail, and its name for a reader when a head is drawn in its place. */
     title?: string
+    description?: string
     /** Drawn in place of the title, such as an item's tile, name and actions, in the panel and the dialog alike. */
     head?: Snippet
     /** What the detail shows, the same in the panel and the dialog. */
@@ -52,7 +54,7 @@
 <svelte:window onkeydown={press} onpointerdown={shut} />
 
 {#if dialog}
-  <BaseDialog bind:isOpen={open} {title} {head} width="min(var(--size-chat-max), 94vw)">
+  <BaseDialog bind:isOpen={open} {title} {description} {head} width="min(var(--size-chat-max), 94vw)">
     {@render children?.()}
   </BaseDialog>
 {:else}
@@ -120,9 +122,10 @@
   .dnd-drawer-title {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     min-width: 0;
     overflow: hidden;

@@ -86,6 +86,11 @@
     aspect-ratio: 3 / 4;
   }
 
+  .dnd-portrait-fill.dnd-portrait-square {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+
   .dnd-portrait-glass {
     position: absolute;
     inset: 0;
@@ -108,9 +113,12 @@
 
   .dnd-portrait-initial {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: 34cqh;
     line-height: 1;
-    font-weight: 700;
+    font-weight: 600;
+    font-style: italic;
+    font-variation-settings: var(--font-flourish-axes);
     color: var(--metal-bright);
   }
 

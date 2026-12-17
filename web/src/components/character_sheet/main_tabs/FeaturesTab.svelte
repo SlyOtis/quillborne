@@ -367,9 +367,9 @@
         flex-direction: column;
         gap: var(--space-2);
         padding: 0 var(--space-4) var(--space-3);
-        font-family: var(--font-body);
-        font-size: var(--text-md);
-        line-height: 1.6;
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
+        line-height: 1.65;
         color: var(--ink-dim);
     }
 
@@ -404,6 +404,7 @@
         gap: var(--space-2);
         margin: 0 0 var(--space-3);
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-lg);
         font-weight: 600;
         color: var(--ink);
