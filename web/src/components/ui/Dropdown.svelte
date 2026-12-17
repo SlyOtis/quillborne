@@ -390,7 +390,7 @@
   }
 
   .dnd-dropdown-seek:focus-within {
-    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--metal) 45%, transparent);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-dropdown-panel .dnd-dropdown-seek input {
