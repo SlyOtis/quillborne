@@ -228,6 +228,13 @@
 
   let detail = $state<{ kind: 'page'; page: Resource } | { kind: 'pin'; map: CampaignMap; pin: MapMarker } | null>(null)
   let detailOpen = $state(false)
+  const detailName = $derived(detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : '')
+
+  function openDetail() {
+    if (!detail) return
+    detailOpen = false
+    navigate(detail.kind === 'page' ? `/main/campaign/${$chatCampaignId}/entries/${detail.page.id}` : `/main/campaign/${$chatCampaignId}?tab=maps&map=${detail.map.id}&pin=${detail.pin.id}`)
+  }
 
   function showReference(event: MouseEvent) {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"], a[href^="#page:"], a[href^="#pin:"]')
@@ -721,14 +728,20 @@
     {/snippet}
 </BaseDialog>
 
-<Drawer bind:open={detailOpen} title={detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : ''}>
+<Drawer bind:open={detailOpen} title={detailName}>
+    {#snippet head()}
+        <span class="detail-head">
+            <h2 class="detail-name">{detailName}</h2>
+            {#if detail}
+                <IconBtn title={detail.kind === 'page' ? `Open ${detailName} in Scribe` : `Open ${detail.map.title} on ${detailName}`} tone="ink" onclick={openDetail}>
+                    <Glyph name="opennew" />
+                </IconBtn>
+            {/if}
+        </span>
+    {/snippet}
     {#if detail?.kind === 'page'}
-        {@const page = detail.page}
         <div class="detail">
-            <MarBlockReader value={page.content} readonlyDisplay="block" openAsset={getAssetTab} />
-            <IconBtn title="Open {page.title || 'the page'} in Scribe" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}/entries/${page.id}`) }}>
-                <Glyph name="opennew" />
-            </IconBtn>
+            <MarBlockReader value={detail.page.content} readonlyDisplay="block" openAsset={getAssetTab} />
         </div>
     {:else if detail?.kind === 'pin'}
         {@const map = detail.map}
@@ -741,9 +754,6 @@
             {#if pin.description}
                 <p class="detail-note">{pin.description}</p>
             {/if}
-            <IconBtn title="Open {map.title} on {pin.title}" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}?tab=maps&map=${map.id}&pin=${pin.id}`) }}>
-                <Glyph name="opennew" />
-            </IconBtn>
         </div>
     {/if}
 </Drawer>
@@ -835,16 +845,38 @@
         max-height: 14rem;
         overflow-y: auto;
         padding: var(--space-1);
-        border-radius: var(--radius-md);
-        background: var(--ground-raised);
-        box-shadow: var(--shadow-md);
+        border-radius: var(--radius-sm);
+        background: var(--ground-deep);
+        box-shadow: var(--shadow-float);
     }
 
     .detail {
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        padding: var(--space-4);
+    }
+
+    .detail-head {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .detail-name {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
     }
 
     .detail-map {
@@ -872,7 +904,7 @@
 
     .detail-note {
         margin: 0;
-        font-size: var(--text-sm);
+        font-family: var(--font-prose);
         color: var(--ink-dim);
     }
 
@@ -905,8 +937,11 @@
         color: var(--ink-faint);
     }
 
-    .compose-offer[aria-selected='true'],
     .compose-offer:hover {
+        background: var(--ground-veil);
+    }
+
+    .compose-offer[aria-selected='true'] {
         background: var(--metal-wash);
     }
 
