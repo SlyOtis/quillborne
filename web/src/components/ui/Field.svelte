@@ -24,7 +24,7 @@
     help?: string
     /** Replaces the help line and marks the field as invalid. */
     error?: string
-    /** Marks the field as accepted and lights the rim green. */
+    /** Marks the field as accepted with its green mark. */
     valid?: boolean
     /** Adds the required marker after the label. */
     required?: boolean
@@ -194,7 +194,7 @@
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--text-sm);
-    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+    transition: background-color var(--speed) var(--ease);
   }
 
   .dnd-field :global(.dnd-dropdown) {
@@ -247,15 +247,6 @@
   .dnd-field :global(input:hover),
   .dnd-field :global(textarea:hover) {
     background: color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .dnd-field-valid :global(input),
-  .dnd-field-valid :global(textarea),
-  .dnd-field-valid :global(.dnd-dropdown),
-  .dnd-field-invalid :global(input),
-  .dnd-field-invalid :global(textarea),
-  .dnd-field-invalid :global(.dnd-dropdown) {
-    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--field-light) 60%, transparent);
   }
 
   .dnd-field :global(input:focus),
