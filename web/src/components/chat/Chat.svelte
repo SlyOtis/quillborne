@@ -616,7 +616,7 @@
                 {#each groups as group (group.key)}
                     {@const folds = $rollView.grouped && group.items.length > 1}
                     {@const open = !folds || opened.includes(group.key)}
-                    <li class="run" class:run-own={group.author === getAuthor().author_name}>
+                    <li class="run">
                         {#if group.author}
                             <span class="run-author">{group.author}</span>
                         {/if}
@@ -1179,10 +1179,6 @@
         font-weight: 600;
         letter-spacing: var(--tracking-wide);
         color: var(--ink);
-    }
-
-    .run-own .run-author {
-        color: var(--metal);
     }
 
     .run-items {
