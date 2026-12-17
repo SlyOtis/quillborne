@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -924,7 +925,7 @@
                         <dd><Dropdown label="Wear {drawn.title} in a body slot" value={getSlot(drawn)} options={getSlotOptions(drawn)} glyph="armor" onchange={value => drawn && putItem({...drawn, slot: value || undefined})} /></dd>
                     {/if}
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
-                    {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
+                    {#each getStatisticLines(drawn, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}
                 {/if}
             {/snippet}
             {#snippet acts()}
@@ -1140,7 +1141,7 @@
                             <div><dt>Stored in</dt><dd>{getContainer($inventory, item)?.title}</dd></div>
                         {/if}
                         {#if item.last_used_at}
-                            <div><dt>Used</dt><dd>{getUseLine(item)}</dd></div>
+                            <div><dt>Used</dt><dd class="dnd-when" title={getWhenTitle(item.last_used_at ?? '', $clock)}>{getUseLine(item, $clock)}</dd></div>
                         {/if}
                     </dl>
                     {#if !shared && item.grants && item.grants.charges.max > 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import type {CharacterAction, Damage} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {
@@ -208,9 +209,9 @@
             {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
             {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
             {#if row.counts}
-                <button type="button" class="dnd-attack-stamp" aria-expanded={statted[row.id] === true} title="Show every count kept for {row.action.name}" onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts)}</button>
+                <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
                 <div class="dnd-unfold" class:dnd-unfold-open={statted[row.id] === true} inert={statted[row.id] !== true}>
-                    <dl class="dnd-facts">{#each getStatisticLines(row.counts) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+                    <dl class="dnd-facts">{#each getStatisticLines(row.counts, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
                 </div>
             {/if}
         </li>

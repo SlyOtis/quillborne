@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -677,10 +678,10 @@
                                 <span class="spell-sub">{[row.casting_time, row.range_area, row.duration, row.components.join(', ')].filter(Boolean).join(' · ')}</span>
                             {/if}
                             {#if spell.last_used_at}
-                                <span class="spell-stamp">{getUseLine(spell)}</span>
+                                <span class="spell-stamp dnd-when" title={getWhenTitle(spell.last_used_at ?? '', $clock)}>{getUseLine(spell, $clock)}</span>
                             {/if}
                             {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
-                                <span class="spell-stamp">{getPreparedLine(spell)}</span>
+                                <span class="spell-stamp dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
                             {/if}
                         </span>
                         <span class="spell-acts">
@@ -747,7 +748,7 @@
                                     {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
                                     {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
                                     {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
-                                    {#each getStatisticLines(spell) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
+                                    {#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}
                                 </dl>
                                 {#if spell.description}<Marked content={spell.description} />{/if}
                             </div>

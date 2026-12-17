@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -201,7 +202,7 @@
     {/if}
     {#if getStatisticLines(feat).length}
       <dl class="dnd-facts dnd-features-counts">
-        {#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
+        {#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd class="dnd-when" title={getWhenTitle(line.at ?? '', $clock)}>{line.value}</dd>{/each}
       </dl>
     {/if}
   </div>
