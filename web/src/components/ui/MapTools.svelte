@@ -15,6 +15,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { MapMarker } from '$lib/api/types'
+  import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
   import Dropdown from './Dropdown.svelte'
   import Field from './Field.svelte'
@@ -79,7 +80,7 @@
   let listOpen = $state(true)
 </script>
 
-<div class="dnd-maptools" class:dnd-maptools-open={open} role="region" aria-label="Map tools">
+<div class="dnd-maptools" role="region" aria-label="Map tools">
   <header class="dnd-maptools-head">
     <Glyph name="wrench" />
     <span class="dnd-maptools-title">Map tools</span>
@@ -89,7 +90,7 @@
     </IconBtn>
   </header>
 
-  <div class="dnd-maptools-fold">
+  <div class="dnd-maptools-fold" use:collapse={{ open }}>
     <div class="dnd-scroll dnd-maptools-body" inert={!open}>
       {#if pins}
         <Fold title="Drop a pin" glyph="add" variant="row" open={dropOpen} ontoggle={() => (dropOpen = !dropOpen)}>
@@ -140,7 +141,6 @@
 
 <style>
   .dnd-maptools {
-    --tools-reach: 0;
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
@@ -156,23 +156,10 @@
     overflow: hidden;
   }
 
-  .dnd-maptools-open {
-    --tools-reach: 100vh;
-  }
-
   .dnd-maptools-fold {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    max-height: var(--tools-reach);
-    overflow: hidden;
-    transition: max-height var(--speed) var(--ease);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-maptools-fold {
-      transition: none;
-    }
   }
 
   .dnd-maptools-head {

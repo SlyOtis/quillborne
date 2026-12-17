@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import type {Feat, FeatOption} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
@@ -101,7 +102,7 @@
         </span>
     {/if}
     <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={getWhenTitle(feat.last_used_at ?? '', $clock)} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
-    <div class="dnd-unfold" class:dnd-unfold-open={statted} inert={!statted}>
+    <div inert={!statted} use:collapse={{ open: statted }}>
         <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
     </div>
 </li>

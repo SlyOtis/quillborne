@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getCampaigns, getMonsters, getObjectTags } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Campaign, type Monster, type Tag } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -418,7 +419,7 @@
         <Glyph name="tree" />
       </IconBtn>
     </ToggleGroup>
-    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
+    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced} use:collapse={{ open: advanced }}>
       <div class="lair-more">
         <Panel title="Advanced filters" pad="sm">
           <div class="lair-shelves">
@@ -750,28 +751,19 @@
   }
 
   .lair-fold {
-    display: grid;
     flex: 1 1 100%;
-    --fold-open: 0fr;
-    grid-template-rows: var(--fold-open);
     min-width: 0;
     margin-block-start: calc(var(--space-3) * -1);
     opacity: 0;
     transition:
-      grid-template-rows 0.3s var(--ease),
+      max-height var(--speed) var(--ease),
       margin 0.3s var(--ease),
       opacity 0.3s var(--ease);
   }
 
   .lair-fold-open {
-    --fold-open: 1fr;
     margin-block-start: 0;
     opacity: 1;
-  }
-
-  .lair-fold > .lair-more {
-    min-height: 0;
-    overflow: hidden;
   }
 
   @media (prefers-reduced-motion: reduce) {

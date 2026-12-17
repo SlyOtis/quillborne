@@ -30,6 +30,7 @@
 
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Menu, { type MenuGroup } from './Menu.svelte'
@@ -131,10 +132,6 @@
     return [...branches, ...leaves]
   }
 
-  function getReach(held: TreeRow[]): number {
-    return held.reduce((sum, row) => sum + 1 + (open.has(row.id) ? getReach(row.kids ?? []) : 0), 0)
-  }
-
   function holdActs(node: HTMLElement) {
     const open = (event: MouseEvent) => {
       const more = node.querySelector<HTMLButtonElement>('.dnd-tree-more button')
@@ -233,7 +230,7 @@
     </div>
 
     {#if expandable}
-      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded} style:--tree-reach={getReach(kids)}>
+      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded} use:collapse={{ open: expanded }}>
         <ul class="dnd-tree-nest">
           {#each kids as kid, at (kid.id)}
             {@render limb(kid, depth + 1, [...guides, at < kids.length - 1])}
@@ -541,19 +538,7 @@
     color: var(--ink-dim);
   }
 
-  .dnd-tree-fold {
-    --fold-open: 0;
-    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * (var(--tree-row) + var(--space-0)));
-    overflow: hidden;
-    transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .dnd-tree-fold-open {
-    --fold-open: 1;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .dnd-tree-fold,
     .dnd-tree-chevron :global(svg) {
       transition: none;
     }

@@ -42,11 +42,9 @@ describe('an item name occupies one line', () => {
 })
 
 describe('a card folds open on its own chevron', () => {
-  it('folds the details with the shared unfold on a class, never a measured height', () => {
-    const fold = tab.listed('div', 'card-fold')[0]
-
-    expect(tab.classes(fold)).toContain('dnd-unfold')
-    expect(tab.source).toContain('class:dnd-unfold-open={open}')
+  it('folds the details through the one measured collapse helper, never a reach of its own', () => {
+    expect(tab.listed('div', 'card-fold')).toHaveLength(1)
+    expect(tab.source).toContain('<div class="card-fold" inert={!open} use:collapse={{ open }}>')
     expect(tab.source).not.toContain('ResizeObserver')
   })
 

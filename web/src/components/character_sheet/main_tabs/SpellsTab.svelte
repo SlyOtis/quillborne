@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenText, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
@@ -539,7 +540,7 @@
         {/if}
         <span class="spell-foot">
             <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
-            <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
+            <div inert={statted[spell.id] !== true} use:collapse={{ open: statted[spell.id] === true }}>
                 <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
             </div>
             {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
@@ -614,10 +615,6 @@
     {/if}
 {/snippet}
 
-{#snippet fold(id: string, title: string)}
-    <IconBtn title="{shut[id] ? 'Open' : 'Close'} {title}" expanded={!shut[id]} onclick={() => (shut = {...shut, [id]: !shut[id]})}><Glyph name="chevrondown" /></IconBtn>
-{/snippet}
-
 <div class="root">
     <div class="casting dnd-frame">
         <dl class="figures">
@@ -643,7 +640,7 @@
             <span class="casting-label">Casting setup</span>
             <Glyph name="chevrondown" />
         </button>
-        <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
+        <div inert={!setting} use:collapse={{ open: setting }}>
             <div class="setting">
                 <Field label="Spellcasting ability" id="spell-ability">
                     <Dropdown
@@ -913,15 +910,12 @@
         <Table columns={COLUMNS} rows={tableRows} emptyMessage={($spells ?? []).length ? 'No spells match.' : 'No spells yet.'} onrow={(row) => (opened = {...opened, [row.id]: !opened[row.id]})} />
     {:else}
         {#each groups as group (group.level)}
-            {@const id = `level-${group.level}`}
             {@const title = group.level === -1 ? 'Spells' : group.level === 0 ? 'Cantrips' : `Level ${group.level}`}
             {@const add = group.level >= 0 ? getAddLabel(group.level) : ''}
-            <Section {title} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
+            <Section {title} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`} fold>
                 {#snippet actions()}
                     <IconBtn title={group.level === -1 ? 'Add a spell' : group.level === 0 ? 'Add a cantrip' : `Add a level ${group.level} spell`} onclick={() => openBlank(group.level === -1 ? undefined : group.level)}><Glyph name="add" /></IconBtn>
-                    {@render fold(id, title)}
                 {/snippet}
-                <div class="dnd-unfold" class:dnd-unfold-open={!shut[id]} inert={shut[id]} style:--unfold-reach="calc(var(--space-8) * 60)">
                 <ul>
                     {#each group.entries as spell (spell.id)}
                         {@render card(spell)}
@@ -935,7 +929,6 @@
                         </li>
                     {/if}
                 </ul>
-                </div>
             </Section>
         {:else}
             <span class="note">No spells yet.</span>
