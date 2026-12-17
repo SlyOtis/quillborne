@@ -50,7 +50,6 @@
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
-  import PillTabs from "$components/ui/PillTabs.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
@@ -141,7 +140,6 @@
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
-  const paged = $derived(loaded && view === 'sheet' && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
   const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
@@ -157,6 +155,15 @@
 
   function openLeaf(next: string) {
     putQuery({ tab: next === PAGES[0].id ? null : next }, 'push');
+  }
+
+  const bandTabs = $derived<PageTabItem[]>([...PAGES, ...(fleet ? [{ id: 'dock', label: 'Dock', glyph: 'anchor' as const }] : [])]);
+  const bandTab = $derived(view === 'dock' ? 'dock' : leaf);
+
+  function openBand(next: string) {
+    if (next === 'dock') openView('dock');
+    else if (view !== 'sheet') navigate(next === PAGES[0].id ? sheetPath : `${sheetPath}?tab=${next}`);
+    else openLeaf(next);
   }
 
   async function putPreferences(next: Partial<UserPreferences>) {
@@ -429,15 +436,14 @@
 {#snippet saves()}<SavingThrows/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
 {#snippet skills()}<Skills/>{/snippet}
-{#snippet defences()}<DefensesNConditions part="defences" />{/snippet}
-{#snippet conditions()}<DefensesNConditions part="conditions" />{/snippet}
-{#snippet senses()}<Senses />{/snippet}
-{#snippet proficiencies()}<Proficiencies />{/snippet}
+{#snippet defences()}<DefensesNConditions part="defences"/>{/snippet}
+{#snippet conditions()}<DefensesNConditions part="conditions"/>{/snippet}
+{#snippet senses()}<Senses/>{/snippet}
+{#snippet proficiencies()}<Proficiencies/>{/snippet}
 {#snippet tabs()}
   <section class="sheet-desk" aria-label="Actions and inventory">
-    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
     {#key desk}
-      <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
+      <div class="sheet-desk-pane" role="region" id="sheet-desk-panel-{desk}" aria-label={DESK.find((one) => one.value === desk)?.label} in:fly={{ y: 8, duration: 180 }}>
         {@render part(desk)}
       </div>
     {/key}
@@ -599,9 +605,7 @@
 
 {#snippet nav()}
   <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages">
-    {#if !carved}
-      <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
-    {/if}
+    <span class="sheet-nav-tabs"><PageTab value={bandTab} tabs={bandTabs} onchange={openBand} /></span>
     <span class="sheet-pills" aria-label="Hit points and armor class">
       <span class="sheet-pill sheet-pill-life" title="Hit points">
         <Glyph name="heart" />
@@ -631,7 +635,7 @@
   drawers
   crumbs={opened ? [{ id: sheetPath, title: $info.name || 'Character' }] : []}
   oncrumb={(id) => navigate(id)}
-  band={paged ? nav : undefined}
+  band={loaded && !missing ? nav : undefined}
 >
   {#snippet tools()}
     {#if owned}
