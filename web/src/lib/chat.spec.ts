@@ -45,7 +45,6 @@ vi.mock('./api', async (original) => ({
   },
   getCharacter: () => Promise.resolve({ owner_id: 'home' }),
   getVehicle: (id: string) => Promise.resolve(id === 'ship-1' ? { owner_id: 'camp-9' } : null),
-  getCsrfHeaders: () => ({}),
   getCampaignChat: () => Promise.resolve([{ id: 'mine', author_id: 'lars' }, { id: 'theirs', author_id: 'dis' }]),
   deleteCampaignChat: (campaignId: string, entryId: string) => {
     wire.deleted.push(`${campaignId}/${entryId}`)

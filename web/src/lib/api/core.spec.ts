@@ -145,19 +145,42 @@ describe('one live stream for every list', () => {
   })
 })
 
-describe('a write carries the session csrf token', () => {
-  it('sends SAuth-CSRF-Token from the cookie on a write and not on a read', async () => {
-    const sent: Array<{ method: string; headers: Record<string, string> }> = []
+describe('the generated client on the wire', () => {
+  const sent: Array<{ method: string; url: string; headers: Record<string, string>; body?: string }> = []
+  const place = { origin: 'http://quillborne.test', pathname: '/main/spells', search: '?tab=homebrew', href: '' }
+  let answer: (url: string) => Promise<Response> = async () => Response.json({ data: null })
+
+  beforeEach(() => {
+    vi.resetModules()
+    sent.length = 0
+    place.href = ''
+    answer = async () => Response.json({ data: null })
+    vi.stubGlobal('location', place)
+    vi.stubGlobal('window', { location: place })
     vi.stubGlobal('document', { cookie: 'other=1; sauth_csrf_token=tok%3Dvalue' })
-    vi.stubGlobal('fetch', async (_url: string, init: { method: string; headers: Record<string, string> }) => {
-      sent.push({ method: init.method, headers: init.headers })
-      return { ok: true, json: async () => ({ data: null }) }
+    vi.stubGlobal('fetch', (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
+      sent.push({ method: init.method, url, headers: init.headers, body: init.body })
+      return answer(url)
     })
-    const { request, unwrap } = await import('./core')
-    await unwrap('thing')
-    await unwrap('thing', { method: 'POST', body: { a: 1 } })
-    await unwrap('thing', { method: 'PUT', body: { a: 2 } })
-    await request('thing', { method: 'DELETE' })
+  })
+
+  it('answers the data of the envelope and asks with=access only when told to', async () => {
+    answer = async () => Response.json({ count: 1, data: { id: 's1', name: 'Fireball' } })
+    const { getApi, getData } = await import('./core')
+
+    expect(await getData(getApi().get('/api/spell/{id}', { path: { id: 's1' }, query: { with: ['access'] } }))).toEqual({ id: 's1', name: 'Fireball' })
+    await getData(getApi().get('/api/spell/{id}', { path: { id: 's1' } }))
+
+    expect(sent.map((call) => call.url)).toEqual(['http://quillborne.test/api/spell/s1?with=access', 'http://quillborne.test/api/spell/s1'])
+  })
+
+  it('sends SAuth-CSRF-Token from the cookie on a write and not on a read', async () => {
+    const { getApi, getData } = await import('./core')
+    await getData(getApi().get('/api/tag'))
+    await getData(getApi().post('/api/tag', { body: { name: 'a' } }))
+    await getData(getApi().put('/api/tag/{id}', { path: { id: 't1' }, body: { name: 'b' } }))
+    await getData(getApi().delete('/api/tag/{id}', { path: { id: 't1' } }))
+
     expect(sent.map((call) => [call.method, call.headers['SAuth-CSRF-Token']])).toEqual([
       ['GET', undefined],
       ['POST', 'tok=value'],
@@ -168,7 +191,52 @@ describe('a write carries the session csrf token', () => {
 
   it('sends no token when the session has no csrf cookie', async () => {
     vi.stubGlobal('document', { cookie: 'other=1' })
-    const { getCsrfHeaders } = await import('./core')
-    expect(getCsrfHeaders()).toEqual({})
+    const { getApi, getData } = await import('./core')
+    await getData(getApi().post('/api/tag', { body: { name: 'a' } }))
+
+    expect(sent[0].headers['SAuth-CSRF-Token']).toBeUndefined()
+  })
+
+  it('throws the status and the message the service answered', async () => {
+    answer = async () => Response.json({ error: { message: 'That spell is not yours' } }, { status: 403 })
+    const { ApiError, getApi, getData } = await import('./core')
+
+    await expect(getData(getApi().get('/api/spell/{id}', { path: { id: 's1' } }))).rejects.toEqual(new ApiError(403, 'That spell is not yours'))
+  })
+
+  it('starts the Samna Auth login on a 401 and comes back to the page it left', async () => {
+    answer = async () => Response.json({ error: { message: 'unauthorized' } }, { status: 401 })
+    const { getMe } = await import('./index')
+
+    expect(await getMe()).toBeNull()
+    expect(place.href).toBe('/api/auth/login?next=%2Fmain%2Fspells%3Ftab%3Dhomebrew')
+  })
+
+  it('throws on a 500 and starts no login', async () => {
+    answer = async () => Response.json({ error: { message: 'broke' } }, { status: 500 })
+    const { ApiError } = await import('./core')
+    const { getMe } = await import('./index')
+
+    await expect(getMe()).rejects.toEqual(new ApiError(500, 'broke'))
+    expect(place.href).toBe('')
+  })
+
+  it('throws when the service answers nothing and starts no login', async () => {
+    answer = () => Promise.reject(new TypeError('Failed to fetch'))
+    const { ApiError } = await import('./core')
+    const { getMe } = await import('./index')
+
+    await expect(getMe()).rejects.toEqual(new ApiError(0, 'Failed to fetch'))
+    expect(place.href).toBe('')
+  })
+
+  it('reads the signed in player and stays on the page, as a debug run always answers', async () => {
+    answer = async (url) =>
+      Response.json({ data: url.endsWith('/api/auth/me') ? { user_id: 'testy', email: 'testy@quillborne.local' } : { user_id: 'testy' } })
+    const { getMe } = await import('./index')
+
+    expect(await getMe()).toMatchObject({ user_id: 'testy' })
+    expect(sent.map((call) => `${call.method} ${call.url}`)).toEqual(['GET http://quillborne.test/api/auth/me', 'GET http://quillborne.test/api/profile'])
+    expect(place.href).toBe('')
   })
 })

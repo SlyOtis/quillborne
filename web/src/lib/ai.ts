@@ -1,4 +1,5 @@
-import { getCsrfHeaders, getProfileDetails } from './api'
+import { guardedFetch } from '@nimling/samna-auth-middleware'
+import { getProfileDetails } from './api'
 import { derived, get, type Readable } from "svelte/store";
 import { userDetails } from "./stores/auth.store";
 
@@ -72,9 +73,9 @@ class AIService {
 
     if (request.image) input.image = request.image;
 
-    const started = await fetch(`${ENDPOINT}/models/${model}/predictions`, {
+    const started = await guardedFetch(`${ENDPOINT}/models/${model}/predictions`, {
       method: "POST",
-      headers: { ...getCsrfHeaders(), "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stream: false, input })
     });
 
@@ -99,7 +100,7 @@ class AIService {
     for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, POLL_DELAY));
 
-      const answer = await fetch(pollUrl, {
+      const answer = await guardedFetch(pollUrl, {
         method: "GET",
         headers: { "Content-Type": "application/json" }
       });
@@ -207,7 +208,7 @@ export const aiService = new AIService();
 
 /** A stored picture drawn down to at most 640 pixels on its long side, as a JPEG data address a model can read. */
 async function getPictureData(address: string): Promise<string> {
-  const answer = await fetch(address, { credentials: "include" });
+  const answer = await guardedFetch(address);
   if (!answer.ok) throw new Error(`The picture could not be read: ${answer.status}`);
   const bitmap = await createImageBitmap(await answer.blob());
   const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
