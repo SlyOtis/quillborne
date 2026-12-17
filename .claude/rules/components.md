@@ -71,7 +71,7 @@ A section's own controls sit at the right end of its divider as icon buttons wit
 ## Surfaces
 
 1. A context menu and a dropdown panel sit on a darker tone than the page, with a drop shadow and little rounding, and every context menu shares that tone.
-2. A dialog has a thin border, a description line under its title saying what it is for, and little vertical padding; its head, body and actions share one inset. A dialog that edits something where it already is opens filled with what is there.
+2. A dialog has a thin border, a description line under its title saying what it is for, and little vertical padding; its head, body and actions share one inset. Its actions sit in one foot that the dialog shell draws, aligned to the right, the confirming action last, the same in every dialog. A dialog that edits something where it already is opens filled with what is there.
 3. A drawer and the top bar share one tone, and a drawer has no rounded outer edge.
 4. Each kind of card wears corners of its own, drawn as a mask on the card's edge so every theme takes them, and no two kinds share a drawing.
 5. Rest is quiet: gold ink and a brighter mark come with hover and with the chosen thing, never on a row at rest.
