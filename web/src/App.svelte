@@ -54,7 +54,7 @@
   };
   const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id));
   const guardVehicleDesign = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id, true), 'write', (id) => `/main/vehicles/${id}`);
-  const guardCharacter = guardRow(2, (id) => `character/${id}`, getCharacter);
+  const guardCharacter = guardRow(2, (id) => `character/${id}`, (id) => getCharacter(id, true));
 
   /** A vessel docked on a sheet: the sheet is read as every dock route reads it, and the design stop needs write on the vessel, else the reader goes to its deck. */
   const guardDock: RouteGuard = async () => {

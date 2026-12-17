@@ -198,8 +198,8 @@ export async function postCharacter(
   return created.id
 }
 
-export async function getCharacter(characterId: string): Promise<Character | null> {
-  const character = await getData<Character>(getApi().get('/api/character/{id}', { path: { id: characterId } })).catch((error) =>
+export async function getCharacter(characterId: string, access = false): Promise<Character | null> {
+  const character = await getData<Character>(getApi().get('/api/character/{id}', { path: { id: characterId }, query: { with: getWith(access) } })).catch((error) =>
     getAbsent(error, null)
   )
   if (!character) return null
@@ -346,7 +346,7 @@ export const getVehicle = (vehicleId: string, access = false) =>
   getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId }, query: { with: getWith(access) } })).catch((error) => getAbsent(error, null))
 
 export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle | null) => void): Unsubscribe =>
-  getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
+  getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId, true), onChange, (error) =>
     console.error('Vehicle did not load:', error)
   )
 
@@ -418,7 +418,7 @@ export const getCampaign = (campaignId: string, access = false) =>
     getAbsent(error, null)
   )
 
-export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
+export const getCampaigns = (access = false) => getData<Campaign[]>(getApi().get('/api/campaign', { query: { with: getWith(access) } }))
 
 /** Passes a call on to Replicate through the service with the caller's own key, and answers Replicate's own JSON. */
 export const postAI = <T = Record<string, unknown>>(path: string, body: Record<string, unknown>) =>
