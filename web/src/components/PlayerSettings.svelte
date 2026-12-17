@@ -226,6 +226,7 @@
         onchange={(next) => putPreferences({ time_format: TIME_FORMATS.find((one) => one.value === next)?.value ?? '24' })}
       />
     </div>
+    {@render switchRow('Relative times', '"2 minutes ago" until a week old, then the date', preferences.time_style === 'relative', (next) => putPreferences({ time_style: next ? 'relative' : 'date' }))}
   </section>
 
   <section class="set-part" aria-labelledby="set-sheet">

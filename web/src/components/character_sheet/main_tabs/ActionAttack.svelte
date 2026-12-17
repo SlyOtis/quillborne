@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import type {CharacterAction, Damage} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {
@@ -217,7 +218,7 @@
             </span>
             {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
             {@render cell('notes', row)}
-            {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
+            {#if row.counts}<span class="dnd-attack-stamp dnd-when" title={getWhenTitle(row.counts.last_used_at ?? '', $clock)}>{getUseLine(row.counts, $clock)}</span>{/if}
         </li>
     {/each}
 </ul>

@@ -10,7 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
-import { getDateTimeText } from "./dates";
+import { getWhenText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
@@ -770,19 +770,19 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
 }
 
 /** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
-export function getUseLine(entry: Statistics): string {
+export function getUseLine(entry: Statistics, now: Date = new Date()): string {
   if (!entry.last_used_at) return 'Not used yet';
   const uses = entry.use_count ?? 0;
-  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return [`Last used ${getWhenText(entry.last_used_at, now)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
 }
 
-/** The statistics of an entry as the lines of its detail, each one it holds. */
-export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
-  const stamp = (at: string | undefined) => (at ? getDateTimeText(at) : '');
+/** The statistics of an entry as the lines of its detail, each one it holds; a line that is a moment carries it as `at`. */
+export function getStatisticLines(entry: Statistics, now: Date = new Date()): { label: string, value: string, at?: string }[] {
+  const stamp = (at: string | undefined) => (at ? getWhenText(at, now) : '');
   return [
-    { label: 'Added', value: stamp(entry.created_at) },
-    { label: 'Changed', value: stamp(entry.updated_at) },
-    { label: 'Last used', value: stamp(entry.last_used_at) },
+    { label: 'Added', value: stamp(entry.created_at), at: entry.created_at },
+    { label: 'Changed', value: stamp(entry.updated_at), at: entry.updated_at },
+    { label: 'Last used', value: stamp(entry.last_used_at), at: entry.last_used_at },
     { label: 'Uses', value: entry.use_count ? String(entry.use_count) : '' },
     { label: 'Presses', value: entry.click_count ? String(entry.click_count) : '' },
     { label: 'Rolls', value: entry.roll_count ? String(entry.roll_count) : '' },
@@ -792,8 +792,8 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
 }
 
 /** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
-export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
-  return spell.prepared_at ? `Prepared ${getDateTimeText(spell.prepared_at)}` : '';
+export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>, now: Date = new Date()): string {
+  return spell.prepared_at ? `Prepared ${getWhenText(spell.prepared_at, now)}` : '';
 }
 
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */

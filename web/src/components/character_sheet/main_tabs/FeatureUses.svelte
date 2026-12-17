@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import type {Feat} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {counted, getFeatLeft, getUseLine, postFeatureUse, putFeatureSpent} from "$lib/engine";
@@ -68,7 +69,7 @@
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
-    <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
+    <span class="dnd-uses-stamp dnd-when" title={getWhenTitle(feat.last_used_at ?? '', $clock)}>{getUseLine(feat, $clock)}</span>
 </li>
 {/if}
 
