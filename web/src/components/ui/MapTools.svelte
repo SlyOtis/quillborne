@@ -19,7 +19,8 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import type { MapMarker } from '$lib/api/types'
+  import type { MapAreaShape, MapMarker } from '$lib/api/types'
+  import type { GlyphName } from './Glyph.svelte'
   import { putQuery, query } from '$lib/navigation'
   import BaseDialog from '$components/BaseDialog.svelte'
   import MapIcon from '$components/campaign/MapIcon.svelte'
@@ -41,6 +42,8 @@
     cell = null,
     onkind,
     oncell,
+    shaping = null,
+    onshape,
     onput,
     onremove,
     onclose,
@@ -67,6 +70,10 @@
     onkind?: (kind: MapMarkerKind) => void
     /** Runs with a new grid cell in the map's units. */
     oncell?: (cell: number) => void
+    /** The area shape the next presses on the map draw. */
+    shaping?: MapAreaShape | null
+    /** Runs with the shape the reader picks to draw, or the one drawing to stop it. */
+    onshape?: (shape: MapAreaShape) => void
     /** Runs with what changed on the open pin. */
     onput?: (updates: Partial<MapMarker>) => void
     /** Takes the open pin off the map. */
@@ -82,6 +89,13 @@
     /** The map's own tool groups, after the pin. */
     children?: Snippet
   } = $props()
+
+  const SHAPES: { shape: MapAreaShape; title: string; glyph: GlyphName }[] = [
+    { shape: 'rect', title: 'Draw a rectangle area', glyph: 'rectangle' },
+    { shape: 'circle', title: 'Draw a circle area', glyph: 'circle' },
+    { shape: 'oval', title: 'Draw an oval area', glyph: 'ellipse' },
+    { shape: 'free', title: 'Draw a free area, corner by corner', glyph: 'pentagon' }
+  ]
 
   const editing = $derived($query.get('edit') === id)
   const measuring = $derived($query.get('ruler') === id)
@@ -111,6 +125,20 @@
         </IconBtn>
         {#if placing}<span class="dnd-maptools-note">Click the map where the pin goes.</span>{/if}
       </div>
+    </section>
+  {/if}
+
+  {#if pins}
+    <section class="dnd-maptools-group" aria-label="Area">
+      <span class="dnd-label">Area</span>
+      <div class="dnd-maptools-row">
+        {#each SHAPES as one (one.shape)}
+          <IconBtn title={shaping === one.shape ? 'Stop drawing the area' : one.title} active={shaping === one.shape} onclick={() => onshape?.(one.shape)}>
+            <Glyph name={one.glyph} />
+          </IconBtn>
+        {/each}
+      </div>
+      {#if shaping}<span class="dnd-maptools-note">{shaping === 'free' ? 'Press each corner; press the first again or Enter to close it.' : 'Press two points on the map.'}</span>{/if}
     </section>
   {/if}
 

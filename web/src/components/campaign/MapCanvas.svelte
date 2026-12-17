@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getFileUrl } from '$lib/api'
-  import type { CampaignMap, MapMarker } from '$lib/api/types'
+  import type { CampaignMap, MapAreaFields, MapAreaShape, MapMark, MapMarker } from '$lib/api/types'
   import { onDestroy, untrack, type Snippet } from 'svelte'
   import { putQuery, query } from '$lib/navigation'
   import { getZoomFactor, ZOOM_STEP } from '$lib/zoom'
@@ -22,6 +22,10 @@
     onEdit,
     edits = false,
     focus = null,
+    marks = [],
+    shaping = null,
+    onShape,
+    onArea,
     onDescend,
     lookup,
     onOpen,
@@ -45,6 +49,14 @@
     edits?: boolean
     /** A marker to bring to the middle of the view and show its card, as the legend picks it. */
     focus?: string | null
+    /** The areas drawn over the picture, each as its shape. */
+    marks?: MapMark[]
+    /** The area shape the next presses draw, or null to pan only. */
+    shaping?: MapAreaShape | null
+    /** Receives a drawn shape: two points for a rect, an oval or a circle (its centre, then its edge), three or more for a free one. */
+    onShape?: (shape: MapAreaShape, points: [number, number][]) => void
+    /** Receives a pressed area. */
+    onArea?: (mark: MapMark) => void
     /** Receives a linked marker the viewer zoomed past, to open the map it stands for. */
     onDescend?: (marker: MapMarker) => void
     /** Answers what a pin stands for, drawn in the card that opens on hover. */
@@ -273,13 +285,89 @@
     if (!measuring) ruler = []
   })
 
+  let sketch = $state<{ x: number; y: number }[]>([])
+  let reach = $state<{ x: number; y: number } | null>(null)
+
+  $effect(() => {
+    if (!shaping) untrack(() => (sketch = []))
+  })
+
+  type Outline =
+    | { form: 'rect'; x: number; y: number; width: number; height: number }
+    | { form: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
+    | { form: 'polygon'; points: string }
+    | { form: 'line'; points: string }
+
+  function outline(shape: MapAreaShape, points: { x: number; y: number }[], open = false): Outline | null {
+    const at = points.map(spot)
+    if (shape === 'free') {
+      if (at.length < 2) return null
+      const joined = at.map((one) => `${one.x},${one.y}`).join(' ')
+      return open ? { form: 'line', points: joined } : { form: 'polygon', points: joined }
+    }
+    if (at.length < 2) return null
+    const [a, b] = at
+    if (shape === 'circle') {
+      const r = Math.hypot(b.x - a.x, b.y - a.y)
+      return { form: 'ellipse', cx: a.x, cy: a.y, rx: r, ry: r }
+    }
+    if (shape === 'oval') return { form: 'ellipse', cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, rx: Math.abs(b.x - a.x) / 2, ry: Math.abs(b.y - a.y) / 2 }
+    return { form: 'rect', x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }
+  }
+
+  function getAreaOutline(fields: MapAreaFields): Outline | null {
+    return outline(fields.shape, fields.points.map(([x, y]) => ({ x, y })))
+  }
+
+  const drafted = $derived(shaping ? outline(shaping, reach ? [...sketch, reach] : sketch, shaping === 'free') : null)
+
+  function shapeAt(point: { x: number; y: number }) {
+    if (!shaping) return
+    const pairs = (list: { x: number; y: number }[]) => list.map((one) => [one.x, one.y] as [number, number])
+    if (shaping !== 'free') {
+      if (sketch.length === 0) sketch = [point]
+      else {
+        onShape?.(shaping, pairs([sketch[0], point]))
+        sketch = []
+      }
+      return
+    }
+    const near = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const sa = spot(a)
+      const sb = spot(b)
+      return Math.hypot(sa.x - sb.x, sa.y - sb.y) < 10
+    }
+    if (sketch.length >= 3 && near(point, sketch[0])) {
+      onShape?.('free', pairs(sketch))
+      sketch = []
+      return
+    }
+    if (sketch.length > 0 && near(point, sketch[sketch.length - 1])) return
+    sketch = [...sketch, point]
+  }
+
+  function onCatcherMove(event: PointerEvent) {
+    reach = shaping && sketch.length > 0 ? where(event) : null
+  }
+
+  function onCatcherKey(event: KeyboardEvent) {
+    if (event.key === 'Escape') sketch = []
+    if (event.key === 'Enter' && shaping === 'free' && sketch.length >= 3) {
+      onShape?.('free', sketch.map((one) => [one.x, one.y] as [number, number]))
+      sketch = []
+    }
+  }
+
   $effect(() => {
     const marker = map.markers.find((one) => one.id === focus)
-    if (!marker || !vw || !vh) return
+    const area = marks.find((one) => one.id === focus && one.kind === 'area')
+    const points = area?.kind === 'area' ? (area.fields.shape === 'circle' ? area.fields.points.slice(0, 1) : area.fields.points) : []
+    const at = marker ?? (points.length > 0 ? { x: points.reduce((sum, [x]) => sum + x, 0) / points.length, y: points.reduce((sum, [, y]) => sum + y, 0) / points.length } : null)
+    if (!at || !vw || !vh) return
     untrack(() => {
-      panX = zoom * (vw / 2 - picture.left - marker.x * picture.width)
-      panY = zoom * (vh / 2 - picture.top - marker.y * picture.height)
-      hovered = marker.id
+      panX = zoom * (vw / 2 - picture.left - at.x * picture.width)
+      panY = zoom * (vh / 2 - picture.top - at.y * picture.height)
+      if (marker) hovered = marker.id
     })
   })
 
@@ -398,6 +486,7 @@
       ruler = ruler.length === 1 ? [ruler[0], point] : [point]
       return
     }
+    if (shaping) return shapeAt(point)
     onPlace?.(point.x, point.y)
   }
 
@@ -432,6 +521,36 @@
     onpointercancel={onPointerUp}
   >
     <canvas class="dnd-map-sheet" bind:this={sheet} aria-label={layer?.title ?? map.title}></canvas>
+
+    {#snippet outlined(shape: Outline, label: string, onpress?: () => void)}
+      {#if shape.form === 'rect'}
+        <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} role={onpress ? 'button' : undefined} aria-label={onpress ? label : undefined} onclick={onpress}><title>{label}</title></rect>
+      {:else if shape.form === 'ellipse'}
+        <ellipse cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} role={onpress ? 'button' : undefined} aria-label={onpress ? label : undefined} onclick={onpress}><title>{label}</title></ellipse>
+      {:else if shape.form === 'polygon'}
+        <polygon points={shape.points} role={onpress ? 'button' : undefined} aria-label={onpress ? label : undefined} onclick={onpress}><title>{label}</title></polygon>
+      {:else}
+        <polyline points={shape.points}><title>{label}</title></polyline>
+      {/if}
+    {/snippet}
+
+    {#if marks.length > 0 || drafted}
+      <svg class="dnd-map-areas" aria-label="Areas">
+        {#each marks as mark (mark.id)}
+          {#if mark.kind === 'area'}
+            {@const shape = getAreaOutline(mark.fields)}
+            {#if shape}
+              <g class="dnd-map-area" class:dnd-map-area-guarded={Boolean(mark.guard)}>
+                {@render outlined(shape, mark.title, onArea ? () => onArea(mark) : undefined)}
+              </g>
+            {/if}
+          {/if}
+        {/each}
+        {#if drafted}
+          <g class="dnd-map-area dnd-map-area-draft">{@render outlined(drafted, 'The area being drawn')}</g>
+        {/if}
+      </svg>
+    {/if}
 
     {#each markers as marker (marker.id)}
       <button
@@ -483,12 +602,20 @@
       <span class="dnd-map-ruler-told" role="status" style:left="{(measure.from.x + measure.to.x) / 2}px" style:top="{(measure.from.y + measure.to.y) / 2}px">{measure.told}</span>
     {/if}
 
-    {#if (canEdit && placing) || measuring}
+    {#if (canEdit && (placing || shaping)) || measuring}
       <button
         type="button"
         class="dnd-map-catcher"
-        aria-label={measuring ? 'Press a point to measure from or to' : `Place a ${placing} pin`}
+        aria-label={measuring
+          ? 'Press a point to measure from or to'
+          : shaping === 'free'
+            ? 'Press each corner of the area; press the first again or Enter to close it, Escape to start over'
+            : shaping
+              ? `Press two points to draw a ${shaping} area; Escape starts over`
+              : `Place a ${placing} pin`}
         onclick={onClick}
+        onpointermove={onCatcherMove}
+        onkeydown={onCatcherKey}
       ></button>
     {/if}
 
@@ -957,5 +1084,40 @@
     color: var(--ink);
     pointer-events: none;
     white-space: nowrap;
+  }
+
+  .dnd-map-areas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .dnd-map-area :is(rect, ellipse, polygon) {
+    fill: color-mix(in oklab, var(--metal-bright) 18%, transparent);
+    stroke: var(--metal-bright);
+    stroke-width: var(--border-width);
+    pointer-events: visiblePainted;
+    cursor: pointer;
+    transition: fill var(--speed) var(--ease);
+  }
+
+  .dnd-map-area :is(rect, ellipse, polygon):hover {
+    fill: color-mix(in oklab, var(--metal-bright) 30%, transparent);
+  }
+
+  .dnd-map-area-guarded :is(rect, ellipse, polygon) {
+    stroke-dasharray: 6 4;
+  }
+
+  .dnd-map-area-draft :is(rect, ellipse, polygon, polyline) {
+    fill: color-mix(in oklab, var(--metal-bright) 12%, transparent);
+    stroke: var(--metal-bright);
+    stroke-width: var(--border-width);
+    stroke-dasharray: 4 4;
+    pointer-events: none;
   }
 </style>

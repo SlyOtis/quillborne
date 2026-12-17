@@ -419,6 +419,62 @@ export type Paths = {
       }
     }
   }
+  "/api/campaign/{id}/map/{map_id}/mark": {
+    get: {
+      path: { id: string; map_id: string }
+      query?: { with?: "access"[] }
+      payload: "data"
+      expands: {
+        param: "with"
+        tokens: { "access": "access" }
+      }
+      responses: {
+        200: Omit<t.ReturnObject, "data" | "error"> & { data: t.CampaignMap[] }
+        "default": t.ReturnObject
+      }
+    }
+    post: {
+      path: { id: string; map_id: string }
+      body: t.BodyMark
+      payload: "data"
+      responses: {
+        201: Omit<t.ReturnObject, "data" | "error"> & { data: t.CampaignMap }
+        "default": t.ReturnObject
+      }
+    }
+  }
+  "/api/campaign/{id}/map/{map_id}/mark/{mark_id}": {
+    get: {
+      path: { id: string; map_id: string; mark_id: string }
+      query?: { with?: "access"[] }
+      payload: "data"
+      expands: {
+        param: "with"
+        tokens: { "access": "access" }
+      }
+      responses: {
+        200: Omit<t.ReturnObject, "data" | "error"> & { data: t.CampaignMap }
+        "default": t.ReturnObject
+      }
+    }
+    put: {
+      path: { id: string; map_id: string; mark_id: string }
+      body: t.BodyMark
+      payload: "data"
+      responses: {
+        200: Omit<t.ReturnObject, "data" | "error"> & { data: t.CampaignMap }
+        "default": t.ReturnObject
+      }
+    }
+    delete: {
+      path: { id: string; map_id: string; mark_id: string }
+      payload: "data"
+      responses: {
+        200: Omit<t.ReturnObject, "data" | "error"> & { data: unknown }
+        "default": t.ReturnObject
+      }
+    }
+  }
   "/api/campaign/{id}/player": {
     post: {
       path: { id: string }
@@ -1465,6 +1521,8 @@ export const operations = {
   "/api/campaign/{id}/guard": { get: { array: true, resource: "Guard", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Guard"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, post: { array: false, resource: "Guard", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyGuard"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Guard"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/map": { get: { array: true, resource: "CampaignMap", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/CampaignMap"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "CampaignMap", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyMap"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CampaignMap"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/map/{map_id}": { put: { array: false, resource: "CampaignMap", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyMap"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CampaignMap"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/campaign/{id}/map/{map_id}/mark": { get: { array: true, resource: "CampaignMap", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/CampaignMap"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "CampaignMap", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyMark"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CampaignMap"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/campaign/{id}/map/{map_id}/mark/{mark_id}": { get: { array: false, resource: "CampaignMap", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CampaignMap"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "CampaignMap", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyMark"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CampaignMap"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/player": { post: { array: false, resource: "Profile", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyPlayer"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Profile"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/player/{user_id}": { delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/stash": { get: { array: false, resource: "Stash", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Stash"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "Stash", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyStash"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Stash"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },

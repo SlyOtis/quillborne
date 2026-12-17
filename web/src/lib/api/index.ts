@@ -7,6 +7,7 @@ import type {
   Asset,
   Campaign,
   CampaignMap,
+  MapMark,
   Character,
   CharacterMetadata,
   CharacterStatus,
@@ -503,6 +504,29 @@ export const getCampaignMapsQuery = (campaignId: () => string) =>
 /** Refetches a campaign's maps on the stream as they change. */
 export const getCampaignMapsQueryStream = (campaignId: string): Unsubscribe =>
   getQueryStream(`campaign:${campaignId}`, 'map', '/api/campaign/{id}/map', { id: campaignId })
+
+/** The pins behind a guard and the areas of a map the reader may read, with what they may do with each; waits while no map is named. */
+export const getCampaignMapMarksQuery = (campaignId: () => string, mapId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/map/{map_id}/mark', (skip) =>
+      campaignId() && mapId() ? { path: { id: campaignId(), map_id: mapId() }, query: { with: ['access' as const] } } : skip
+    )
+    .narrow<MapMark[]>()
+
+/** Refetches every map's marks on any map event of the campaign, for a mark's delete names its map and not the mark. */
+export const getCampaignMapMarksQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'map', '/api/campaign/{id}/map/{map_id}/mark')
+
+/** Makes a pin behind a guard, or an area, on a map; an area without a guard is seen by whoever sees its map. */
+export const postCampaignMapMark = (campaignId: string, mapId: string, mark: { kind: MapMark['kind']; title: string; fields: MapMark['fields']; guard_id?: string }) =>
+  getData<MapMark>(getApi().post('/api/campaign/{id}/map/{map_id}/mark', { path: { id: campaignId, map_id: mapId }, body: mark }))
+
+/** Changes a mark; `guard_id` null opens an area to whoever sees its map. */
+export const putCampaignMapMark = (campaignId: string, mapId: string, markId: string, updates: { title?: string; fields?: MapMark['fields']; guard_id?: string | null }) =>
+  getData<MapMark>(getApi().put('/api/campaign/{id}/map/{map_id}/mark/{mark_id}', { path: { id: campaignId, map_id: mapId, mark_id: markId }, body: updates }))
+
+export const deleteCampaignMapMark = (campaignId: string, mapId: string, markId: string) =>
+  getData(getApi().delete('/api/campaign/{id}/map/{map_id}/mark/{mark_id}', { path: { id: campaignId, map_id: mapId, mark_id: markId } }))
 
 export const getSongs = (campaignId?: string) => getData<Song[]>(getApi().get('/api/song', { query: { owner_id: campaignId || undefined } }))
 
