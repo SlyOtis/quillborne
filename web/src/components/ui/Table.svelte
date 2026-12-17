@@ -57,7 +57,7 @@
     rows: TableRow[]
     /** Ids drawn with the selected ground, owned by the caller. */
     selectedIds?: Set<string>
-    /** Ids drawn with the attuned glow along the row, owned by the caller. */
+    /** Ids whose first cell is drawn with the attuned glow on its text, owned by the caller. */
     glowIds?: Set<string>
     /** Draws placeholder rows shaped like the columns while there are no rows yet. */
     loading?: boolean
@@ -454,8 +454,9 @@
     color: var(--metal-bright);
   }
 
-  .dnd-table-row-glow {
-    box-shadow: var(--attuned-glow);
+  .dnd-table-row-glow > .dnd-table-td:first-child {
+    color: var(--metal-bright);
+    filter: var(--attuned-glow);
   }
 
   .dnd-table-row-selected,

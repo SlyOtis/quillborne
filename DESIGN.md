@@ -252,7 +252,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
-- **The attuned glow** (`--attuned-glow`): an item the character is attuned to glows a little along its own row, card or slot wherever the sheet lists it; it is drawn for attuned items only and nothing moves.
+- **The attuned glow** (`--attuned-glow`): an item the character is attuned to glows a little on its indicator, the link glyph and its name, wherever the sheet lists it, in a row, a card, a slot or a table; never on the row or the card itself, for attuned items only, and nothing moves.
 
 ### Named Rules
 **The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow, a card's leaf edge aside; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list, and under the hearth's and a campaign's hero, which carries no surface and no marks.

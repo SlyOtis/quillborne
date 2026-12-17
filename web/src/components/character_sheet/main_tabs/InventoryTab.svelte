@@ -34,6 +34,7 @@
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Pool from "$components/ui/Pool.svelte";
   import Section from "$components/ui/Section.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
@@ -578,9 +579,6 @@
         <SearchInput value={searchInput} onsearch={putSearch} placeholder={side === PARTY ? 'Search the party inventory...' : 'Search the inventory...'} label={side === PARTY ? 'Search the party inventory' : 'Search the inventory'} />
         <ItemFilters bind:filter={() => carriedFilter, putCarriedFilter} bind:place={() => storeQuick ? storeId : '', (value) => putQuery({itemStore: value || null})} kinds={side === PARTY ? partyKinds : filters} places={side === PARTY ? [] : stores}>
             {#snippet views()}
-                {#if $currentCampaignId}
-                    <Dropdown label="Whose items" glyph={side === PARTY ? 'group' : 'backpack'} value={side === PARTY ? PARTY : ''} options={[{value: '', label: 'Personal'}, {value: PARTY, label: 'Party'}]} onchange={value => putQuery({inventory: value || null}, 'push')} />
-                {/if}
                 <IconBtn title="Groups" active={view === ''} onclick={() => putQuery({itemView: null}, 'push')}>
                     <Glyph name="folder" />
                 </IconBtn>
@@ -603,6 +601,7 @@
         <Section title="Party inventory" note={[partyName, `${partyWeight} lb`].filter(Boolean).join(' · ')}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
+                {@render whose()}
                 {#if $rules.system && stash}
                     {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
                 {/if}
@@ -639,6 +638,7 @@
         <Section title="My inventory" note="{listed.length} · {getWeight(listed)} lb">
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
+                {@render whose()}
             {/snippet}
             {#if view === 'table'}
                 {@render table(listed, false)}
@@ -966,6 +966,15 @@
     </button>
 {/snippet}
 
+{#snippet whose()}
+    {#if $currentCampaignId}
+        <ToggleGroup label="Whose inventory">
+            <IconBtn title="Personal" active={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}><Glyph name="backpack" /></IconBtn>
+            <IconBtn title="Party" active={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}><Glyph name="group" /></IconBtn>
+        </ToggleGroup>
+    {/if}
+{/snippet}
+
 {#snippet marks(item: InventoryItem)}
     {@const tagged = getTagMarks(getItemTags(item), weaponProperties)}
     {#if tagged.length}
@@ -1174,8 +1183,6 @@
         font-variation-settings: var(--font-display-axes);
         font-size: var(--text-md);
         font-weight: 600;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
         color: var(--ink);
     }
 
@@ -1239,7 +1246,8 @@
         gap: var(--space-3);
         inline-size: 100%;
         min-width: 0;
-        padding: var(--space-2) var(--space-1);
+        min-block-size: 1.75em;
+        padding: var(--space-1);
         border: none;
         border-radius: var(--radius-sm);
         background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
@@ -1414,10 +1422,13 @@
         background: color-mix(in srgb, var(--metal) 14%, var(--ground-raised));
     }
 
-    .card-attuned,
-    .worn-row-attuned,
-    .row-attuned {
-        box-shadow: var(--attuned-glow);
+    .card-attuned .card-name,
+    .worn-row-attuned .worn-items,
+    .worn-row-attuned .worn-bond,
+    .row-attuned .row-name,
+    .row-attuned .row-state {
+        color: var(--metal-bright);
+        filter: var(--attuned-glow);
     }
 
     .cards-grid {
