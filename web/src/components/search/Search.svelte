@@ -1,16 +1,18 @@
 <script lang="ts">
-  import { getCampaignId, getTags, postSearch, type SearchHit } from '$lib/api'
+  import { getCampaignId, getTags, postSearch, type SearchHit, getCampaignsQuery } from '$lib/api'
   import BaseDialog from "../BaseDialog.svelte";
   import Glyph, { type GlyphName } from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
   import { uiStore, isSearchDialogOpen, searchSeed } from "$lib/stores/ui.store";
   import { user, userProfile } from "$lib/stores/auth.store";
-  import { currentCampaignId, userCampaigns } from "$lib/stores/campaign.store";
+  import { currentCampaignId } from "$lib/stores/campaign.store";
   import { ACTIONS, actionBlocks, putShortcuts, shortcuts } from "$lib/actions";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import { RESOURCES, getWorldItems, type Item, type ResourceKind } from "$lib/resources";
   import { deltaText, marDocumentFromJson } from "@nimling/marblocks/core";
+
+  const campaignList = getCampaignsQuery()
 
   interface Hit {
     id: string;
@@ -110,7 +112,7 @@
   const excluded = $derived(plain.filter((one) => one.startsWith('-') && one.length > 1).map((one) => one.slice(1)));
   const words = $derived(plain.filter((one) => !one.startsWith('#') && !one.startsWith('-')));
   let scoped = $state(true);
-  const campaign = $derived($userCampaigns.find((one) => one.id === $currentCampaignId) ?? null);
+  const campaign = $derived(campaignList.data.value.find((one) => one.id === $currentCampaignId) ?? null);
   const table = $derived(scoped ? campaign : null);
 
   const browse = $derived<Hit[]>(

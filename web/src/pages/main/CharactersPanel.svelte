@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getCharactersQuery } from '$lib/api'
   import Glyph from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
-  import { getRecentFirst, userCharacters } from "$lib/stores/character.store";
+  import { getRecentFirst } from "$lib/stores/character.store";
   import { userProfile } from "$lib/stores/auth.store";
   import Card from "$components/ui/Card.svelte";
+
+  const characterList = getCharactersQuery()
 
   let {
     search = ''
@@ -11,7 +14,7 @@
     search?: string
   } = $props();
 
-  let shown = $derived(getRecentFirst($userCharacters, $userProfile?.preferences?.recent_characters ?? []).filter((entry) =>
+  let shown = $derived(getRecentFirst(characterList.data.value, $userProfile?.preferences?.recent_characters ?? []).filter((entry) =>
     entry.metadata.name.toLowerCase().includes(search.toLowerCase()) ||
     entry.metadata.class.toLowerCase().includes(search.toLowerCase()) ||
     entry.metadata.race.toLowerCase().includes(search.toLowerCase())

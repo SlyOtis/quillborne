@@ -45,9 +45,10 @@ describe('one live stream for every list', () => {
   beforeEach(() => {
     calls.length = 0
     vi.stubGlobal('document', { cookie: '' })
+    vi.stubGlobal('location', { origin: 'http://quillborne.test', pathname: '/main', search: '' })
     vi.stubGlobal('fetch', async (url: string, init: { method: string }) => {
-      calls.push(`${init.method} ${url}`)
-      return { ok: true, json: async () => ({ data: null }) }
+      calls.push(`${init.method} ${decodeURIComponent(new URL(url).pathname)}`)
+      return Response.json({ data: null })
     })
   })
 

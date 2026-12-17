@@ -5,19 +5,24 @@
 import type * as t from './types.gen'
 
 export type Paths = {
-  "/api/ai/*": {
+  "/api/ai/{path}": {
     get: {
-      payload: "data"
+      path: { path: string }
       responses: {
-        200: Blob
-        "default": t.ReturnObject
+        200: {
+          [key: string]: unknown
+        }
       }
     }
     post: {
-      payload: "data"
+      path: { path: string }
+      body: {
+        [key: string]: unknown
+      }
       responses: {
-        200: Blob
-        "default": t.ReturnObject
+        201: {
+          [key: string]: unknown
+        }
       }
     }
   }
@@ -70,7 +75,7 @@ export type Paths = {
     post: {
       path: { id: string }
       body: {
-        file?: Blob | File
+        file: Blob | File
       }
       payload: "data"
       responses: {
@@ -99,9 +104,9 @@ export type Paths = {
   "/api/asset/{id}/data": {
     get: {
       path: { id: string }
-      payload: "data"
       responses: {
         200: Blob
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -517,9 +522,9 @@ export type Paths = {
   "/api/campaign/{id}/stream": {
     get: {
       path: { id: string }
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -693,9 +698,9 @@ export type Paths = {
   "/api/character/{id}/stream": {
     get: {
       path: { id: string }
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -947,9 +952,9 @@ export type Paths = {
   }
   "/api/profile/stream": {
     get: {
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -1068,9 +1073,9 @@ export type Paths = {
   "/api/resource/{id}/stream": {
     get: {
       path: { id: string }
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -1263,9 +1268,9 @@ export type Paths = {
   }
   "/api/stream": {
     get: {
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -1419,9 +1424,9 @@ export type Paths = {
   "/api/vehicle/{id}/stream": {
     get: {
       path: { id: string }
-      payload: "data"
       responses: {
         200: void
+        500: t.ReturnObject
         "default": t.ReturnObject
       }
     }
@@ -1439,11 +1444,11 @@ export type Paths = {
 }
 
 export const operations = {
-  "/api/ai/*": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, post: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/ai/{path}": { get: { array: false, resource: null, responses: {"200":{"additionalProperties":{},"type":"object"}} }, post: { array: false, resource: null, body: {"additionalProperties":{},"type":"object"}, responses: {"201":{"additionalProperties":{},"type":"object"}} } },
   "/api/asset": { get: { array: true, resource: "Asset", queryParams: ["mime_type","q","type","exclude_types","exclude_object_types","reserved","tag","tag_id","parent_id","offset","limit","column","order","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Asset"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Asset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyAsset"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/object": { get: { array: true, resource: "ObjectAsset", queryParams: ["object_type","object_id"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/ObjectAsset"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/{id}": { get: { array: false, resource: "Asset", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Asset", contentType: "multipart/form-data", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "Asset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyAsset"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: "Asset", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
-  "/api/asset/{id}/data": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/asset/{id}/data": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/{id}/object": { post: { array: false, resource: "ObjectAsset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyObjectAsset"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/ObjectAsset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "ObjectAsset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyObjectAsset"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/ObjectAsset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/{id}/object/{object_id}": { delete: { array: false, resource: "ObjectAsset", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/ObjectAsset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/auth/me": { get: { array: false, resource: "SamnaUser", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/SamnaUser"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "SamnaUser", payload: "data", error: "error", body: {"$ref":"#/components/schemas/SamnaUser"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/SamnaUser"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, patch: { array: false, resource: "SamnaUser", payload: "data", error: "error", body: {"$ref":"#/components/schemas/SamnaUser"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/SamnaUser"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
@@ -1468,7 +1473,7 @@ export const operations = {
   "/api/campaign/{id}/stash/items": { post: { array: false, resource: "Stash", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyStashItem"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Stash"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/stash/items/{item_id}": { delete: { array: false, resource: "Stash", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyStashItem"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Stash"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/campaign/{id}/stash/take": { post: { array: false, resource: "Stash", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyStashMove"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Stash"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
-  "/api/campaign/{id}/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/campaign/{id}/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/catalog/{kind}": { get: { array: true, resource: "CatalogEntry", queryParams: ["digest","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/CatalogEntry"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} } },
   "/api/catalog/{kind}/{slug}": { get: { array: false, resource: "CatalogEntry", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CatalogEntry"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "CatalogEntry", payload: "data", error: "error", body: {"additionalProperties":{},"type":"object"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/CatalogEntry"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/character": { get: { array: true, resource: "Character", queryParams: ["user_id","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Character"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Character", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyCharacter"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Character"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
@@ -1478,7 +1483,7 @@ export const operations = {
   "/api/character/{id}/inventory/{item_id}": { put: { array: false, resource: "Character", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyInventory"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Character"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: "Character", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyInventory"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Character"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/character/{id}/played": { put: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/character/{id}/sources": { get: { array: true, resource: null, payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"type":"string"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: true, resource: null, payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodySources"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"type":"string"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
-  "/api/character/{id}/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/character/{id}/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/claim": { post: { array: false, resource: "Claim", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyClaim"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Claim"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/claim/{id}": { get: { array: false, resource: "Claim", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Claim"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/claim/{id}/object": { post: { array: false, resource: null, payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyClaimObject"}, responses: {"201":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
@@ -1495,13 +1500,13 @@ export const operations = {
   "/api/profile/friend": { post: { array: false, resource: "Profile", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyFriend"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Profile"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/profile/friend/{user_id}": { delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/profile/list": { get: { array: true, resource: "Profile", queryParams: ["email","ids","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Profile"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} } },
-  "/api/profile/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/profile/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/profile/{user_id}": { get: { array: false, resource: "Profile", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Profile"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} } },
   "/api/resource": { get: { array: true, resource: "Resource", queryParams: ["kind","reach","owner_id","user_id","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Resource"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Resource", payload: "data", error: "error", body: {"additionalProperties":{},"type":"object"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Resource"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/resource/{id}": { get: { array: false, resource: "Resource", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Resource"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "Resource", payload: "data", error: "error", body: {"additionalProperties":{},"type":"object"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Resource"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/resource/{id}/hidden": { post: { array: false, resource: "Hidden", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyHidden"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Hidden"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/resource/{id}/hidden/{block}": { get: { array: false, resource: "Hidden", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Hidden"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "Hidden", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyHidden"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Hidden"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
-  "/api/resource/{id}/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/resource/{id}/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/resource/{id}/update": { get: { array: true, resource: "ResourceUpdate", queryParams: ["after"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/ResourceUpdate"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, post: { array: false, resource: "ResourceUpdate", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyUpdate"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/ResourceUpdate"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "ResourceUpdate", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyUpdate"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/ResourceUpdate"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/search": { get: { array: true, resource: "ResponseSearch", queryParams: ["q","object_types","ids","exclude_ids","tag_ids","parent_id","parent_type","limit"], queryArrays: ["object_types","ids","exclude_ids","tag_ids"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/ResponseSearch"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, post: { array: true, resource: "ResponseSearch", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodySearch"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/ResponseSearch"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/song": { get: { array: true, resource: "Song", queryParams: ["owner_id","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Song"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Song", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodySong"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Song"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
@@ -1512,14 +1517,14 @@ export const operations = {
   "/api/status/health/readiness": { get: { array: false, resource: null, responses: {"200":{"additionalProperties":{"type":"string"},"type":"object"}} } },
   "/api/status/spec/spec.json": { get: { array: false, resource: null, responses: {"200":{"additionalProperties":{},"type":"object"}} } },
   "/api/status/version": { get: { array: false, resource: null, responses: {"200":{"additionalProperties":{"type":"string"},"type":"object"}} } },
-  "/api/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/stream/{id}/topic/{topic}": { put: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/tag": { get: { array: true, resource: "Tag", queryParams: ["object_type","object_id","q","offset","limit","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Tag"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Tag", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyTag"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Tag"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/tag/{id}": { get: { array: false, resource: "Tag", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Tag"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "Tag", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyTag"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Tag"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: "Tag", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Tag"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/tag/{id}/object": { post: { array: false, resource: "TagObject", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyTagObject"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/TagObject"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: "TagObject", queryParams: ["object_type","object_id"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/TagObject"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/vehicle": { get: { array: true, resource: "Vehicle", queryParams: ["owner_id","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Vehicle"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Vehicle", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyVehicle"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Vehicle"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/vehicle/{id}": { get: { array: false, resource: "Vehicle", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Vehicle"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, put: { array: false, resource: "Vehicle", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyVehicle"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Vehicle"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
-  "/api/vehicle/{id}/stream": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/vehicle/{id}/stream": { get: { array: false, resource: null, responses: {"200":{},"500":{"$ref":"#/components/schemas/ReturnObject"},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/{type}/{id}/claim": { get: { array: true, resource: "Claim", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Claim"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } }
 } as const
 

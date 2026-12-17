@@ -440,6 +440,38 @@ func putStreamTopic(t testing.TB, actor uuid.UUID, streamID, topic string) int {
 	return status
 }
 
+func TestAStreamFollowsACampaignTopicSentEncoded(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	topic := broker.CampaignTopic(uuid.MustParse(campaignID))
+	e := handler.GetEcho(echo.Config{})
+	handler.PutRoutes(e.Group("/api"), func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			c.Set("user_id", uuid.MustParse(c.Request().Header.Get("X-Actor")))
+			return next(c)
+		}
+	})
+	server := httptest.NewServer(e)
+	t.Cleanup(server.Close)
+	pip := openStream(t, server, player, "/api/stream")
+	streamID := getStreamID(t, pip)
+
+	req, _ := http.NewRequest(http.MethodPut, server.URL+"/api/stream/"+streamID+"/topic/campaign%3A"+campaignID, nil)
+	req.Header.Set("X-Actor", player.String())
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("PutStreamTopic: %v", err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("PutStreamTopic with the topic encoded: %d", res.StatusCode)
+	}
+	if line, ok := next(pip, broker.KindStream, wait); !ok || !strings.Contains(line, `"topic":"`+topic+`"`) || !strings.Contains(line, `"op":"create"`) {
+		t.Fatalf("the stream did not follow %s: %q", topic, line)
+	}
+}
+
 func TestOneStreamCarriesEveryTopicItsPlayerFollowsAndNoOther(t *testing.T) {
 	requireBroker(t)
 	campaignID := postCampaign(t)

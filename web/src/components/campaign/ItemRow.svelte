@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { userCampaigns } from '$lib/stores/campaign.store'
+  import { getCampaignsQuery } from '$lib/api'
   import { getItemType, type Item } from '$lib/resources'
   import type { Snippet } from 'svelte'
   import Row from '$components/ui/Row.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   const {
     item,
@@ -29,7 +31,7 @@
     acts?: Snippet
   } = $props()
 
-  const table = $derived(room ? ($userCampaigns.find((one) => one.id === item.owner_id)?.name ?? '') : '')
+  const table = $derived(room ? (campaignList.data.value.find((one) => one.id === item.owner_id)?.name ?? '') : '')
 </script>
 
 <Row

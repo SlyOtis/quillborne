@@ -1,14 +1,16 @@
-import { getMe, getProfileDetails, getProfileStream, type Unsubscribe } from '../api'
+import { getMe, getProfileDetails, getProfileStream, getServiceFailure, type ServiceFailure, type Unsubscribe } from '../api'
 import { writable } from 'svelte/store'
+import { clearStore } from '@nimling/nimquery/svelte'
 import type { Profile, SamnaUser } from '../api/types'
-import { currentCharacterId, userCharacters } from './character.store'
-import { chatCampaignId, currentCampaign, currentCampaignId, userCampaigns } from './campaign.store'
+import { currentCharacterId } from './character.store'
+import { chatCampaignId, currentCampaign, currentCampaignId } from './campaign.store'
 
 export const user = writable<SamnaUser | null>(null)
 export const userProfile = writable<Profile | null>(null)
 export const userDetails = writable<any>(null)
 export const isLoading = writable(true)
-export const authError = writable<string | null>(null)
+/** Why the session read failed, when it failed any way but a 401. */
+export const authError = writable<ServiceFailure | null>(null)
 
 export const isAuthenticated = writable(false)
 
@@ -49,8 +51,7 @@ export function initializeAuth(): Unsubscribe {
         userProfile.set(null)
         userDetails.set(null)
 
-        userCharacters.set([])
-        userCampaigns.set([])
+        clearStore()
         currentCharacterId.set(null)
         currentCampaign.set(null)
         currentCampaignId.set(null)
@@ -60,7 +61,7 @@ export function initializeAuth(): Unsubscribe {
       authError.set(null)
     } catch (error) {
       console.error('Auth state change error:', error)
-      authError.set(error instanceof Error ? error.message : 'Authentication error')
+      authError.set(getServiceFailure(error))
     } finally {
       isLoading.set(false)
     }

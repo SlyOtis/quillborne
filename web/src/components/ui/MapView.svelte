@@ -44,6 +44,7 @@
     is_visible: true,
     min_zoom: 1,
     max_zoom: 8,
+    plan: null,
     created_at: '',
     updated_at: ''
   })

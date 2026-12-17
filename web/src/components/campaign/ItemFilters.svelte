@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { getCampaignsQuery } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import { getChoices, getEmptyItemFilter, getItemSystem, type ItemFilter, type Rarity } from '$lib/resources'
   import type { ItemCategorySpec } from '$lib/rules/spec.types'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
@@ -10,6 +10,8 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Panel from '$components/ui/Panel.svelte'
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   type Facet = 'source' | 'lock' | 'table'
 
@@ -75,7 +77,7 @@
     },
     table: {
       label: 'Filter by campaign',
-      options: [{ value: '', label: 'Every campaign' }, ...$userCampaigns.map((one) => ({ value: one.id, label: one.name }))]
+      options: [{ value: '', label: 'Every campaign' }, ...campaignList.data.value.map((one) => ({ value: one.id, label: one.name }))]
     }
   })
 

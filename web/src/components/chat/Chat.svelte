@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
+  import { getCampaign, getCampaignEncountersQuery, getCampaignEncountersQueryStream, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
   import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
@@ -44,7 +44,8 @@
     { value: "stats", label: "Stats", glyph: "chartbar" },
     { value: "order", label: "Initiative", glyph: "sort" }
   ]
-  let encounters = $state<Encounter[]>([])
+  const encounterRead = getCampaignEncountersQuery(() => (pane === 'order' ? ($chatCampaignId ?? '') : ''))
+  const encounters = $derived<Encounter[]>(pane === 'order' && $chatCampaignId ? encounterRead.data.value : [])
   const fight = $derived(getRunningEncounter(encounters))
   const order = $derived(fight ? getCombatantOrder(fight.combatants) : [])
   const turn = $derived(fight?.is_active && order.length > 0 ? fight.turn % order.length : -1)
@@ -67,9 +68,7 @@
 
   $effect(() => {
     const campaignId = $chatCampaignId
-    encounters = []
-    if (pane !== 'order' || !campaignId) return
-    return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
+    if (pane === 'order' && campaignId) return getCampaignEncountersQueryStream(campaignId)
   })
 
   let joining = $state('')

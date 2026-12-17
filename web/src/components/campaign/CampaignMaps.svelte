@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { deleteCampaignMap, postCampaignMap, postFile, putCampaignMap } from '$lib/api'
+  import { deleteCampaignMap, postCampaignMap, postFile, putCampaignMap, getCampaignsQuery } from '$lib/api'
   import type { Campaign, CampaignMap, CampaignRecordKind, Character, MapLayer, MapMarker, MapMarkerKind } from '$lib/api/types'
   import { onDestroy, untrack } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
@@ -7,7 +7,6 @@
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
   import { RESOURCES, type Entry, type Item, type Place, type Resource, type Session } from '$lib/resources'
   import { ACCESS_READ } from '$lib/api/generated_auth'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import AccessDialog, { type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -27,6 +26,8 @@
   import { getLook } from '$lib/nimap-editor/look'
   import { holds } from '$lib/access'
   import { MAP_TOOL_DELETE, MAP_TOOL_LAYERS, MAP_TOOL_PINS, MAP_TOOL_PLAN, MAP_TOOL_REVEAL } from '$lib/api/generated'
+
+  const campaignList = getCampaignsQuery()
 
   let {
     campaignId,
@@ -65,7 +66,7 @@
   let error = $state<string | null>(null)
   let busy = $state(false)
   let sharing = $state(false)
-  const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
+  const table = $derived(campaignList.data.value.find((one) => one.id === campaignId) ?? null)
   let title = $state('')
   let adding = $state(false)
   let layerPicker = $state<HTMLInputElement>()
