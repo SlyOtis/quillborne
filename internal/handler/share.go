@@ -360,7 +360,7 @@ func putShare(ctx context.Context, tx bun.Tx, w *Writer, objectType string, obje
 	attached := make([]uuid.UUID, 0)
 	if err := tx.NewSelect().Model((*db.ObjectAsset)(nil)).Column("asset_id").
 		Where("object_id = ?", objectID).
-		Where("object_type IN (?)", bun.In([]string{"resource", db.OBJECT_TYPE_RESOURCE})).
+		Where("object_type IN (?)", bun.In(getObjectTypes(db.OBJECT_TYPE_RESOURCE))).
 		Scan(ctx, &attached); err != nil {
 		return err
 	}
@@ -448,13 +448,13 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 	if err := tx.NewSelect().Model(&others).Column("object_id", "object_type").
 		Where("asset_id = ?", assetID).
 		Where("object_id <> ?", objectID).
-		Where("object_type IN (?)", bun.In([]string{"resource", db.OBJECT_TYPE_RESOURCE, "campaign", db.OBJECT_TYPE_CAMPAIGN})).
+		Where("object_type IN (?)", bun.In(append(getObjectTypes(db.OBJECT_TYPE_RESOURCE), getObjectTypes(db.OBJECT_TYPE_CAMPAIGN)...))).
 		Scan(ctx); err != nil {
 		return err
 	}
 	elsewhere := map[string][]uuid.UUID{}
 	for _, other := range others {
-		table, _ := getObjectTable(other.ObjectType)
+		table, _ := GetObjectTable(other.ObjectType)
 		elsewhere[table] = append(elsewhere[table], other.ObjectID)
 	}
 	for claimID, access := range page {

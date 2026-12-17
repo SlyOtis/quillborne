@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/SlyOtis/quillborne/internal/db"
+	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	nstate "github.com/nimling/nimbody/v2/state"
@@ -283,9 +284,10 @@ func exportObjectAssets(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 		}
 	}
 	return getRecords(ctx, GroupObjectAsset, query, rows, func(row db.ObjectAsset) uuid.UUID { return row.ID }, func(row db.ObjectAsset) ObjectAssetData {
+		objectType, _ := handler.GetObjectTable(row.ObjectType)
 		data := ObjectAssetData{
 			AssetID:    row.AssetID.String(),
-			ObjectType: row.ObjectType,
+			ObjectType: objectType,
 			ObjectID:   row.ObjectID.String(),
 			Properties: getRaw(row.Properties),
 		}
@@ -306,11 +308,12 @@ func importObjectAsset(ctx *nstate.Context, record nstate.Record[ObjectAssetData
 		return "", err
 	}
 	rctx := ctx.Request().Context()
-	objectID, err := getObjectID(rctx, record.Data.ObjectType, record.Data.ObjectID)
+	objectType, _ := handler.GetObjectTable(record.Data.ObjectType)
+	objectID, err := getObjectID(rctx, objectType, record.Data.ObjectID)
 	if err != nil {
 		return "", err
 	}
-	body := map[string]any{"object_type": record.Data.ObjectType, "object_id": objectID}
+	body := map[string]any{"object_type": objectType, "object_id": objectID}
 	if record.Data.Properties != nil {
 		body["properties"] = record.Data.Properties
 	}
