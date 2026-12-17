@@ -21,7 +21,6 @@
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
-  import Stat from '$components/ui/Stat.svelte'
   import Spark from '$components/ui/Spark.svelte'
 
   const campaignList = getCampaignsQuery()
@@ -64,7 +63,7 @@
   const tab = $derived(writable && $query.get('tab') === 'settings' ? 'settings' : 'content')
   const rolls = $derived(getRollStats($chatStore, name))
   const thrown = $derived($chatStore.flatMap((item) => (item.type === 'roll' && isOwnRoll(item.data, name) ? [item] : [])))
-  const stats = $derived<{ label: string; value: number; tone: 'metal' | 'ember' | 'verdigris' | 'bane'; moments?: (string | Date)[] }[]>([
+  const stats = $derived<{ label: string; value: number; tone: 'metal' | 'ember' | 'verdigris'; moments?: (string | Date)[] }[]>([
     { label: 'Characters', value: characters.length, tone: 'ember', moments: characters.map((one) => one.metadata.created_at) },
     { label: 'Campaigns played', value: plays.length, tone: 'verdigris', moments: plays.map((one) => one.created_at) },
     { label: 'Campaigns run', value: runs.length, tone: 'verdigris', moments: runs.map((one) => one.created_at) },
@@ -235,9 +234,11 @@
         </p>
         <div class="player-stats" aria-label="What they have done">
           {#each stats as one (one.label)}
-            <Stat label={one.label} value={one.value} tone={one.tone} lit>
-              {#if one.moments}<Spark values={getWeeklyCounts(one.moments, 12)} label="{one.label} over the last twelve weeks" />{/if}
-            </Stat>
+            <div class="player-stat player-stat-{one.tone}">
+              <span class="player-stat-value">{one.value}</span>
+              <span class="player-stat-label">{one.label}</span>
+              {#if one.moments}<span class="player-stat-spark"><Spark values={getWeeklyCounts(one.moments, 12)} label="{one.label} over the last twelve weeks" /></span>{/if}
+            </div>
           {/each}
         </div>
       </div>
@@ -370,6 +371,7 @@
   }
 
   .player-hero-word {
+    container: player-word / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -461,10 +463,59 @@
 
   .player-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
-    gap: var(--space-2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
     margin-block-start: var(--space-2);
+  }
+
+  @container player-word (min-width: 24rem) {
+    .player-stats {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @container player-word (min-width: 48rem) {
+    .player-stats {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+  }
+
+  .player-stat {
+    --player-stat-tone: var(--metal);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0);
+    min-width: 0;
+  }
+
+  .player-stat-ember {
+    --player-stat-tone: var(--ember);
+  }
+
+  .player-stat-verdigris {
+    --player-stat-tone: var(--verdigris);
+  }
+
+  .player-stat-value {
+    font-family: var(--font-figures);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.1;
+    color: var(--player-stat-tone);
+  }
+
+  .player-stat-label {
     font-size: var(--text-xs);
+    line-height: 1.2;
+    color: var(--ink-faint);
+  }
+
+  .player-stat-spark {
+    display: flex;
+    margin-block-start: var(--space-0);
+    font-size: var(--text-xs);
+    color: var(--player-stat-tone);
   }
 
   .player-hero-picture {
