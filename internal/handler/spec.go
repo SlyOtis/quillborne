@@ -191,7 +191,7 @@ var specOperations = []specOperation{
 	{handler: PostTagObject, body: BodyTagObject{}, response: db.TagObject{}},
 	{handler: DeleteTagObject, query: []string{"object_type", "object_id"}, response: db.TagObject{}},
 
-	{handler: PostAI, response: map[string]any{}, bare: true},
+	{handler: PostAI, body: map[string]any{}, response: map[string]any{}, bare: true},
 
 	{handler: GetCatalogEntries, query: []string{"digest"}, response: []db.CatalogEntry{}, with: true, record: true},
 	{handler: GetCatalogEntry, response: db.CatalogEntry{}, with: true, record: true},
