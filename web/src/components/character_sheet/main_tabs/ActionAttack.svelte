@@ -51,7 +51,7 @@
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import Term from "$components/ui/Term.svelte";
-  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
+  import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -337,7 +337,7 @@
         display: inline-flex;
         align-items: center;
         gap: var(--space-1);
-        color: var(--metal-bright);
+        color: var(--ember);
     }
 
     .dnd-attack-figure {

@@ -19,7 +19,7 @@
   import type {CharacterContext} from "$lib/types";
   import Marked from "$components/Marked.svelte";
   import Term from "$components/ui/Term.svelte";
-  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
+  import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Pool from "$components/ui/Pool.svelte";

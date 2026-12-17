@@ -71,7 +71,7 @@
   }
   const getKind = (feat: Feat) => feat.action ? TYPES[feat.action] : 'Passive'
   const getUsed = (feat: Feat) => feat.last_used_at ? Date.parse(feat.last_used_at) : 0
-  const getTerms = (feat: Feat) => [getKind(feat), feat.uses ? getRecharge(feat.uses.recharge) : ''].filter(Boolean)
+  const getTerms = (feat: Feat) => [getKind(feat), feat.uses ? getRecharge(feat.uses.recharge) : '', feat.level ? `Level ${feat.level}` : ''].filter(Boolean)
 
   const putTerm = (term: string) => putQueryTerm('featureTerm', term)
 

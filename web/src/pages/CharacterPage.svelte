@@ -1178,7 +1178,7 @@
   }
 
   .sheet-grid :global(.dnd-grid-item) {
-    overflow: visible;
+    overflow: auto;
   }
 
   .sheet-cell {

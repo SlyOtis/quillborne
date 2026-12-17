@@ -24,7 +24,7 @@
   class="dnd-term dnd-term-{tone}"
   class:dnd-term-on={on}
   aria-pressed={on}
-  title={title ?? `Show only ${label}`}
+  title={title ?? (on ? `Stop showing only ${label}` : `Show only ${label}`)}
   {onclick}
 >{label}</button>
 

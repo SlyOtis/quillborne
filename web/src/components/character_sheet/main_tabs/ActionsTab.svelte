@@ -6,12 +6,12 @@
   import {getFeatLeft, getHeld, getRestOmens, postFeatureUse, postItemUse, postOmens} from "$lib/engine";
   import {getAttackActions, isConsumable} from "$lib/rules/sheet";
   import type {ActionType, CharacterInventoryItem} from "$lib/character.types";
-  import ActionAttack, {ACTION_TYPES, getAttackTerms} from "./ActionAttack.svelte";
+  import ActionAttack, {getAttackTerms} from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses, {getLimitedTerms} from "./FeatureUses.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Term from "$components/ui/Term.svelte";
-  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
+  import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
   import Fold from "$components/ui/Fold.svelte";

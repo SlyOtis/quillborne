@@ -597,12 +597,12 @@
             <IconBtn title="Table" active={table} onclick={() => putQuery({layout: 'table'}, 'push')}><Glyph name="table" /></IconBtn>
         </ToggleGroup>
         {#if chosenTerms.length}
-            <span class="bar-terms" role="group" aria-label="Short-hand filters">
+            <span class="bar-terms" role="group" aria-label="Showing">
                 {#each chosenTerms as key (key)}
                     <Chip on>
                         {key}
                         {#snippet action()}
-                            <IconBtn title="Remove the filter {key}" onclick={() => putTerm(key)}><Glyph name="close" /></IconBtn>
+                            <IconBtn title="Stop showing only {key}" onclick={() => putTerm(key)}><Glyph name="close" /></IconBtn>
                         {/snippet}
                     </Chip>
                 {/each}
@@ -842,12 +842,10 @@
                                     {#each terms as term, index (term.key)}{#if index > 0}<span class="spell-dot" aria-hidden="true"> · </span>{/if}<Term label={term.label} tone={term.tone} on={chosenTerms.includes(term.key)} title={chosenTerms.includes(term.key) ? `Stop showing only ${term.label}` : `Show only spells with ${term.label}`} onclick={() => putTerm(term.key)} />{/each}
                                 </span>
                             {/each}
-                            {#if spell.last_used_at}
-                                <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={getWhenTitle(spell.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
-                                <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
-                                    <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
-                                </div>
-                            {/if}
+                            <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
+                            <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
+                                <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
+                            </div>
                             {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
                                 <span class="spell-prepared dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
                             {/if}
@@ -1279,7 +1277,7 @@
         display: flex;
         flex: none;
         font-size: var(--text-lg);
-        color: var(--metal);
+        color: var(--ink-faint);
     }
 
     .spell-foot {
@@ -1291,8 +1289,8 @@
     }
 
     .spell-terms {
-        font-size: var(--text-sm);
-        line-height: 1.5;
+        font-size: var(--text-xs);
+        line-height: 1.6;
         color: var(--ink-faint);
     }
 
