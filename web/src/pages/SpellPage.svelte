@@ -151,11 +151,7 @@
   />
 {/if}
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" width="32rem">
-  <div class="rune-doom">
-    <p class="rune-note">The spell is gone for good, for everyone who could read it. Sheets that carry it keep their own copy.</p>
-  </div>
-
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" description="The spell is gone for good, for everyone who could read it; sheets that carry it keep their own copy." width="32rem">
   {#snippet actions()}
     <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
   {/snippet}
@@ -185,17 +181,5 @@
     background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .rune-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-faint);
-  }
-
-  .rune-doom {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
   }
 </style>

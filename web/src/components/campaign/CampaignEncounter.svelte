@@ -612,7 +612,7 @@
   {/if}
 </div>
 
-<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" description="Pick a monster from the bestiary, say how many and how their hit points are set; Add puts them in the fight." width="min(56rem, 94vw)" maxHeight="88vh">
   <div class="fray-picker">
     <SearchInput bind:value={hunt} placeholder="Search the bestiary..." label="Search the bestiary" autofocus />
     <span class="fray-count">{found.length} of {offers.length}</span>

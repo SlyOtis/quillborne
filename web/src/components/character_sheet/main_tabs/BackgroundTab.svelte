@@ -264,7 +264,7 @@
     <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={pictures} main={$info.imageUrl} alt={$info.name || 'Character'} canWrite onmain={putPortrait} />
 {/if}
 
-<BaseDialog isOpen={Boolean(editing)} onClose={() => (editing = null)} title={editing?.title || 'Picture'} width="56rem">
+<BaseDialog isOpen={Boolean(editing)} onClose={() => (editing = null)} title={editing?.title || 'Picture'} description="Name, describe and tag this picture of your character; each change is kept as you make it." width="56rem">
     {#if editing}
         <div class="dnd-story-editor">
             <span class="dnd-story-editor-image"><StoredImage src={editing.url} alt={editing.title || $info.name || 'Character'} /></span>

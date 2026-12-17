@@ -875,13 +875,7 @@
 
 <Definition bind:open={armorOpen} title="Armor class" kind="Defence" glyph="shield" score sum={armor ?? undefined} notes={(armor?.categories ?? []).filter(category => category.description).map(category => ({term: category.title, text: category.description ?? ''}))} />
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
-  <div class="sheet-doom">
-    <p class="sheet-doom-note">
-      The sheet and the source material stored with it are removed for good. A copy made earlier stays.
-    </p>
-  </div>
-
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" description="The sheet and the source material stored with it are removed for good; a copy made earlier stays." width="32rem">
   {#snippet actions()}
     <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
   {/snippet}
@@ -1001,18 +995,6 @@
     gap: var(--space-2);
     min-width: 0;
     font-size: var(--text-lg);
-  }
-
-  .sheet-doom {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .sheet-doom-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .sheet-name::first-letter {

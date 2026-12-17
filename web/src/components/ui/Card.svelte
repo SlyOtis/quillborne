@@ -30,7 +30,7 @@
     badge?: string
     /** Hash words written under the name. */
     tags?: string[]
-    /** The people seated at the card, stacked in its top row above the name. */
+    /** The people seated at the card: on the name's line at its right end in a row card, above the name otherwise. */
     members?: PresenceUser[]
     /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
@@ -60,7 +60,7 @@
     <span class="dnd-card-ground"><StoredImage src={image} alt="" /></span>
   {/if}
 
-  {#if members && members.length > 0}
+  {#if members && members.length > 0 && layout !== 'row'}
     <span class="dnd-card-members"><Presence users={members} /></span>
   {/if}
 
@@ -75,7 +75,14 @@
   {/if}
 
   <span class="dnd-card-body">
-    <span class="dnd-card-title">{title}</span>
+    {#if members && members.length > 0 && layout === 'row'}
+      <span class="dnd-card-headline">
+        <span class="dnd-card-title">{title}</span>
+        <span class="dnd-card-members"><Presence users={members} /></span>
+      </span>
+    {:else}
+      <span class="dnd-card-title">{title}</span>
+    {/if}
     {#if tags && tags.length > 0}
       <span class="dnd-card-tags">
         {#each tags as tag (tag)}<span class="dnd-card-tag">#{tag}</span>{/each}
@@ -296,13 +303,20 @@
     font-size: var(--text-xs);
   }
 
-  .dnd-card-row:has(.dnd-card-members) {
-    grid-template-areas: 'members members' 'medallion body';
-    row-gap: var(--space-3);
+  .dnd-card-headline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
-  .dnd-card-row .dnd-card-members {
-    grid-area: members;
+  .dnd-card-headline .dnd-card-title {
+    min-width: 0;
+  }
+
+  .dnd-card-headline .dnd-card-members {
+    flex: none;
   }
 
   .dnd-card-face .dnd-card-members {

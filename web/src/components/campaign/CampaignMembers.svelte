@@ -343,7 +343,7 @@
 </div>
 
 {#if seating}
-  <BaseDialog bind:isOpen={seating} title="Seat a player">
+  <BaseDialog bind:isOpen={seating} title="Seat a player" description="Type the email of someone you play with; Seat gives them a place at {campaign.name}.">
     <div class="table-drop">
       <Field id="campaign-invite" label="Their email">
         <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
@@ -357,7 +357,7 @@
 {/if}
 
 {#if bringing}
-  <BaseDialog bind:isOpen={bringing} title="Bring a character">
+  <BaseDialog bind:isOpen={bringing} title="Bring a character" description="The character you bring joins {campaign.name} and plays at its table from then on.">
     <div class="table-drop">
       <Field id="campaign-bring" label="One of yours" help="One of yours that is not in a campaign yet.">
         <Dropdown
@@ -377,14 +377,7 @@
 {/if}
 
 {#if dropOpen}
-  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}">
-    <div class="table-drop">
-      <p class="table-note">
-        The campaign goes for good, with its maps, its encounters and everything you wrote in it. Every character
-        sheet stays with its player.
-      </p>
-    </div>
-
+  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}" description="The campaign goes for good, with its maps, its encounters and everything you wrote in it; every character sheet stays with its player.">
     {#snippet actions()}
       <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
     {/snippet}

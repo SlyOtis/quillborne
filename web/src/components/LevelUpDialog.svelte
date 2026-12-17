@@ -115,6 +115,7 @@
     isOpen={isOpen}
     onClose={closeDialog}
     title="Level {levelUpData.level}"
+    description="What the new level gives, and the choices it asks of you; Level up writes them onto the sheet."
     width="44rem"
     maxWidth="95vw"
     maxHeight="90vh"

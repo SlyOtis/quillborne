@@ -37,11 +37,9 @@
   }
 </script>
 
-<BaseDialog bind:isOpen title="Short rest" width="26rem">
+<BaseDialog bind:isOpen title="Short rest" description="Choose how many hit dice to roll for the rest; Rest rolls them and heals you by what they come to." width="26rem">
   <div class="dnd-shortrest">
-    <p class="dnd-shortrest-note">
-      Choose how many hit dice to roll for the rest. {remaining} of {hitDice?.max ?? 0} d{die} left.
-    </p>
+    <p class="dnd-shortrest-note">{remaining} of {hitDice?.max ?? 0} d{die} left.</p>
 
     <div class="dnd-shortrest-dice">
       <IconBtn title="One fewer hit die" disabled={dice <= 0} onclick={() => (dice -= 1)}>

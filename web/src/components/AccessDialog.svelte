@@ -108,7 +108,7 @@
     getPerson,
     pending = false,
     title = 'Access',
-    description = 'Share through claims that decide who reads it.',
+    description = '',
     holdersLabel = 'Holders',
     accessLabel = 'Access',
     viaLabel = 'Via',
@@ -251,6 +251,7 @@
   const everyone = $derived([...people, ...known])
   const heldIds = $derived(claims.filter((claim) => isHeld(claim) && !claim.readonly).map((claim) => claim.id))
   const peopled = $derived(people.length > 0 || Boolean(getPerson))
+  const lede = $derived(description || (mode === 'guard' ? 'Make a claim of your own; only the people you give it read what it guards.' : 'Share through claims that decide who reads it.'))
   const hasVia = $derived(claims.some((claim) => Boolean(claim.via)))
   const roots = $derived(claims.filter((claim) => !claim.parentId || !claims.some((other) => other.id === claim.parentId)))
 
@@ -506,13 +507,11 @@
   {/if}
 {/snippet}
 
-<BaseDialog bind:isOpen {title} width="42rem">
+<BaseDialog bind:isOpen {title} description={lede} width="42rem">
   <div class="access">
     {#if error}
       <p class="access-alarm" role="alert">{error}</p>
     {/if}
-
-    <p class="access-lede">{description}</p>
 
     {#if mode === 'share'}
     <section class="access-part">
@@ -619,12 +618,6 @@
   .access {
     display: grid;
     gap: var(--space-4);
-  }
-
-  .access-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .access-part {

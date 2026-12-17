@@ -520,7 +520,7 @@
   {/if}
 
   {#if adding}
-    <BaseDialog bind:isOpen={adding} title="Add a map" width="420px">
+    <BaseDialog bind:isOpen={adding} title="Add a map" description="Name the map and choose its image; it is uploaded and added to the campaign as soon as you pick the file." width="420px">
       <div class="dnd-maps-form">
         <Field label="Title" id="map-title" help="Left blank, the file name is used.">
           <input id="map-title" bind:value={title} placeholder="The Sword Coast" />

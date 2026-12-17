@@ -21,7 +21,7 @@
   }
 </script>
 
-<BaseDialog isOpen={open} title="Set scale" width="min(90%, 28rem)" onClose={() => editor.cancelCalibration()}>
+<BaseDialog isOpen={open} title="Set scale" description="Say how far apart the two points you marked really are; Apply sets the scale of the reference picture from it." width="min(90%, 28rem)" onClose={() => editor.cancelCalibration()}>
   <div class="dnd-calibration-dialog">
     <Field label="Real distance between the two points, in metres" {id}>
       <input {id} type="text" inputmode="decimal" bind:value={metres} onkeydown={e => e.key === 'Enter' && apply()} />

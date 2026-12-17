@@ -73,12 +73,8 @@
 
 <svelte:window onkeydowncapture={listen} />
 
-<BaseDialog bind:isOpen title="Pin an action" width="34rem">
+<BaseDialog bind:isOpen title="Pin an action" description="Pick an action to pin to the navigator, then press the key that should fire it; Pin saves it on your profile, for you alone." width="34rem">
   <div class="dnd-shortcut">
-    <p class="dnd-shortcut-note">
-      Pick an action to pin to the navigator, then press the keyboard key that should fire it. The shortcut is saved on your profile and only applies to you.
-    </p>
-
     <div class="dnd-shortcut-roll" role="listbox" aria-label="Actions">
       {#each ACTIONS as action (action.id)}
         <button
@@ -137,13 +133,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .dnd-shortcut-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    color: var(--ink-dim);
   }
 
   .dnd-shortcut-roll {

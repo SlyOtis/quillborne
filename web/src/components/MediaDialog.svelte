@@ -161,6 +161,7 @@
   isOpen={true}
   onClose={() => onclose(null)}
   title="Pick or upload {names.one}"
+  description="Pick {names.one} from your files or upload a new one; it goes in place once you use it or the upload lands."
   width="clamp(20rem, 64vw, 52rem)"
   closeOnBackdropClick={!uploading}
   closeOnEscape={!uploading}

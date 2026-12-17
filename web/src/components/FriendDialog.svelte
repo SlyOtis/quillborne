@@ -5,7 +5,9 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import BaseDialog from './BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Picker, { type Pick } from '$components/ui/Picker.svelte'
+  import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
+  import Field from '$components/ui/Field.svelte'
+  import Presence, { type PresenceUser } from '$components/ui/Presence.svelte'
 
   let {
     isOpen = $bindable(false),
@@ -18,7 +20,7 @@
   } = $props()
 
   let typed = $state('')
-  let picked = $state<Pick[]>([])
+  let picked = $state<string[]>([])
   let people = $state<Profile[]>([])
   let characters = $state<Character[]>([])
   let busy = $state(false)
@@ -26,17 +28,27 @@
 
   const address = $derived(typed.includes('@') ? typed.trim() : '')
   const known = $derived(new Set([$user?.user_id, ...friends.map((one) => one.user_id)]))
-  const options = $derived<Pick[]>([
+  const options = $derived<DropdownOption[]>([
     ...people
       .filter((one) => !known.has(one.user_id))
-      .map((one) => ({ id: one.user_id, mark: 'player', name: one.display_name || one.email, tone: 'person' as const })),
+      .map((one) => ({ value: one.user_id, label: getName(one), image: one.photo_url ?? '', group: 'Players' })),
     ...characters
       .filter((one) => !known.has(one.user_id))
       .flatMap((one) => {
         const owner = people.find((held) => held.user_id === one.user_id)
-        return owner ? [{ id: one.id, mark: 'character', name: `${one.metadata.name} (${owner.display_name || owner.email})`, tone: 'thing' as const }] : []
+        return owner ? [{ value: `character:${one.id}`, label: `${one.metadata.name} (${getName(owner)})`, image: one.character?.info?.imageUrl ?? '', group: 'Characters' }] : []
       })
   ])
+  const chosen = $derived<PresenceUser[]>(
+    picked.flatMap((id) => {
+      const one = people.find((held) => held.user_id === id)
+      return one ? [{ id, name: getName(one), image: one.photo_url || undefined }] : []
+    })
+  )
+
+  function getName(one: Profile): string {
+    return one.display_name || one.email
+  }
 
   $effect(() => {
     if (!isOpen) return
@@ -60,18 +72,14 @@
     })()
   })
 
-  function setPicked(next: Pick[]) {
+  function setPicked(next: string[]) {
     picked = next
-      .flatMap((tag) => {
-        if (tag.mark === 'player') return [tag]
-        const owner = people.find((one) => one.user_id === characters.find((held) => held.id === tag.id)?.user_id)
-        return owner ? [{ id: owner.user_id, mark: 'player', name: owner.display_name || owner.email, tone: 'person' as const }] : []
-      })
-      .filter((tag, index, all) => all.findIndex((other) => other.id === tag.id) === index)
+      .map((value) => (value.startsWith('character:') ? characters.find((held) => `character:${held.id}` === value)?.user_id ?? '' : value))
+      .filter((id, index, all) => id && all.indexOf(id) === index)
   }
 
   async function add() {
-    const wanted = [...picked.map((tag) => people.find((one) => one.user_id === tag.id)?.email ?? ''), address].filter(Boolean)
+    const wanted = [...picked.map((id) => people.find((one) => one.user_id === id)?.email ?? ''), address].filter(Boolean)
     if (wanted.length === 0) return
 
     busy = true
@@ -97,17 +105,20 @@
   width="min(32rem, 94vw)"
 >
   <div class="dnd-friend">
-    <Picker
-      id="friend-search"
-      label="Who"
-      note="Players and characters from your tables, and your friends. An email is sent as it is."
-      {picked}
-      {options}
-      onchange={setPicked}
-      onquery={(next) => (typed = next)}
-      placeholder="A name, a character or an email"
-      disabled={busy}
-    />
+    <div class="dnd-friend-ways">
+      <Field id="friend-players" label="From your tables" help="Players and characters you have sat with.">
+        <Dropdown id="friend-players" label="Choose players" {options} values={picked} onpick={setPicked} disabled={busy || options.length === 0} />
+      </Field>
+      <Field id="friend-email" label="Or by email" help="Someone you have not played with yet.">
+        <input id="friend-email" type="email" placeholder="them@example.com" bind:value={typed} disabled={busy} />
+      </Field>
+    </div>
+    {#if chosen.length > 0}
+      <div class="dnd-friend-chosen">
+        <Presence users={chosen} max={8} />
+        <span class="dnd-friend-count">{chosen.length} {chosen.length === 1 ? 'player' : 'players'} chosen</span>
+      </div>
+    {/if}
     {#if error}
       <p class="dnd-friend-error" role="alert">{error}</p>
     {/if}
@@ -122,6 +133,24 @@
     display: grid;
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .dnd-friend-ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .dnd-friend-chosen {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .dnd-friend-count {
+    color: var(--ink-dim);
   }
 
   .dnd-friend-error {
