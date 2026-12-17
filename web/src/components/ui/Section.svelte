@@ -105,8 +105,8 @@
     gap: var(--space-2);
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-lg);
-    font-weight: 700;
+    font-size: var(--text-xl);
+    font-weight: 600;
     letter-spacing: var(--tracking-wide);
     line-height: 1.2;
     color: var(--ink);
@@ -122,7 +122,7 @@
 
   .dnd-section-note {
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     white-space: nowrap;
     color: var(--ink-faint);
   }

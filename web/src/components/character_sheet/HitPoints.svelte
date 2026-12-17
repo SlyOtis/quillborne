@@ -207,7 +207,7 @@
     background: none;
     font-family: var(--font-figures);
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.1;
     color: var(--ink-dim);
   }
@@ -229,7 +229,6 @@
   }
 
   .vitals-word {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -289,7 +288,7 @@
   .vitals-dice-figure {
     font-family: var(--font-figures);
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }

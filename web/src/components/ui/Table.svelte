@@ -383,7 +383,7 @@
     padding: var(--space-3) 0 var(--space-2);
     border: none;
     background: none;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -712,8 +712,8 @@
       flex: none;
       min-inline-size: 6rem;
       margin-inline-end: var(--space-3);
-      font-family: var(--font-display);
-      font-size: var(--text-xs);
+      font-family: var(--font-body);
+      font-size: calc(var(--text-xs) * 0.86);
       font-weight: 500;
       letter-spacing: var(--tracking-caps);
       text-transform: uppercase;

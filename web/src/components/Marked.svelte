@@ -92,9 +92,9 @@
         position: relative;
         width: 100%;
         height: 100%;
-        font-family: var(--font-body);
+        font-family: var(--font-prose);
         font-size: var(--text-md);
-        line-height: 1.6;
+        line-height: 1.7;
         color: var(--ink);
     }
 

@@ -179,7 +179,7 @@
   .dnd-pagehead-name {
     margin: 0;
     min-width: 0;
-    font-size: var(--text-3xl);
+    font-size: var(--text-2xl);
     overflow-wrap: anywhere;
   }
 

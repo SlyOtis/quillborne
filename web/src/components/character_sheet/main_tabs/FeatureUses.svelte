@@ -236,8 +236,8 @@
 
     .dnd-uses-text {
         min-width: 0;
-        font-family: var(--font-body);
-        font-size: var(--text-md);
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
         line-height: 1.6;
         color: var(--ink-dim);
         overflow-wrap: anywhere;

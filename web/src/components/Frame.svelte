@@ -1046,7 +1046,7 @@ import Toast from '$components/ui/Toast.svelte'
     background: var(--ground-deep);
     box-shadow: var(--shadow-float);
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 500;
     letter-spacing: normal;
     text-transform: none;

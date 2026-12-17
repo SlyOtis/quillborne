@@ -122,14 +122,13 @@
   .dnd-rule-panel-value {
     font-family: var(--font-figures);
     font-size: var(--text-xl);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
     line-height: 1.1;
     color: var(--ink);
   }
 
   .dnd-rule-panel-label {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);

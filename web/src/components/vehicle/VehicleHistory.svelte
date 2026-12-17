@@ -137,7 +137,7 @@
   }
 
   .vh-now {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);

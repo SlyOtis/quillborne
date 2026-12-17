@@ -889,7 +889,7 @@
   .make-score-mod {
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--ink-dim);
   }
