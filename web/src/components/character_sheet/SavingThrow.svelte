@@ -117,7 +117,8 @@
     color: var(--metal-bright);
   }
 
-  .save-compact {
+  .save-compact,
+  .save-compact .save-bonus {
     min-block-size: 1.75em;
   }
 </style>

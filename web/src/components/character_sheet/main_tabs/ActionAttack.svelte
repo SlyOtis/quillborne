@@ -233,7 +233,7 @@
 <ul class="dnd-attack-rows">
     {#each rows as row (row.id)}
         {@const open = unfolded[row.id] === true}
-        <li class="dnd-attack-row" class:dnd-attack-dry={row.dry} class:dnd-attack-row-open={open} use:counted={row.entry}>
+        <li class="dnd-attack-row" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} class:dnd-attack-row-open={open} use:counted={row.entry}>
             <span class="dnd-attack-line">
                 <span class="dnd-attack-glyph" title={row.kind}><Glyph name={row.glyph} /></span>
                 <button type="button" class="dnd-attack-fold" aria-expanded={open} onclick={() => (unfolded = {...unfolded, [row.id]: !open})}>

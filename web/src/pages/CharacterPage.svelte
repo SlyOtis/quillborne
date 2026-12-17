@@ -142,7 +142,7 @@
   const carved = $derived($sheetLayout === 'sheet');
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
-  const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
+  const opened = $derived(view === 'sheet' ? (carved || leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
   const crowned = $derived(carved || leaf === PAGES[0].id);
   const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];

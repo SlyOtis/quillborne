@@ -110,6 +110,7 @@
   }
 
   .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
+    border-radius: var(--radius-sm);
     background: var(--ground-veil);
     color: var(--ink);
   }

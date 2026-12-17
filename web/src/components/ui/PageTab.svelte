@@ -187,7 +187,8 @@
   }
 
   .dnd-pagetab-item:hover {
-    background: var(--ground-lift);
+    border-radius: var(--radius-sm);
+    background: var(--ground-veil);
     color: var(--ink);
   }
 
