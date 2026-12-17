@@ -281,6 +281,9 @@ func PostClaimObject(ctx *echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostClaimObject", "create", sdb.OBJECT_TYPE_CLAIM_OBJECT, body.ObjectID, w.OwnerID, w.Access.UserClaimID, "Bound claim to object")
 	}); err != nil {
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
 		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}

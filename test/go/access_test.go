@@ -370,6 +370,30 @@ func TestAPageIsSharedByTheHoldersOfItsOwnerClaimAlone(t *testing.T) {
 	}
 }
 
+func TestAWriterBindsNoMoreThanTheyHoldOnAPage(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's ledger"}`)
+	postGrant(t, player, dungeonMaster, "Ledger writers", pageID, sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+
+	mask := fmt.Sprint(int(sdb.ACCESS_OWNER | sdb.ACCESS_WRITE | sdb.ACCESS_READ))
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/claim", `{"name":"Ledger usurpers","access":`+mask+`}`, nil, handler.PostClaim)
+	if status != http.StatusCreated {
+		t.Fatalf("PostClaim: %d %+v", status, made.Error)
+	}
+	claimParams := map[string]string{"id": id(t, made)}
+	status, answer := call(t, dungeonMaster, http.MethodPost, "/", `{"object_type":"resource","object_id":"`+pageID+`","access":`+mask+`}`, claimParams, handler.PostClaimObject)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Forbidden" {
+		t.Fatalf("a writer bound the owner mask on a page they only write: %d %+v", status, answer.Error)
+	}
+
+	status, answer = call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"]}`, map[string]string{"id": pageID}, handler.PutResource)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Only the owner shares a page" {
+		t.Fatalf("a writer refused the owner binding still shared the page: %d %+v", status, answer.Error)
+	}
+}
+
 func TestALiveEditNeedsWriteOnItsPage(t *testing.T) {
 	requireStack(t)
 	ensureProfile(t, player, "pip@quillborne.local")
