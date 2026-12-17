@@ -135,6 +135,12 @@ func GetResourceStream(ctx *echo.Context) error {
 	if !ok {
 		return ctx.String(http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResourceStream: %v", err))
+		return ctx.String(http.StatusInternalServerError, "Internal server error")
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return ctx.String(http.StatusNotFound, "Not found")
+	}
 	if status, message, err := getReadAccess(ctx.Request().Context(), actorID, resourceID, db.OBJECT_TYPE_RESOURCE); status != 0 {
 		if err != nil {
 			ctx.Logger().Error(fmt.Sprintf("GetResourceStream: %v", err))
