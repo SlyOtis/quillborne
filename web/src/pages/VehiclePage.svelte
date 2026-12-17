@@ -1,5 +1,6 @@
 <script lang="ts">
   import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
   import { getCampaign, getCampaignCharacters, getCampaignId, getCharacter, getCharacters, getProfiles, getVehicleStream, putCharacter, putVehicle } from '$lib/api'
   import type { Campaign, Character, Vehicle, VehicleFields } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
@@ -178,7 +179,7 @@
   })
 
   const me = $derived($user?.user_id ?? '')
-  const steward = $derived(Boolean(vehicle && me && (vehicle.user_id === me || campaign?.dm_id === me)))
+  const steward = $derived(holds(vehicle?.access, 'owner'))
   const system = $derived(base && vehicle ? getMergedVehicleSystem(base, vehicle.overlay) : null)
   const layout = $derived(system && vehicle ? (getLayout(system, vehicle.layout) ?? null) : null)
   const ctx = $derived(
@@ -245,7 +246,8 @@
 
   async function save(fields: VehicleFields) {
     if (!vehicle) return
-    vehicle = await putVehicle(vehicle.id, fields)
+    const access = vehicle.access
+    vehicle = { ...(await putVehicle(vehicle.id, fields)), access }
   }
 
   function putState(id: string, state: ComponentState) {

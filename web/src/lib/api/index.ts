@@ -148,6 +148,18 @@ export function getCampaignId(row: { owner_id?: string }, profile: Profile | nul
   return profile && row.owner_id && row.owner_id !== profile.owner_id ? row.owner_id : null
 }
 
+/** The campaign a reader reaches a page through, of the campaigns the reader's own list answers: the page's own campaign for its members, else a campaign it is shared into that the reader sits at; null when neither, and the page opens outside any campaign. */
+export function getReachedCampaignId(row: { owner_id?: string; share_campaigns?: string[] }, campaigns: readonly { id: string }[]): string | null {
+  const held = new Set(campaigns.map((one) => one.id))
+  if (row.owner_id && held.has(row.owner_id)) return row.owner_id
+  return row.share_campaigns?.find((id) => held.has(id)) ?? null
+}
+
+/** Whether the campaign a path names holds the page: it owns it or the page is shared into it. Who may read either is the api's answer to the two reads, never this. */
+export function isCampaignPage(row: { owner_id?: string; share_campaigns?: string[] }, campaignId: string): boolean {
+  return row.owner_id === campaignId || Boolean(row.share_campaigns?.includes(campaignId))
+}
+
 export type DerivedMetadata = Pick<CharacterMetadata, 'name' | 'level' | 'class' | 'race' | 'status'>
 
 export function getCharacterMetadata(sheet: CharacterSheet): DerivedMetadata {
@@ -186,8 +198,8 @@ export async function postCharacter(
   return created.id
 }
 
-export async function getCharacter(characterId: string): Promise<Character | null> {
-  const character = await getData<Character>(getApi().get('/api/character/{id}', { path: { id: characterId } })).catch((error) =>
+export async function getCharacter(characterId: string, access = false): Promise<Character | null> {
+  const character = await getData<Character>(getApi().get('/api/character/{id}', { path: { id: characterId }, query: { with: getWith(access) } })).catch((error) =>
     getAbsent(error, null)
   )
   if (!character) return null
@@ -334,7 +346,7 @@ export const getVehicle = (vehicleId: string, access = false) =>
   getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId }, query: { with: getWith(access) } })).catch((error) => getAbsent(error, null))
 
 export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle | null) => void): Unsubscribe =>
-  getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
+  getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId, true), onChange, (error) =>
     console.error('Vehicle did not load:', error)
   )
 
@@ -406,7 +418,7 @@ export const getCampaign = (campaignId: string, access = false) =>
     getAbsent(error, null)
   )
 
-export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
+export const getCampaigns = (access = false) => getData<Campaign[]>(getApi().get('/api/campaign', { query: { with: getWith(access) } }))
 
 /** Passes a call on to Replicate through the service with the caller's own key, and answers Replicate's own JSON. */
 export const postAI = <T = Record<string, unknown>>(path: string, body: Record<string, unknown>) =>

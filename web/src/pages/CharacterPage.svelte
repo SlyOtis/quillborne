@@ -1,5 +1,7 @@
 <script lang="ts">
   import { takeGuardRow } from "$lib/guard";
+  import { holds } from '$lib/access'
+  import type { AccessClaim } from '$lib/api/generated_auth'
   import * as api from '$lib/api'
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesQueryStream, getCharacter, getVehiclesQuery, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character, UserPreferences } from '$lib/api/types'
@@ -60,7 +62,7 @@
   import GalleryDialog from "$components/GalleryDialog.svelte";
   import type { MarMediaAsset } from "@nimling/marblocks/core";
   import { postUIAction } from "$lib/chat";
-  import { user, userProfile } from "$lib/stores/auth.store";
+  import { userProfile } from "$lib/stores/auth.store";
   import { currentCharacterId, getRecentCharacters } from "$lib/stores/character.store";
 
   const characterId = untrack(() => $resolvedRoute.path.split('/')[3]) || "local";
@@ -185,21 +187,21 @@
   onMount(() => {
     setTheme(getTheme());
 
-    Promise.resolve(takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`) ?? getCharacter(characterId))
+    Promise.resolve(takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`) ?? getCharacter(characterId, true))
       .then((document) => {
         if (!document?.character) {
           missing = "That character does not exist, or it is not shared with you.";
           return;
         }
 
-        setCharacterReadOnly(document.user_id !== $user?.user_id);
+        setCharacterReadOnly(!holds(document.access, "write"));
         putLoadedCharacter(document.character, document.revision);
-        ownerId = document.user_id;
+        access = document.access ?? null;
         layout = document.metadata.layout ?? {};
         currentCharacterId.set(characterId);
         putProfileRecentCharacters(getRecentCharacters($userProfile?.preferences?.recent_characters ?? [], characterId))
           .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
-        if (document.user_id === $user?.user_id) {
+        if (holds(document.access, "write")) {
           putCharacterPlayed(characterId)
             .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
         } else {
@@ -254,15 +256,15 @@
     unsubscribeSidebar();
   });
 
-  let ownerId = $state('')
+  let access = $state<AccessClaim | null>(null)
   let naming = $state(false)
   let draftName = $state('')
   let nameInput = $state<HTMLInputElement>()
   let deleting = $state(false)
   let working = $state(false)
 
-  const owned = $derived(Boolean(ownerId) && ownerId === $user?.user_id)
-  const reading = $derived(Boolean(ownerId) && !owned)
+  const owned = $derived(holds(access, 'owner'))
+  const reading = $derived(Boolean(sheetRow) && !holds(access, 'write'))
 
   const EDITS = 'input, select, textarea, [contenteditable="true"]'
   const BROWSE = '[role="tab"], [aria-expanded]'
