@@ -571,6 +571,46 @@ export function getCalc(expression: string): number | null {
   }
 }
 
+const SENT_MAX = 100;
+
+/** The lines a player has sent from the composer on this device, oldest first. */
+export function getSentLines(userId: string): string[] {
+  const held = JSON.parse(localStorage.getItem(`chat_sent:${userId}`) || '[]');
+  return Array.isArray(held) ? held.filter((line): line is string => typeof line === 'string') : [];
+}
+
+/** Keeps a sent line at the end of the player's history, skipping a repeat of the last one. */
+export function putSentLine(userId: string, line: string): string[] {
+  const held = getSentLines(userId);
+  const next = !line.trim() || held[held.length - 1] === line ? held : [...held, line].slice(-SENT_MAX);
+  localStorage.setItem(`chat_sent:${userId}`, JSON.stringify(next));
+  return next;
+}
+
+/** The index a recall moves to: up toward the oldest line, down toward the draft, which sits at the end. */
+export function getRecallAt(count: number, at: number, by: -1 | 1): number {
+  return Math.max(0, Math.min(count, at + by));
+}
+
+export interface InputEdits {
+  past: string[];
+  future: string[];
+}
+
+/** Records the text as it was before an edit; a new edit clears what could be redone. */
+export function putInputEdit(edits: InputEdits, before: string): InputEdits {
+  return edits.past[edits.past.length - 1] === before ? { past: edits.past, future: [] } : { past: [...edits.past, before].slice(-SENT_MAX), future: [] };
+}
+
+/** Steps the input back one edit, or forward one undone edit, and answers the text to show. */
+export function getInputEdit(edits: InputEdits, now: string, back: boolean): { edits: InputEdits; text: string } | null {
+  const from = back ? edits.past : edits.future;
+  if (!from.length) return null;
+  const text = from[from.length - 1];
+  const rest = from.slice(0, -1);
+  return back ? { edits: { past: rest, future: [...edits.future, now] }, text } : { edits: { past: [...edits.past, now], future: rest }, text };
+}
+
 export function postChatMessage(query: string, message?: string) {
   replicateStore.update(state => ([...state, { query, message, sentAt: new Date(), returnedAt: new Date(), hidden: false }]));
 }

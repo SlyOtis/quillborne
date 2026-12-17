@@ -3,7 +3,7 @@
   import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, type LogItem, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollMark, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
+  import {type ChatLog, type InputEdits, type LogItem, deleteChatLog, detectAction, getChatLog, getInputEdit, getRecallAt, getRollGroups, getRollMark, getRollStats, getSentLines, isOwnRoll, postChatMessage, postUIAction, putInputEdit, putSentLine, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -191,7 +191,9 @@
   function putOffer(link: string) {
     if (!asking) return
     const start = caret - asking[0].length + asking[1].length
+    edits = putInputEdit(edits, chatInput)
     chatInput = `${chatInput.slice(0, start)}${link} ${chatInput.slice(caret)}`
+    typed = chatInput
     caret = start + link.length + 1
     requestAnimationFrame(() => composer?.setSelectionRange(caret, caret))
   }
@@ -256,6 +258,45 @@
 
 
 
+  let sent = $state<string[]>([])
+  let recallAt = $state(0)
+  let draft = ''
+  let edits = $state<InputEdits>({ past: [], future: [] })
+  let typed = ''
+
+  $effect(() => {
+    sent = getSentLines($user?.user_id ?? '')
+    recallAt = sent.length
+  })
+
+  function putTyped() {
+    edits = putInputEdit(edits, typed)
+    typed = chatInput
+  }
+
+  function putInput(text: string, recorded: boolean) {
+    if (recorded) edits = putInputEdit(edits, chatInput)
+    chatInput = text
+    typed = text
+    requestAnimationFrame(() => composer?.setSelectionRange(text.length, text.length))
+  }
+
+  function putRecall(by: -1 | 1): boolean {
+    const next = getRecallAt(sent.length, recallAt, by)
+    if (next === recallAt) return false
+    if (recallAt === sent.length) draft = chatInput
+    recallAt = next
+    putInput(next === sent.length ? draft : sent[next], true)
+    return true
+  }
+
+  function putEdit(back: boolean) {
+    const stepped = getInputEdit(edits, chatInput, back)
+    if (!stepped) return
+    edits = stepped.edits
+    putInput(stepped.text, false)
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (offers.length) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -274,6 +315,22 @@
         return
       }
     }
+    const chord = e.metaKey || e.ctrlKey
+    if (chord && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
+      e.preventDefault()
+      putEdit(e.key === 'z' && !e.shiftKey)
+      return
+    }
+    const start = composer?.selectionStart ?? 0
+    const end = composer?.selectionEnd ?? 0
+    if (e.key === 'ArrowUp' && !chatInput.slice(0, start).includes('\n') && putRecall(-1)) {
+      e.preventDefault()
+      return
+    }
+    if (e.key === 'ArrowDown' && !chatInput.slice(end).includes('\n') && putRecall(1)) {
+      e.preventDefault()
+      return
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       onSend(e)
     }
@@ -287,6 +344,10 @@
       return
     }
 
+    sent = putSentLine($user?.user_id ?? '', chatInput)
+    recallAt = sent.length
+    draft = ''
+    edits = { past: [], future: [] }
     stateError = undefined
     stateThinking = "Thinking about it"
     detectAction(chatInput).then(() => stateThinking = undefined).catch((err: any) => {
@@ -294,6 +355,7 @@
       stateError = err.message || 'An error occurred'
     })
     chatInput = ''
+    typed = ''
   }
 
   let picture = $state<HTMLInputElement>()
@@ -311,6 +373,7 @@
       const asset = await postFile(file, campaignId ? { kind: 'campaignFile', campaignId } : { kind: 'user' })
       postChatMessage('', `![${caption || file.name}](${asset.url})${caption ? `\n\n${caption}` : ''}`)
       chatInput = ''
+      typed = ''
     } catch (err) {
       stateError = err instanceof Error ? err.message : String(err)
     } finally {
@@ -524,7 +587,7 @@
                 </div>
             {/if}
             <span class="compose-field" data-value={chatInput}>
-                <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+                <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={() => { putTyped(); readCaret() }} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
             </span>
             <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" onclick={() => picture?.click()}>
                 <Glyph name="image" />

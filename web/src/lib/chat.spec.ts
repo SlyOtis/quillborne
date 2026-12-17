@@ -53,7 +53,7 @@ vi.mock('./api', async (original) => ({
   }
 }))
 
-import { deleteChatLog, getCalc, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getCalc, getChatLog, getInputEdit, getRecallAt, getRollGroups, getRollStats, getSentLines, putInputEdit, putSentLine, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -795,5 +795,46 @@ describe('the calculator of the chat', () => {
     expect(getCalc('(2 + 3')).toBeNull()
     expect(getCalc('1 / 0')).toBeNull()
     expect(getCalc('')).toBeNull()
+  })
+})
+
+describe('the lines a player sent from the composer', () => {
+  it('keeps each sent line once, in order, per player', () => {
+    putSentLine('history-a', '/r 1d20')
+    putSentLine('history-a', '/r 1d20')
+    putSentLine('history-a', 'Ready')
+    putSentLine('history-b', 'Elsewhere')
+
+    expect(getSentLines('history-a')).toEqual(['/r 1d20', 'Ready'])
+    expect(getSentLines('history-b')).toEqual(['Elsewhere'])
+  })
+
+  it('walks up to the oldest line and down back to the draft, never past either end', () => {
+    expect(getRecallAt(2, 2, -1)).toBe(1)
+    expect(getRecallAt(2, 0, -1)).toBe(0)
+    expect(getRecallAt(2, 1, 1)).toBe(2)
+    expect(getRecallAt(2, 2, 1)).toBe(2)
+  })
+})
+
+describe('the edits of the composer input', () => {
+  it('undoes an edit and a recall, then redoes them in order', () => {
+    let edits = putInputEdit({ past: [], future: [] }, '')
+    edits = putInputEdit(edits, 'Hel')
+
+    const back = getInputEdit(edits, '/r 2d6', true)
+    expect(back?.text).toBe('Hel')
+    const further = getInputEdit(back!.edits, 'Hel', true)
+    expect(further?.text).toBe('')
+    expect(getInputEdit(further!.edits, '', true)).toBeNull()
+
+    const again = getInputEdit(further!.edits, '', false)
+    expect(again?.text).toBe('Hel')
+    expect(getInputEdit(again!.edits, 'Hel', false)?.text).toBe('/r 2d6')
+  })
+
+  it('clears what could be redone once a new edit is made', () => {
+    const back = getInputEdit(putInputEdit({ past: [], future: [] }, 'one'), 'two', true)
+    expect(putInputEdit(back!.edits, 'one').future).toEqual([])
   })
 })
