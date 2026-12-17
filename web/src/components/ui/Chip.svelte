@@ -6,6 +6,8 @@
   const {
     on = false,
     still = false,
+    outline = false,
+    tone,
     glyph,
     rarity,
     onclick,
@@ -16,6 +18,10 @@
     on?: boolean
     /** Draws the chip as a plain mark that cannot be pressed. */
     still?: boolean
+    /** Draws the chip as an outlined mark on the card's ground, as the artifact draws a card's facts. */
+    outline?: boolean
+    /** Writes the word and its outline in gold small caps, kept for the action or cast time. */
+    tone?: 'metal'
     /** The glyph drawn at the start of the chip. */
     glyph?: GlyphName
     /** Writes the word in the tone of its rarity. */
@@ -33,6 +39,8 @@
   <span
     class="dnd-chip dnd-chip-still"
     class:dnd-chip-on={on}
+    class:dnd-chip-outline={outline}
+    class:dnd-chip-metal={tone === 'metal'}
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
   >
@@ -45,6 +53,8 @@
     type="button"
     class="dnd-chip"
     class:dnd-chip-on={on}
+    class:dnd-chip-outline={outline}
+    class:dnd-chip-metal={tone === 'metal'}
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
     aria-pressed={on}
@@ -73,6 +83,30 @@
     color: var(--ink-dim);
     cursor: pointer;
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
+  }
+
+  .dnd-chip-outline,
+  .dnd-chip-outline.dnd-chip-still {
+    background: none;
+    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .dnd-chip-outline:hover:not(.dnd-chip-still) {
+    background: var(--ground-veil);
+  }
+
+  .dnd-chip-metal {
+    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--metal) 60%, transparent);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--metal);
+  }
+
+  .dnd-chip-outline.dnd-chip-on,
+  .dnd-chip-outline.dnd-chip-on:hover {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
   }
 
   .dnd-chip-word {

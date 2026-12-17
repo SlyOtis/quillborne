@@ -31,7 +31,7 @@
   <span class="dnd-carried-part" title={encumbrance ? `${encumbrance.title}. ${encumbrance.effect}` : 'Unencumbered'}>
     <Glyph name="scale" />
     <span class="dnd-carried-figure">{carried}<span class="dnd-carried-quiet">/{capacity} lb</span></span>
-    <span class="dnd-carried-bar"><Meter value={carried} max={capacity} tone={encumbrance ? 'ember' : 'metal'} size="sm" label="Weight carried" /></span>
+    <span class="dnd-carried-bar"><Meter value={carried} max={capacity} tone={encumbrance ? 'ember' : 'metal'} size="sm" /></span>
     <span class="dnd-carried-word">{encumbrance?.title ?? 'Unencumbered'}</span>
   </span>
   {#if $rules.system}

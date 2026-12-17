@@ -186,9 +186,7 @@
 {#snippet resources(title: string, rows: Resource[], empty: string, open?: (one: Resource) => void, list?: string, corner?: 'knot')}
   <Section {title} note={count(rows.length, 'kept', 'kept')} count={rows.length} seat="calc(var(--space-8) * 3.5)">
     {#snippet actions()}{@render kindActs(title.toLowerCase(), undefined, list)}{/snippet}
-    {#if loading}
-      <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-    {:else if rows.length === 0}
+        {#if rows.length === 0}
       <p class="player-note">{empty}</p>
     {:else}
       <div class="player-rows">
@@ -200,7 +198,7 @@
   </Section>
 {/snippet}
 
-<Shell drawers title={name} width="wide">
+<Shell {loading} drawers title={name} width="wide">
   <div class="player-grid">
     <section class="player-hero dnd-map" aria-label="Player">
       <div class="player-hero-word">
@@ -265,9 +263,7 @@
     {:else}
       <Section title="Characters" note="{characters.length} on the roll" count={characters.length} seat="calc(var(--space-8) * 2)">
         {#snippet actions()}{@render kindActs('character', '/main/create/character')}{/snippet}
-        {#if loading}
-          <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-        {:else if characters.length === 0}
+                {#if characters.length === 0}
           <p class="player-note">No character of theirs is open to you.</p>
         {:else}
           <div class="player-tiles">
@@ -310,9 +306,7 @@
 
       <Section title="Spells" note={count(spells.length, 'spell made', 'spells made')} count={spells.length} seat="calc(var(--space-8) * 4)">
         {#snippet actions()}{@render kindActs('spell', '/main/spells/new', `/main/spells?player=${playerId}`)}{/snippet}
-        {#if loading}
-          <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-        {:else if spells.length === 0}
+                {#if spells.length === 0}
           <p class="player-note">No spell of their own making is open to you.</p>
         {:else}
           <div class="player-rows player-spells">

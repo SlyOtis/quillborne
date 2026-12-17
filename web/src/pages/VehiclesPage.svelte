@@ -221,7 +221,7 @@
 {#if dock}
   {@render body()}
 {:else}
-<Shell drawers title={campaign ? `${campaign.name} · Vehicles` : 'The Dock'} width="wide">
+<Shell loading={loading} drawers title={campaign ? `${campaign.name} · Vehicles` : 'The Dock'} width="wide">
   {#snippet nav()}
     {#if campaignId}
       <Stops stops={SECTIONS} stop={getSection('vehicles')} onopen={openSection} />
@@ -264,9 +264,7 @@
     {/if}
 
     {#if stop === 'vessels'}
-      {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-      {:else if vehicles.length === 0}
+      {#if vehicles.length === 0}
         <p class="dnd-empty">No vessel is moored here yet. Build one from a template, or lay a bare keel.</p>
       {:else}
         {#each groups as group (group.id)}

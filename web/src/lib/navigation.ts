@@ -22,16 +22,16 @@ export function putQuery(changes: Record<string, string | null>, entry: 'push' |
   query.set(next);
 }
 
-/** The short-hand terms a tab is narrowed to, read from its comma list in the address. */
+/** The short-hand terms a tab is narrowed to, read from its comma list in the address; a comma inside a term is kept as `\\,`. */
 export function getQueryTerms(params: URLSearchParams, key: string): string[] {
-  return (params.get(key) ?? '').split(',').map((one) => one.trim()).filter(Boolean);
+  return (params.get(key) ?? '').split(/(?<!\\),/).map((one) => one.replaceAll('\\,', ',').trim()).filter(Boolean);
 }
 
 /** Adds a short-hand term to a tab's filter in the address, or takes it out when it is already there. */
 export function putQueryTerm(key: string, term: string) {
   const held = getQueryTerms(new URLSearchParams(location.search), key);
   const next = held.includes(term) ? held.filter((one) => one !== term) : [...held, term];
-  putQuery({ [key]: next.length ? next.join(',') : null }, 'push');
+  putQuery({ [key]: next.length ? next.map((one) => one.replaceAll(',', '\\,')).join(',') : null }, 'push');
 }
 
 export function putHash(mark: string) {

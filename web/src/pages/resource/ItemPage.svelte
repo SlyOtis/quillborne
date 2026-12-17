@@ -5,6 +5,7 @@
   import Glyph from '$components/ui/Glyph.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Shell from '$components/ui/Shell.svelte'
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { getChoices, getDamageLine, getItemLine, getItemRoom, getItemType, getRarityInk, postItem, type Item, type Resource } from '$lib/resources'
@@ -111,7 +112,7 @@
 </script>
 
 {#if room === null}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+  <Shell title="Item" loading />
 {:else}
   <ResourceShell kind="items" {fixed}>
     {#snippet bar(one, owner)}

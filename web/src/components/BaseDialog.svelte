@@ -18,6 +18,7 @@
     place = 'center',
     padded = true,
     actions,
+    head,
     children
   }: {
     isOpen: boolean;
@@ -37,6 +38,8 @@
     padded?: boolean;
     /** The dialog's actions, drawn in the one foot under the body, aligned right with the confirming action last. */
     actions?: Snippet;
+    /** Drawn in place of the title, such as an item's tile, name and actions; the title still names the dialog for a reader. */
+    head?: Snippet;
     children?: Snippet;
   } = $props();
 
@@ -108,12 +111,15 @@
     popover="manual"
     {@attach raise}
     aria-modal="true"
-    aria-labelledby={title ? 'dialog-title' : undefined}
+    aria-labelledby={title && !head ? 'dialog-title' : undefined}
+    aria-label={head ? title || undefined : undefined}
     aria-describedby={description ? 'dialog-description' : undefined}
   >
-    {#if title || showCloseButton}
+    {#if title || head || showCloseButton}
       <div class="dialog-header">
-        {#if title}
+        {#if head}
+          {@render head()}
+        {:else if title}
           <h2 id="dialog-title" class="dialog-title">{title}</h2>
         {/if}
         {#if showCloseButton}

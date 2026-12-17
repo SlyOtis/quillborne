@@ -557,7 +557,7 @@
   <StoredImage src={picture} alt="" />
 {/snippet}
 
-<Shell drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb} onshare={open ? () => share(open) : undefined}>
+<Shell loading={loading} drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb} onshare={open ? () => share(open) : undefined}>
   {#snippet crown()}
     <PageHead
       title="Scribe"
@@ -572,9 +572,7 @@
   {/snippet}
 
   <div class="scribe">
-    <Router {routes} fallback={() => import('./NotFoundPage.svelte')}>
-      <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-    </Router>
+    <Router {routes} fallback={() => import('./NotFoundPage.svelte')}></Router>
   </div>
 </Shell>
 

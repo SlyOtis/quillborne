@@ -9,11 +9,9 @@
   import { getDateText } from '$lib/dates';
 
   let {
-    loading = false,
     search = '',
     profiles = {} as Record<string, Profile>
   }: {
-    loading?: boolean
     search?: string
     profiles?: Record<string, Profile>
   } = $props();
@@ -49,9 +47,7 @@
   }
 </script>
 
-{#if loading}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-{:else if shown.length === 0}
+{#if shown.length === 0}
   <div class="dnd-empty">
     <span class="dnd-empty-mark"><Glyph name="campaign" /></span>
     <span>No chronicle has been opened</span>

@@ -1,5 +1,5 @@
 import { derived, get, writable } from 'svelte/store';
-import type { SheetLayout } from '../api/types';
+import type { DetailView, SheetLayout } from '../api/types';
 import { userProfile } from '../stores/auth.store';
 
 const THEME_KEY = 'dnd_theme';
@@ -34,6 +34,15 @@ export const SHEET_LAYOUTS: { id: SheetLayout; title: string; note: string }[] =
 
 export const sheetLayout = derived(userProfile, ($profile): SheetLayout =>
   SHEET_LAYOUTS.find((one) => one.id === $profile?.preferences?.sheet_layout)?.id ?? 'tabs'
+);
+
+export const DETAIL_VIEWS: { id: DetailView; title: string; note: string }[] = [
+  { id: 'panel', title: 'Panel', note: 'What you open for more slides in from the side' },
+  { id: 'dialog', title: 'Dialog', note: 'What you open for more opens over the page' }
+];
+
+export const detailView = derived(userProfile, ($profile): DetailView =>
+  DETAIL_VIEWS.find((one) => one.id === $profile?.preferences?.detail_view)?.id ?? 'panel'
 );
 
 export function getTheme(): string {

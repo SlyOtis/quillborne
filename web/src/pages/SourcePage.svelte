@@ -47,10 +47,8 @@
   })
 </script>
 
-<Shell title={entry?.name ?? one}>
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if error || !entry}
+<Shell loading={loading} title={entry?.name ?? one}>
+    {#if error || !entry}
     <div class="source-alarm" role="alert">
       <p class="source-alarm-text">{error ?? 'That is not on the shelf.'}</p>
       <IconBtn title="Back to the table" onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>

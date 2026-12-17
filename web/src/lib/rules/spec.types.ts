@@ -16,6 +16,8 @@ export type AttributeSpec = {
   modifier: Expression
   /** What the attribute stands for, shown when its name is opened. */
   description?: string
+  /** The glyph a line drawn from the attribute carries, such as its share of armor class. */
+  glyph?: string
 }
 
 export type SkillSpec = {
@@ -224,6 +226,8 @@ export type DerivedSpec = {
   value: Expression
   unit?: string
   hidden?: boolean
+  /** The glyph a line drawn from the value carries, such as its share of armor class. */
+  glyph?: string
 }
 
 export type ProgressionStep = {

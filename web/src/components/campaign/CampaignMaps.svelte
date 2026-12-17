@@ -344,7 +344,6 @@
     }
     if (!may.pins) return
     editing = pin.id
-    putQuery({ tools: selected?.id ?? null })
   }
 
   function pickLayer(action: string, layerId: string) {
@@ -407,13 +406,14 @@
     <MapTools
       id={selected?.id ?? campaignId}
       pins={Boolean(selected) && may.pins}
-      count={selected?.markers.length ?? 0}
+      markers={selected?.markers ?? []}
       placing={seed ? null : placing}
       {marker}
       onkind={pickKind}
       onput={(updates) => marker && putMarker(marker.id, updates)}
       onremove={() => marker && deleteMarker(marker.id)}
       onclose={() => (editing = null)}
+      onpin={(pinId) => (editing = pinId)}
     >
       {#snippet actions()}
         {#if canAdd}

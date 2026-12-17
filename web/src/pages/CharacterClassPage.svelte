@@ -160,7 +160,7 @@
   }
 </script>
 
-<Shell title="Choose a Class">
+<Shell loading={isAnalyzing} title="Choose a Class">
   <header class="pick-crown">
     <ol class="pick-steps" aria-label="Steps">
       <li class="pick-step pick-step-done">Character</li>
@@ -170,14 +170,7 @@
     <h1 class="pick-name">Choose your class</h1>
   </header>
 
-  {#if isAnalyzing}
-    <div class="dnd-loading pick-wait">
-      <span class="dnd-spinner"></span>
-      <p class="pick-wait-note">
-        Reading the classes{characterData?.sources?.length ? ' and the material you brought' : ''}…
-      </p>
-    </div>
-  {:else if error}
+  {#if error}
     <p class="pick-alarm" role="alert">{error}</p>
   {:else if settled}
     <div class="pick-settled">
@@ -291,17 +284,6 @@
     line-height: 1.1;
     color: var(--ink);
     overflow-wrap: anywhere;
-  }
-
-  .pick-wait {
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .pick-wait-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .pick-alarm {

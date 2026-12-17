@@ -35,7 +35,7 @@ type BodyFriend struct {
 	Email string `json:"email"`
 }
 
-const defaultPreferences = `{"theme":"hearth","sound_enabled":true,"sound_volume":0.7,"animations_enabled":true,"sheet_layout":"tabs","recent_characters":[]}`
+const defaultPreferences = `{"theme":"hearth","sound_enabled":true,"sound_volume":0.7,"animations_enabled":true,"sheet_layout":"tabs","detail_view":"panel","recent_characters":[]}`
 
 func GetProfile(ctx *echo.Context) error {
 	actorID, ok := ctx.Get("user_id").(uuid.UUID)
