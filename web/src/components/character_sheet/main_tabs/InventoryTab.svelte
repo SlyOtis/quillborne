@@ -9,7 +9,7 @@
   import type {RulesState} from "$lib/rules/store";
   import type {ItemSpell} from "$lib/rules/item.types";
   import type {MarMediaAsset} from "@nimling/marblocks/core";
-  import {getAssets, getCampaignCharactersStream, postFile} from "$lib/api";
+  import {getAssets, getCampaignCharactersStream, postFile, getCampaignsQuery} from "$lib/api";
   import type {Character as SheetRow} from "$lib/api/types";
   import {getArmorClassBreakdown, getAttunement, getInventoryValue, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item, type ItemFilter} from "$lib/resources";
@@ -20,7 +20,7 @@
   import {currentCharacterId} from "$lib/stores/character.store";
   import {Party, getPurseChange, getShiftedPurse, type Purse as PurseChange} from "$lib/party.svelte";
   import {user} from "$lib/stores/auth.store";
-  import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
+  import {currentCampaignId} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
   import GalleryDialog from "$components/GalleryDialog.svelte";
@@ -48,6 +48,8 @@
   import Sigil from "$components/ui/Sigil.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
 
+  const campaignList = getCampaignsQuery()
+
   type InventoryItem = Character['inventory'][number]
 
   const {inventory, info, currency} = getContext<CharacterContext>('character')
@@ -57,7 +59,7 @@
   let priced = $derived(coins.find(coin => coin.value === 1)?.id ?? '')
   let weaponProperties = $derived(($rules.system?.items?.weaponProperties ?? []).map(property => property.id))
   let categories = $derived($rules.system?.items?.categories ?? [])
-  let isDm = $derived(Boolean($currentCampaignId && $user && $userCampaigns.find(one => one.id === $currentCampaignId)?.dm_id === $user.user_id))
+  let isDm = $derived(Boolean($currentCampaignId && $user && campaignList.data.value.find(one => one.id === $currentCampaignId)?.dm_id === $user.user_id))
   let identifyError = $state('')
   let calls = $derived(($rules.system?.recharges ?? []).filter(one => !one.rests?.length && getRecharging($inventory, [one.id]).length > 0))
 
@@ -413,7 +415,7 @@
   let stash = $derived(party?.stash ?? null)
   let told = $derived(party?.told ?? '')
   let moving = $derived(party?.moving ?? false)
-  let partyName = $derived($userCampaigns.find(one => one.id === $currentCampaignId)?.name ?? '')
+  let partyName = $derived(campaignList.data.value.find(one => one.id === $currentCampaignId)?.name ?? '')
   let partyKinds = $derived(($rules.system?.items?.filters ?? []).filter(one => (stash?.items ?? []).some(item => getItemFilter(item, $rules.system!) === one.id)))
   let partyItems = $derived((stash?.items ?? []).filter(item => isAsked(item) && isPicked(item)))
   let partyWeight = $derived(getWeight(stash?.items ?? []))

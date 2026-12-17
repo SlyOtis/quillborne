@@ -1,7 +1,7 @@
 import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
 import { getLogoutUrl, guardedFetch, startLogin } from '@nimling/samna-auth-middleware'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
-import { ApiError, baseURL, getApi, getData, getSession, getSessionId, getStream, putSession } from './core'
+import { ApiError, baseURL, getApi, getData, getQueries, getSession, getSessionId, getStream, putSession } from './core'
 import type {
   Tag,
   Asset,
@@ -296,10 +296,22 @@ export async function postCharacterCopy(characterId: string): Promise<string> {
 
 export const deleteCharacter = (characterId: string) => getData(getApi().delete('/api/character/{id}', { path: { id: characterId } }))
 
+/** The characters the player reads, held by the query cache every component reading them shares. */
+export const getCharactersQuery = () => getQueries().useQuery('get', '/api/character').narrow<Character[]>()
+
 export async function getCharacters(userId?: string): Promise<Character[]> {
   const found = await getData<Character[]>(getApi().get('/api/character', { query: { user_id: userId || undefined } }))
+  putCharacterRepairs(found)
+  return found
+}
 
-  for (const character of found) {
+const repaired = new Set<string>()
+
+/** Writes back what a listed character holds stale: a dead portrait cleared, and the summary its sheet derives, once a session for each, so a write the service answers differently never repeats. */
+export function putCharacterRepairs(characters: Character[]): void {
+  for (const character of characters) {
+    if (repaired.has(character.id)) continue
+    repaired.add(character.id)
     deleteDeadPortrait(character)
 
     const derived = getCharacterMetadata(character.character)
@@ -309,8 +321,6 @@ export async function getCharacters(userId?: string): Promise<Character[]> {
     character.metadata = { ...character.metadata, ...derived }
     getData(getApi().put('/api/character/{id}', { path: { id: character.id }, body: { metadata: derived } })).catch(() => undefined)
   }
-
-  return found
 }
 
 export const putCharacterSources = (characterId: string, sources: string[]) =>
@@ -390,6 +400,9 @@ export const getCampaign = (campaignId: string, access = false) =>
   )
 
 export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
+
+/** The campaigns the player sits at, held by the query cache every component reading them shares. */
+export const getCampaignsQuery = () => getQueries().useQuery('get', '/api/campaign').narrow<Campaign[]>()
 
 export async function getCampaignPicture(campaignId: string): Promise<string> {
   const held = (await getObjectAssets('campaign', campaignId)) ?? []

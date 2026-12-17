@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaignPicture, getCampaigns, getCharacters, getProfiles } from '$lib/api'
+  import { getCampaignPicture, getProfiles, putCharacterRepairs, getCampaignsQuery, getCharactersQuery } from '$lib/api'
   import type { Profile } from '$lib/api/types'
   import { getTheme, setTheme } from "$lib/dialogs/theme";
   import { onMount, setContext, onDestroy } from "svelte";
@@ -7,8 +7,7 @@
   import type { CharacterContext } from "$lib/types";
   import { sidebarStore } from "$lib/navigation";
   import { uiStore, anyDialogOpen, postNotice } from "$lib/stores/ui.store";
-  import { getRecentFirst, userCharacters } from "$lib/stores/character.store";
-  import { userCampaigns } from "$lib/stores/campaign.store";
+  import { getRecentFirst } from "$lib/stores/character.store";
   import { userProfile, userDetails } from "$lib/stores/auth.store";
   import { navigate } from "sly-svelte-location-router";
   import CharactersPanel from "./main/CharactersPanel.svelte";
@@ -22,6 +21,9 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Button from "$components/ui/Button.svelte";
 
+  const campaignList = getCampaignsQuery()
+  const characterList = getCharactersQuery()
+
   const {unsubscribe, ...chStore} = getCharacterStore('local')
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
 
@@ -34,14 +36,14 @@
     setDialogState: uiStore.setDialogState
   });
 
-  let loading = $state(true);
+  const loading = $derived(campaignList.status.value === 'pending' || characterList.status.value === 'pending');
   let campaignSearch = $state('');
   let characterSearch = $state('');
   let profiles = $state<Record<string, Profile>>({});
 
   const name = $derived($userDetails?.display_name || $userProfile?.display_name || 'Adventurer');
-  const newestCharacter = $derived(getRecentFirst($userCharacters, $userProfile?.preferences?.recent_characters ?? [])[0] ?? null);
-  const heroCampaign = $derived($userCampaigns.find((one) => one.id === newestCharacter?.owner_id) ?? $userCampaigns[0] ?? null);
+  const newestCharacter = $derived(getRecentFirst(characterList.data.value, $userProfile?.preferences?.recent_characters ?? [])[0] ?? null);
+  const heroCampaign = $derived(campaignList.data.value.find((one) => one.id === newestCharacter?.owner_id) ?? campaignList.data.value[0] ?? null);
   const heroCharacter = $derived(newestCharacter && newestCharacter.owner_id === heroCampaign?.id ? newestCharacter : null);
 
   let heroPicture = $state('');
@@ -66,24 +68,19 @@
       .finally(() => friendsLoading = false);
   });
 
-  onMount(async () => {
-    setTheme(getTheme());
-
-    try {
-      const [characters, campaigns] = await Promise.all([
-        getCharacters(),
-        getCampaigns()
-      ]);
-      userCharacters.set(characters);
-      userCampaigns.set(campaigns);
-      const holders = await getProfiles(campaigns.flatMap((one) => [one.dm_id, ...one.player_ids]));
-      profiles = Object.fromEntries(holders.map((one) => [one.user_id, one]));
-    } catch (err) {
-      postNotice(err instanceof Error ? err.message : 'The archive did not answer');
-    } finally {
-      loading = false;
-    }
+  $effect(() => {
+    const failed = campaignList.error.value ?? characterList.error.value;
+    if (failed) postNotice(failed.message || 'The archive did not answer');
   });
+
+  $effect(() => putCharacterRepairs(characterList.data.value));
+
+  $effect(() => {
+    const ids = campaignList.data.value.flatMap((one) => [one.dm_id, ...one.player_ids]);
+    getProfiles(ids).then((holders) => (profiles = Object.fromEntries(holders.map((one) => [one.user_id, one]))));
+  });
+
+  onMount(() => setTheme(getTheme()));
 
   onDestroy(() => {
     unsubscribe();
@@ -106,7 +103,7 @@
         <p class="dnd-label">The hearth is lit</p>
         <h1 class="hall-hero-name">Welcome back, <span class="dnd-flourish">{name}</span></h1>
         <p class="hall-hero-lede">Quillborne keeps your table in one place: the character sheets, the campaigns, the maps and the vessels you sail, read and played together. Each player signs in with Samna Auth, and the claims they hold decide what they see, so what the dungeon master keeps to themselves stays theirs. New things land on the table often; <a href="/main/changelog">see what is new</a>.</p>
-        <p class="hall-hero-note">{$userCharacters.length} characters and {$userCampaigns.length} campaigns at your table.</p>
+        <p class="hall-hero-note">{characterList.data.value.length} characters and {campaignList.data.value.length} campaigns at your table.</p>
       </div>
     </header>
 
@@ -135,14 +132,14 @@
       </section>
     {/if}
 
-    <Section title="Campaigns" note={String($userCampaigns.length)} peek>
+    <Section title="Campaigns" note={String(campaignList.data.value.length)} peek>
       {#snippet actions()}
         <IconBtn title="Raise a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
       <CampaignsPanel search={campaignSearch} {profiles} />
     </Section>
 
-    <Section title="Characters" note={String($userCharacters.length)} peek>
+    <Section title="Characters" note={String(characterList.data.value.length)} peek>
       {#snippet actions()}
         <IconBtn title="Forge a new character" onclick={createCharacter}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}

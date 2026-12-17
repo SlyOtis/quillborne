@@ -1,6 +1,6 @@
 <script lang="ts">
   import { takeGuardRow } from '$lib/guard'
-  import { getAssets, getCampaignPicture, getCharacters, getProfile, getSpells, postFile, putProfile } from '$lib/api'
+  import { getAssets, getCampaignPicture, getCharacters, getProfile, getSpells, postFile, putProfile, getCampaignsQuery } from '$lib/api'
   import type { Character, Profile, Spell } from '$lib/api/types'
   import { ACCESS_OWNER, ACCESS_WRITE } from '$lib/api/generated_auth'
   import { onDestroy, tick } from 'svelte'
@@ -11,7 +11,6 @@
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
   import { getAll, getSpellLevel, type Resource } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import { postNotice } from '$lib/stores/ui.store'
   import MediaDialog from '$components/MediaDialog.svelte'
   import PlayerSettings from '$components/PlayerSettings.svelte'
@@ -24,6 +23,8 @@
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
   import Spark from '$components/ui/Spark.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   const { route }: { route?: { params?: Record<string, string> } } = $props()
 
@@ -44,8 +45,8 @@
   onDestroy(unsubscribeChat)
 
   const name = $derived(profile?.display_name || profile?.email || 'A player')
-  const runs = $derived($userCampaigns.filter((one) => one.dm_id === playerId))
-  const plays = $derived($userCampaigns.filter((one) => one.player_ids.includes(playerId)))
+  const runs = $derived(campaignList.data.value.filter((one) => one.dm_id === playerId))
+  const plays = $derived(campaignList.data.value.filter((one) => one.player_ids.includes(playerId)))
   const campaigns = $derived([...runs, ...plays.filter((one) => !runs.includes(one))])
   let pictures = $state<Record<string, string>>({})
 

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { getCampaignsQuery } from '$lib/api'
   import type { Song } from '$lib/api/types'
   import Fold from '$components/ui/Fold.svelte'
   import FrameBtn from '$components/ui/FrameBtn.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Menu from '$components/ui/Menu.svelte'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import {
     cycleRepeat,
     dequeueSong,
@@ -27,6 +27,8 @@
     track
   } from '$lib/music'
 
+  const campaignList = getCampaignsQuery()
+
   const { campaignId, search = '', onimport }: {
     /** The selected campaign, whose songs are the first group; empty when none is selected. */
     campaignId: string
@@ -41,7 +43,7 @@
   let shut = $state<string[]>([])
 
   const term = $derived(search.trim().toLowerCase())
-  const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
+  const table = $derived(campaignList.data.value.find((one) => one.id === campaignId) ?? null)
   const groups = $derived([
     ...(campaignId
       ? [

@@ -1,8 +1,9 @@
 import { getMe, getProfileDetails, getProfileStream, type Unsubscribe } from '../api'
 import { writable } from 'svelte/store'
+import { clearStore } from '@nimling/nimquery/svelte'
 import type { Profile, SamnaUser } from '../api/types'
-import { currentCharacterId, userCharacters } from './character.store'
-import { chatCampaignId, currentCampaign, currentCampaignId, userCampaigns } from './campaign.store'
+import { currentCharacterId } from './character.store'
+import { chatCampaignId, currentCampaign, currentCampaignId } from './campaign.store'
 
 export const user = writable<SamnaUser | null>(null)
 export const userProfile = writable<Profile | null>(null)
@@ -49,8 +50,7 @@ export function initializeAuth(): Unsubscribe {
         userProfile.set(null)
         userDetails.set(null)
 
-        userCharacters.set([])
-        userCampaigns.set([])
+        clearStore()
         currentCharacterId.set(null)
         currentCampaign.set(null)
         currentCampaignId.set(null)
