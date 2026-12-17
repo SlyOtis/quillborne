@@ -236,7 +236,7 @@ The app frame is a grid: the bar on top, the menu drawer on the start edge, the 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Items and Story in one tabbed panel; Items holds the gear figure, the equipped gear and every other item. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab writes it to the address as a named query parameter and swaps the part in place, so nothing reloads and the scroll holds; a sheet with no tab in its address opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fourteen are the whole of it.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These fifteen are the whole of it.
 
 - **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture, and behind the initial of any campaign without a banner, its card, its page and the hearth's feature, through the `map` of `Portrait` and `Card`.
 - **The lamp light**: a soft gold or ember radial at one corner of the sheet's crown, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
@@ -252,6 +252,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
+- **The attuned glow** (`--attuned-glow`): an item the character is attuned to glows a little on its indicator, the link glyph and its name, wherever the sheet lists it, in a row, a card, a slot or a table; never on the row or the card itself, for attuned items only, and nothing moves.
 
 ### Named Rules
 **The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow, a card's leaf edge aside; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list, and under the hearth's and a campaign's hero, which carries no surface and no marks.
@@ -268,7 +269,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The attuned glow is the one exception, on attuned items only. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
@@ -293,6 +294,8 @@ A button carries a word. A pill, Figtree 600 at `--text-sm`, sentence case; size
 ### Chips
 A pill on `--ground-veil` with the word in Figtree and an optional leading glyph. Hover steps the fill; on is `--metal-wash` with `--metal-bright` text; still cannot be pressed; a rarity chip takes the rarity ink.
 
+The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read from the one table in `web/src/lib/tags.ts` (the rule system's weapon properties draw as weapons), and the app's tooltip lists every tag of the row.
+
 ### Cards / Containers
 - **Panel** (`.dnd-panel`): `--ground-raised`, `--radius-lg`, no border. **Inset** (`.dnd-inset`): `--ground-veil` at `--radius-md`.
 - **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
@@ -313,7 +316,7 @@ A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The
 Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
-A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is a `--ground-veil` track whose chosen toggle rises to `--ground-lift`.
+A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, the chosen toggle on `--metal-wash` with `--metal-bright` ink; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.
 
 ### Navigation
 The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil, the crest, which goes home, and the back and forward sigils; the page's own nav; the open campaign's members; the character and campaign chips, linked banners on `--ground-raised` whose `--chip-tail` points into the next with the round face half outside the plate; the search sigil; the chat sigil.
@@ -378,7 +381,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Don't** write a literal colour in a component, or branch on the active theme.
 - **Don't** draw a border around a surface, or a gold line or a gradient that The Fantasy Touches does not name.
 - **Don't** cast a shadow from anything that does not float.
-- **Don't** use a text shadow, a glow, a stud or a rivet; texture and clip-path only as The Fantasy Touches name them.
+- **Don't** use a text shadow, a glow other than the attuned glow, a stud or a rivet; texture and clip-path only as The Fantasy Touches name them.
 - **Don't** set a heading or a button in uppercase display caps.
 - **Don't** put a border and a background around a glyph by hand; a round glyph button is `Sigil`.
 - **Don't** wrap a primitive to move or size it, or restyle it from outside.

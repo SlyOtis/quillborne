@@ -59,25 +59,31 @@ describe('a card folds open on its own chevron', () => {
 })
 
 describe('the inventory is searched, filtered, switched and viewed from one tools row', () => {
-  it('holds the type, whose items, the add plus and the views in one toggle group, no tabs and no chips', () => {
+  it('holds the filters and the views in the shared ItemFilters group, no tabs and no chips', () => {
     expect(tab.source).not.toContain('PillTabs')
-    expect(tab.source).toContain('<ToggleGroup label="Show the inventory">')
-    expect(tab.source).toContain('<Dropdown label="Filter by type"')
-    expect(tab.source).toContain('<Dropdown label="Whose items"')
-    expect(tab.source).toContain('<IconBtn title="Add item"')
+    expect(tab.source).toContain('<ItemFilters bind:filter={() => carriedFilter, putCarriedFilter}')
+    expect(tab.source).toContain('kinds={side === PARTY ? partyKinds : filters}')
+    expect(tab.source).not.toContain('<Dropdown label="Whose items"')
     expect(tab.source).not.toContain('>Add item</Button>')
   })
 
-  it('places the tools row after the equipped block and before the inventory section', () => {
-    expect(tab.source.indexOf('class="geartop"')).toBeLessThan(tab.source.indexOf('<ToggleGroup'))
-    expect(tab.source.indexOf('<ToggleGroup')).toBeLessThan(tab.source.indexOf('<Section title="My inventory"'))
+  it('puts the add plus on the inventory section', () => {
+    expect(tab.source).toMatch(/<Section title="My inventory"[^]*?<IconBtn title="Add item"/)
+    expect(tab.source).toMatch(/<Section title="My inventory"[^]*?\{@render whose\(\)\}/)
   })
 
-  it('keeps whose items, the view and the filter in the address', () => {
-    expect(tab.source).toContain("putQuery({inventory: value || null}, 'push')")
+  it('places the tools row after the equipped block and before the inventory section', () => {
+    expect(tab.source.indexOf('class="geartop"')).toBeLessThan(tab.source.indexOf('<ItemFilters bind:filter={() => carriedFilter'))
+    expect(tab.source.indexOf('<ItemFilters bind:filter={() => carriedFilter')).toBeLessThan(tab.source.indexOf('<Section title="My inventory"'))
+  })
+
+  it('keeps whose items, the view and the filters in the address', () => {
+    expect(tab.source).toContain("putQuery({inventory: PARTY}, 'push')")
+    expect(tab.source).toContain("putQuery({inventory: null}, 'push')")
     expect(tab.source).toContain("putQuery({itemView: 'grid'}, 'push')")
     expect(tab.source).toContain("putQuery({itemView: 'table'}, 'push')")
-    expect(tab.source).toContain('putQuery({itemFilter: value || null})')
+    expect(tab.source).toContain("putQuery({itemFilter: next.type || null, itemRarity: next.rarities.join(',') || null, itemBond: next.bond || null})")
+    expect(tab.source).toContain('putQuery({itemStore: value || null})')
   })
 })
 

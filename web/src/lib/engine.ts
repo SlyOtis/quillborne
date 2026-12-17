@@ -3,7 +3,7 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, CharacterTrinket, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
@@ -14,7 +14,7 @@ import { getDateTimeText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
-import { currentCampaignId } from "./stores/campaign.store";
+import { chatCampaignId } from "./stores/campaign.store";
 
 const rollStore = writable<RollLog>(JSON.parse(localStorage.getItem('roll_log') || '[]'))
 const sidebarStore = writable(JSON.parse(localStorage.getItem('sidebar') || 'true'))
@@ -507,7 +507,7 @@ export function writeRollLog(
 ) {
   const item: RollLogItem = {type, text, formula, roll, total, details, rolledAt: Date()}
   if (entry) putStatistics(entry, { roll: 1, damage: type === 'damage' ? total : 0, healing: type === 'heal' ? total : 0 })
-  const campaignId = get(currentCampaignId);
+  const campaignId = get(chatCampaignId);
 
   if (campaignId) {
     postCampaignChat(campaignId, asRollEntry(item))
@@ -1952,11 +1952,11 @@ export async function postScrollRead(item: InventoryItem, spell: ItemSpell, reso
   return cast
 }
 
-/** Keeps the trinkets the character carries from the road, and forgets a rolled one that is gone. */
-export function putTrinkets(trinkets: string[]) {
+/** Keeps the trinkets the character carries from the road, marks the rolled one when one is named or clears it on null, and forgets a rolled one that is gone. */
+export function putTrinkets(trinkets: CharacterTrinket[], rolled?: number | null) {
   updateCharacterWithChangeLog(
     'info',
-    info => ({ ...info, trinkets, trinket: info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined }),
+    info => ({ ...info, trinkets, trinket: rolled === null ? undefined : rolled ?? (info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined) }),
     ChangeActions.INVENTORY_CHANGE,
     'Changed the trinkets'
   )
@@ -1967,12 +1967,12 @@ export async function postTrinketRoll() {
   const trinkets = get(getCharacterStore().info).trinkets ?? []
   if (!trinkets.length) return
   const res = await rollDie(trinkets.length, 1)
-  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1]}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
+  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1].name}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
   updateCharacterWithChangeLog(
     'info',
     info => ({ ...info, trinket: res.sum - 1 }),
     ChangeActions.INVENTORY_CHANGE,
-    `Rolled the trinket ${trinkets[res.sum - 1]}`
+    `Rolled the trinket ${trinkets[res.sum - 1].name}`
   )
 }
 

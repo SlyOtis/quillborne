@@ -34,6 +34,19 @@ describe('the two sidebars', () => {
     expect(drawers()).toEqual({ menuOpen: false, chatOpen: true, menuView: 'menu' })
   })
 
+  it('closes the open sidebar on the cycle and brings the same one back on the next', () => {
+    uiStore.toggleChat()
+    uiStore.cycleDrawers()
+    expect(drawers()).toEqual({ menuOpen: false, chatOpen: false, menuView: 'menu' })
+    uiStore.cycleDrawers()
+    expect(drawers()).toEqual({ menuOpen: false, chatOpen: true, menuView: 'menu' })
+  })
+
+  it('opens the menu on the cycle when no sidebar is open or held', () => {
+    uiStore.cycleDrawers()
+    expect(drawers()).toEqual({ menuOpen: true, chatOpen: false, menuView: 'menu' })
+  })
+
   it('leaves the other sidebar alone when one closes', () => {
     uiStore.toggleChat()
     uiStore.openMusic()

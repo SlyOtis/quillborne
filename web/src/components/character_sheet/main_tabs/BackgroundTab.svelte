@@ -600,7 +600,6 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
         gap: var(--space-5);
-        padding: var(--space-5);
     }
 
     .dnd-story-editor-image {

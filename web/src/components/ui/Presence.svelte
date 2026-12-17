@@ -148,7 +148,7 @@
   }
 
   .dnd-presence-dot-online {
-    background: var(--state-good);
+    background: var(--state-online);
   }
 
   .dnd-presence-overflow {

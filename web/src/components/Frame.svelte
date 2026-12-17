@@ -70,7 +70,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .mar-be-guard[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .worn-items[title], .row-text[title], .card-bond[title], .mar-be-guard[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')
@@ -237,7 +237,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   function stepDrawers(event: KeyboardEvent) {
-    if (!event.shiftKey || !(event.metaKey || event.ctrlKey) || !$shell.drawers) return
+    if (event.defaultPrevented || !event.shiftKey || !(event.metaKey || event.ctrlKey) || !$shell.drawers) return
 
     if (event.key.toLowerCase() === 'c') {
       event.preventDefault()
@@ -248,7 +248,7 @@ import Toast from '$components/ui/Toast.svelte'
     if (event.key.toLowerCase() !== 's') return
 
     event.preventDefault()
-    uiStore.toggleMenu()
+    uiStore.cycleDrawers()
   }
 </script>
 
@@ -326,8 +326,11 @@ import Toast from '$components/ui/Toast.svelte'
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
-          <span class="dnd-shell-chip-name">{character?.metadata.name ?? 'No character chosen'}</span>
-          <span class="dnd-shell-chip-mail">{character ? `Lvl ${character.metadata.level} ${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
+          <span class="dnd-shell-chip-head">
+            <span class="dnd-shell-chip-name">{character?.metadata.name ?? 'No character chosen'}</span>
+            {#if character}<span class="dnd-shell-chip-level">Lvl {character.metadata.level}</span>{/if}
+          </span>
+          <span class="dnd-shell-chip-mail">{character ? `${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
         </span>
       </button>
       <button type="button" class="dnd-shell-chip" title={campaign ? `Open ${campaign.name}` : 'Raise a campaign'} onclick={() => navigate(campaign ? `/main/campaign/${campaign.id}` : '/main/create/campaign')}>
@@ -862,6 +865,22 @@ import Toast from '$components/ui/Toast.svelte'
     flex-direction: column;
     min-width: 0;
     line-height: 1.2;
+  }
+
+  .dnd-shell-chip-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .dnd-shell-chip-level {
+    flex: none;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-faint);
+    white-space: nowrap;
   }
 
   .dnd-shell-chip-name {

@@ -573,7 +573,7 @@
 
   {#if adding}
     <BaseDialog bind:isOpen={adding} title="Add a map" width="420px">
-      <div class="dnd-maps-form dnd-maps-dialog">
+      <div class="dnd-maps-form">
         <Field label="Title" id="map-title" help="Left blank, the file name is used.">
           <input id="map-title" bind:value={title} placeholder="The Sword Coast" />
         </Field>
@@ -737,10 +737,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-
-  .dnd-maps-dialog {
-    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 
   .dnd-maps-acts,

@@ -397,6 +397,5 @@
   .vp-drop {
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
   }
 </style>

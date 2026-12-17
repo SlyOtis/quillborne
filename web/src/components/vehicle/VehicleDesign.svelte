@@ -682,10 +682,6 @@
     border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
-  .vd-browse {
-    padding: var(--space-4) var(--space-5) var(--space-5);
-  }
-
   @container page (max-width: 1200px) {
     .vd-grid {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

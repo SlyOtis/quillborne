@@ -18,7 +18,7 @@
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, DICE_THROWS, deleteRollView, getAuthor, getFormula, postTestThrow, putRollMode, ROLL_MODES, rollMode, rollHidden, rollTally, rollView, type DiceThrow, type RollMode } from "$lib/engine";
   import { chatOpen, uiStore } from "$lib/stores/ui.store";
-  import { currentCampaignId } from "$lib/stores/campaign.store";
+  import { chatCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
   import Switch from "$components/ui/Switch.svelte";
   import { availableThemes, getTheme } from "$lib/dialogs/theme";
@@ -64,7 +64,7 @@
   ])
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     encounters = []
     if (pane !== 'order' || !campaignId) return
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
@@ -74,7 +74,7 @@
   let joiningAt = $state(10)
 
   function putEncounter(held: Encounter, changes: Partial<Encounter>) {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     if (!campaignId) return
     putCampaignEncounter(campaignId, held.id, changes)
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
@@ -144,16 +144,16 @@
   })
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     dmOf = null
     members = []
     rollHidden.set(false)
     if (!campaignId) return
     getCampaign(campaignId).then(async (campaign) => {
-      if ($currentCampaignId !== campaignId) return
+      if ($chatCampaignId !== campaignId) return
       dmOf = campaign?.dm_id ?? null
       const found = campaign ? await getProfiles([campaign.dm_id, ...campaign.player_ids]) : []
-      if ($currentCampaignId === campaignId) members = found.map((one) => ({ id: one.user_id, name: one.display_name || one.email || 'A player' }))
+      if ($chatCampaignId === campaignId) members = found.map((one) => ({ id: one.user_id, name: one.display_name || one.email || 'A player' }))
     })
   })
 
@@ -300,7 +300,7 @@
     stateError = undefined
     stateThinking = "Sending the image"
     try {
-      const campaignId = $currentCampaignId
+      const campaignId = $chatCampaignId
       const asset = await postFile(file, campaignId ? { kind: 'campaignFile', campaignId } : { kind: 'user' })
       postChatMessage('', `![${caption || file.name}](${asset.url})${caption ? `\n\n${caption}` : ''}`)
       chatInput = ''
@@ -374,7 +374,7 @@
                         </form>
                     {/if}
                 {:else}
-                    <p class="order-none">{$currentCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
+                    <p class="order-none">{$chatCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
                 {/if}
             </div>
         {:else if pane === 'rolls'}
@@ -727,7 +727,7 @@
         grid-area: 1 / 1 / 2 / 2;
         box-sizing: border-box;
         min-width: 0;
-        min-height: 2.375rem;
+        min-height: calc(2lh + var(--space-2) * 2);
         max-height: 7.5rem;
         margin: 0;
         padding: var(--space-2) 0;
@@ -1026,7 +1026,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        padding: var(--space-2) var(--space-5) var(--space-5);
     }
 
     .tray-last {

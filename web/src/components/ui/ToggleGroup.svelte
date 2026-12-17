@@ -29,12 +29,13 @@
 
 <style>
   .dnd-togglegroup {
+    --togglegroup-radius: var(--radius-md);
+    --togglegroup-line: color-mix(in srgb, var(--ink) 10%, transparent);
     display: flex;
     align-items: stretch;
-    align-self: stretch;
+    align-self: center;
+    block-size: max-content;
     min-width: 0;
-    border-radius: var(--radius-sm);
-    background: var(--ground-veil);
     font-size: var(--text-sm);
   }
 
@@ -46,19 +47,52 @@
   }
 
   .dnd-togglegroup-acts {
-    gap: var(--space-1);
-    padding-inline: var(--space-1);
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+    padding-inline-end: calc(var(--togglegroup-radius) + var(--space-2));
+    margin-inline-end: calc(-1 * var(--togglegroup-radius));
+    border: var(--border-hair) solid var(--togglegroup-line);
+    border-inline-end: none;
+    border-radius: var(--togglegroup-radius) 0 0 var(--togglegroup-radius);
+    background: var(--ground-veil);
+    color: var(--ink);
   }
 
-  .dnd-togglegroup-toggle {
-    flex: none;
-    align-items: stretch;
-    overflow: hidden;
-    border-radius: inherit;
+  .dnd-togglegroup-acts:empty {
+    display: none;
   }
 
   .dnd-togglegroup-end .dnd-togglegroup-acts {
     order: 1;
+    padding: 0 var(--space-2);
+    padding-inline-start: calc(var(--togglegroup-radius) + var(--space-2));
+    margin-inline: calc(-1 * var(--togglegroup-radius)) 0;
+    border-inline-start: none;
+    border-inline-end: var(--border-hair) solid var(--togglegroup-line);
+    border-radius: 0 var(--togglegroup-radius) var(--togglegroup-radius) 0;
+  }
+
+  .dnd-togglegroup:not(:has(> .dnd-togglegroup-toggle > *)) .dnd-togglegroup-acts {
+    padding: 0 var(--space-2);
+    margin: 0;
+    border: var(--border-hair) solid var(--togglegroup-line);
+    border-radius: var(--togglegroup-radius);
+  }
+
+  .dnd-togglegroup-toggle {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    align-items: stretch;
+    overflow: hidden;
+    border: var(--border-hair) solid var(--togglegroup-line);
+    border-radius: var(--togglegroup-radius);
+    background: var(--ground-lift);
+    box-shadow: inset 0 var(--border-hair) 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .dnd-togglegroup-toggle:not(:has(> *)) {
+    display: none;
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
@@ -67,29 +101,48 @@
     block-size: auto;
     min-block-size: var(--size-icon);
     max-block-size: none;
-    padding-inline: var(--space-3);
+    padding: 0.25em 0.625em;
+    border: none;
     border-radius: 0;
+    background: transparent;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:focus-visible) {
+    box-shadow: inset 0 0 0 calc(var(--border-hair) * 2) var(--metal-bright);
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:first-child) {
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:last-child) {
+    border-start-end-radius: inherit;
+    border-end-end-radius: inherit;
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg) {
-    inline-size: calc(var(--size-icon) * 0.7);
-    block-size: calc(var(--size-icon) * 0.7);
+    inline-size: calc(var(--size-icon) * 0.5);
+    block-size: calc(var(--size-icon) * 0.5);
   }
 
   .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
   }
 
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover:not(:disabled)),
-  .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover:not(:disabled)) {
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover:not(:disabled):not(.dnd-iconbtn-on)),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover:not(:disabled):not(.dnd-iconbtn-on)) {
     --icon-tone: var(--ink);
     background: var(--ground-veil);
   }
 
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on),
-  .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on) {
     --icon-tone: var(--metal-bright);
     background: var(--metal-wash);
+  }
+
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
+    --icon-tone: var(--ink);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
