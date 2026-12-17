@@ -1106,12 +1106,19 @@
           },
           "properties": {
             "description": "Free form customization of this attachment, overriding the asset's key by key."
+          },
+          "user_id": {
+            "description": "The player who attached it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
           }
         },
         "required": [
           "asset_id",
           "object_type",
-          "object_id"
+          "object_id",
+          "user_id"
         ],
         "type": "object"
       },
@@ -1132,7 +1139,8 @@
       "fields": {
         "sensitive": [],
         "immutable": [
-          "/object_id"
+          "/object_id",
+          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}

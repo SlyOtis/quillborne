@@ -176,6 +176,49 @@ func TestTheStateImportUpsertsByKeyAndTheExportAnswersIt(t *testing.T) {
 	t.Fatalf("the character %s-pc is not in the export", key)
 }
 
+func TestAnImportedAttachmentIsMadeByItsPlayerAndWithoutOneByTheCaller(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	key := "state-attach-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + player.String() + `","name":"Attach Test","description":"","is_active":true,"player_ids":["` + dungeonMaster.String() + `"]}}`
+	asset := `{"group":"asset","key":"` + key + `-note","data":{"uploaded_by":"` + player.String() + `","name":"Notes","mime_type":"application/vnd.mar.document+json","index":0,"document":{"blocks":[]}},"refs":{"owner_id":"` + key + `"}}`
+	unnamed := `{"group":"object_asset","key":"` + key + `-unnamed","data":{"object_type":"public.campaign","object_id":"` + key + `","user_id":""},"refs":{"asset_id":"` + key + `-note"}}`
+	attached := `{"group":"object_asset","key":"` + key + `-link","data":{"object_type":"public.campaign","object_id":"` + key + `","user_id":"` + player.String() + `"},"refs":{"asset_id":"` + key + `-note"}}`
+	answer := server.importLines(campaign, asset, unnamed, attached)
+	outcomes := map[string]nstate.Result{}
+	for _, result := range answer.Results {
+		outcomes[result.Key] = result
+	}
+	if outcomes[key].Outcome != nstate.OutcomeCreated || outcomes[key+"-note"].Outcome != nstate.OutcomeCreated {
+		t.Fatalf("the campaign and its asset were not created: %+v", answer)
+	}
+	if refused := outcomes[key+"-unnamed"]; refused.Outcome != nstate.OutcomeRefused || !strings.Contains(refused.Error, "Forbidden") {
+		t.Fatalf("an attachment with no player was not refused as the caller who cannot write the campaign: %+v", refused)
+	}
+	link := outcomes[key+"-link"]
+	if link.Outcome != nstate.OutcomeCreated {
+		t.Fatalf("the attachment was not made as the player who attached it: %+v", link)
+	}
+	target := "/api/asset/object?object_type=public.campaign&object_id=" + outcomes[key].ID
+	if status, listing := call(t, player, http.MethodGet, target, "", nil, handler.GetObjectAssets); status != http.StatusOK || !listed(t, listing, link.ID) {
+		t.Fatalf("the campaign does not list the attached asset: %d", status)
+	}
+	for _, line := range requireStateServer(t, player).export(state.GroupObjectAsset) {
+		if line.Key == key+"-unnamed" {
+			t.Fatalf("the refused attachment was exported")
+		}
+		if line.Key != key+"-link" {
+			continue
+		}
+		if line.Data["user_id"] != player.String() {
+			t.Fatalf("the attachment exports %v as its player, not the dungeon master", line.Data["user_id"])
+		}
+		return
+	}
+	t.Fatalf("the attachment %s-link is not in the export", key)
+}
+
 func TestAPlayerExportsOnlyWhatTheirClaimsBind(t *testing.T) {
 	asMaster := requireStateServer(t, dungeonMaster)
 	key := "state-hidden-" + uuid.NewString()[:8]

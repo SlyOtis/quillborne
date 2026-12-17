@@ -38,6 +38,7 @@ type ObjectAssetData struct {
 	AssetID    string          `json:"asset_id"`
 	ObjectType string          `json:"object_type"`
 	ObjectID   string          `json:"object_id"`
+	UserID     string          `json:"user_id"`
 	Properties json.RawMessage `json:"properties,omitempty"`
 }
 
@@ -249,8 +250,9 @@ func getObjectAssetGroup() nstate.Group[ObjectAssetData] {
 			"asset_id":    getRef(GroupAsset),
 			"object_type": getProperty("string", "The table of the row the asset is attached to, public.<table>."),
 			"object_id":   getOwner("The row the asset is attached to, by the id it had where the export was made."),
+			"user_id":     getOwner("The player who attached it."),
 			"properties":  getJSON("Free form customization of this attachment, overriding the asset's key by key."),
-		}, "asset_id", "object_type", "object_id"),
+		}, "asset_id", "object_type", "object_id", "user_id"),
 		DependsOn: []string{GroupAsset, GroupCampaign, GroupCharacter, GroupVehicle, GroupResource, GroupCampaignMap, GroupEncounter, GroupSong},
 		Refs:      map[string]string{"asset_id": GroupAsset},
 		Export:    exportObjectAssets,
@@ -264,18 +266,42 @@ func exportObjectAssets(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 	if err := getRows(ctx, query, db.OBJECT_TYPE_OBJECT_ASSET, "object_asset", &rows, "object_asset.sa_created_at ASC, object_asset.id ASC"); err != nil {
 		return nil, err
 	}
+	grantIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		if row.CreatedBy != nil {
+			grantIDs = append(grantIDs, *row.CreatedBy)
+		}
+	}
+	attachers := map[uuid.UUID]string{}
+	if len(grantIDs) > 0 {
+		grants, err := sdb.Instance().GetGrants(ctx.Request().Context(), sdb.GrantFilters{IDs: grantIDs})
+		if err != nil {
+			return nil, err
+		}
+		for _, grant := range grants {
+			attachers[grant.ID] = grant.UserID.String()
+		}
+	}
 	return getRecords(ctx, GroupObjectAsset, query, rows, func(row db.ObjectAsset) uuid.UUID { return row.ID }, func(row db.ObjectAsset) ObjectAssetData {
-		return ObjectAssetData{
+		data := ObjectAssetData{
 			AssetID:    row.AssetID.String(),
 			ObjectType: row.ObjectType,
 			ObjectID:   row.ObjectID.String(),
 			Properties: getRaw(row.Properties),
 		}
+		if row.CreatedBy != nil {
+			data.UserID = attachers[*row.CreatedBy]
+		}
+		return data
 	})
 }
 
 func importObjectAsset(ctx *nstate.Context, record nstate.Record[ObjectAssetData]) (string, error) {
-	actor, err := getCaller(ctx)
+	owner, err := getOptionalID(&record.Data.UserID, "user_id")
+	if err != nil {
+		return "", err
+	}
+	actor, err := getActor(ctx, owner)
 	if err != nil {
 		return "", err
 	}

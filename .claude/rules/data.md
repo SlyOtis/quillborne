@@ -91,10 +91,11 @@ A claim, a binding or a grant is made only through the claim helpers the handler
 
 ## Uploads
 
+- Images and every other asset are stored per player and per campaign, and shared through claims like every other row: a player's own asset is theirs under Knights of the Cauldron, in their Personal folder; a campaign's asset, such as its banner, is owned by the campaign's organization, in the campaign's folder, and reached through the campaign's claims. Nothing about who reaches an asset lives on the asset, an attachment or a state record.
 - Every upload goes through the one upload function of the web's api layer, as one multipart form. Never write a file any other way.
 - The service places the asset by what the form names: a parent folder needs write on it, an owner needs read on that campaign and lands in its folder, and neither lands in the player's Personal folder.
 - The stored `etag` is the version: it changes when the bytes change. Reading the bytes needs read on the asset and supports conditional and ranged requests, so audio and video stream; an upload past `FILE_MAX_BYTES` is refused.
-- An attachment needs read on the asset and write on the row it attaches to.
+- An attachment needs read on the asset and write on the row it attaches to, checked through claimius for the player who attaches; a state import attaches as the record's `user_id`, the player who attached it where it was exported.
 - An address held on a row is rendered with `StoredImage`, never a bare `<img src>`.
 
 ## AI
