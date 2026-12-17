@@ -101,15 +101,15 @@ first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
 realm_named() { echo "[...document.querySelectorAll('.realm')].find((e) => e.querySelector('.realm-name').textContent.trim() === '$1')"; }
 
 sheet_tool() {
-  [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || nim click "title=\"Open the sheet's tools\"" >/dev/null
-  wait_for "document.querySelector('.dnd-shell-drop .sheet-tool') !== null" "the sheet's tools" || return 1
-  nim click "css=.dnd-shell-drop .sheet-tool >> has-text=$1" >/dev/null
+  [ "$(js "document.querySelector('.dnd-drawer-open .sheet-setting') !== null")" = "true" ] || nim click "title=\"Character settings\"" >/dev/null
+  wait_for "document.querySelector('.dnd-drawer-open .sheet-setting .sheet-tool') !== null" "the character settings" || return 1
+  nim click "css=.dnd-drawer-open .sheet-setting .sheet-tool >> has-text=$1" >/dev/null
 }
 
 sheet_layout() {
-  [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || nim click "title=\"Open the sheet's tools\"" >/dev/null
-  wait_for "document.querySelector('.dnd-shell-drop [title^=\"$1:\"]') !== null" "the $1 layout in the sheet's tools" || return 1
-  nim click "css=.dnd-shell-drop [title^=\"$1:\"]" >/dev/null
+  [ "$(js "document.querySelector('.dnd-drawer-open .sheet-setting') !== null")" = "true" ] || nim click "title=\"Character settings\"" >/dev/null
+  wait_for "document.querySelector('.dnd-drawer-open .sheet-setting [title^=\"$1:\"]') !== null" "the $1 layout in the character settings" || return 1
+  nim click "css=.dnd-drawer-open .sheet-setting [title^=\"$1:\"]" >/dev/null
 }
 
 close_browser() {
@@ -285,7 +285,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   fi
   sheet_layout "Tabs"
   wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-board, .sheet-grid') === null" "the tabbed sheet from the layout toggle"
-  sheet_tool "Choose the portrait frame"
+  sheet_tool "Portrait frame"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Portrait frame'" "the frame dialog from the sheet's tools"
   crown_clip="document.querySelector('.sheet-crown .dnd-portrait-glass').getAttribute('style')"
   taken="$(js "document.querySelector('.trace-lit .trace-name').textContent.trim()")"
