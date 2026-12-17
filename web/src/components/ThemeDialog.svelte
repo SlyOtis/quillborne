@@ -44,7 +44,7 @@
   <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
 {/snippet}
 
-<BaseDialog bind:isOpen title="Appearance" width="min(30rem, 94vw)">
+<BaseDialog bind:isOpen title="Appearance" description="Choose how Quillborne looks and reads; each choice takes hold the moment you make it." width="min(30rem, 94vw)">
   <div class="content">
     <section class="set-part" aria-labelledby="look-theme">
       <h3 class="set-head" id="look-theme">Theme</h3>

@@ -417,11 +417,6 @@
     border-radius: var(--radius-lg);
   }
 
-  .camp-hero-cover :global(.dnd-portrait) {
-    width: 100%;
-    aspect-ratio: auto;
-  }
-
   .camp-hero-words {
     display: flex;
     flex-direction: column;

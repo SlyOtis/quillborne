@@ -20,6 +20,7 @@
   import Shell from "$components/ui/Shell.svelte";
   import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Button from "$components/ui/Button.svelte";
 
   const {unsubscribe, ...chStore} = getCharacterStore('local')
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -116,13 +117,7 @@
         </a>
         <div class="hall-feature-body">
           <p class="dnd-label">{heroCharacter ? 'Where you left off' : 'Your campaign'}</p>
-          <div class="hall-feature-head">
-            <h2 class="hall-feature-name"><a href="/main/campaign/{heroCampaign.id}">{heroCampaign.name}</a></h2>
-            <IconBtn title="Open the campaign" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
-            {#if heroCharacter}
-              <IconBtn title="Continue as {heroCharacter.metadata.name}" onclick={() => navigate(`/main/character/${heroCharacter.id}`)}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
-            {/if}
-          </div>
+          <h2 class="hall-feature-name"><a href="/main/campaign/{heroCampaign.id}">{heroCampaign.name}</a></h2>
           {#if heroCampaign.description}
             <p class="hall-feature-lede">{heroCampaign.description}</p>
           {/if}
@@ -130,6 +125,12 @@
             <span>{heroCampaign.player_ids.length} {heroCampaign.player_ids.length === 1 ? 'player' : 'players'}</span>
             <span>{heroCampaign.character_ids.length} {heroCampaign.character_ids.length === 1 ? 'character' : 'characters'}</span>
           </p>
+          <div class="hall-feature-acts">
+            <Button variant={heroCharacter ? 'secondary' : 'primary'} title="Open {heroCampaign.name}" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}><Glyph name={ACTION_GLYPHS.open} />Open</Button>
+            {#if heroCharacter}
+              <Button variant="primary" title="Continue as {heroCharacter.metadata.name}" onclick={() => navigate(`/main/character/${heroCharacter.id}`)}><Glyph name={ACTION_GLYPHS.run} />Continue</Button>
+            {/if}
+          </div>
         </div>
       </section>
     {/if}
@@ -248,15 +249,7 @@
     margin: 0;
   }
 
-  .hall-feature-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
   .hall-feature-name {
-    flex: 1;
     min-width: 0;
     margin: 0;
     font-family: var(--font-display);
@@ -287,6 +280,13 @@
     gap: var(--space-4);
     font-size: var(--text-sm);
     color: var(--ink-faint);
+  }
+
+  .hall-feature-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
   }
 
   @container page (max-width: 640px) {

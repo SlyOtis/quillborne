@@ -120,7 +120,7 @@
 </div>
 
 {#if marker}
-  <BaseDialog isOpen title={marker.title} onClose={() => onclose?.()}>
+  <BaseDialog isOpen title={marker.title} description="Name this pin, say what is here and pick its icon; each change is kept on the map as you make it." onClose={() => onclose?.()}>
     <div class="dnd-maptools-form">
       <Field label="Title" id="pin-title-{id}">
         <input id="pin-title-{id}" value={marker.title} onchange={(e) => onput?.({ title: e.currentTarget.value })} />

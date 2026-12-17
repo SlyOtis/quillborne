@@ -753,8 +753,7 @@
         {/if}
     </div>
 
-    <BaseDialog isOpen={Boolean(draft)} onClose={() => (draft = null)} title={draft?.id ? `Edit ${draft.title || 'the spell'}` : 'Add a spell'} width="56rem">
-    <p class="draft-note">{draft?.id ? 'Change what the spell does on this sheet.' : 'Pick a spell from your list and your tables, or write one by hand.'}</p>
+    <BaseDialog isOpen={Boolean(draft)} onClose={() => (draft = null)} title={draft?.id ? `Edit ${draft.title || 'the spell'}` : 'Add a spell'} description={draft?.id ? 'Change what the spell does on this sheet; Save spell keeps it.' : 'Start from a spell you reach or fill one in by hand; Save spell puts it on this sheet.'} width="56rem">
     {#if draft && !draft.id}
         <Picker
             id="spell-pick"
@@ -1037,12 +1036,6 @@
     .setting-row:hover,
     .setting-row[aria-expanded='true'] {
         color: var(--metal-bright);
-    }
-
-    .draft-note {
-        margin: 0 0 var(--space-3);
-        font-size: var(--text-sm);
-        color: var(--ink-dim);
     }
 
     .hint {

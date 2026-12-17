@@ -759,7 +759,7 @@
 </BaseDialog>
 
 
-<BaseDialog isOpen={Boolean(imaged)} onClose={() => (imagingId = '')} title={imaged?.title ?? 'Picture'} width="min(26rem, 94vw)">
+<BaseDialog isOpen={Boolean(imaged)} onClose={() => (imagingId = '')} title={imaged?.title ?? 'Picture'} description="Give this item a picture: upload one, or copy a prompt that draws it in the sheet's style." width="min(26rem, 94vw)">
     {#if imaged}
         <div class="imaging">
             <button type="button" class="imaging-face" title="Upload a picture of {imaged.title}" onclick={() => (choosing = true)}>
@@ -797,7 +797,7 @@
     />
 {/if}
 
-<BaseDialog bind:isOpen={adding} title="Add an item" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title="Add an item" description="Search the items you reach and add one to your inventory, or write one of your own." width="min(56rem, 94vw)" maxHeight="88vh">
     <div class="picker">
         <SearchInput bind:value={filter.name} placeholder="Search the items you reach..." label="Search the items you reach" autofocus />
         <ItemFilters bind:filter facets={['source']} />
@@ -843,7 +843,7 @@
     {/snippet}
 </BaseDialog>
 
-<Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
+<Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''} description="Loot the party holds together; take it into your inventory, or remove it as lost or spent.">
     {#snippet head()}
         {#if partyDrawn}{@render itemHead(partyDrawn, true, false, true)}{/if}
     {/snippet}
@@ -863,7 +863,7 @@
     {/if}
 </Drawer>
 
-<Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
+<Drawer bind:open={drawerOpen} title={drawn?.title ?? ''} description="An item you carry; use or equip it, store it where it belongs, or remove it from your inventory.">
     {#snippet head()}
         {#if drawn}{@render itemHead(drawn, false, true, true)}{/if}
     {/snippet}
