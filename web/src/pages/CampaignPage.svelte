@@ -366,7 +366,7 @@
           {#if items.length === 0}
             <p class="camp-note">No item is kept by the campaign.</p>
           {:else}
-            <div class="dnd-cards">
+            <div class="dnd-cards dnd-cards-wide">
               {#each items.slice(0, 6) as one (one.id)}
                 <Card title={one.title} sub={getItemLine(one)} image={one.image} tone="metal" onclick={() => navigate(`/main/campaign/${campaignId}/items/${one.id}`)} />
               {/each}

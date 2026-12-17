@@ -1,21 +1,39 @@
-<script lang="ts">
-    import {format} from "date-fns";
+<script lang="ts" module>
     import {marked} from 'marked';
-    import {getRollMark, type LogItem} from "../../lib/chat";
-    import {getAuthor, rollView} from "$lib/engine";
-    let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
 
-    const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
-    const mark = $derived(logItem.type === 'roll' ? getRollMark(logItem.data) : '')
+    const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
     marked.setOptions({
         breaks: true,
         gfm: true
     });
 
+    marked.use({ renderer: { html: ({ text }) => escaped(text) } });
+
     function renderMarkdown(text: string): string {
         return marked(text) as string;
     }
+</script>
+
+<script lang="ts">
+    import {format} from "date-fns";
+    import {getRollMark, type LogItem} from "../../lib/chat";
+    import {getAuthor, rollView} from "$lib/engine";
+    import {collapse} from "$lib/collapse";
+    import Button from "$components/ui/Button.svelte";
+    let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
+
+    const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
+    const mark = $derived(logItem.type === 'roll' ? getRollMark(logItem.data) : '')
+
+    let diceOpen = $state(false)
+    let diceCut = $state(false)
+
+    function readCut(body: HTMLElement) {
+        if (!diceOpen) diceCut = body.scrollWidth > body.clientWidth + 1
+    }
+
+    const getLine = (body: HTMLElement) => parseFloat(getComputedStyle(body).lineHeight) || 0
 </script>
 
 {#snippet asked(query: string, at: Date)}
@@ -72,12 +90,18 @@
                             <span class="roll-formula">{logItem.data.formula}</span>
                         {/if}
                         {#if logItem.data.details}
-                            <span class="roll-dice">{logItem.data.details}</span>
+                            {@const dice = logItem.data.details.split(',').join(', ')}
+                            <span class="roll-dice-hold">
+                                <span class="roll-dice" class:roll-dice-open={diceOpen} title={dice} use:collapse={{ open: diceOpen, closed: getLine, onmeasure: readCut }}>{dice}</span>
+                                {#if diceCut || diceOpen}
+                                    <Button variant="plain" tone="ink" size="sm" expanded={diceOpen} onclick={() => (diceOpen = !diceOpen)}>{diceOpen ? 'Show fewer' : 'Show all'}</Button>
+                                {/if}
+                            </span>
                         {/if}
                     </span>
                 {/if}
             </span>
-            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span>{#if $rollView.times} {format(logItem.data.rolledAt, 'h:mm')}{/if}</span>
+            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span>{#if $rollView.times}<span>{format(logItem.data.rolledAt, 'h:mm')}</span>{/if}</span>
         </div>
     </li>
 {/if}
@@ -195,9 +219,28 @@
         color: var(--ink-dim);
     }
 
+    .roll-dice-hold {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-0);
+        min-width: 0;
+    }
+
     .roll-dice {
+        display: block;
+        align-self: stretch;
+        overflow: hidden;
         font-family: var(--font-mono);
+        text-overflow: ellipsis;
+        white-space: nowrap;
         color: var(--ink-faint);
+    }
+
+    .roll-dice-open {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .roll-total {
@@ -227,6 +270,8 @@
     }
 
     .roll-when {
+        display: flex;
+        gap: var(--space-1);
         align-self: start;
         font-size: var(--text-xs);
         font-variant-numeric: tabular-nums lining-nums;
@@ -286,12 +331,21 @@
     }
 
     .formatted-content :global(a[href^='#roll:']),
+    .formatted-content :global(a[href^='#page:']),
+    .formatted-content :global(a[href^='#pin:']),
     .formatted-content :global(a[href^='#player:']) {
         padding: 0 var(--space-1);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-pill);
+        background: var(--ground-veil);
+        color: var(--ink-dim);
+        text-decoration: none;
+    }
+
+    .formatted-content :global(a[href^='#roll:']:hover),
+    .formatted-content :global(a[href^='#page:']:hover),
+    .formatted-content :global(a[href^='#pin:']:hover) {
         background: var(--metal-wash);
         color: var(--metal-bright);
-        text-decoration: none;
     }
 
     .formatted-content :global(a[href^='#player:']) {

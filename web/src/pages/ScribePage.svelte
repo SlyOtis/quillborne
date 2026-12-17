@@ -55,6 +55,7 @@
   import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
+  import { getMentionTargets, getShownMaps } from '$lib/blocks'
   import { currentCampaignId } from '$lib/stores/campaign.store'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { postNotice } from '$lib/stores/ui.store'
@@ -384,7 +385,7 @@
   }
 
   let charted = $state<CampaignMap[]>([])
-  const maps = $derived(campaign && campaign.dm_id === $user?.user_id ? charted : charted.filter((one) => one.is_visible))
+  const maps = $derived(getShownMaps(charted, Boolean(campaign) && campaign?.dm_id === $user?.user_id))
 
   $effect(() => {
     const id = campaign?.id
@@ -404,11 +405,7 @@
   }
 
   async function seek(text: string): Promise<MarBlockMention[]> {
-    const named = text.toLowerCase()
-    return [
-      ...table.pages.filter((one) => one.title.toLowerCase().includes(named)).map((one) => ({ id: one.id, label: one.title, href: one.id })),
-      ...maps.filter((one) => one.title.toLowerCase().includes(named)).map((one) => ({ id: one.id, label: one.title, href: one.id, icon: 'map', type: 'map' }))
-    ]
+    return getMentionTargets(text, table.pages, maps, ['page', 'map']).map((one) => (one.kind === 'map' ? { id: one.id, label: one.label, href: one.id, icon: 'map', type: 'map' } : { id: one.id, label: one.label, href: one.id }))
   }
 
   setContext<Scribe>(KEY, {
