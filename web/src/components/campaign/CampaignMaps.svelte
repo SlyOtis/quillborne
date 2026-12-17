@@ -3,6 +3,7 @@
   import type { Campaign, CampaignMap, CampaignRecordKind, Character, MapLayer, MapMarker, MapMarkerKind } from '$lib/api/types'
   import { onDestroy, untrack } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
+  import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
   import { RESOURCES, type Entry, type Item, type Place, type Resource, type Session } from '$lib/resources'
@@ -419,7 +420,7 @@
   {/if}
 
   {#if tooled}
-  <div class="dnd-maps-tools" class:dnd-maps-tools-open={tooling} role="region" aria-label="Map tools">
+  <div class="dnd-maps-tools" role="region" aria-label="Map tools">
     <header class="dnd-maps-head">
       <Glyph name="wrench" />
       <span class="dnd-maps-head-title">Map tools</span>
@@ -431,7 +432,7 @@
       </IconBtn>
     </header>
 
-    <div class="dnd-maps-fold">
+    <div class="dnd-maps-fold" use:collapse={{ open: tooling }}>
       <div class="dnd-scroll dnd-maps-body" inert={!tooling}>
         {#if !selected}
           <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
@@ -669,7 +670,6 @@
   }
 
   .dnd-maps-tools {
-    --tools-reach: 0;
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
@@ -685,23 +685,10 @@
     overflow: hidden;
   }
 
-  .dnd-maps-tools-open {
-    --tools-reach: 100vh;
-  }
-
   .dnd-maps-fold {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    max-height: var(--tools-reach);
-    overflow: hidden;
-    transition: max-height var(--speed) var(--ease);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-maps-fold {
-      transition: none;
-    }
   }
 
   .dnd-maps-head {
