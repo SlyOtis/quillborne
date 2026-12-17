@@ -435,6 +435,14 @@ a:hover {
   box-shadow: var(--focus-ring);
 }
 
+:is(input, textarea, select, [contenteditable]):focus-visible {
+  box-shadow: none;
+}
+
+[contenteditable]:not([contenteditable='false']):focus-visible {
+  background: var(--ground-veil);
+}
+
 .dnd-surface {
   position: relative;
   background: var(--ground);
@@ -695,7 +703,8 @@ a:hover {
 
 .dnd-num:focus {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .dnd-search {
@@ -715,7 +724,8 @@ a:hover {
 
 .dnd-search:focus {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .dnd-empty {
