@@ -51,6 +51,7 @@ Never hand roll a step the justfile owns.
 - `just build-cli`, `just install-cli`, `just install-cli-completion`, `just install-cli-skill`: the `qubo` cli, its completion and its skill. `just qubo <args>` runs it from source.
 - `just build-db`: the local database image. `just migrate <args>`: smig on the local database only; no recipe reaches a deployed database.
 - `just gen-types`: tygo writes `web/src/lib/api/generated.ts` and `generated_auth.ts` from the Go models.
+- `just gen-api`: nimquery reads the running local service's spec, keeps its copy in `web/src/lib/api/spec.json` and writes the web's client beside it.
 - `just check`, `just test`, `just build`, `just vet`: the parts of `just gate`. `just walk`: the browser walk in `web/test/walk.sh`, driven through `nimon`; a page that has to be seen is driven with the `nimon` skill.
 - `just build-docker`: the image. `just preview`: the built web through Vite's preview. `just update`: the web dependencies to their latest. `just clean`: the local containers and builds.
 - `just setup <env>`, `just apps <env>`, `just domains <env>`: the Azure resources and the database of an environment, its container app, and its host name, from `.env.<env>` on the owner's word: `deploy.md`.
