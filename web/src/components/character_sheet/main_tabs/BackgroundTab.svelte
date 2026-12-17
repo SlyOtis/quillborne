@@ -238,10 +238,9 @@
     <div class="dnd-story-side">
         <Section title="Traits">
             <dl class="dnd-story-traits">
-                <div class="dnd-story-trait dnd-story-trait-field">
-                    <Field label="Alignment" id="character-alignment" inline>
-                        <input id="character-alignment" value={$info.alignment ?? ''} placeholder="Neutral Good" title="Written after the class under the name" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} />
-                    </Field>
+                <div class="dnd-story-trait">
+                    <dt><label for="character-alignment">Alignment</label></dt>
+                    <dd><input id="character-alignment" class="dnd-story-trait-value" value={$info.alignment ?? ''} placeholder="Neutral Good" title="Written after the class under the name" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} /></dd>
                 </div>
                 {#each $background.additional ?? [] as additional (additional.title)}
                     <div class="dnd-story-trait">
@@ -323,6 +322,7 @@
 
     .dnd-story-text {
         --mar-block-inset: 0;
+        --mar-block-pad-x: 0;
         max-width: 80ch;
         font-family: var(--font-prose);
         font-size: var(--text-md);
@@ -371,8 +371,27 @@
         color: var(--ink-dim);
     }
 
-    .dnd-story-trait-field {
-        display: block;
+    .dnd-story-trait-value {
+        inline-size: 100%;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        font: inherit;
+        font-weight: 600;
+        color: var(--ink);
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .dnd-story-trait-value::placeholder {
+        color: var(--ink-faint);
+    }
+
+    .dnd-story-trait-value:hover,
+    .dnd-story-trait-value:focus {
+        outline: none;
+        background: var(--ground-veil);
     }
 
     .dnd-story-trait dd b {
