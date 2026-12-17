@@ -10,7 +10,7 @@
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSlots, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -19,12 +19,10 @@
   import Chip from "$components/ui/Chip.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
-  import Fold from "$components/ui/Fold.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Picker, {type Pick} from "$components/ui/Picker.svelte";
-  import Term from "$components/ui/Term.svelte";
   import Marked from "$components/Marked.svelte";
   import Menu from "$components/ui/Menu.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -38,6 +36,7 @@
   const rules = getContext<Readable<RulesState>>('rules')
 
   const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  const ORDINALS = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th']
   const KINDS = [
     {id: 'prepared', title: 'Prepared'},
     {id: 'attack', title: 'Attack'},
@@ -67,10 +66,15 @@
     {key: 'used', label: 'Last used', width: 'minmax(7em, 1fr)', sortable: true}
   ]
 
-  const level = $derived($query.get('spellLevel') ?? '')
-  const kind = $derived($query.get('spellKind') ?? '')
-  const castTime = $derived($query.get('spellCast') ?? '')
-  const caster = $derived($query.get('spellClass') ?? '')
+  const getPicks = (key: string) => ($query.get(key) ?? '').split(',').filter(Boolean)
+  const levels = $derived(getPicks('spellLevel'))
+  const kindsPicked = $derived(getPicks('spellKind'))
+  const castTimes = $derived(getPicks('spellCast'))
+  const casterPicked = $derived(getPicks('spellClass'))
+
+  function putPicks(key: string, next: string[]) {
+    putQuery({[key]: next.includes('') || next.length === 0 ? null : next.join(',')})
+  }
   const asked = $derived(($query.get('spellSearch') ?? '').trim().toLowerCase())
   const order = $derived($query.get('spellSort') ?? '')
   const falling = $derived($query.get('spellOrder') === 'desc')
@@ -78,6 +82,8 @@
   const chosenTerms = $derived(getQueryTerms($query, 'spellTerm'))
   let opened = $state<Record<string, boolean>>({})
   let statted = $state<Record<string, boolean>>({})
+  let shut = $state<Record<string, boolean>>({library: true})
+  let pickLevel = $state<number | null>(null)
 
   const SCHOOL_GLYPHS: Record<string, GlyphName> = {
     abjuration: 'shield',
@@ -90,34 +96,31 @@
     transmutation: 'leaf'
   }
 
-  type SpellTerm = {key: string, label: string, tone: 'metal' | 'ink'}
+  type SpellChip = {label: string, metal: boolean}
 
   const getSchoolGlyph = (school?: string): GlyphName => SCHOOL_GLYPHS[(school ?? '').trim().toLowerCase()] ?? 'sparkles'
 
-  const getTermKey = (label: string) => label.replace(/,\s*/g, ' ').trim()
+  const getCastTitle = (castingTime: string) => CASTS.find(one => one.id === getCastingKind(castingTime))?.title ?? castingTime
 
-  const getTermLine = (labels: string[], metal = '') =>
-    labels.filter(Boolean).map((label): SpellTerm => ({key: getTermKey(label), label, tone: label === metal ? 'metal' : 'ink'}))
-
-  function getTerms(spell: CharacterSpell): SpellTerm[][] {
+  function getChips(spell: CharacterSpell): SpellChip[] {
     const row = rows.get(spell.spell_id ?? '')
     const cast = getCasting(spell)
     const owner = lines.find(line => line.id === spell.class)
+    const time = row?.casting_time ? [getCastTitle(row.casting_time), spell.level === 0 ? 'At will' : ''].filter(Boolean).join(' · ') : ''
     return [
-      getTermLine([row?.casting_time ?? '', row?.range_area ?? '', row?.duration ?? '', row?.components.join(', ') ?? '', spell.concentration ? 'Concentration' : '', isRitual(spell) ? 'Ritual' : ''], row?.casting_time ?? ''),
-      getTermLine([
-        spell.school ?? '',
-        owner?.title ?? '',
-        spell.attack ? `${sign(cast.attack)} to hit` : '',
-        spell.save ? `${spell.save.toUpperCase()} save DC ${cast.saveDc}` : '',
-        spell.damage?.[0] ? renderDamage(spell.damage[0]) : '',
-        spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : '',
-        spell.alwaysPrepared ? 'Always prepared' : ''
-      ])
-    ].filter(line => line.length)
+      {label: time, metal: true},
+      {label: spell.concentration ? 'Concentration' : '', metal: false},
+      {label: isRitual(spell) ? 'Ritual' : '', metal: false},
+      {label: spell.alwaysPrepared ? 'Always prepared' : '', metal: false},
+      {label: spell.attack ? `${sign(cast.attack)} to hit` : '', metal: false},
+      {label: spell.save ? `${spell.save.toUpperCase()} save DC ${cast.saveDc}` : '', metal: false},
+      {label: owner?.title ?? '', metal: false}
+    ].filter(chip => chip.label)
   }
 
-  const putTerm = (key: string) => putQueryTerm('spellTerm', key)
+  const getQuiet = (cast: string, range: string, duration: string) => [cast ? getCastTitle(cast) : '', range, duration].filter(Boolean).join(' · ')
+
+  const putTerm = (label: string) => putQueryTerm('spellTerm', label)
 
   const isKind = (spell: CharacterSpell, id: string) =>
     id === 'prepared' ? spell.prepared || Boolean(spell.alwaysPrepared)
@@ -198,6 +201,7 @@
   })
 
   const attributes = $derived($rules.system?.attributes ?? [])
+  const ability = $derived(attributes.find(one => one.id === ($info.spells?.modifier ?? '')))
   const saveDc = $derived($rules.resolved?.scope['derived.spellSaveDc'])
   const attack = $derived($rules.resolved?.scope['derived.spellAttack'] ?? 0)
   const spellcasting = $derived($info.spells ?? {modifier: '', slots: {}})
@@ -210,9 +214,9 @@
   const kinds = $derived(QUALITIES.filter(one => ($spells ?? []).some(spell => isKind(spell, one.id))))
 
   const shown = $derived(($spells ?? [])
-    .filter(spell => (level === '' || String(spell.level ?? 0) === level) && (!kind || isKind(spell, kind)) && (!castTime || isKind(spell, castTime)) && (!caster || spell.class === caster))
+    .filter(spell => (levels.length === 0 || levels.includes(String(spell.level ?? 0))) && (kindsPicked.length === 0 || kindsPicked.some(one => isKind(spell, one))) && (castTimes.length === 0 || castTimes.some(one => isKind(spell, one))) && (casterPicked.length === 0 || casterPicked.includes(spell.class ?? '')))
     .filter(spell => !asked || [spell.title, spell.school, spell.description].some(text => text?.toLowerCase().includes(asked)))
-    .filter(spell => chosenTerms.length === 0 || chosenTerms.every(key => getTerms(spell).flat().some(term => term.key === key)))
+    .filter(spell => chosenTerms.length === 0 || chosenTerms.every(label => getChips(spell).some(chip => chip.label === label)))
     .sort((a, b) => {
       const by = order === 'name' ? a.title.localeCompare(b.title) : order === 'used' ? (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '') : 0
       return falling ? -by : by
@@ -356,11 +360,13 @@
   const pickable = $derived<Pick[]>(
     reached
       .filter(one => !($spells ?? []).some(spell => spell.spell_id === one.id))
+      .filter(one => pickLevel === null || one.level === pickLevel)
       .map(one => ({id: one.id, mark: 'spell', word: getSpellLevel(one.level), name: one.name}))
   )
 
-  async function openBlank() {
-    draft = blank()
+  async function openBlank(level?: number) {
+    draft = level === undefined ? blank() : {...blank(), level}
+    pickLevel = level ?? null
     note = ''
     try {
       reached = await getReachedSpells(await getCampaigns())
@@ -428,25 +434,51 @@
   }
   const isRitual = (spell: CharacterSpell) => Boolean(spell.ritual || rows.get(spell.spell_id ?? '')?.is_ritual)
 
-  const LIBRARY_CASTS = CASTS
-  let libraryOpen = $state(false)
-  const libraryClass = $derived($query.get('libraryClass') ?? '')
-  const libraryLevel = $derived($query.get('libraryLevel') ?? '')
-  const libraryCast = $derived($query.get('libraryCast') ?? '')
   const highestSlot = $derived(Math.max(0, ...LEVELS.filter(one => (spellcasting.slots?.[one] ?? 0) > 0)))
   const isLocked = (one: Spell) => one.level > highestSlot
   const unheld = $derived(reached.filter(one => !($spells ?? []).some(spell => spell.spell_id === one.id || spell.title.toLowerCase() === one.name.toLowerCase())))
-  const library = $derived(unheld.filter(one =>
-    (!libraryClass || one.classes.some(word => word.toLowerCase() === libraryClass.toLowerCase()))
-    && (libraryLevel === 'locked' ? isLocked(one) : libraryLevel === '' || String(one.level) === libraryLevel)
-    && (!libraryCast || getCastingKind(one.casting_time) === libraryCast)
-  ))
-  const libraryLevels = $derived([0, ...LEVELS].filter(one => unheld.some(spell => spell.level === one)))
-  const libraryGroups = $derived(libraryLevels.map(one => ({level: one, entries: library.filter(spell => spell.level === one)})).filter(group => group.entries.length))
+
+  function getLibraryChips(one: Spell): SpellChip[] {
+    const time = one.casting_time ? [getCastTitle(one.casting_time), one.level === 0 ? 'At will' : ''].filter(Boolean).join(' · ') : ''
+    return [
+      {label: time, metal: true},
+      {label: one.is_concentration ? 'Concentration' : '', metal: false},
+      {label: one.is_ritual ? 'Ritual' : '', metal: false},
+      ...one.classes.map(word => ({label: word, metal: false}))
+    ].filter(chip => chip.label)
+  }
+
+  const isLibraryKind = (one: Spell, id: string) =>
+    id === 'concentration' ? one.is_concentration : id === 'ritual' ? one.is_ritual : getCastingKind(one.casting_time) === id
+
+  const library = $derived(unheld
+    .filter(one => (levels.length === 0 || levels.includes(String(one.level))) && (kindsPicked.length === 0 || kindsPicked.some(id => isLibraryKind(one, id))) && (castTimes.length === 0 || castTimes.some(id => getCastingKind(one.casting_time) === id)))
+    .filter(one => casterPicked.length === 0 || classes.filter(entry => casterPicked.includes(entry.id)).some(entry => one.classes.some(word => word.toLowerCase() === entry.title.toLowerCase())))
+    .filter(one => !asked || [one.name, one.school].some(text => text?.toLowerCase().includes(asked)))
+    .filter(one => chosenTerms.length === 0 || chosenTerms.every(label => getLibraryChips(one).some(chip => chip.label === label)))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)))
+  const libraryRows = $derived<TableRow[]>(library.map(one => ({
+    id: one.id,
+    title: one.name,
+    level: one.level > 0 ? one.level : 'Cantrip',
+    school: one.school ?? '',
+    cast: one.casting_time,
+    range: one.range_area,
+    duration: one.duration,
+    components: one.components.join(', '),
+    resolve: '',
+    damage: '',
+    used: ''
+  })))
+
+  function getAddLabel(level: number): string {
+    if (level === 0) return counts.some(one => one.cantripsMax !== undefined && one.cantrips < one.cantripsMax) ? 'Add a cantrip' : ''
+    return (spellcasting.slots?.[level] ?? 0) > 0 && counts.some(one => one.prepares !== undefined && one.prepared < one.prepares) ? `Prepare a level ${level} spell` : ''
+  }
 
   async function openLibrary() {
-    libraryOpen = !libraryOpen
-    if (!libraryOpen || reached.length) return
+    shut = {...shut, library: !shut.library}
+    if (shut.library || reached.length) return
     try {
       reached = await getReachedSpells(await getCampaigns())
     } catch (reason) {
@@ -455,65 +487,182 @@
   }
 </script>
 
+{#snippet card(spell: CharacterSpell)}
+    {@const open = getOpenSlots(spell)}
+    {@const free = getFree(spell)}
+    {@const line = getCastLine(spell)}
+    {@const row = rows.get(spell.spell_id ?? '')}
+    <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
+        <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
+        <span class="spell-name">
+            <b class="spell-label" title={spell.title}>{spell.title}</b>
+        </span>
+        <span class="spell-acts">
+            <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
+                <Glyph name="info" />
+            </IconBtn>
+            {#if spell.attack}
+                <IconBtn title="Attack only: roll to hit for {spell.title}, no slot spent" onclick={() => rollSpellAttack(spell)}>
+                    <Glyph name="bullseye" />
+                </IconBtn>
+            {/if}
+            {#if spell.damage?.length}
+                <IconBtn title="Damage only: roll the damage of {spell.title}, no slot spent" onclick={() => rollSpellDamage(spell)}>
+                    <Glyph name="flame" />
+                </IconBtn>
+            {/if}
+            <Menu
+                label="More for {spell.title}"
+                glyph="morevert"
+                groups={[{title: spell.title, items: [
+                    ...(spell.level > 0 && open.length > 1 ? open.map(level => ({value: `slot:${level}`, label: `Cast with a level ${level} slot`, on: level === getSlot(spell)})) : []),
+                    ...(free && free.left > 0 ? [{value: 'free', label: `Cast free from ${free.title}, ${free.left} left`}] : []),
+                    ...(isRitual(spell) && spell.level > 0 ? [{value: 'ritual', label: 'Cast as a ritual, no slot'}] : []),
+                    ...(spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell)) ? [] : [{value: 'prepare', label: spell.prepared ? 'Unprepare' : 'Prepare'}]),
+                    {value: 'edit', label: 'Edit the spell'},
+                    {value: 'remove', label: 'Remove the spell'}
+                ]}]}
+                onpick={value => value.startsWith('slot:') ? (picked = {...picked, [spell.id]: value.slice(5)}, cast(spell)) : value === 'free' ? cast(spell, true) : value === 'ritual' ? castRitual(spell) : value === 'prepare' ? putPrepared(spell) : value === 'edit' ? openSpell(spell) : deleteSpell(spell.id)}
+            />
+            <FrameBtn
+                filled
+                title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"
+                disabled={spell.level > 0 && !open.length}
+                onclick={() => cast(spell)}
+            >
+                <Glyph name="sparkles" />
+            </FrameBtn>
+        </span>
+        {@render chips(getChips(spell))}
+        {#if row}
+            <span class="spell-quiet">{getQuiet(row.casting_time, row.range_area, row.duration)}</span>
+        {/if}
+        <span class="spell-foot">
+            <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
+            <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
+                <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
+            </div>
+            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
+                <span class="spell-prepared dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
+            {/if}
+        </span>
+        {#if opened[spell.id]}
+            <div class="spell-detail">
+                <dl class="dnd-facts">
+                    <dt>Level</dt><dd>{spell.level > 0 ? spell.level : 'Cantrip'}</dd>
+                    {#if spell.school}<dt>School</dt><dd>{spell.school}</dd>{/if}
+                    {#if row?.casting_time}<dt>Casting time</dt><dd>{row.casting_time}{row.is_ritual ? ', or as a ritual' : ''}</dd>{/if}
+                    {#if row?.range_area}<dt>Range</dt><dd>{row.range_area}</dd>{/if}
+                    {#if row?.duration}<dt>Duration</dt><dd>{row.is_concentration ? `Concentration, ${row.duration}` : row.duration}</dd>{/if}
+                    {#if row?.components.length}<dt>Components</dt><dd>{row.components.join(', ')}{row.components.includes('M') && row.material.trim() ? ` (${row.material.trim()})` : ''}</dd>{/if}
+                    {#if line}<dt>Cast</dt><dd>{line}</dd>{/if}
+                    {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
+                    {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
+                    {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
+                    {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
+                    {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
+                    {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
+                </dl>
+                {#if spell.description}<Marked content={spell.description} />{/if}
+            </div>
+        {/if}
+    </li>
+{/snippet}
+
+{#snippet libraryCard(one: Spell)}
+    {@const locked = isLocked(one)}
+    {@const owner = getPreparingClass(counts, one.classes, one.level)}
+    <li class="spell" class:spell-locked={locked}>
+        <span class="spell-school" title={one.school || 'Spell'}><Glyph name={getSchoolGlyph(one.school)} /></span>
+        <span class="spell-name">
+            <b class="spell-label" title={one.name}>{one.name}</b>
+        </span>
+        <span class="spell-acts">
+            <IconBtn title={locked ? `${one.name} needs a level ${one.level} slot` : owner === null ? `No class that casts ${one.name} has room. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first` : `Add ${one.name} to the sheet`} disabled={locked || owner === null} onclick={() => postPrepared(one)}>
+                <Glyph name="add" />
+            </IconBtn>
+        </span>
+        {@render chips(getLibraryChips(one))}
+        <span class="spell-quiet">{[getQuiet(one.casting_time, one.range_area, one.duration), locked ? `Needs a level ${one.level} slot` : ''].filter(Boolean).join(' · ')}</span>
+    </li>
+{/snippet}
+
+{#snippet slotRow(level: number)}
+    {@const max = spellcasting.slots?.[level] ?? 0}
+    {@const left = Math.max(0, max - (spellcasting.expended?.[level] ?? 0))}
+    {#if max > 0}
+        <div class="slot-row">
+            <span class="slot-level">{ORDINALS[level]}</span>
+            <span class="slot-pips">
+                {#each Array.from({length: max}, (_, at) => at) as at (at)}
+                    <IconBtn title="{at < left ? 'Spend' : 'Restore'} a level {level} slot" onclick={() => putSlots(max - (at < left ? at : at + 1), level)}>
+                        <span class="slot-pip" class:slot-pip-on={at < left}></span>
+                    </IconBtn>
+                {/each}
+            </span>
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet chips(list: SpellChip[])}
+    {#if list.length}
+        <span class="spell-chips">
+            {#each list as chip (chip.label)}
+                <Chip outline tone={chip.metal ? 'metal' : undefined} on={chosenTerms.includes(chip.label)} onclick={() => putTerm(chip.label)}>{chip.label}</Chip>
+            {/each}
+        </span>
+    {/if}
+{/snippet}
+
+{#snippet fold(id: string, title: string)}
+    <IconBtn title="{shut[id] ? 'Open' : 'Close'} {title}" expanded={!shut[id]} onclick={() => (shut = {...shut, [id]: !shut[id]})}><Glyph name={shut[id] ? 'unfold' : 'fold'} /></IconBtn>
+{/snippet}
+
 <div class="root">
     <div class="casting dnd-frame">
-    <Section title="Spellcasting">
-    <dl class="figures">
-            <div class="figure figure-pick">
-                <dt><label for="spell-ability-tile">Ability</label></dt>
-                <dd>
-                    <Dropdown
-                        id="spell-ability-tile"
-                        label="Spellcasting ability"
-                        value={spellcasting.modifier}
-                        options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: `${attribute.short} ${sign($rules.resolved?.scope[`mod.${attribute.id}`] ?? 0)}`}))]}
-                        onchange={putModifier}
-                    />
-                </dd>
+        <dl class="figures">
+            <div class="figure dnd-frame dnd-frame-sm">
+                <dt>Ability</dt>
+                <dd class="figure-word">{ability ? `${ability.short.charAt(0)}${ability.short.slice(1).toLowerCase()} ${sign($rules.resolved?.scope[`mod.${ability.id}`] ?? 0)}` : 'None'}</dd>
             </div>
-            {#each lines as line (line.id)}
-                <div class="figure">
-                    <dt>{line.title}</dt>
-                    <dd>DC {line.saveDc} · {sign(line.attack)}</dd>
-                    {#if line.note}<small>{line.note}</small>{/if}
-                </div>
-            {:else}
-                <div class="figure"><dt>Save DC</dt><dd>{saveDc ?? '--'}</dd></div>
-                <div class="figure"><dt>Attack</dt><dd>{sign(attack)}</dd></div>
+            <div class="figure dnd-frame dnd-frame-sm"><dt>Save DC</dt><dd>{lines[0]?.saveDc ?? saveDc ?? '--'}</dd></div>
+            <div class="figure dnd-frame dnd-frame-sm"><dt>Attack</dt><dd>{sign(lines[0]?.attack ?? attack)}</dd></div>
+            {#each lines.slice(1) as line (line.id)}
+                <div class="figure dnd-frame dnd-frame-sm" title={line.note || undefined}><dt>{line.title}</dt><dd>{line.saveDc} / {sign(line.attack)}</dd></div>
             {/each}
         </dl>
-    {#if counts.length}
-            <ul class="counts">
-                {#each counts as one (one.id)}
-                    <li><span>{one.title} prepared</span><b>{one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''}</b></li>
-                    <li><span>{one.title} cantrips</span><b>{one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</b></li>
-                {/each}
-            </ul>
-        {/if}
-    <div class="slots">
-        {#each LEVELS as level (level)}
-            <AdditionalSlots {level} />
-        {/each}
-        <AdditionalSlots />
-    </div>
-        <p class="hint">Press a pip to spend a slot, press it again to get it back. Slots return on a long rest; cantrips are unlimited, and a ritual costs no slot but takes ten minutes longer.</p>
-    </Section>
-    <button type="button" class="setting-row" aria-expanded={setting} onclick={() => (setting = !setting)}>
-        <span>Ability, casting classes and slots per level</span>
-        <Glyph name={setting ? 'fold' : 'unfold'} />
-    </button>
-    <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
-    <div class="setting">
-    <Field label="Spellcasting ability" id="spell-ability">
-            <Dropdown
-                id="spell-ability"
-                label="Spellcasting ability"
-                value={spellcasting.modifier}
-                options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))]}
-                onchange={putModifier}
-            />
-        </Field>
-    <Section title="Casting classes">
+        <span class="casting-label">Spell slots</span>
+        <div class="slots">
+            {#each LEVELS as level (level)}
+                {@render slotRow(level)}
+            {/each}
+            <AdditionalSlots />
+        </div>
+        <p class="hint">Tap a pip to spend a slot, tap again to get it back. Slots return on a long rest. Cantrips are unlimited. Ritual spells cost no slot but take 10 extra minutes.</p>
+        <button type="button" class="setting-row" aria-expanded={setting} onclick={() => (setting = !setting)}>
+            <span class="casting-label">Casting setup</span>
+            <Glyph name={setting ? 'fold' : 'unfold'} />
+        </button>
+        <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
+            <div class="setting">
+                <Field label="Spellcasting ability" id="spell-ability">
+                    <Dropdown
+                        id="spell-ability"
+                        label="Spellcasting ability"
+                        value={spellcasting.modifier}
+                        options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))]}
+                        onchange={putModifier}
+                    />
+                </Field>
+                {#if counts.length}
+                    <ul class="counts">
+                        {#each counts as one (one.id)}
+                            <li><span>{one.title} prepared</span><b>{one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''}</b></li>
+                            <li><span>{one.title} cantrips</span><b>{one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</b></li>
+                        {/each}
+                    </ul>
+                {/if}
+                <span class="casting-label">Casting classes</span>
         <div class="classes">
             {#each classes as one (one.id)}
                 <div class="class-row">
@@ -553,29 +702,26 @@
             {/each}
             <Button variant="plain" size="sm" onclick={postClass}>Add a casting class</Button>
         </div>
-    </Section>
-    <Section title="Slots per level">
-        <div class="maxima">
-            {#each LEVELS as level (level)}
-                <Field label="Level {level}" id="slot-max-{level}">
-                    <input
-                        id="slot-max-{level}"
-                        type="number"
-                        min="0"
-                        value={spellcasting.slots?.[level] ?? 0}
-                        onchange={event => putSlotMax(level, event)}
-                    />
-                </Field>
-            {/each}
+                <span class="casting-label">Slots per level</span>
+                <div class="maxima">
+                    {#each LEVELS as level (level)}
+                        <Field label="Level {level}" id="slot-max-{level}">
+                            <input
+                                id="slot-max-{level}"
+                                type="number"
+                                min="0"
+                                value={spellcasting.slots?.[level] ?? 0}
+                                onchange={event => putSlotMax(level, event)}
+                            />
+                        </Field>
+                    {/each}
+                </div>
+                {#if spentSlots}
+                    <p class="spent">Slots spent: {spentSlots}</p>
+                {/if}
+            </div>
         </div>
-    </Section>
-    {#if spentSlots}
-        <p class="spent">Slots spent: {spentSlots}</p>
-    {/if}
     </div>
-    </div>
-    </div>
-
 
     <div class="book">
     <div class="bar">
@@ -584,11 +730,11 @@
         </span>
         <ToggleGroup label="View">
             {#snippet actions()}
-                <Dropdown label="Level" glyph="sortnumericup" value={level} options={[{value: '', label: 'All levels'}, ...held.map(one => ({value: String(one), label: one === 0 ? 'Cantrips' : `Level ${one}`}))]} onchange={(next) => putQuery({spellLevel: next || null})} />
-                <Dropdown label="Kind" glyph="blocks" value={kind} options={[{value: '', label: 'Any kind'}, ...kinds.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellKind: next || null})} />
-                <Dropdown label="Cast time" glyph="clock" value={castTime} options={[{value: '', label: 'Any cast time'}, ...CASTS.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellCast: next || null})} />
+                <Dropdown label="Level" glyph="sortnumericup" values={levels} options={[{value: '', label: 'All levels'}, ...[0, ...LEVELS].map(one => ({value: String(one), label: one === 0 ? 'Cantrips' : `Level ${one}`}))]} onpick={(next) => putPicks('spellLevel', next.includes('') && !levels.includes('') ? [] : next)} />
+                <Dropdown label="Kind" glyph="blocks" values={kindsPicked} options={[{value: '', label: 'Any kind'}, ...QUALITIES.map(one => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('spellKind', next.includes('') ? [] : next)} />
+                <Dropdown label="Cast time" glyph="clock" values={castTimes} options={[{value: '', label: 'Any cast time'}, ...CASTS.map(one => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('spellCast', next.includes('') ? [] : next)} />
                 {#if classes.length > 1}
-                    <Dropdown label="Class" glyph="group" value={caster} options={[{value: '', label: 'Every class'}, ...classes.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellClass: next || null})} />
+                    <Dropdown label="Class" glyph="group" values={casterPicked} options={[{value: '', label: 'Every class'}, ...classes.map(one => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('spellClass', next.includes('') ? [] : next)} />
                 {/if}
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({spellSort: next || null})} />
                 <IconBtn title={falling ? 'Sorted falling: sort rising' : 'Sorted rising: sort falling'} onclick={() => putQuery({spellOrder: falling ? null : 'desc'})}><Glyph name={falling ? 'arrowdown' : 'arrowup'} /></IconBtn>
@@ -598,11 +744,11 @@
         </ToggleGroup>
         {#if chosenTerms.length}
             <span class="bar-terms" role="group" aria-label="Showing">
-                {#each chosenTerms as key (key)}
+                {#each chosenTerms as label (label)}
                     <Chip on>
-                        {key}
+                        {label}
                         {#snippet action()}
-                            <IconBtn title="Stop showing only {key}" onclick={() => putTerm(key)}><Glyph name="close" /></IconBtn>
+                            <IconBtn title="Stop showing only {label}" onclick={() => putTerm(label)}><Glyph name="close" /></IconBtn>
                         {/snippet}
                     </Chip>
                 {/each}
@@ -762,122 +908,39 @@
         <span class="note" role="status">{note}</span>
     {/if}
 
+    <div class="list">
     {#if table}
         <Table columns={COLUMNS} rows={tableRows} emptyMessage={($spells ?? []).length ? 'No spells match.' : 'No spells yet.'} onrow={(row) => (opened = {...opened, [row.id]: !opened[row.id]})} />
     {:else}
-    <div class="list">
-        <span class="list-acts"><IconBtn title="Add a spell" onclick={openBlank}><Glyph name="add" /></IconBtn></span>
         {#each groups as group (group.level)}
-            <Section title={group.level === -1 ? 'Spells' : group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
-            <ul>
-                {#each group.entries as spell (spell.id)}
-                    {@const open = getOpenSlots(spell)}
-                    {@const free = getFree(spell)}
-                    {@const line = getCastLine(spell)}
-                    {@const row = rows.get(spell.spell_id ?? '')}
-                    <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
-                        <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
-                        <span class="spell-name">
-                            <b class="spell-label" title={spell.title}>{spell.title}</b>
-                        </span>
-                        <span class="spell-acts">
-                            {#if !spell.alwaysPrepared}
-                                <IconBtn
-                                    title={!spell.prepared && !hasRoom(spell) ? `No room to prepare ${spell.title}: unprepare a spell of its class first` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
-                                    disabled={!spell.prepared && !hasRoom(spell)}
-                                    onclick={() => putPrepared(spell)}
-                                >
-                                    <Glyph name={spell.prepared ? 'close' : 'add'} />
-                                </IconBtn>
-                            {/if}
-                            <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
-                                <Glyph name="info" />
-                            </IconBtn>
-                            {#if spell.attack}
-                                <IconBtn title="Attack only: roll to hit for {spell.title}, no slot spent" onclick={() => rollSpellAttack(spell)}>
-                                    <Glyph name="bullseye" />
-                                </IconBtn>
-                            {/if}
-                            {#if spell.damage?.length}
-                                <IconBtn title="Damage only: roll the damage of {spell.title} again, no slot spent" onclick={() => rollSpellDamage(spell)}>
-                                    <Glyph name="droplet" />
-                                </IconBtn>
-                            {/if}
-                            {#if isRitual(spell) && spell.level > 0}
-                                <IconBtn title="Cast {spell.title} as a ritual: no slot, ten minutes longer" onclick={() => castRitual(spell)}>
-                                    <Glyph name="scroll" />
-                                </IconBtn>
-                            {/if}
-                            {#if free}
-                                <IconBtn title="Cast {spell.title} free from {free.title}, {free.left} left" count={free.left} disabled={free.left === 0} onclick={() => cast(spell, true)}>
-                                    <Glyph name="star" />
-                                </IconBtn>
-                            {/if}
-                            {#if spell.level > 0 && open.length > 1}
-                                <Menu
-                                    label="Cast {spell.title}"
-                                    title="Cast {spell.title}: pick the slot"
-                                    glyph="sparkles"
-                                    groups={[{title: 'Cast with a slot', items: open.map(level => ({value: String(level), label: `Level ${level}`, on: level === getSlot(spell)}))}]}
-                                    onpick={value => { picked = {...picked, [spell.id]: value}; cast(spell) }}
-                                />
-                            {:else}
-                                <FrameBtn
-                                    title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"
-                                    disabled={spell.level > 0 && !open.length}
-                                    onclick={() => cast(spell)}
-                                >
-                                    <Glyph name="sparkles" />
-                                </FrameBtn>
-                            {/if}
-                            <Menu
-                                label="More for {spell.title}"
-                                glyph="more"
-                                groups={[{title: spell.title, items: [{value: 'edit', label: 'Edit the spell'}, {value: 'remove', label: 'Remove the spell'}]}]}
-                                onpick={value => value === 'edit' ? openSpell(spell) : deleteSpell(spell.id)}
-                            />
-                        </span>
-                        <span class="spell-foot">
-                            {#each getTerms(spell) as terms, at (at)}
-                                <span class="spell-terms">
-                                    {#each terms as term, index (term.key)}{#if index > 0}<span class="spell-dot" aria-hidden="true"> · </span>{/if}<Term label={term.label} tone={term.tone} on={chosenTerms.includes(term.key)} title={chosenTerms.includes(term.key) ? `Stop showing only ${term.label}` : `Show only spells with ${term.label}`} onclick={() => putTerm(term.key)} />{/each}
-                                </span>
-                            {/each}
-                            <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
-                            <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
-                                <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
-                            </div>
-                            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
-                                <span class="spell-prepared dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
-                            {/if}
-                        </span>
-                        {#if opened[spell.id]}
-                            <div class="spell-detail">
-                                <dl class="dnd-facts">
-                                    <dt>Level</dt><dd>{spell.level > 0 ? spell.level : 'Cantrip'}</dd>
-                                    {#if spell.school}<dt>School</dt><dd>{spell.school}</dd>{/if}
-                                    {#if row?.casting_time}<dt>Casting time</dt><dd>{row.casting_time}{row.is_ritual ? ', or as a ritual' : ''}</dd>{/if}
-                                    {#if row?.range_area}<dt>Range</dt><dd>{row.range_area}</dd>{/if}
-                                    {#if row?.duration}<dt>Duration</dt><dd>{row.is_concentration ? `Concentration, ${row.duration}` : row.duration}</dd>{/if}
-                                    {#if row?.components.length}<dt>Components</dt><dd>{row.components.join(', ')}{row.components.includes('M') && row.material.trim() ? ` (${row.material.trim()})` : ''}</dd>{/if}
-                                    {#if line}<dt>Cast</dt><dd>{line}</dd>{/if}
-                                    {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
-                                    {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
-                                    {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
-                                    {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
-                                    {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
-                                    {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
-                                </dl>
-                                {#if spell.description}<Marked content={spell.description} />{/if}
-                            </div>
-                        {/if}
-                    </li>
-                {/each}
-            </ul>
+            {@const id = `level-${group.level}`}
+            {@const title = group.level === -1 ? 'Spells' : group.level === 0 ? 'Cantrips' : `Level ${group.level}`}
+            {@const add = group.level >= 0 ? getAddLabel(group.level) : ''}
+            <Section {title} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
+                {#snippet actions()}
+                    <IconBtn title={group.level === -1 ? 'Add a spell' : group.level === 0 ? 'Add a cantrip' : `Add a level ${group.level} spell`} onclick={() => openBlank(group.level === -1 ? undefined : group.level)}><Glyph name="add" /></IconBtn>
+                    {@render fold(id, title)}
+                {/snippet}
+                <div class="dnd-unfold" class:dnd-unfold-open={!shut[id]} inert={shut[id]} style:--unfold-reach="calc(var(--space-8) * 60)">
+                <ul>
+                    {#each group.entries as spell (spell.id)}
+                        {@render card(spell)}
+                    {/each}
+                    {#if add}
+                        <li>
+                            <button type="button" class="spell spell-add" onclick={() => openBlank(group.level)}>
+                                <span class="spell-school"><Glyph name="add" /></span>
+                                <span class="spell-name"><b class="spell-label">{add}</b></span>
+                            </button>
+                        </li>
+                    {/if}
+                </ul>
+                </div>
             </Section>
         {:else}
             <span class="note">No spells yet.</span>
         {/each}
+    {/if}
         {#each casters as item (item.id)}
             <Section title={item.title}>
             {#if item.grants.charges.max > 0 && $rules.system}
@@ -897,72 +960,36 @@
                             <b>{spell.name}</b>
                             <span class="spell-sub">{getItemSpellLine(spell)}</span>
                         </span>
-                        <IconBtn title="Cast {spell.name} from {item.title}" disabled={getChargesLeft(item) < spell.charges} onclick={() => castFrom(item, spell)}>
-                            <Glyph name="sparkles" />
-                        </IconBtn>
+                        <span class="spell-acts">
+                            <FrameBtn filled title="Cast {spell.name} from {item.title}" disabled={getChargesLeft(item) < spell.charges} onclick={() => castFrom(item, spell)}>
+                                <Glyph name="sparkles" />
+                            </FrameBtn>
+                        </span>
                     </li>
                 {/each}
             </ul>
             </Section>
         {/each}
-    </div>
-    {/if}
 
-    <Section title="Spell library">
-        {#snippet actions()}
-            <IconBtn title={libraryOpen ? 'Close the spell library' : 'Open the spell library'} expanded={libraryOpen} onclick={openLibrary}><Glyph name={libraryOpen ? 'fold' : 'unfold'} /></IconBtn>
-        {/snippet}
-        {#if libraryOpen}
-        <div class="library">
-            <p class="note">Spells from your own list and your tables that are not on the sheet. A spell is locked until you hold a slot of its level.</p>
-            <div class="filters">
-                {#if classes.length}
-                    <span class="filter" role="group" aria-label="Library class">
-                        <Chip on={libraryClass === ''} onclick={() => putQuery({libraryClass: null})}>All</Chip>
-                        {#each classes as one (one.id)}
-                            <Chip on={libraryClass === one.title} onclick={() => putQuery({libraryClass: libraryClass === one.title ? null : one.title})}>{one.title}</Chip>
+        <Section title="Spell library" note={shut.library ? undefined : `${library.length} ${library.length === 1 ? 'spell' : 'spells'}`}>
+            {#snippet actions()}
+                <IconBtn title={shut.library ? 'Open the spell library' : 'Close the spell library'} expanded={!shut.library} onclick={openLibrary}><Glyph name={shut.library ? 'unfold' : 'fold'} /></IconBtn>
+            {/snippet}
+            {#if !shut.library}
+                {#if table}
+                    <Table columns={COLUMNS} rows={libraryRows} emptyMessage={reached.length ? 'Nothing in the library matches.' : 'No spells to show.'} />
+                {:else}
+                    <ul>
+                        {#each library as one (one.id)}
+                            {@render libraryCard(one)}
+                        {:else}
+                            <li class="note">{reached.length ? 'Nothing in the library matches.' : 'No spells to show.'}</li>
                         {/each}
-                    </span>
+                    </ul>
                 {/if}
-                <span class="filter" role="group" aria-label="Library level">
-                    <Chip on={libraryLevel === ''} onclick={() => putQuery({libraryLevel: null})}>All</Chip>
-                    {#each libraryLevels as one (one)}
-                        <Chip on={libraryLevel === String(one)} onclick={() => putQuery({libraryLevel: libraryLevel === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
-                    {/each}
-                    <Chip on={libraryLevel === 'locked'} onclick={() => putQuery({libraryLevel: libraryLevel === 'locked' ? null : 'locked'})}>Locked</Chip>
-                </span>
-                <span class="filter" role="group" aria-label="Library casting time">
-                    <Chip on={libraryCast === ''} onclick={() => putQuery({libraryCast: null})}>Any</Chip>
-                    {#each LIBRARY_CASTS as one (one.id)}
-                        <Chip on={libraryCast === one.id} onclick={() => putQuery({libraryCast: libraryCast === one.id ? null : one.id})}>{one.title}</Chip>
-                    {/each}
-                </span>
-            </div>
-            {#each libraryGroups as group (group.level)}
-                <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
-                <ul>
-                    {#each group.entries as one (one.id)}
-                        {@const locked = isLocked(one)}
-                        {@const owner = getPreparingClass(counts, one.classes, one.level)}
-                        <li class="spell">
-                            <span class="spell-name">
-                                <b title={one.name}>{one.name}</b>
-                                <span class="spell-sub">{[one.classes.join(' or '), one.school, locked ? `Needs a level ${one.level} slot` : ''].filter(Boolean).join(' · ')}</span>
-                                <span class="spell-sub">{[one.casting_time, one.range_area, one.duration, one.is_concentration ? 'Concentration' : '', one.is_ritual ? 'Ritual' : ''].filter(Boolean).join(' · ')}</span>
-                            </span>
-                            <IconBtn title={locked ? `${one.name} needs a level ${one.level} slot` : owner === null ? `No class that casts ${one.name} has room. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first` : `Prepare ${one.name}`} disabled={locked || owner === null} onclick={() => postPrepared(one)}>
-                                <Glyph name="add" />
-                            </IconBtn>
-                        </li>
-                    {/each}
-                </ul>
-                </Section>
-            {:else}
-                <span class="note">{reached.length ? 'Nothing in the library matches.' : 'No spells to show.'}</span>
-            {/each}
-        </div>
-        {/if}
-    </Section>
+            {/if}
+        </Section>
+    </div>
     </div>
 </div>
 
@@ -1008,8 +1035,8 @@
         border: none;
         background: var(--rule-fade) top / 100% var(--border-hair) no-repeat;
         font: inherit;
-        font-size: var(--text-sm);
-        color: var(--ink-dim);
+        white-space: nowrap;
+        color: var(--ink-faint);
         cursor: pointer;
         transition: color var(--speed) var(--ease);
     }
@@ -1033,12 +1060,7 @@
     }
 
     .spell-label {
-        font-size: var(--text-md);
-    }
-
-    .list-acts {
-        display: flex;
-        justify-content: flex-end;
+        font-size: var(--text-lg);
     }
 
     .spell-acts {
@@ -1058,7 +1080,7 @@
 
     .figures {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-2);
         margin: 0;
     }
@@ -1067,11 +1089,16 @@
         align-content: center;
         display: grid;
         gap: var(--space-0);
+        padding: var(--space-2) var(--space-1);
+        border-radius: var(--radius-md);
+        background: var(--ground-lift);
         text-align: center;
     }
 
-    .figure dt {
-        font-family: var(--font-body);
+    .figure dt,
+    .casting-label {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
@@ -1082,17 +1109,11 @@
     .figure dd {
         margin: 0;
         font-family: var(--font-figures);
-        font-size: var(--text-lg);
+        font-size: var(--text-xl);
         font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
         letter-spacing: var(--tracking-tight);
         color: var(--ink);
-    }
-
-    .figure small {
-        font-size: var(--text-xs);
-        line-height: 1.3;
-        color: var(--ink-faint);
     }
 
     .slots {
@@ -1157,18 +1178,6 @@
         color: var(--metal-bright);
     }
 
-    .library {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-        min-width: 0;
-        padding-block: var(--space-2);
-    }
-
-    .library .note {
-        margin: 0;
-    }
-
     .bar {
         display: flex;
         flex-wrap: wrap;
@@ -1186,23 +1195,6 @@
     .bar-search > :global(*) {
         flex: 1;
         min-width: 0;
-    }
-
-    .filters {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
-    }
-
-    .filter {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2);
-    }
-
-    .filter > :global(.dnd-button) {
-        margin-inline-start: auto;
     }
 
     .draft {
@@ -1224,7 +1216,93 @@
     .list {
         display: flex;
         flex-direction: column;
+        gap: var(--space-5);
         min-width: 0;
+    }
+
+    .figure-word {
+        font-variant-caps: small-caps;
+    }
+
+    .slot-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        min-block-size: 2.25rem;
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    }
+
+    .slot-row:last-of-type {
+        background-image: none;
+    }
+
+    .slot-level {
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        font-variant-caps: small-caps;
+        color: var(--ink);
+    }
+
+    .slot-pips {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .slot-pip {
+        display: block;
+        box-sizing: border-box;
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        border: var(--border-hair) solid var(--metal);
+        border-radius: var(--radius-pill);
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .slot-pip-on {
+        background: var(--metal);
+    }
+
+    .spell-chips {
+        display: flex;
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .spell-quiet {
+        flex: 1 1 100%;
+        min-width: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .spell-add {
+        inline-size: 100%;
+        border: none;
+        font: inherit;
+        text-align: start;
+        color: var(--ink-faint);
+        cursor: pointer;
+        transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
+    }
+
+    .spell-add:hover {
+        background: var(--ground-lift);
+        color: var(--ink);
+    }
+
+    .spell-add:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .spell-locked {
+        opacity: 0.6;
     }
 
     ul {
@@ -1283,16 +1361,6 @@
         min-width: 0;
     }
 
-    .spell-terms {
-        font-size: var(--text-xs);
-        line-height: 1.6;
-        color: var(--ink-faint);
-    }
-
-    .spell-dot {
-        color: var(--ink-faint);
-    }
-
     .spell-prepared {
         font-size: var(--text-xs);
         color: var(--ink-faint);
@@ -1303,14 +1371,6 @@
         flex-wrap: wrap;
         gap: var(--space-1);
         min-width: 0;
-    }
-
-    .figure-pick :global(.dnd-dropdown) {
-        justify-self: center;
-    }
-
-    .figure-pick label {
-        cursor: pointer;
     }
 
     .spell-sub {
