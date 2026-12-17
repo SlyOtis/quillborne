@@ -10,7 +10,6 @@
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses, {getLimitedTerms} from "./FeatureUses.svelte";
   import Chip from "$components/ui/Chip.svelte";
-  import Term from "$components/ui/Term.svelte";
   import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -72,7 +71,8 @@
     {#each shaping as feat (feat.id)}
         {@const left = getFeatLeft($feats, feat)}
         {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
-        <Section title={feat.title}>
+        <div class="form">
+            <h3 class="form-head"><Glyph name="star" />{feat.title}</h3>
             <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
             {#each feat.uses?.options ?? [] as option (option.id)}
                 {@const form = formOf(option.form)}
@@ -86,7 +86,7 @@
                     onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
                 />
             {/each}
-        </Section>
+        </div>
     {/each}
 {/snippet}
 
@@ -104,7 +104,7 @@
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
                 {#if getItemTerms(item).length}
                     <span class="terms">
-                        {#each getItemTerms(item) as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+                        {#each getItemTerms(item) as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
                     </span>
                 {/if}
             </li>
@@ -144,7 +144,7 @@
     <div class="main">
         <div class="groups">
             {#each groups as group (group.type)}
-                <Section title={group.title}>
+                <Section title={group.title} fold>
                     <ActionAttack actions={group.attacks} {now} />
                 </Section>
             {:else}
@@ -160,23 +160,23 @@
     </div>
 
     {#if limited.length}
-        <Section title="Limited use features">
+        <Section title="Limited use features" fold>
             {@render omen()}
             {@render uses()}
         </Section>
     {/if}
     {#if specials.length}
-        <Section title="Other actions">
+        <Section title="Other actions" fold>
             {@render others()}
         </Section>
     {/if}
     {#if usable.length}
-        <Section title="Usable items">
+        <Section title="Usable items" fold>
             {@render items()}
         </Section>
     {/if}
     {#if combat.length}
-        <Section title="Actions in combat">
+        <Section title="Actions in combat" fold>
             {@render moves()}
         </Section>
     {/if}
@@ -227,6 +227,29 @@
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+
+    .form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .form-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .form-head > :global(svg) {
+        color: var(--metal);
     }
 
     .form-note {
@@ -280,10 +303,10 @@
     }
 
     .terms {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
         min-width: 0;
-        font-size: var(--text-xs);
-        line-height: 1.6;
-        color: var(--ink-faint);
     }
 
     .chosen {

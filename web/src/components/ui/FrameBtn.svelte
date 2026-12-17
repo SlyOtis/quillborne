@@ -7,6 +7,7 @@
     tone = 'metal',
     count,
     active = false,
+    filled = false,
     disabled = false,
     onclick,
     children
@@ -19,6 +20,8 @@
     count?: number
     /** Lights the circle to mark it as chosen. */
     active?: boolean
+    /** Draws the card's one filled act, a gold square. */
+    filled?: boolean
     /** Blocks the press and dims it. */
     disabled?: boolean
     /** Runs when the button is pressed. */
@@ -28,6 +31,6 @@
   } = $props()
 </script>
 
-<Sigil {title} {tone} {count} {active} {disabled} {onclick}>
+<Sigil {title} {tone} {count} {active} {filled} {disabled} {onclick}>
   {@render children?.()}
 </Sigil>

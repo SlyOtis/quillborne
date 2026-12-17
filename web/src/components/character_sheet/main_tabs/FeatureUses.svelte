@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import type {Feat, FeatOption} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
@@ -18,7 +19,7 @@
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import Marked from "$components/Marked.svelte";
-  import Term from "$components/ui/Term.svelte";
+  import Chip from "$components/ui/Chip.svelte";
   import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -97,11 +98,11 @@
     {/if}
     {#if terms.length}
         <span class="dnd-uses-terms">
-            {#each terms as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} tone={at === 0 && feat.action ? 'metal' : 'ink'} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+            {#each terms as term, at (term)}<Chip outline tone={at === 0 && feat.action ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
         </span>
     {/if}
     <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={getWhenTitle(feat.last_used_at ?? '', $clock)} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
-    <div class="dnd-unfold" class:dnd-unfold-open={statted} inert={!statted}>
+    <div inert={!statted} use:collapse={{ open: statted }}>
         <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
     </div>
 </li>
@@ -150,10 +151,10 @@
     }
 
     .dnd-uses-terms {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
         min-width: 0;
-        font-size: var(--text-xs);
-        line-height: 1.6;
-        color: var(--ink-faint);
     }
 
     .dnd-uses-row {

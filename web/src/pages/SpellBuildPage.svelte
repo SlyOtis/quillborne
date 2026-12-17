@@ -168,15 +168,13 @@
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
-<Shell drawers title={spell ? `Writing ${spell.name}` : 'New spell'} width="full">
+<Shell loading={!error && !missing && (!draft)} drawers title={spell ? `Writing ${spell.name}` : 'New spell'} width="full">
   {#if missing}
     <p class="quire-alarm" role="alert">{missing}</p>
   {:else if !draft}
     {#if error}
       <p class="quire-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Laying out the spell"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="quire-band">
       <div class="dnd-band-line">

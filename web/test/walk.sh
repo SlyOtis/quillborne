@@ -139,7 +139,7 @@ visit /main "$hearth" "the hearth" && check_page bar
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   nim resize "${w}x900" >/dev/null
-  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.hall-grid .dnd-loading') === null" "the three hearth regions at $w" || continue
+  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.dnd-shell-loader') === null" "the three hearth regions at $w" || continue
   [ "$(js "document.querySelector('.hall-grid > .hall-hero:first-child .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
   regions="$(js "[...document.querySelectorAll('.hall-grid > .dnd-section')].map((e) => e.getAttribute('aria-label')).join(',')")"
   [ "$regions" = "Campaigns,Characters,Friends" ] || fail "the hearth regions are $regions at $w"
@@ -153,7 +153,7 @@ for w in 1280 1600; do
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
   [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-search') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
-  folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const bottom = list.getBoundingClientRect().bottom; const tops = [...new Set(cards.map((e) => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b); const first = cards.filter((e) => Math.round(e.getBoundingClientRect().top) === tops[0]); return first.every((e) => e.getBoundingClientRect().bottom <= bottom + 1) && (tops.length < 3 || tops[2] >= bottom - 1) ? 'first' : 'more' })()")"
+  folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const bottom = list.parentElement.getBoundingClientRect().bottom; const tops = [...new Set(cards.map((e) => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b); const first = cards.filter((e) => Math.round(e.getBoundingClientRect().top) === tops[0]); return first.every((e) => e.getBoundingClientRect().bottom <= bottom + 1) && (tops.length < 3 || tops[2] >= bottom - 1) ? 'first' : 'more' })()")"
   [ "$folded" != "more" ] || fail "the characters on the hearth open past their first row at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
@@ -551,7 +551,7 @@ fi
 
 visit /main/create/campaign "document.querySelector('#campaign-title') !== null" "the campaign form" && check_page plain
 
-lair="document.querySelector('.lair-roll') !== null && document.querySelector('.lair-roll .dnd-loading') === null"
+lair="document.querySelector('.lair-roll') !== null && document.querySelector('.dnd-shell-loader') === null"
 visit /main/monsters "$lair && document.querySelector('.lair-roll .dnd-table-row') !== null" "the bestiary" && check_page plain
 
 page="/main/monsters?source=srd-5.2"

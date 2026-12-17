@@ -15,6 +15,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { MapMarker } from '$lib/api/types'
+  import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
   import Dropdown from './Dropdown.svelte'
   import Field from './Field.svelte'
@@ -22,18 +23,21 @@
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Menu from './Menu.svelte'
+  import Tree from './Tree.svelte'
+  import BaseDialog from '$components/BaseDialog.svelte'
   import MapIcon from '$components/campaign/MapIcon.svelte'
 
   const {
     id,
     pins = false,
-    count = 0,
+    markers = [],
     placing = null,
     marker = null,
     onkind,
     onput,
     onremove,
     onclose,
+    onpin,
     actions,
     editor,
     children
@@ -42,8 +46,8 @@
     id: string
     /** Offers the pins to drop, for a reader who may write the map's pins. */
     pins?: boolean
-    /** How many pins the map holds. */
-    count?: number
+    /** The pins on the map, listed to open one in the editor. */
+    markers?: MapMarker[]
     /** The pin kind the next click on the map drops, lit among the kinds. */
     placing?: MapMarkerKind | null
     /** The pin the editor is open on. */
@@ -56,6 +60,8 @@
     onremove?: () => void
     /** Closes the pin editor. */
     onclose?: () => void
+    /** Opens the editor on the pin pressed in the list. */
+    onpin?: (pinId: string) => void
     /** Controls set in the panel's head before its fold. */
     actions?: Snippet
     /** The fields of the open pin that only this map knows, under its own. */
@@ -70,10 +76,11 @@
     putQuery({ tools: open ? null : id })
   }
 
-  let pinsOpen = $state(true)
+  let dropOpen = $state(true)
+  let listOpen = $state(true)
 </script>
 
-<div class="dnd-maptools" class:dnd-maptools-open={open} role="region" aria-label="Map tools">
+<div class="dnd-maptools" role="region" aria-label="Map tools">
   <header class="dnd-maptools-head">
     <Glyph name="wrench" />
     <span class="dnd-maptools-title">Map tools</span>
@@ -83,10 +90,10 @@
     </IconBtn>
   </header>
 
-  <div class="dnd-maptools-fold">
+  <div class="dnd-maptools-fold" use:collapse={{ open }}>
     <div class="dnd-scroll dnd-maptools-body" inert={!open}>
       {#if pins}
-        <Fold title="Drop a pin" glyph="mappin" variant="row" {count} open={pinsOpen} ontoggle={() => (pinsOpen = !pinsOpen)}>
+        <Fold title="Drop a pin" glyph="add" variant="row" open={dropOpen} ontoggle={() => (dropOpen = !dropOpen)}>
           {#each FAMILIES as family (family.name)}
             <p class="dnd-maptools-family">{family.name}</p>
             <div class="dnd-maptools-kinds">
@@ -102,25 +109,9 @@
           {/if}
         </Fold>
 
-        {#if marker}
-          <Fold title={marker.title} glyph="edit" variant="row" count={marker.kind} open ontoggle={() => onclose?.()}>
-            <div class="dnd-maptools-form">
-              <Field label="Title" id="pin-title-{id}">
-                <input id="pin-title-{id}" value={marker.title} onchange={(e) => onput?.({ title: e.currentTarget.value })} />
-              </Field>
-              <Field label="Description" id="pin-description-{id}">
-                <textarea id="pin-description-{id}" rows="2" value={marker.description ?? ''} onchange={(e) => onput?.({ description: e.currentTarget.value })}></textarea>
-              </Field>
-              <Field label="Icon" id="pin-kind-{id}">
-                <Dropdown id="pin-kind-{id}" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => onput?.({ kind: next as MapMarkerKind })} />
-              </Field>
-              {@render editor?.(marker)}
-              <div class="dnd-maptools-acts">
-                <Menu label="More for {marker.title}" glyph="morevert" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
-              </div>
-            </div>
-          </Fold>
-        {/if}
+        <Fold title="Pins" glyph="mappin" variant="row" count={markers.length} empty={markers.length === 0} open={listOpen} ontoggle={() => (listOpen = !listOpen)}>
+          <Tree rows={markers.map((one) => ({ id: one.id, title: one.title, mark: one.kind, glyph: 'mappin' }))} on={marker?.id ?? ''} onopen={(pinId) => onpin?.(pinId)} />
+        </Fold>
       {/if}
 
       {@render children?.()}
@@ -128,9 +119,28 @@
   </div>
 </div>
 
+{#if marker}
+  <BaseDialog isOpen title={marker.title} onClose={() => onclose?.()}>
+    <div class="dnd-maptools-form">
+      <Field label="Title" id="pin-title-{id}">
+        <input id="pin-title-{id}" value={marker.title} onchange={(e) => onput?.({ title: e.currentTarget.value })} />
+      </Field>
+      <Field label="Description" id="pin-description-{id}">
+        <textarea id="pin-description-{id}" rows="2" value={marker.description ?? ''} onchange={(e) => onput?.({ description: e.currentTarget.value })}></textarea>
+      </Field>
+      <Field label="Icon" id="pin-kind-{id}">
+        <Dropdown id="pin-kind-{id}" label="Icon" value={marker.kind} options={KINDS.map((kind) => ({ value: kind, label: kind }))} onchange={(next) => onput?.({ kind: next as MapMarkerKind })} />
+      </Field>
+      {@render editor?.(marker)}
+      <div class="dnd-maptools-acts">
+        <Menu label="More for {marker.title}" glyph="morevert" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
+      </div>
+    </div>
+  </BaseDialog>
+{/if}
+
 <style>
   .dnd-maptools {
-    --tools-reach: 0;
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
@@ -146,23 +156,10 @@
     overflow: hidden;
   }
 
-  .dnd-maptools-open {
-    --tools-reach: 100vh;
-  }
-
   .dnd-maptools-fold {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    max-height: var(--tools-reach);
-    overflow: hidden;
-    transition: max-height var(--speed) var(--ease);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-maptools-fold {
-      transition: none;
-    }
   }
 
   .dnd-maptools-head {

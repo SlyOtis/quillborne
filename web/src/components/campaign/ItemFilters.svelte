@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import { putQuery, query } from '$lib/navigation'
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { getChoices, getEmptyItemFilter, getItemSystem, type ItemFilter, type Rarity } from '$lib/resources'
@@ -142,7 +143,7 @@
 </ToggleGroup>
 
 {#if advanced.length > 0}
-  <div class="dnd-item-filters-fold" class:dnd-item-filters-fold-open={open} inert={!open}>
+  <div class="dnd-item-filters-fold" inert={!open} use:collapse={{ open }}>
     <Panel title="Advanced filters" pad="sm">
       <div class="dnd-item-filters-more">
         {#each advanced as key (key)}
@@ -155,16 +156,8 @@
 
 <style>
   .dnd-item-filters-fold {
-    --fold-open: 0;
     flex: 1 1 100%;
     min-width: 0;
-    max-height: calc(var(--fold-open) * var(--space-8) * 8);
-    overflow: hidden;
-    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .dnd-item-filters-fold-open {
-    --fold-open: 1;
   }
 
   .dnd-item-filters-more {
@@ -172,11 +165,5 @@
     flex-wrap: wrap;
     gap: var(--space-1);
     min-width: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dnd-item-filters-fold {
-      transition: none;
-    }
   }
 </style>

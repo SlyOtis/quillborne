@@ -98,7 +98,7 @@
   }
 </script>
 
-<Shell drawers title="Hearth" width="wide">
+<Shell loading={loading || friendsLoading} drawers title="Hearth" width="wide">
   <div class="hall-grid">
     <header class="hall-hero">
       <div class="hall-hero-word dnd-enter">
@@ -134,25 +134,25 @@
       </section>
     {/if}
 
-    <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length} seat="calc(var(--space-8) * 4)">
+    <Section title="Campaigns" note={String($userCampaigns.length)} peek>
       {#snippet actions()}
         <IconBtn title="Raise a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
-      <CampaignsPanel {loading} search={campaignSearch} {profiles} />
+      <CampaignsPanel search={campaignSearch} {profiles} />
     </Section>
 
-    <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length} seat="calc(var(--space-8) * 2 + var(--space-5))">
+    <Section title="Characters" note={String($userCharacters.length)} peek>
       {#snippet actions()}
         <IconBtn title="Forge a new character" onclick={createCharacter}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
-      <CharactersPanel {loading} search={characterSearch} />
+      <CharactersPanel search={characterSearch} />
     </Section>
 
     <Section title="Friends" note={String(friends.length)}>
       {#snippet actions()}
         <IconBtn title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
-      <FriendsPanel loading={friendsLoading} bind:friends />
+      <FriendsPanel bind:friends />
     </Section>
   </div>
 </Shell>

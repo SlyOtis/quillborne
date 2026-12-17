@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
@@ -825,7 +826,7 @@
                                 {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 8)">
+                        <div class="picker-fold" inert={!open} use:collapse={{ open }}>
                             <div>
                                 {#if seenIds.includes(one.id)}
                                     {@const carried = getCarriedItem(one)}
@@ -1031,24 +1032,24 @@
             {/if}
             <span class="card-tags">
                 {@render marks(item)}
-                <Chip variant="outline" onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</Chip>
+                <Chip outline onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</Chip>
                 {#if item.rarity && item.rarity !== 'common'}
-                    <Chip variant="outline" rarity={item.rarity} onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</Chip>
+                    <Chip outline rarity={item.rarity} onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</Chip>
                 {/if}
                 {#if item.attunement?.required}
-                    <Chip variant="outline" still>{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</Chip>
+                    <Chip outline still>{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</Chip>
                 {/if}
                 {#if gives}
-                    <Chip variant="outline" still on={Boolean($rules.system && isItemApplied(item, $rules.system))}>{gives}</Chip>
+                    <Chip outline still on={Boolean($rules.system && isItemApplied(item, $rules.system))}>{gives}</Chip>
                 {/if}
                 {#if (item.properties?.capacity ?? 0) > 0}
-                    <Chip variant="outline" still>Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</Chip>
+                    <Chip outline still>Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</Chip>
                 {/if}
                 {#if wornIn}
-                    <Chip variant="outline" glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
+                    <Chip outline glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
                 {/if}
                 {#if item.unidentified}
-                    <Chip variant="outline" still glyph="conceal">Unidentified</Chip>
+                    <Chip outline still glyph="conceal">Unidentified</Chip>
                 {/if}
             </span>
         </div>
@@ -1130,7 +1131,7 @@
     {@const open = opened.includes(item.id)}
     <li class="card dnd-frame dnd-frame-sm" class:card-attuned={Boolean(item.attunement?.attuned)} id={anchored ? anchors.get(item.id) : undefined} use:counted={{part: 'inventory', id: item.id}}>
         {@render itemHead(item, shared, anchored, false)}
-        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
+        <div class="card-fold" inert={!open} use:collapse={{ open }}>
             <div>
                 <div class="card-body">
                     {#if item.description}<p class="card-text">{item.description}</p>{/if}
@@ -1172,13 +1173,13 @@
 {/snippet}
 
 {#snippet group(id: string, title: string, items: InventoryItem[], load: string, glyph: GlyphName, store?: InventoryItem)}
-    <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}" count={items.length} bind:open={() => shown.includes(id), (on) => putShown(id, on)}>
+    <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}" peek bind:open={() => shown.includes(id), (on) => putShown(id, on)}>
         {#snippet actions()}
             {#if store}
                 <IconBtn title="Show {store.title}" tone="ink" onclick={() => openDrawer(store)}><Glyph name={glyph} /></IconBtn>
             {/if}
         {/snippet}
-        <ul class="cards cards-fold">
+        <ul class="cards">
             {#each items as item (item.id)}
                 {@render card(item, false, true)}
             {/each}
@@ -1459,11 +1460,6 @@
         flex-direction: column;
         gap: var(--space-5);
         min-width: 0;
-    }
-
-    .cards-fold {
-        --section-row: calc(clamp(2.75rem, 9cqi, 4rem) + var(--space-3) * 2);
-        --section-gap: var(--space-2);
     }
 
     .cards {
@@ -1918,10 +1914,6 @@
     .picker-item {
         display: grid;
         gap: var(--space-2);
-    }
-
-    .picker-fold {
-        --unfold-time: 0.28s;
     }
 
     .picker-note {

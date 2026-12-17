@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import Glyph, { type GlyphName } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Menu, { type MenuGroup } from './Menu.svelte'
@@ -68,7 +69,7 @@
   </div>
 
   {#if !leaf}
-    <div class="dnd-fold-body" inert={!open} style:--fold-reach={variant === 'row' && typeof count === 'number' ? `calc(${count} * var(--fold-item, var(--space-7)) + var(--space-3))` : undefined}>
+    <div class="dnd-fold-body" inert={!open} use:collapse={{ open }}>
       <div class="dnd-fold-inner">{@render children?.()}</div>
     </div>
   {/if}
@@ -233,18 +234,6 @@
     padding-inline-start: calc(var(--fold-step) + var(--fold-pad));
   }
 
-  .dnd-fold-body {
-    --fold-open: 0;
-    min-width: 0;
-    max-height: calc(var(--fold-open) * var(--fold-reach, calc(var(--space-8) * 16)));
-    overflow: hidden;
-    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .dnd-fold-open .dnd-fold-body {
-    --fold-open: 1;
-  }
-
   .dnd-fold-inner {
     display: grid;
     gap: var(--space-2);
@@ -267,7 +256,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dnd-fold-body,
     .dnd-fold-inner {
       transition: none;
     }

@@ -219,6 +219,7 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={mapOpen?.title || tabLabel || campaign?.name || 'Campaign'}
   crumbs={tabLabel ? [{ id: 'overview', title: campaign?.name ?? 'Campaign' }, ...(mapOpen ? [{ id: 'maps', title: tabLabel }] : [])] : []}
@@ -230,9 +231,7 @@
     <CampaignBar stop={tab} onopen={openRoll} />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if error}
+  {#if error}
     <div class="camp-alarm" role="alert">
       <p class="camp-alarm-text">{error}</p>
       <IconBtn title="Back to the table" onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
@@ -244,7 +243,7 @@
 
     {#if tab === 'overview'}
       <div class="camp-grid">
-        <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length} seat="calc(var(--space-8) * 2)">
+        <Section title="Party" note="{seated.length} at the table, {yours} yours" peek>
           {#snippet actions()}
             <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           {/snippet}
@@ -259,7 +258,7 @@
           {/if}
         </Section>
 
-        <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
+        <Section title="NPCs" note="{npcs.length} met" peek>
           {#snippet actions()}
             <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           {/snippet}
@@ -274,7 +273,7 @@
           {/if}
         </Section>
 
-        <Section title="Places" note="{places.length} known" count={places.length} seat="calc(var(--space-8) * 4)">
+        <Section title="Places" note="{places.length} known" peek>
           {#snippet actions()}
             <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
             {@render more('places', places.length, 6)}
@@ -290,7 +289,7 @@
           {/if}
         </Section>
 
-        <Section title="Sessions" note="{sessions.length} played" count={sessions.length} seat="calc(var(--space-8) * 4)">
+        <Section title="Sessions" note="{sessions.length} played" peek>
           {#snippet actions()}
             <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
             {@render more('sessions', sessions.length, 4)}
@@ -308,7 +307,7 @@
           {/if}
         </Section>
 
-        <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length} seat="calc(var(--space-8) * 4)">
+        <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" peek>
           {#snippet actions()}
             <IconBtn title="Open the maps" onclick={() => openTab('maps')}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
           {/snippet}
@@ -332,7 +331,7 @@
         </Section>
 
         {#if isDm}
-          <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length} seat="calc(var(--space-8) * 4)">
+          <Section title="Encounters" note="{encounters.length} prepared" peek>
             {#snippet actions()}
               <IconBtn title="Run an encounter" onclick={() => openTab('encounter')}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
             {/snippet}
@@ -355,7 +354,7 @@
           </Section>
         {/if}
 
-        <Section title="Items" note="{items.length} kept" count={items.length} seat="calc(var(--space-8) * 4)">
+        <Section title="Items" note="{items.length} kept" peek>
           {#snippet actions()}
             {@render more('items', items.length, 6)}
           {/snippet}
@@ -468,9 +467,6 @@
 
   .camp-tiles {
     --camp-tile: calc(var(--space-8) * 2);
-    --section-gap: var(--space-4);
-    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--camp-tile) + var(--space-4)), 1));
-    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
     gap: var(--space-4);
@@ -483,9 +479,6 @@
 
   .camp-cards {
     --camp-card: calc(var(--space-8) * 4);
-    --section-gap: var(--space-3);
-    --section-cols: max(1, round(down, (100cqi + var(--space-3)) / (var(--camp-card) + var(--space-3)), 1));
-    --section-row: calc(var(--space-8) * 1.5);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
     gap: var(--space-3);
