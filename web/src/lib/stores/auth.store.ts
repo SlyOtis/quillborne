@@ -2,7 +2,7 @@ import { getMe, getProfileDetails, getProfileStream, type Unsubscribe } from '..
 import { writable } from 'svelte/store'
 import type { Profile, SamnaUser } from '../api/types'
 import { currentCharacterId, userCharacters } from './character.store'
-import { currentCampaign, currentCampaignId, userCampaigns } from './campaign.store'
+import { chatCampaignId, currentCampaign, currentCampaignId, userCampaigns } from './campaign.store'
 
 export const user = writable<SamnaUser | null>(null)
 export const userProfile = writable<Profile | null>(null)
@@ -54,6 +54,7 @@ export function initializeAuth(): Unsubscribe {
         currentCharacterId.set(null)
         currentCampaign.set(null)
         currentCampaignId.set(null)
+        chatCampaignId.set(null)
       }
 
       authError.set(null)

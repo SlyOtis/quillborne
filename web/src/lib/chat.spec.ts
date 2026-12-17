@@ -1,5 +1,5 @@
 import { getCharacter, getVehicle } from './api'
-import type { CardKind, ChatEntry, Profile, SamnaUser } from './api/types'
+import type { Campaign, CardKind, ChatEntry, Profile, SamnaUser } from './api/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 import type { Readable, Unsubscriber, Writable } from 'svelte/store'
@@ -64,7 +64,7 @@ import type { RuleSystem } from './rules/spec.types'
 import { currentCharacterId } from './stores/character.store'
 import { getRollLog, writeRollLog } from './engine'
 import { user, userProfile } from './stores/auth.store'
-import { currentCampaignId } from './stores/campaign.store'
+import { chatCampaignId, currentCampaignId, userCampaigns } from './stores/campaign.store'
 
 const { rollStore } = getRollLog()
 
@@ -143,6 +143,8 @@ beforeEach(() => {
   wire.stopped.length = 0
   rollStore.set([])
   currentCampaignId.set(null)
+  userCampaigns.set([])
+  chatCampaignId.set(null)
   user.set(null)
   userProfile.set(null)
 })
@@ -290,7 +292,7 @@ describe('the shared roll log inside a campaign', () => {
     expect(get(log.chatStore)).toEqual([])
   })
 
-  it('subscribes once per campaign and stops the stream when the campaign is left', () => {
+  it('subscribes once per campaign and stops the stream when the player leaves the campaign', () => {
     const log = getChatLog()
     close = log.unsubscribeChat
 
@@ -299,6 +301,7 @@ describe('the shared roll log inside a campaign', () => {
     expect(wire.listeners).toHaveLength(1)
 
     currentCampaignId.set(null)
+    userCampaigns.set([])
     expect(wire.stopped).toEqual(['camp-1'])
     expect(wire.listeners).toHaveLength(1)
   })
@@ -346,7 +349,7 @@ describe('the roll log outside a campaign', () => {
     expect(items(log.chatStore).map((item) => item.data.text)).toEqual(['Lars rolls alone'])
   })
 
-  it('drops back to the local log when the campaign is left', () => {
+  it('drops back to the local log when the player leaves the campaign', () => {
     signedIn('lars', 'Lars')
     const log = getChatLog()
     close = log.unsubscribeChat
@@ -357,8 +360,31 @@ describe('the roll log outside a campaign', () => {
 
     rollStore.set([rolled('2026-09-06T10:04:00.000Z', 'Lars rolls alone')])
     currentCampaignId.set(null)
+    userCampaigns.set([])
 
     expect(items(log.chatStore).map((item) => item.data.text)).toEqual(['Lars rolls alone'])
+  })
+
+  it('keeps the campaign log on a page that names no campaign', () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    wire.listeners[0].onChange([shared({})])
+    currentCampaignId.set(null)
+
+    expect(get(log.chatStore)).toHaveLength(1)
+    expect(wire.stopped).toEqual([])
+  })
+
+  it("opens the player's one campaign when the page names none", () => {
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    userCampaigns.set([{ id: 'camp-7' } as unknown as Campaign])
+
+    expect(wire.listeners.map((one) => one.campaignId)).toEqual(['camp-7'])
   })
 })
 
