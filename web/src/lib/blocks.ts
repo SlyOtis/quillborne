@@ -304,7 +304,7 @@ export function getMentionTargets(words: string, pages: Resource[], maps: Campai
   return all.filter((one) => kinds.includes(one.kind) && named(one.label))
 }
 
-/** The markdown a mention of the target is written as. */
+/** The markdown a mention of the target is written as, its brackets escaped so the name reads back whole. */
 export function getMentionLink(target: Pick<MentionTarget, 'label' | 'href'>): string {
-  return `[@${target.label}](${target.href})`
+  return `[@${target.label.replace(/[\\[\]]/g, '\\$&')}](${target.href})`
 }

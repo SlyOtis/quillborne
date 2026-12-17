@@ -943,6 +943,7 @@
 
     .compose-offer[aria-selected='true'] {
         background: var(--metal-wash);
+        color: var(--metal-bright);
     }
 
     .compose-pick {
