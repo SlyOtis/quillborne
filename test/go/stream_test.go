@@ -650,3 +650,41 @@ func TestTheMapStreamCarriesAGuardedMarkToItsGuardAlone(t *testing.T) {
 		t.Fatalf("a holder of the guard did not hear the pin change: %q", line)
 	}
 }
+
+func TestHidingAMapTellsTheTableToDropItAndAHiddenMapIsNeverHeard(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+	server := streamServer(t)
+	dm := openStream(t, server, dungeonMaster, "/api/campaign/"+campaignID+"/stream")
+	pip := openStream(t, server, player, "/api/campaign/"+campaignID+"/stream")
+	putMap := func(body string) {
+		t.Helper()
+		if status, answer := call(t, dungeonMaster, http.MethodPut, "/", body, mapParams, handler.PutMap); status != http.StatusOK {
+			t.Fatalf("PutMap %s: %d %+v", body, status, answer.Error)
+		}
+	}
+
+	putMap(`{"is_visible":false}`)
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(mapID), wait); !ok || !strings.Contains(line, `"op":"`+broker.OpDelete+`"`) {
+		t.Fatalf("a seated player was not told to drop the map the dungeon master hid: %q", line)
+	}
+	drain(dm)
+
+	for _, body := range []string{`{"is_visible":false}`, `{"title":"The hidden vale"}`} {
+		putMap(body)
+		if line, ok := nextFrom(dm, broker.KindMap, uuid.MustParse(mapID), wait); !ok || !strings.Contains(line, `"op":"`+broker.OpUpdate+`"`) {
+			t.Fatalf("the dungeon master did not hear %s on the hidden map: %q", body, line)
+		}
+		if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(mapID), time.Second); ok {
+			t.Fatalf("a seated player heard %s on a hidden map: %q", body, line)
+		}
+	}
+
+	putMap(`{"is_visible":true}`)
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(mapID), wait); !ok || !strings.Contains(line, `"op":"`+broker.OpUpdate+`"`) {
+		t.Fatalf("a seated player did not hear the map shown again as an update: %q", line)
+	}
+}
