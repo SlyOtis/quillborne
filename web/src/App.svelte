@@ -5,8 +5,7 @@
   import { get } from "svelte/store";
   import { initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
-  import Aura from "$components/ui/Aura.svelte";
-  import Ornament from "$components/ui/Ornament.svelte";
+  import Loader from "$components/ui/Loader.svelte";
   import Search from "$components/search/Search.svelte";
   import Dialogs from "$dialogs/Dialogs.svelte";
   import SoundManager from "$components/SoundManager.svelte";
@@ -249,23 +248,13 @@
 
 {#if $isLoading}
   <div class="loading-screen">
-    <Aura variant="motes" tone="ember" density="thick" />
-    <Aura variant="runes" tone="verdigris" />
-
-    <div class="loading-content">
-      <img class="loading-mark" src="/favicon.svg" alt="" />
-      <h2 class="dnd-heading dnd-heading-hero">Quillborne</h2>
-      <span class="loading-rule">
-        <Ornament name="divider" tone="metal" />
-      </span>
-      <p class="dnd-label loading-note">Lighting the braziers</p>
-    </div>
+    <Loader />
   </div>
 {:else}
   <svelte:boundary>
     <Frame>
       <Router {routes} fallback={() => import("./pages/NotFoundPage.svelte")}>
-        <div class="dnd-loading" role="status" aria-label="Turning the page"><span class="dnd-spinner"></span></div>
+        <Loader />
       </Router>
     </Frame>
 
@@ -288,44 +277,8 @@
     position: fixed;
     inset: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
     background: var(--backdrop);
     z-index: 9999;
-  }
-
-  .loading-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    text-align: center;
-    padding: var(--space-7);
-  }
-
-  .loading-mark {
-    display: block;
-    inline-size: clamp(4rem, 12vw, 7rem);
-    aspect-ratio: 100 / 120;
-    object-fit: cover;
-    -webkit-mask: var(--mask-shield) center / 100% 100% no-repeat;
-    mask: var(--mask-shield) center / 100% 100% no-repeat;
-    margin-bottom: var(--space-2);
-    filter: drop-shadow(0 0 1.5rem var(--ember-glow));
-  }
-
-  .loading-rule {
-    display: block;
-    width: min(21.25rem, 70vw);
-  }
-
-  .loading-note {
-    margin: 0;
-    color: var(--ink-dim);
-    font-style: italic;
   }
 
   .page-broke {

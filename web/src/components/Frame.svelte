@@ -13,6 +13,7 @@ import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
   import Sigil from '$components/ui/Sigil.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
+  import Loader from '$components/ui/Loader.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Presence, { type PresenceUser } from '$components/ui/Presence.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -427,7 +428,7 @@ import Toast from '$components/ui/Toast.svelte'
     {/if}
 
     {#if $shell.loading}
-      <div class="dnd-loading dnd-shell-loader" role="status" aria-label="Turning the page"><span class="dnd-spinner"></span></div>
+      <div class="dnd-shell-loader"><Loader /></div>
     {/if}
 
     <div class="dnd-scroll dnd-shell-scroll dnd-shell-scroll-{$shell.width}" class:dnd-shell-scroll-flush={$shell.flush} class:dnd-shell-loading={$shell.loading} class:dnd-shell-arrived={arrived && !$shell.loading} inert={$shell.loading} bind:this={scroller}>

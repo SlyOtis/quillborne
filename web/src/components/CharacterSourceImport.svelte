@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { CharacterSourceData } from '../lib/character.types';
   import BaseDialog from './BaseDialog.svelte';
   import Field from '$components/ui/Field.svelte';
@@ -15,7 +16,6 @@
   let sources = $state<any[]>([]);
   let dragActive = $state(false);
   let processing = $state(false);
-  let processingMessage = $state('Processing character source with AI...');
   let errorMessage = $state<string | undefined>(undefined);
   let successMessage = $state<string | undefined>(undefined);
   let showImportDialog = $state(false);
@@ -520,14 +520,6 @@
         content: file
       };
 
-      if (fileType === 'pdf') {
-        processingMessage = `Extracting text from PDF with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else if (fileType === 'image') {
-        processingMessage = `Analyzing image content with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else {
-        processingMessage = 'Processing character source with AI...';
-      }
-
       const extractedData = await processCharacterSource(sourceData);
       
       if (extractedData) {
@@ -785,10 +777,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
       <p class="description">Upload character class descriptions, PDFs, or images to extract level progression data</p>
 
       {#if processing}
-        <div class="reading">
-          <span class="dnd-spinner"></span>
-          <p class="reading-note">{processingMessage}</p>
-        </div>
+        <Loader />
       {:else}
         <div
           class="drop"
@@ -968,21 +957,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
   .tally-sep {
     margin-inline: var(--space-2);
-  }
-
-  .reading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6);
-  }
-
-  .reading-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-    text-align: center;
   }
 
   .drop {

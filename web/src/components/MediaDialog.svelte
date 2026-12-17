@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { getSize } from '$lib/api'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import BaseDialog from '$components/BaseDialog.svelte'
@@ -174,7 +175,7 @@
 
         <div class="dnd-media-shelves dnd-scroll">
           {#if loading && found.length === 0}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+            <Loader />
           {:else}
             {#if shelves.length === 0}
               <p class="dnd-media-none">{query.trim() ? `No ${names.many} match ${query.trim()}.` : `No ${names.many} to pick yet.`}</p>

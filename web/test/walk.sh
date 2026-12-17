@@ -124,7 +124,7 @@ close_browser() {
 trap close_browser EXIT
 NIMON_BROWSER=Brave NIMON_BROWSER_ARGS=--disable-features=BackForwardCache nim open "$base/main" --headless --profile "$session" --new-tab --owner $$ >/dev/null
 
-hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"
+hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loader') === null"
 page="sign in"
 goto "$base/main"
 wait_for "$hearth" "the hearth as the debug user"
@@ -139,7 +139,7 @@ visit /main "$hearth" "the hearth" && check_page bar
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   nim resize "${w}x900" >/dev/null
-  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.dnd-shell-loader') === null" "the three hearth regions at $w" || continue
+  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.dnd-loader') === null" "the three hearth regions at $w" || continue
   [ "$(js "document.querySelector('.hall-grid > .hall-hero:first-child .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
   regions="$(js "[...document.querySelectorAll('.hall-grid > .dnd-section')].map((e) => e.getAttribute('aria-label')).join(',')")"
   [ "$regions" = "Campaigns,Characters,Friends" ] || fail "the hearth regions are $regions at $w"
@@ -210,7 +210,7 @@ if [ -z "$campaign_id" ] || [ -z "$walk_hero_id" ]; then
 else
   rows="[...document.querySelectorAll('.fray-row')]"
   goto "$base/main/campaign/$campaign_id?tab=encounter"
-  wait_for "document.querySelector('.fray') !== null && document.querySelector('.dnd-loading') === null" "the encounter tab"
+  wait_for "document.querySelector('.fray') !== null && document.querySelector('.dnd-loader') === null" "the encounter tab"
   encounter_id="$(js "(async () => { const { postCampaignEncounter } = await import('/src/lib/api/index.ts'); return postCampaignEncounter('$campaign_id', { title: 'Walk Ambush', is_active: true, is_known: true, round: 3, turn: 1, combatants: [{ id: 'w1', name: 'Goblin Cutter', kind: 'npc', npc_id: 'w-n1', initiative: 8, hit_points: 5, max_hit_points: 12, conditions: ['prone'], is_hit_points_known: true }, { id: 'w2', name: 'Walk Hero', kind: 'character', character_id: 'w-c1', initiative: 17, hit_points: 22, max_hit_points: 30, conditions: [], is_hit_points_known: true }, { id: 'w3', name: 'Dire Wolf', kind: 'npc', npc_id: 'w-n2', initiative: 12, hit_points: 9, max_hit_points: 26, conditions: [], is_hit_points_known: true }, { id: 'w4', name: 'Goblin Warrior 1', kind: 'monster', monster_slug: 'goblin-warrior', armor_class: 15, modifier: 2, initiative: 4, hit_points: 10, max_hit_points: 10, conditions: [], is_hit_points_known: false }] }) })()")"
   wait_for "(() => { const pick = document.querySelector('#fray-chosen'); if (!pick?.querySelector('option[value=\"$encounter_id\"]')) return false; pick.value = '$encounter_id'; pick.dispatchEvent(new Event('change', { bubbles: true })); return true })()" "the new encounter in the picker"
   if wait_for "$rows.length === 4 && document.querySelector('.fray').textContent.includes('Walk Ambush')" "the combatants to stream into the tracker"; then
@@ -488,7 +488,7 @@ visit /main "$hearth" "the hearth"
 if [ "$(js "$campaign_card !== null")" = "true" ]; then
   js "$campaign_card.click() ?? null" >/dev/null
   wait_for "location.pathname.startsWith('/main/campaign/')" "a campaign"
-  if visit "$(js "location.pathname")" "document.querySelector('.dnd-shell-chip') !== null && document.querySelector('.dnd-loading') === null" "the campaign"; then
+  if visit "$(js "location.pathname")" "document.querySelector('.dnd-shell-chip') !== null && document.querySelector('.dnd-loader') === null" "the campaign"; then
     campaign_page="$page"
     page="campaign drawers"
     nim click 'title="Toggle the menu"' >/dev/null
@@ -549,7 +549,7 @@ fi
 
 visit /main/create/campaign "document.querySelector('#campaign-title') !== null" "the campaign form" && check_page plain
 
-lair="document.querySelector('.lair-roll') !== null && document.querySelector('.dnd-shell-loader') === null"
+lair="document.querySelector('.lair-roll') !== null && document.querySelector('.dnd-loader') === null"
 visit /main/monsters "$lair && document.querySelector('.lair-roll .dnd-table-row') !== null" "the bestiary" && check_page plain
 
 page="/main/monsters?source=srd-5.2"

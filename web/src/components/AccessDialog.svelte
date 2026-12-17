@@ -81,6 +81,7 @@
 </script>
 
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { Snippet } from 'svelte'
   import { ACCESS_READ } from '$lib/api/generated_auth'
   import BaseDialog from '$components/BaseDialog.svelte'
@@ -534,7 +535,7 @@
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
-              <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+              <Loader />
             {:else if roots.length === 0}
               <p class="access-empty">{claimsEmptyMessage}</p>
             {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from "$components/ui/Loader.svelte"
   import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
@@ -648,7 +649,7 @@
             {/if}
             {#if told}<span class="picker-note" role="status">{told}</span>{/if}
             {#if !stash}
-                <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+                <Loader />
             {:else if view === 'table'}
                 {@render table(partyItems, true)}
             {:else}
@@ -809,7 +810,7 @@
         {#if roomError}
             <span class="picker-note" role="alert">{roomError}</span>
         {:else if !room}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+            <Loader />
         {:else}
             <span class="picker-count">{found.length} of {reached.length}</span>
             <div class="picker-list">
