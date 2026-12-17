@@ -19,6 +19,7 @@
     ontoggle,
     menu,
     acts,
+    meta,
     onact,
     children
   }: {
@@ -48,6 +49,8 @@
     menu?: MenuGroup[]
     /** The one act that stands at the end of the head, a bare icon button, the rest kept in `menu`. */
     acts?: Snippet
+    /** What stands on a second line under the head, kept while the fold is shut. */
+    meta?: Snippet
     /** Runs with the value of the action picked. */
     onact?: (value: string, step?: number) => void
     /** What the fold holds. */
@@ -79,6 +82,10 @@
       <span class="dnd-fold-acts">{@render acts()}</span>
     {/if}
   </div>
+
+  {#if meta}
+    <div class="dnd-fold-meta">{@render meta()}</div>
+  {/if}
 
   {#if !leaf}
     <div class="dnd-fold-body" inert={!open} use:collapse={{ open }}>
@@ -236,6 +243,15 @@
 
   .dnd-fold-row .dnd-fold-inner {
     padding-inline-start: calc(var(--fold-step) + var(--fold-pad));
+  }
+
+  .dnd-fold-meta {
+    min-width: 0;
+    padding-inline-start: calc(var(--fold-step) + var(--fold-pad));
+  }
+
+  .dnd-fold-leaf .dnd-fold-meta {
+    padding-inline-start: var(--fold-pad);
   }
 
   .dnd-fold-inner {
