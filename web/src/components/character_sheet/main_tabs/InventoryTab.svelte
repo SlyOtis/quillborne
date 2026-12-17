@@ -9,7 +9,7 @@
   import type {RulesState} from "$lib/rules/store";
   import type {ItemSpell} from "$lib/rules/item.types";
   import type {MarMediaAsset} from "@nimling/marblocks/core";
-  import {getAssets, getCampaignCharactersStream, postFile, getCampaignsQuery} from "$lib/api";
+  import {getAssets, getCampaignCharactersQuery, getCampaignCharactersQueryStream, postFile, getCampaignsQuery} from "$lib/api";
   import type {Character as SheetRow} from "$lib/api/types";
   import {getArmorClassBreakdown, getAttunement, getInventoryValue, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item, type ItemFilter} from "$lib/resources";
@@ -519,15 +519,12 @@
   let adjust = $state<PurseChange>({})
   let adjusting = $derived(coins.some(coin => (adjust[coin.id] ?? 0) > 0))
   let valuables = $derived(addCurrencies(getInventoryValue($inventory), $currency))
-  let seated = $state<SheetRow[]>([])
+  const seatedRead = getCampaignCharactersQuery(() => $currentCampaignId ?? '')
+  let seated = $derived<SheetRow[]>($currentCampaignId ? seatedRead.data.value : [])
 
   $effect(() => {
     const id = $currentCampaignId
-    if (!id) {
-      seated = []
-      return
-    }
-    return getCampaignCharactersStream(id, (rows) => (seated = rows))
+    if (id) return getCampaignCharactersQueryStream(id)
   })
 
   let partyCoin = $derived($currentCampaignId && stash

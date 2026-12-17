@@ -1,7 +1,7 @@
 import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
 import { getLogoutUrl, guardedFetch, startLogin } from '@nimling/samna-auth-middleware'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
-import { ApiError, baseURL, getApi, getData, getQueries, getSession, getSessionId, getStream, putSession } from './core'
+import { ApiError, baseURL, getApi, getData, getQueries, getQueryStream, getSession, getSessionId, getStream, putSession } from './core'
 import type {
   Tag,
   Asset,
@@ -441,10 +441,15 @@ export const deleteCampaignCharacter = (campaignId: string, characterId: string)
 export const getCampaignCharacters = (campaignId: string) =>
   getData<Character[]>(getApi().get('/api/campaign/{id}/character', { path: { id: campaignId } }))
 
-export const getCampaignCharactersStream = (campaignId: string, onChange: (characters: Character[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'character', () => getCampaignCharacters(campaignId), onChange, (error) =>
-    console.error('Campaign characters did not load:', error)
-  )
+/** A campaign's characters, held by the query cache; waits while no campaign is named. */
+export const getCampaignCharactersQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/character', (skip) => (campaignId() ? { path: { id: campaignId() } } : skip))
+    .narrow<Character[]>()
+
+/** Refetches a campaign's characters on the stream as they change. */
+export const getCampaignCharactersQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'character', '/api/campaign/{id}/character', { id: campaignId })
 
 export const getCampaignMaps = (campaignId: string, access = false) =>
   getData<CampaignMap[]>(getApi().get('/api/campaign/{id}/map', { path: { id: campaignId }, query: { with: getWith(access) } }))
@@ -475,10 +480,15 @@ export const putCampaignMap = (campaignId: string, mapId: string, updates: Parti
 export const deleteCampaignMap = (campaignId: string, mapId: string) =>
   getData(getApi().delete('/api/campaign/{id}/map/{map_id}', { path: { id: campaignId, map_id: mapId } }))
 
-export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId, true), onChange, (error) =>
-    console.error('Campaign maps did not load:', error)
-  )
+/** A campaign's maps with what the reader may do with each, held by the query cache; waits while no campaign is named. */
+export const getCampaignMapsQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/map', (skip) => (campaignId() ? { path: { id: campaignId() }, query: { with: ['access' as const] } } : skip))
+    .narrow<CampaignMap[]>()
+
+/** Refetches a campaign's maps on the stream as they change. */
+export const getCampaignMapsQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'map', '/api/campaign/{id}/map', { id: campaignId })
 
 export const getSongs = (campaignId?: string) => getData<Song[]>(getApi().get('/api/song', { query: { owner_id: campaignId || undefined } }))
 
