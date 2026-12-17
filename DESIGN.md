@@ -242,14 +242,14 @@ Sizes are fixed rem steps, so the reader's text size on the root scales them all
 
 ## Layout
 
-Spacing is `--space-0` to `--space-8` (2px to 72px), and the user's design keeps to its lower steps. A card or panel pads itself `--space-3`; things inside one item sit `--space-1` apart, cards in a grid `--space-2`, and a page's parts `--space-3`, inside a page inset of `--space-4`. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
+Spacing is `--space-0` to `--space-8` (2px to 72px), and the user's design keeps to its lower steps. A card or panel pads itself `--space-3`; things inside one item sit `--space-1` apart, cards in a grid `--space-4` on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges, and a page's parts `--space-3`, inside a page inset of `--space-4`. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
 A character sheet lays itself out one of two ways, the reader's `sheet_layout` preference, under one head both share: the crown with the portrait, the name and level, the kin and campaign and the rests, and beside it the hit points. **Character sheet** is the paper sheet below it: the abilities with proficiency and speed, then a grid the reader can lay out from the sheet's tools (saves, skills, initiative, armor and defences on one row of one height, rules), with Actions, Spells, Features, Items and Story in one tabbed panel; Items holds the gear figure, the equipped gear and every other item. **Tabs** shows the same parts one at a time behind the page tabs in the band. Both render the same part components. Switching a tab writes it to the address as a named query parameter and swaps the part in place, so nothing reloads and the scroll holds; a sheet with no tab in its address opens on its overview. The band's toggle and the Preferences on `/main/user` switch the layout; on a phone the toggle moves into the sheet's tools.
 
 ### The Fantasy Touches
-Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These sixteen are the whole of it.
+Small marks borrowed from old maps and manuscripts, never a skin over everything. Each is a token or a shared class in `app.css`, so a page opts in by name. These seventeen are the whole of it.
 
 - **The contour map** (`.dnd-map`, `--map-contours`): a cartographer's contours drawn faintly in gold behind the sheet's crown, fading out behind the words, and inside a card's picture tile and the featured campaign's picture, and behind the initial of any campaign without a banner, its card, its page and the hearth's feature, through the `map` of `Portrait` and `Card`.
 - **The lamp light**: a soft gold or ember radial at one corner of the sheet's crown, the hit points card, a card's medallion and a portrait's ground, and a faint gold glow at the top of the backdrop.
@@ -257,6 +257,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The setting** (`.dnd-frame-setting`, `--frame-setting`): a chamfered double rule with a small diamond at the middle of each edge, worn by the equipment slots beside the figure only, quiet at rest and gold on hover and when chosen.
 - **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on the sheet's crown, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. Every corner sits on its surface's own edge, never inset.
 - **The leaf edge** (`--frame-leaf-tl` to `--frame-leaf-bl`): every card carries a solid leaf in each corner joined by a hairline, in its tone, always drawn on its own edge; a chosen card inks it in full.
+- **The seal** (`--frame-seal-tl` to `--frame-seal-bl`): every dialog's edge, a double rule that turns each corner around a diamond holding a diamond, its inner rule ending in a small diamond and a dot, the corners joined by a hairline, in `--metal` at 55 percent; with the flourishes off the dialog keeps a plain hairline.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
@@ -283,11 +284,11 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
-The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs and wells `md`; dialogs and the drawers' inner top corners `xl`; buttons, chips and glyph controls are pills, a button with an image `md`, a tab `sm`. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
+The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs, wells and dialogs `md`; the drawers' inner top corners `xl`; buttons, chips and glyph controls are pills, a button with an image `md`, a tab `sm`. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
 
 ## Components
 
@@ -344,7 +345,7 @@ Every detail, an item, a term, a vital and its sum, opens through `Drawer`: a pa
 The band that opens a page: the hero heading with a count, the actions at the end, then crumbs, the search, a one-line description and a content row, with the page tabs on its bottom edge. A banner picture sits behind it under a 62 percent `--ground` scrim. It collapses on scroll to the title row and the tabs.
 
 ### Dialogs
-One shell: a `--ground-raised` surface at `--radius-xl` under `--shadow-lg`, over a `--shade` backdrop with a slight blur. The title is Cinzel 700 at `--text-xl`, written in sentence case.
+One shell: a `--ground-raised` surface at `--radius-md` under `--shadow-lg`, framed by the seal, over a `--shade` backdrop with a slight blur. The title is Cinzel 700 at `--text-xl`, written in sentence case, and every dialog carries a one-sentence description in `--ink-dim` at `--text-sm` close under it, saying what the dialog is for. The actions sit in one foot under the body, aligned to the end with the confirming action last.
 
 ### Toast and Tooltip
 A toast is a `--ground-lift` surface under `--shadow-lg` at the bottom end corner. The one tooltip is drawn top most by the Frame: a `--ground-lift` plate at `--radius-sm` under `--shadow-md`, Inter 500 at `--text-sm`, sentence case on one line.

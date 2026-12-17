@@ -422,7 +422,7 @@
     <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced} use:collapse={{ open: advanced }}>
       <div class="lair-more">
         <Panel title="Advanced filters" pad="sm">
-          <div class="lair-shelves">
+          <div class="dnd-cards">
             {#each SHELVES as shelf (shelf.title)}
               <section class="lair-group" aria-label={shelf.title}>
                 <header class="lair-head"><h3 class="dnd-heading lair-shelf-name">{shelf.title}</h3></header>
@@ -646,13 +646,6 @@
 
   .lair-range + .lair-range {
     margin-inline-start: var(--space-2);
-  }
-
-  .lair-shelves {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 4)), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
   }
 
   .lair-group {

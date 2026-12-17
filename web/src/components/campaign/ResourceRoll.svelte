@@ -418,7 +418,7 @@
             </header>
 
             <div class="roll-group-body" inert={!open} use:collapse={{ open }}>
-              <div class="roll-list" class:roll-list-rows={layout === 'list'}>
+              <div class="roll-list dnd-cards" class:roll-list-rows={layout === 'list'}>
                 {#each limb.kids as one (one.id)}
                   {@render leaf(one)}
                 {/each}
@@ -431,7 +431,7 @@
         {/each}
 
         <div
-          class="roll-list roll-loose"
+          class="roll-list dnd-cards roll-loose"
           class:roll-list-rows={layout === 'list'}
           class:roll-group-over={over === ''}
           role="presentation"
@@ -485,11 +485,7 @@
   }
 
   .roll-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-8) * 4), 100%), 1fr));
     align-items: stretch;
-    gap: var(--space-3);
-    min-width: 0;
   }
 
   .roll-list-rows {

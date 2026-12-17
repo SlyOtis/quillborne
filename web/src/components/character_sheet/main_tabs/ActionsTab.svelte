@@ -52,7 +52,7 @@
 </script>
 
 {#snippet uses()}
-    <ul class="uses">
+    <ul class="uses dnd-cards dnd-cards-wide">
         {#each limited as feat (feat.id)}
             <FeatureUses {feat} />
         {/each}
@@ -60,7 +60,7 @@
 {/snippet}
 
 {#snippet others()}
-    <ul class="special">
+    <ul class="special dnd-cards dnd-cards-wide">
         {#each specials as action (action.name)}
             <ActionSpecial {action}/>
         {/each}
@@ -91,7 +91,7 @@
 {/snippet}
 
 {#snippet items()}
-    <ul class="usable">
+    <ul class="usable dnd-cards dnd-cards-wide">
         {#each usable as item (item.id)}
             <li class="usable-card dnd-frame dnd-frame-bracket">
                 <span class="usable-head">
@@ -220,10 +220,6 @@
     }
 
     .uses, .special, .usable {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-        gap: var(--space-3);
-        min-width: 0;
         margin: 0;
         padding: 0;
         list-style: none;

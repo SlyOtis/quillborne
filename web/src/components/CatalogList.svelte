@@ -62,7 +62,7 @@
   }
 </script>
 
-<ul class="dnd-catalog">
+<ul class="dnd-catalog dnd-cards">
   {#each entries as entry (entry.id)}
     <li class="dnd-catalog-seat" class:dnd-catalog-seat-taken={selected === entry.name}>
       <button
@@ -162,10 +162,6 @@
 
 <style>
   .dnd-catalog {
-    --catalog-seat: 17rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--catalog-seat), 100%), 1fr));
-    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;

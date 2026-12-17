@@ -34,7 +34,7 @@
     members?: PresenceUser[]
     /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
-    /** Row fills the width of a column. Tile is a fixed width portrait for a rail. Face centres the words and the stat column with no medallion. Square lays the words over the picture and cuts the sub line where the square ends. */
+    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Square lays the words over the picture and cuts the sub line where the square ends. */
     layout?: 'row' | 'tile' | 'face' | 'square'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
@@ -278,7 +278,6 @@
   .dnd-card-tile {
     flex-direction: column;
     gap: var(--space-3);
-    width: 11.4rem;
     padding: var(--space-3) var(--space-3) var(--space-4);
   }
 

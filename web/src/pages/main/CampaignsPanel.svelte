@@ -53,7 +53,7 @@
     <span>No chronicle has been opened</span>
   </div>
 {:else}
-  <div class="camps-band">
+  <div class="dnd-cards">
     {#each shown as entry (entry.id)}
       <Card
         title={entry.name}
@@ -71,14 +71,6 @@
 {/if}
 
 <style>
-  .camps-band {
-    --camps-seat: calc(var(--space-8) * 4);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--camps-seat), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
   .camps-role {
     align-self: flex-start;
     margin-block-start: var(--space-2);

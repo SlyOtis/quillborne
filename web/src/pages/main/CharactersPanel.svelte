@@ -28,7 +28,7 @@
     <span>No character carries your name yet</span>
   </div>
 {:else}
-  <div class="roll-grid">
+  <div class="dnd-cards dnd-cards-tiles">
     {#each shown as entry (entry.id)}
       <Card
         layout="tile"
@@ -52,18 +52,6 @@
 {/if}
 
 <style>
-  .roll-grid {
-    --roll-seat: 10.5rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--roll-seat), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .roll-grid :global(.dnd-card-tile) {
-    width: 100%;
-  }
-
   .roll-kin {
     flex: 1 0 100%;
     font-size: var(--text-sm);
