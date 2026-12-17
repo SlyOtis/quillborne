@@ -718,6 +718,7 @@ func PostCampaignCharacter(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	var previous *db.Campaign
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		character := db.Character{ID: characterID}
 		if err := tx.NewSelect().Model(&character).WherePK().Scan(tctx); err != nil {
@@ -728,11 +729,12 @@ func PostCampaignCharacter(ctx *echo.Context) error {
 			return errNoOwner
 		}
 		if character.OwnerID != home && character.OwnerID != campaignID {
-			previous := db.Campaign{ID: character.OwnerID}
-			if err := getCampaign(tctx, &previous); err == nil {
-				if err := deleteCampaignCharacterTx(tctx, tx, w, &previous, characterID); err != nil {
+			left := db.Campaign{ID: character.OwnerID}
+			if err := getCampaign(tctx, &left); err == nil {
+				if err := deleteCampaignCharacterTx(tctx, tx, w, &left, characterID); err != nil {
 					return err
 				}
+				previous = &left
 			}
 		}
 		if _, err := tx.NewUpdate().Model(&character).Set("sa_owner_id = ?", campaign.ID).Set("sa_updated_at = NOW()").WherePK().Exec(tctx); err != nil {
@@ -759,6 +761,9 @@ func PostCampaignCharacter(ctx *echo.Context) error {
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PostCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	if previous != nil {
+		broker.Post(rctx, broker.CampaignTopic(previous.ID), broker.KindCharacter, previous.ID.String(), broker.OpUpdate)
 	}
 	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindCharacter, characterID.String(), broker.OpUpdate)
 	broker.Post(rctx, broker.CharacterTopic(characterID), broker.KindCharacter, characterID.String(), broker.OpUpdate)
@@ -817,7 +822,7 @@ func DeleteCampaignCharacter(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignCharacter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindCharacter, characterID.String(), broker.OpUpdate)
+	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindCharacter, campaign.ID.String(), broker.OpUpdate)
 	broker.Post(rctx, broker.CharacterTopic(characterID), broker.KindCharacter, characterID.String(), broker.OpUpdate)
 	return respond.NoContent(ctx, http.StatusOK)
 }

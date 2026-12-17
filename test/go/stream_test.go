@@ -618,3 +618,233 @@ func drain(lines <-chan string) {
 		}
 	}
 }
+
+func TestTheMapStreamCarriesAGuardedMarkToItsGuardAlone(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	server := streamServer(t)
+	dm := openStream(t, server, dungeonMaster, "/api/campaign/"+campaignID+"/stream")
+	pip := openStream(t, server, player, "/api/campaign/"+campaignID+"/stream")
+
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The watchtower","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+	if line, ok := nextFrom(dm, broker.KindMap, uuid.MustParse(pinID), wait); !ok {
+		t.Fatalf("the dungeon master did not hear the guarded pin: %q", line)
+	}
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(pinID), time.Second); ok {
+		t.Fatalf("a seated player without the guard heard the pin: %q", line)
+	}
+
+	areaID := postMapMark(t, campaignID, mapID, openArea)
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(areaID), wait); !ok {
+		t.Fatalf("a seated player did not hear the open area of a shown map: %q", line)
+	}
+
+	grantGuard(t, guardID, player)
+	if status, answer := putMapMark(t, dungeonMaster, campaignID, mapID, pinID, `{"title":"The burnt watchtower"}`); status != http.StatusOK {
+		t.Fatalf("PutCampaignMapMark: %d %+v", status, answer.Error)
+	}
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(pinID), wait); !ok {
+		t.Fatalf("a holder of the guard did not hear the pin change: %q", line)
+	}
+}
+
+func openCampaignStream(t testing.TB, server *httptest.Server, actor uuid.UUID, campaignID string) <-chan string {
+	t.Helper()
+	lines := openStream(t, server, actor, "/api/campaign/"+campaignID+"/stream")
+	if line, ok := next(lines, broker.KindPresence, wait); !ok {
+		t.Fatalf("the campaign stream of %s did not follow the table: %q", actor, line)
+	}
+	return lines
+}
+
+func getEvent(t testing.TB, line string) broker.Event {
+	t.Helper()
+	var ev broker.Event
+	if err := json.Unmarshal([]byte(line), &ev); err != nil {
+		t.Fatalf("not an event: %q", line)
+	}
+	return ev
+}
+
+func wantCampaignEvent(t *testing.T, who string, lines <-chan string, kind, op, campaignID, unnamed string) {
+	t.Helper()
+	line, ok := next(lines, kind, wait)
+	if !ok {
+		t.Fatalf("%s heard no %s event", who, kind)
+	}
+	if ev := getEvent(t, line); ev.ID != campaignID || ev.Op != op {
+		t.Fatalf("%s heard a %s event that does not name the campaign with %s: %q", who, kind, op, line)
+	}
+	if strings.Contains(line, unnamed) {
+		t.Fatalf("%s heard a %s event that names %s: %q", who, kind, unnamed, line)
+	}
+	if again, ok := next(lines, kind, 500*time.Millisecond); ok {
+		t.Fatalf("%s heard a second %s event: %q", who, kind, again)
+	}
+}
+
+func TestHidingAMapTellsTheTableToDropItAndAHiddenMapIsNeverHeard(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+	server := streamServer(t)
+	dm := openCampaignStream(t, server, dungeonMaster, campaignID)
+	pip := openCampaignStream(t, server, player, campaignID)
+	putMap := func(body string) {
+		t.Helper()
+		if status, answer := call(t, dungeonMaster, http.MethodPut, "/", body, mapParams, handler.PutMap); status != http.StatusOK {
+			t.Fatalf("PutMap %s: %d %+v", body, status, answer.Error)
+		}
+	}
+
+	putMap(`{"is_visible":false}`)
+	wantCampaignEvent(t, "a seated player told the map was hidden", pip, broker.KindMap, broker.OpUpdate, campaignID, mapID)
+	wantCampaignEvent(t, "the dungeon master told the map was hidden", dm, broker.KindMap, broker.OpUpdate, campaignID, mapID)
+
+	for _, body := range []string{`{"is_visible":false}`, `{"title":"The hidden vale"}`} {
+		putMap(body)
+		if line, ok := nextFrom(dm, broker.KindMap, uuid.MustParse(mapID), wait); !ok || !strings.Contains(line, `"op":"`+broker.OpUpdate+`"`) {
+			t.Fatalf("the dungeon master did not hear %s on the hidden map: %q", body, line)
+		}
+		if line, ok := next(pip, broker.KindMap, time.Second); ok {
+			t.Fatalf("a seated player heard %s on a hidden map: %q", body, line)
+		}
+	}
+
+	putMap(`{"is_visible":true}`)
+	if line, ok := next(pip, broker.KindMap, wait); !ok || getEvent(t, line).ID != mapID || getEvent(t, line).Op != broker.OpUpdate {
+		t.Fatalf("a seated player did not hear the map shown again by its id: %q", line)
+	}
+}
+
+func TestADeleteNamesTheCampaignSoAPlayerNeverSeesTheIdOfARowTheyCouldNotRead(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	mapID := postMap(t, campaignID, `{"title":"The undercroft"}`)
+	_, rolled := call(t, dungeonMaster, http.MethodPost, "/", `{"author_name":"DM","kind":"roll","is_hidden":true,"formula":"1d20","dice":[3],"roll":3,"total":3}`, params, handler.PostChatEntry)
+	rollID := id(t, rolled)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"Ambush"}`, params, handler.PostEncounter)
+	if status != http.StatusCreated {
+		t.Fatalf("PostEncounter: %d %+v", status, made.Error)
+	}
+	encounterID := id(t, made)
+	if getMarkRead(t, player, mapID) {
+		t.Fatalf("a seated player reads a map posted hidden")
+	}
+	if _, chat := call(t, player, http.MethodGet, "/", "", params, handler.GetChatEntries); listed(t, chat, rollID) {
+		t.Fatalf("a seated player reads a hidden roll")
+	}
+	if _, encounters := call(t, player, http.MethodGet, "/", "", params, handler.GetEncounters); listed(t, encounters, encounterID) {
+		t.Fatalf("a seated player reads an encounter that was not shared")
+	}
+	server := streamServer(t)
+	dm := openCampaignStream(t, server, dungeonMaster, campaignID)
+	pip := openCampaignStream(t, server, player, campaignID)
+
+	for _, row := range []struct {
+		kind, id string
+		params   map[string]string
+		run      echo.HandlerFunc
+	}{
+		{broker.KindMap, mapID, map[string]string{"id": campaignID, "map_id": mapID}, handler.DeleteMap},
+		{broker.KindChat, rollID, map[string]string{"id": campaignID, "entry_id": rollID}, handler.DeleteChatEntry},
+		{broker.KindEncounter, encounterID, map[string]string{"id": campaignID, "encounter_id": encounterID}, handler.DeleteEncounter},
+	} {
+		if status, answer := call(t, dungeonMaster, http.MethodDelete, "/", "", row.params, row.run); status != http.StatusOK {
+			t.Fatalf("deleting the %s: %d %+v", row.kind, status, answer.Error)
+		}
+		wantCampaignEvent(t, "a seated player told of the deleted "+row.kind, pip, row.kind, broker.OpDelete, campaignID, row.id)
+		wantCampaignEvent(t, "the dungeon master told of the deleted "+row.kind, dm, row.kind, broker.OpDelete, campaignID, row.id)
+	}
+}
+
+func TestAnEventNamingADeletedRowReachesNoStream(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	server := streamServer(t)
+	dm := openCampaignStream(t, server, dungeonMaster, campaignID)
+	pip := openCampaignStream(t, server, player, campaignID)
+	if status, answer := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "map_id": mapID}, handler.DeleteMap); status != http.StatusOK {
+		t.Fatalf("DeleteMap: %d %+v", status, answer.Error)
+	}
+	drain(dm)
+	drain(pip)
+
+	broker.Post(context.Background(), broker.CampaignTopic(uuid.MustParse(campaignID)), broker.KindMap, mapID, broker.OpUpdate)
+	if line, ok := next(dm, broker.KindMap, time.Second); ok {
+		t.Fatalf("the dungeon master heard an event on a deleted map: %q", line)
+	}
+	if line, ok := next(pip, broker.KindMap, time.Second); ok {
+		t.Fatalf("a seated player heard an event on a deleted map: %q", line)
+	}
+}
+
+func TestACharacterLeavingACampaignTellsTheOtherPlayersWithoutNamingIt(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	testysID := postCharacter(t, dungeonMaster, "Tobrin")
+	pipsID := postCharacter(t, player, "Ember")
+	postCampaignCharacter(t, dungeonMaster, campaignID, testysID)
+	postCampaignCharacter(t, player, campaignID, pipsID)
+	server := streamServer(t)
+	dm := openCampaignStream(t, server, dungeonMaster, campaignID)
+	pip := openCampaignStream(t, server, player, campaignID)
+
+	if status, answer := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "character_id": testysID}, handler.DeleteCampaignCharacter); status != http.StatusOK {
+		t.Fatalf("DeleteCampaignCharacter: %d %+v", status, answer.Error)
+	}
+	wantCampaignEvent(t, "a seated player told another player's character left", pip, broker.KindCharacter, broker.OpUpdate, campaignID, testysID)
+	drain(dm)
+
+	if status, answer := call(t, player, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "character_id": pipsID}, handler.DeleteCampaignCharacter); status != http.StatusOK {
+		t.Fatalf("DeleteCampaignCharacter: %d %+v", status, answer.Error)
+	}
+	wantCampaignEvent(t, "the dungeon master told a player's character left", dm, broker.KindCharacter, broker.OpUpdate, campaignID, pipsID)
+}
+
+func TestACharacterMovingTellsTheTableItLeftWithoutNamingItAndNamesItToTheTableItJoins(t *testing.T) {
+	requireBroker(t)
+	left := postCampaign(t)
+	seatPlayer(t, left)
+	joined := postCampaign(t)
+	seatPlayer(t, joined)
+	away := postCampaign(t)
+	characterID := postCharacter(t, dungeonMaster, "Tobrin")
+	postCampaignCharacter(t, dungeonMaster, left, characterID)
+	server := streamServer(t)
+	pipLeft := openCampaignStream(t, server, player, left)
+	pipJoined := openCampaignStream(t, server, player, joined)
+
+	postCampaignCharacter(t, dungeonMaster, joined, characterID)
+	wantCampaignEvent(t, "a seated player at the table the character left", pipLeft, broker.KindCharacter, broker.OpUpdate, left, characterID)
+	if line, ok := next(pipJoined, broker.KindCharacter, wait); !ok || getEvent(t, line).ID != characterID {
+		t.Fatalf("a seated player at the table the character joined did not hear it by its id: %q", line)
+	}
+
+	postCampaignCharacter(t, dungeonMaster, away, characterID)
+	drain(pipJoined)
+	watch := broker.Instance().Get(player)
+	watch.Put(broker.CampaignTopic(uuid.MustParse(away)))
+	t.Cleanup(watch.Close)
+	postCampaignCharacter(t, dungeonMaster, joined, characterID)
+	if line, ok := next(pipJoined, broker.KindCharacter, wait); !ok || getEvent(t, line).ID != characterID {
+		t.Fatalf("a seated player at the table the character joined did not hear it by its id: %q", line)
+	}
+	select {
+	case delivery := <-watch.GetDeliveries():
+		if !delivery.Refused {
+			t.Fatalf("a player not seated at the table the character left heard it: %+v", delivery.Event)
+		}
+	case <-time.After(time.Second):
+	}
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { deleteCampaignMap, postCampaignMap, postFile, putCampaignMap, getCampaignsQuery } from '$lib/api'
-  import type { Campaign, CampaignMap, CampaignRecordKind, Character, MapLayer, MapMarker, MapMarkerKind } from '$lib/api/types'
-  import { onDestroy, untrack } from 'svelte'
+  import { deleteCampaignMap, deleteCampaignMapMark, getCampaignGuards, getCampaignMapMarksQuery, getCampaignMapMarksQueryStream, postCampaignMap, postCampaignMapMark, postFile, putCampaignMap, putCampaignMapMark, getCampaignsQuery } from '$lib/api'
+  import type { Campaign, CampaignMap, CampaignRecordKind, Character, Guard, MapAreaFields, MapAreaShape, MapLayer, MapMark, MapMarker, MapMarkerKind, MapPinFields } from '$lib/api/types'
+  import { onDestroy, untrack, type Snippet } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { marDocumentFromJson, marDocumentToMarkdown } from '@nimling/marblocks/core'
@@ -19,6 +19,7 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import MapCanvas from './MapCanvas.svelte'
   import MapTools, { getPinEditing, KINDS } from '$components/ui/MapTools.svelte'
+  import FloatPanel from '$components/ui/FloatPanel.svelte'
   import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import DocumentEditor from '$components/nimap/DocumentEditor.svelte'
   import MapView from '$components/nimap/MapView.svelte'
@@ -40,7 +41,9 @@
     items = [],
     entries = [],
     selectedId = $bindable(null),
-    editing = $bindable(null)
+    editing = $bindable(null),
+    acts = $bindable(null),
+    dock = $bindable(null)
   }: {
     /** Campaign the maps belong to. */
     campaignId: string
@@ -62,6 +65,10 @@
     selectedId?: string | null
     /** The marker the editor is open on, bound to the address. */
     editing?: string | null
+    /** The open map's own acts the reader may do, for the page to draw in one menu beside its crumbs. */
+    acts?: { title: string; items: { value: string; label: string }[]; pick: (action: string) => void } | null
+    /** The tools as the page docks them in its end drawer, while the address holds `side`. */
+    dock?: Snippet | null
   } = $props()
 
   let error = $state<string | null>(null)
@@ -71,7 +78,7 @@
   let title = $state('')
   let adding = $state(false)
   let layerPicker = $state<HTMLInputElement>()
-  let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
+  let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false })
 
   type Source = { key: string; title: string; word: string; glyph: GlyphName; kind: MapMarkerKind; record_kind?: CampaignRecordKind; record_id?: string; link_map_id?: string }
 
@@ -81,11 +88,13 @@
 
   function pickKind(kind: MapMarkerKind) {
     seed = null
+    shaping = null
     placing = placing === kind ? null : kind
   }
 
   function pickSource(source: Source) {
     seed = source
+    shaping = null
     placing = source.kind
   }
 
@@ -141,7 +150,91 @@
   }
 
   onDestroy(() => clearTimeout(saving))
-  const marker = $derived(selected?.markers.find((entry) => entry.id === editing) ?? null)
+  const markList = getCampaignMapMarksQuery(() => campaignId, () => selected?.id ?? '')
+  const marks = $derived<MapMark[]>(markList.data.value ?? [])
+  const areas = $derived(marks.filter((one): one is Extract<MapMark, { kind: 'area' }> => one.kind === 'area'))
+  const guarded = $derived(marks.filter((one): one is Extract<MapMark, { kind: 'pin' }> => one.kind === 'pin'))
+  const guardedPins = $derived<MapMarker[]>(guarded.map((one) => ({ ...one.fields, id: one.id, title: one.title, is_visible: true })))
+  const pins = $derived([...(selected?.markers ?? []), ...guardedPins])
+  const chart = $derived(selected ? { ...selected, markers: pins } : null)
+  const marker = $derived(pins.find((entry) => entry.id === editing) ?? null)
+
+  $effect(() => getCampaignMapMarksQueryStream(campaignId))
+
+  let guards = $state<Guard[]>([])
+
+  $effect(() => {
+    guards = []
+    const asked = campaignId
+    if (!asked || !may.pins) return
+    void getCampaignGuards(asked)
+      .then((held) => {
+        if (asked === campaignId) guards = held
+      })
+      .catch(() => undefined)
+  })
+
+  const guardOptions = $derived([{ value: '', label: 'No guard: whoever sees the map' }, ...guards.map((one) => ({ value: one.id, label: one.name }))])
+
+  function getPinFields(pin: MapMarker): MapPinFields {
+    const { id: _id, title: _title, is_visible: _shown, ...fields } = pin
+    return fields
+  }
+
+  async function guardPin(pin: MapMarker, guardId: string) {
+    if (!selected) return
+    const mark = guarded.find((one) => one.id === pin.id)
+    try {
+      if (!mark && guardId) {
+        const made = await postCampaignMapMark(campaignId, selected.id, { kind: 'pin', title: pin.title, fields: getPinFields(pin), guard_id: guardId })
+        await putCampaignMap(campaignId, selected.id, { markers: selected.markers.filter((entry) => entry.id !== pin.id) })
+        editing = made.id
+      } else if (mark && guardId) {
+        await putCampaignMapMark(campaignId, selected.id, mark.id, { guard_id: guardId })
+      } else if (mark) {
+        const back: MapMarker = { ...mark.fields, id: `${Date.now()}`, title: mark.title, is_visible: false }
+        await putCampaignMap(campaignId, selected.id, { markers: [...selected.markers, back] })
+        await deleteCampaignMapMark(campaignId, selected.id, mark.id)
+        editing = back.id
+      }
+    } catch (reason) {
+      report(reason)
+    }
+  }
+
+  let shaping = $state<MapAreaShape | null>(null)
+  let areaId = $state<string | null>(null)
+  const area = $derived(areas.find((one) => one.id === areaId) ?? null)
+
+  function pickShape(shape: MapAreaShape) {
+    placing = null
+    seed = null
+    shaping = shaping === shape ? null : shape
+  }
+
+  async function drawArea(shape: MapAreaShape, points: [number, number][]) {
+    if (!selected) return
+    shaping = null
+    try {
+      const made = await postCampaignMapMark(campaignId, selected.id, { kind: 'area', title: `New ${shape} area`, fields: { shape, points } })
+      areaId = made.id
+    } catch (reason) {
+      report(reason)
+    }
+  }
+
+  async function putArea(updates: { title?: string; fields?: Partial<MapAreaFields>; guard_id?: string | null }) {
+    if (!selected || !area) return
+    const { fields, ...rest } = updates
+    await putCampaignMapMark(campaignId, selected.id, area.id, { ...rest, ...(fields ? { fields: { ...area.fields, ...fields } } : {}) }).catch(report)
+  }
+
+  async function deleteArea() {
+    if (!selected || !area) return
+    const gone = area.id
+    areaId = null
+    await deleteCampaignMapMark(campaignId, selected.id, gone).catch(report)
+  }
 
   async function putVisible(grant: AccessGrant) {
     if (!selected) return
@@ -266,6 +359,12 @@
 
   async function putMarker(markerId: string, updates: Partial<MapMarker>) {
     if (!selected) return
+    const mark = guarded.find((one) => one.id === markerId)
+    if (mark) {
+      const { title, is_visible: _shown, id: _id, ...fields } = updates
+      await putCampaignMapMark(campaignId, selected.id, mark.id, { ...(title !== undefined ? { title } : {}), fields: { ...mark.fields, ...fields } }).catch(report)
+      return
+    }
     const next = selected.markers.map((entry) => (entry.id === markerId ? { ...entry, ...updates } : entry))
     await putCampaignMap(campaignId, selected.id, { markers: next }).catch(report)
   }
@@ -273,6 +372,10 @@
   async function deleteMarker(markerId: string) {
     if (!selected) return
     if (editing === markerId) editing = null
+    if (guarded.some((one) => one.id === markerId)) {
+      await deleteCampaignMapMark(campaignId, selected.id, markerId).catch(report)
+      return
+    }
     const next = selected.markers.filter((entry) => entry.id !== markerId)
     await putCampaignMap(campaignId, selected.id, { markers: next }).catch(report)
   }
@@ -348,9 +451,71 @@
     if (action === 'remove') void deleteLayer(layerId)
   }
 
-  function pickMap(action: string) {
-    if (action === 'remove' && selected) deleteCampaignMap(campaignId, selected.id).catch(report)
+  const docked = $derived($query.get('side') === 'tools')
+  let focusId = $state<string | null>(null)
+
+  const legendRows = $derived([
+    ...[...new Set(pins.map((one) => one.kind))].sort().map((kind) => ({
+      id: `kind:${kind}`,
+      title: kind,
+      glyph: 'mappin' as const,
+      kids: pins.filter((one) => one.kind === kind).map((one) => ({ id: one.id, title: one.title, glyph: 'mappin' as const }))
+    })),
+    ...(areas.length > 0
+      ? [{ id: 'kind:area', title: 'areas', glyph: 'map' as const, kids: areas.map((one) => ({ id: one.id, title: one.title, glyph: 'map' as const })) }]
+      : [])
+  ])
+
+  function focusOn(id: string) {
+    if (id.startsWith('kind:')) return
+    focusId = id
+    if (may.pins && areas.some((one) => one.id === id)) areaId = id
   }
+
+  $effect(() => {
+    dock = tooled ? toolsDocked : null
+  })
+
+  let picture = $state<HTMLInputElement>()
+
+  function pickMap(action: string) {
+    if (!selected) return
+    if (action === 'plan') drawing = true
+    else if (action === 'share') sharing = true
+    else if (action === 'picture') picture?.click()
+    else if (action === 'remove') deleteCampaignMap(campaignId, selected.id).catch(report)
+  }
+
+  async function putPicture(event: Event) {
+    const input = event.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file || !selected) return
+    busy = true
+    try {
+      const { url } = await postFile(file, { kind: 'campaignMap', campaignId })
+      await putCampaignMap(campaignId, selected.id, { image_url: url })
+    } catch (reason) {
+      report(reason)
+    } finally {
+      busy = false
+      input.value = ''
+    }
+  }
+
+  $effect(() => {
+    acts = selected
+      ? {
+          title: selected.title,
+          items: [
+            ...(may.plan ? [{ value: 'plan', label: 'Draw the plan' }] : []),
+            ...(may.plan ? [{ value: 'picture', label: 'Replace the picture' }] : []),
+            ...(may.reveal ? [{ value: 'share', label: 'Share this map' }] : []),
+            ...(may.drop ? [{ value: 'remove', label: 'Delete the map' }] : [])
+          ],
+          pick: pickMap
+        }
+      : null
+  })
 
   function pickPin(action: string, markerId: string) {
     if (action === 'remove') void deleteMarker(markerId)
@@ -371,6 +536,86 @@
   {/if}
 {/snippet}
 
+{#snippet tools(docked: boolean)}
+  <MapTools
+    {docked}
+    dockable
+    id={selected?.id ?? campaignId}
+    pins={Boolean(selected) && may.pins}
+    placing={seed ? null : placing}
+    {marker}
+    onkind={pickKind}
+    onput={(updates) => marker && putMarker(marker.id, updates)}
+    onremove={() => marker && deleteMarker(marker.id)}
+    onclose={() => (editing = null)}
+    {shaping}
+    onshape={pickShape}
+    cell={selected?.grid ?? null}
+    oncell={selected && may.plan ? (cell) => selected && putCampaignMap(campaignId, selected.id, { grid: cell }).catch(report) : undefined}
+  >
+    {#snippet actions()}
+      {#if canAdd}
+        <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+      {/if}
+    {/snippet}
+
+    {#snippet foot(pin: MapMarker)}
+      {#if !guarded.some((one) => one.id === pin.id)}
+        <Button variant="secondary" size="sm" onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>{pin.is_visible ? 'Hide from the players' : 'Reveal to the players'}</Button>
+      {/if}
+    {/snippet}
+
+    {#if selected && may.plan}
+      <section class="dnd-maps-scale" aria-label="Scale">
+        <span class="dnd-label">Scale</span>
+        <div class="dnd-maps-pair">
+          <input class="dnd-num" type="number" aria-label="Units for one pixel of the picture" min="0" step="any" value={selected.unit_per_px} onchange={(e) => selected && putCampaignMap(campaignId, selected.id, { unit_per_px: Number(e.currentTarget.value) }).catch(report)} />
+          <input aria-label="Unit" placeholder="ft" value={selected.unit} onchange={(e) => selected && putCampaignMap(campaignId, selected.id, { unit: e.currentTarget.value.trim() }).catch(report)} />
+        </div>
+      </section>
+    {/if}
+
+    {#snippet editor(pin: MapMarker)}
+      {#if selected}
+        <Field label="Kept behind" id="pin-guard">
+          <Dropdown id="pin-guard" label="Kept behind" value={guarded.find((one) => one.id === pin.id)?.guard?.id ?? ''} options={guardOptions} onchange={(next) => guardPin(pin, next)} />
+        </Field>
+        <Field label="Opens map" id="pin-link">
+          <Dropdown id="pin-link" label="Opens map" value={pin.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(pin.id, next)} />
+        </Field>
+        <Field label="Stands for" id="pin-record">
+          <Dropdown
+            id="pin-record"
+            label="Stands for"
+            value={pin.record_kind && pin.record_id ? `${pin.record_kind}:${pin.record_id}` : ''}
+            options={[
+              { value: '', label: 'Nothing' },
+              ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
+              ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
+            ]}
+            onchange={(next) => {
+              const [kind, id] = next.split(':')
+              putMarker(pin.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
+            }}
+          />
+        </Field>
+        <div class="dnd-maps-zoom" role="group" aria-label="Shown between zooms">
+          <span class="dnd-label">Shown between zooms</span>
+          <div class="dnd-maps-pair">
+            <input class="dnd-num" type="number" aria-label="Appears from zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.min_zoom} onchange={(e) => putMarker(pin.id, { min_zoom: Number(e.currentTarget.value) })} />
+            <input class="dnd-num" type="number" aria-label="Gone past zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.max_zoom} onchange={(e) => putMarker(pin.id, { max_zoom: Number(e.currentTarget.value) })} />
+          </div>
+        </div>
+      {/if}
+    {/snippet}
+
+  </MapTools>
+{/snippet}
+
+{#snippet toolsDocked()}
+  {@render tools(true)}
+{/snippet}
+
 <section class="dnd-maps">
   {#if error}
     <p class="dnd-maps-error">{error}</p>
@@ -387,13 +632,18 @@
     </div>
   {:else}
     <MapCanvas
-      map={selected}
+      map={chart ?? selected}
+      marks={areas}
+      {shaping}
+      onShape={drawArea}
+      onArea={may.pins ? (mark) => (areaId = mark.id) : undefined}
       canEdit={may.pins}
       addressed
       {placing}
       onPlace={place}
       onEdit={may.pins ? (pin) => (editing = pin.id) : undefined}
       edits={may.pins && Boolean(selected) && getPinEditing($query, selected.id)}
+      focus={focusId}
       onDescend={descend}
       {lookup}
       onOpen={open}
@@ -401,81 +651,19 @@
     />
   {/if}
 
-  {#if tooled}
-    <MapTools
-      id={selected?.id ?? campaignId}
-      pins={Boolean(selected) && may.pins}
-      markers={selected?.markers ?? []}
-      placing={seed ? null : placing}
-      {marker}
-      onkind={pickKind}
-      onput={(updates) => marker && putMarker(marker.id, updates)}
-      onremove={() => marker && deleteMarker(marker.id)}
-      onclose={() => (editing = null)}
-      onpin={(pinId) => (editing = pinId)}
-    >
-      {#snippet actions()}
-        {#if canAdd}
-          <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
-        {/if}
-      {/snippet}
+  {#if tooled && !docked}
+    {@render tools(false)}
+  {/if}
 
-      {#snippet foot(pin: MapMarker)}
-        <Button variant="secondary" size="sm" onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>{pin.is_visible ? 'Hide from the players' : 'Reveal to the players'}</Button>
-      {/snippet}
-
-      {#snippet editor(pin: MapMarker)}
-        {#if selected}
-          <Field label="Opens map" id="pin-link">
-            <Dropdown id="pin-link" label="Opens map" value={pin.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(pin.id, next)} />
-          </Field>
-          <Field label="Stands for" id="pin-record">
-            <Dropdown
-              id="pin-record"
-              label="Stands for"
-              value={pin.record_kind && pin.record_id ? `${pin.record_kind}:${pin.record_id}` : ''}
-              options={[
-                { value: '', label: 'Nothing' },
-                ...locations.map((place) => ({ value: `place:${place.id}`, label: `Place — ${place.title}` })),
-                ...npcs.map((npc) => ({ value: `character:${npc.id}`, label: `NPC — ${npc.metadata.name}` }))
-              ]}
-              onchange={(next) => {
-                const [kind, id] = next.split(':')
-                putMarker(pin.id, { record_kind: id ? (kind as CampaignRecordKind) : undefined, record_id: id || undefined })
-              }}
-            />
-          </Field>
-          <div class="dnd-maps-zoom" role="group" aria-label="Shown between zooms">
-            <span class="dnd-label">Shown between zooms</span>
-            <div class="dnd-maps-pair">
-              <input class="dnd-num" type="number" aria-label="Appears from zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.min_zoom} onchange={(e) => putMarker(pin.id, { min_zoom: Number(e.currentTarget.value) })} />
-              <input class="dnd-num" type="number" aria-label="Gone past zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.max_zoom} onchange={(e) => putMarker(pin.id, { max_zoom: Number(e.currentTarget.value) })} />
-            </div>
-          </div>
-        {/if}
-      {/snippet}
-
+  <FloatPanel title="Legend" side="start" openKey="legend" id={selected?.id ?? campaignId} glyph="list">
+    {#if selected}
+      <Fold title="On this map" glyph="mappin" variant="row" count={pins.length + areas.length} empty={pins.length + areas.length === 0} open={shown.pins} ontoggle={() => toggle('pins')}>
+        <Tree rows={legendRows} on={focusId ?? ''} onopen={focusOn} />
+      </Fold>
+    {/if}
       {#if !selected}
         <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
       {:else}
-        {#if may.plan || may.reveal || may.drop}
-          <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
-            <div class="dnd-maps-acts">
-              {#if may.plan}
-                <IconBtn title="Draw the plan" onclick={() => (drawing = true)}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
-              {/if}
-              {#if may.reveal}
-                <IconBtn title="Share this map" onclick={() => (sharing = true)}><Glyph name={ACTION_GLYPHS.share} /></IconBtn>
-              {/if}
-              {#if may.drop}
-                <span class="dnd-maps-acts-end">
-                  <Menu label="More for {selected.title}" glyph="morevert" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
-                </span>
-              {/if}
-            </div>
-          </Fold>
-        {/if}
-
         {#if may.pins}
           <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
             <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
@@ -486,7 +674,7 @@
             {/if}
           </Fold>
         {/if}
-
+  
       {#if may.layers}
       <Fold title="Detail layers" glyph="images" variant="row" count={selected.layers.length} open={shown.layers} ontoggle={() => toggle('layers')}>
         <p class="dnd-maps-note">A layer replaces the picture once the zoom passes its threshold.</p>
@@ -515,7 +703,36 @@
       </Fold>
       {/if}
       {/if}
-    </MapTools>
+  </FloatPanel>
+
+  <input bind:this={picture} type="file" accept="image/*" aria-label="Replace the picture" hidden disabled={busy} onchange={putPicture} />
+
+  {#if area && may.pins}
+    <BaseDialog isOpen title={area.title} description="Name this area, say what is here and choose who sees it; each change is kept on the map as you make it." onClose={() => (areaId = null)}>
+      {#snippet head()}
+        <span class="dnd-maps-area-head">
+          <h2 class="dnd-maps-area-name">{area.title}</h2>
+          <Menu label="More for {area.title}" glyph="morevert" groups={[{ title: area.title, items: [{ value: 'remove', label: 'Remove the area' }] }]} onpick={() => deleteArea()} />
+        </span>
+      {/snippet}
+      <div class="dnd-maps-area-form">
+        <Field label="Title" id="area-title">
+          <input id="area-title" value={area.title} onchange={(e) => putArea({ title: e.currentTarget.value })} />
+        </Field>
+        <Field label="Description" id="area-description">
+          <textarea id="area-description" rows="2" value={area.fields.description ?? ''} onchange={(e) => putArea({ fields: { description: e.currentTarget.value } })}></textarea>
+        </Field>
+        <Field label="Kept behind" id="area-guard">
+          <Dropdown id="area-guard" label="Kept behind" value={area.guard?.id ?? ''} options={guardOptions} onchange={(next) => putArea({ guard_id: next || null })} />
+        </Field>
+        <Field label="Opens map" id="area-link">
+          <Dropdown id="area-link" label="Opens map" value={area.fields.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected?.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => putArea({ fields: { link_map_id: next || undefined } })} />
+        </Field>
+      </div>
+      {#snippet actions()}
+        <Button variant="primary" size="sm" onclick={() => (areaId = null)}>Done</Button>
+      {/snippet}
+    </BaseDialog>
   {/if}
 
   {#if adding}
@@ -629,10 +846,6 @@
     gap: var(--space-1);
   }
 
-  .dnd-maps-acts-end {
-    margin-inline-start: auto;
-  }
-
   .dnd-maps-layer {
     display: flex;
     flex-direction: column;
@@ -738,5 +951,38 @@
     background: color-mix(in srgb, var(--state-bad) 12%, var(--ground-raised));
     color: var(--ink);
     font-size: var(--text-sm);
+  }
+
+  .dnd-maps-scale,
+  .dnd-maps-area-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .dnd-maps-scale {
+    gap: var(--space-1);
+  }
+
+  .dnd-maps-area-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnd-maps-area-name {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--ink);
   }
 </style>

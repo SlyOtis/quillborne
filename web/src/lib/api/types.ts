@@ -163,6 +163,26 @@ export interface CampaignMap extends Omit<generated.CampaignMap, 'layers' | 'mar
 
 export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session' | 'entry'
 
+export type MapAreaShape = 'rect' | 'circle' | 'oval' | 'free'
+
+/** Where a pin kept behind a guard stands on its map, the `fields` of its mark row. */
+export type MapPinFields = Omit<MapMarker, 'id' | 'title' | 'is_visible'>
+
+/** The shape an area covers on its map, `points` as fractions of the picture, the `fields` of its mark row. */
+export interface MapAreaFields {
+  shape: MapAreaShape
+  points: [number, number][]
+  description?: string
+  record_kind?: CampaignRecordKind
+  record_id?: string
+  link_map_id?: string
+}
+
+/** A pin behind a guard or an area: a child row of its map that only the readers its claims bind see. */
+export type MapMark =
+  | (Omit<generated.CampaignMap, 'kind' | 'fields'> & { kind: 'pin'; fields: MapPinFields })
+  | (Omit<generated.CampaignMap, 'kind' | 'fields'> & { kind: 'area'; fields: MapAreaFields })
+
 export type ChatKind = 'message' | 'roll'
 
 export type CardKind = '' | 'item_card' | 'npc_card'

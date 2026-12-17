@@ -47,8 +47,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 18 {
-		t.Fatalf("state carries %d groups, not 18", len(names))
+	if len(names) != 19 {
+		t.Fatalf("state carries %d groups, not 19", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {
@@ -699,4 +699,139 @@ func firstOf(list []any) any {
 		return nil
 	}
 	return list[0]
+}
+
+func TestAMapMarkImportsByKeyAndKeepsItsGuardByName(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-mark-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Marked","description":"","is_active":true,"player_ids":["` + player.String() + `"],"guards":[{"name":"Elders","description":"","user_ids":[]}]}}`
+	chart := `{"group":"campaign_map","key":"` + key + `-map","data":{"user_id":"` + dungeonMaster.String() + `","title":"The vale","image_url":"","is_visible":true,"min_zoom":1,"max_zoom":8,"markers":[]},"refs":{"owner_id":"` + key + `"}}`
+	pin := `{"group":"map_mark","key":"` + key + `-pin","data":{"user_id":"` + dungeonMaster.String() + `","kind":"pin","title":"The watchtower","guard":"Elders","fields":{"x":0.5,"y":0.5,"kind":"camp"}},"refs":{"owner_id":"` + key + `","parent_id":"` + key + `-map"}}`
+	area := `{"group":"map_mark","key":"` + key + `-area","data":{"user_id":"` + dungeonMaster.String() + `","kind":"area","title":"The mire","fields":{"shape":"rect","points":[[0.1,0.1],[0.4,0.4]]}},"refs":{"owner_id":"` + key + `","parent_id":"` + key + `-map"}}`
+	first := server.importLines(campaign, chart, pin, area)
+	if first.Counts[nstate.OutcomeCreated] != 4 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, chart, pin, area)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+
+	marks := map[string]nstate.Line{}
+	for _, line := range server.export(state.GroupMapMark) {
+		if strings.HasPrefix(line.Key, key) {
+			marks[line.Key] = line
+		}
+	}
+	if len(marks) != 2 {
+		t.Fatalf("the export carries %d marks of %s, not 2", len(marks), key)
+	}
+	for markKey, guard := range map[string]any{key + "-pin": "Elders", key + "-area": nil} {
+		line := marks[markKey]
+		if line.Refs["owner_id"] != key || line.Refs["parent_id"] != key+"-map" || line.Data["guard"] != guard {
+			t.Fatalf("%s does not name its campaign and map by key and its guard %v by name: %v %v", markKey, guard, line.Refs, line.Data["guard"])
+		}
+	}
+	for _, line := range server.export(state.GroupCampaignMap) {
+		if line.Key == key+"-pin" || line.Key == key+"-area" {
+			t.Fatalf("a mark travels as a map: %s", line.Key)
+		}
+	}
+
+	asPlayer := requireStateServer(t, player)
+	exported := func() map[string]bool {
+		keys := map[string]bool{}
+		for _, line := range asPlayer.export(state.GroupMapMark) {
+			keys[line.Key] = true
+		}
+		return keys
+	}
+	if keys := exported(); !keys[key+"-area"] || keys[key+"-pin"] {
+		t.Fatalf("a seated player without the guard exports %v, not the open area alone", keys)
+	}
+	var campaignID string
+	for _, line := range server.export(state.GroupCampaign) {
+		if line.Key == key {
+			campaignID = line.ID
+		}
+	}
+	_, listed := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetCampaignGuards)
+	guards := make([]db.Guard, 0)
+	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 {
+		t.Fatalf("the imported campaign does not list its one guard: %s", string(listed.Data))
+	}
+	grantGuard(t, guards[0].ID.String(), player)
+	if keys := exported(); !keys[key+"-pin"] {
+		t.Fatalf("a holder of the guard does not export the pin: %v", keys)
+	}
+}
+
+func TestAGuardHolderExportsTheirMarksWhileTheMapIsHidden(t *testing.T) {
+	asPlayer := requireStateServer(t, player)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The undercroft"}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The trapdoor","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+	exported := func() bool {
+		for _, line := range asPlayer.export(state.GroupMapMark) {
+			if line.ID == pinID {
+				return true
+			}
+		}
+		return false
+	}
+
+	if status, _ := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusNotFound {
+		t.Fatalf("a seated player without the guard was answered %d, not 404, for a pin of a hidden map", status)
+	}
+	if exported() {
+		t.Fatalf("a seated player without the guard exports a pin of a hidden map")
+	}
+	grantGuard(t, guardID, player)
+	if status, answer := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusOK {
+		t.Fatalf("a holder of the guard was refused the pin of a hidden map: %d %+v", status, answer.Error)
+	}
+	if !exported() {
+		t.Fatalf("a holder of the guard does not export the pin of a hidden map")
+	}
+}
+
+func TestAMapImportsAndExportsWhetherTheTableSeesIt(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	asPlayer := requireStateServer(t, player)
+	key := "state-shown-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Shown","description":"","is_active":true,"player_ids":["` + player.String() + `"]}}`
+	chart := func(name string, visible bool) string {
+		return `{"group":"campaign_map","key":"` + key + `-` + name + `","data":{"user_id":"` + dungeonMaster.String() + `","title":"The ` + name + `","image_url":"","is_visible":` + fmt.Sprint(visible) + `,"min_zoom":1,"max_zoom":8,"markers":[]},"refs":{"owner_id":"` + key + `"}}`
+	}
+	exported := func(from stateServer) map[string]any {
+		visible := map[string]any{}
+		for _, line := range from.export(state.GroupCampaignMap) {
+			if strings.HasPrefix(line.Key, key+"-") {
+				visible[strings.TrimPrefix(line.Key, key+"-")] = line.Data["is_visible"]
+			}
+		}
+		return visible
+	}
+
+	if imported := server.importLines(campaign, chart("vale", true), chart("crypt", false)); imported.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", imported)
+	}
+	if visible := exported(server); visible["vale"] != true || visible["crypt"] != false {
+		t.Fatalf("the export does not keep the shown map shown and the hidden map hidden: %v", visible)
+	}
+	if visible := exported(asPlayer); visible["vale"] != true || visible["crypt"] != nil {
+		t.Fatalf("a seated player does not export the shown map alone: %v", visible)
+	}
+
+	if imported := server.importLines(campaign, chart("vale", false), chart("crypt", true)); imported.Counts[nstate.OutcomeCreated] != 0 || imported.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", imported)
+	}
+	if visible := exported(server); visible["vale"] != false || visible["crypt"] != true {
+		t.Fatalf("an import does not hide the shown map and show the hidden one: %v", visible)
+	}
+	if visible := exported(asPlayer); visible["vale"] != nil || visible["crypt"] != true {
+		t.Fatalf("a seated player does not export the newly shown map alone: %v", visible)
+	}
 }

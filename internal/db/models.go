@@ -43,6 +43,12 @@ const (
 	MAP_TOOL_DELETE = "owner"
 )
 
+const (
+	CAMPAIGN_MAP_KIND_MAP  = "map"
+	CAMPAIGN_MAP_KIND_PIN  = "pin"
+	CAMPAIGN_MAP_KIND_AREA = "area"
+)
+
 type Profile struct {
 	bun.BaseModel `json:"-" bun:"table:profile"`
 
@@ -86,16 +92,22 @@ type CampaignMap struct {
 	bun.BaseModel `json:"-" bun:"table:campaign_map"`
 
 	ID          uuid.UUID        `bun:"id,pk,default:gen_random_uuid()" json:"id"`
+	Kind        string           `bun:"kind" json:"kind"`
 	UserID      uuid.UUID        `bun:"user_id" json:"user_id"`
 	Title       string           `bun:"title" json:"title"`
 	ImageURL    string           `bun:"image_url" json:"image_url"`
 	Layers      json.RawMessage  `bun:"layers,type:jsonb" json:"layers"`
 	Markers     json.RawMessage  `bun:"markers,type:jsonb" json:"markers"`
-	IsVisible   bool             `bun:"is_visible" json:"is_visible"`
+	IsVisible   bool             `bun:"-" json:"is_visible"`
 	MinZoom     float64          `bun:"min_zoom" json:"min_zoom"`
 	MaxZoom     float64          `bun:"max_zoom" json:"max_zoom"`
 	Plan        json.RawMessage  `bun:"plan,type:jsonb,nullzero" json:"plan"`
+	Fields      json.RawMessage  `bun:"fields,type:jsonb" json:"fields"`
+	Unit        string           `bun:"unit" json:"unit"`
+	UnitPerPx   float64          `bun:"unit_per_px" json:"unit_per_px"`
+	Grid        float64          `bun:"grid" json:"grid"`
 	ParentMapID *uuid.UUID       `bun:"-" json:"parent_map_id,omitempty"`
+	Guard       *Guard           `bun:"-" json:"guard,omitempty"`
 	OwnerID     uuid.UUID        `bun:"sa_owner_id" json:"owner_id"`
 	ParentID    uuid.UUID        `bun:"sa_parent_id" json:"-"`
 	RootID      uuid.UUID        `bun:"sa_root_id" json:"-"`

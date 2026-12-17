@@ -43,6 +43,11 @@
     layers: [],
     markers: Array.isArray(options.markers) ? (options.markers as MapMarker[]) : [],
     is_visible: true,
+    kind: 'map',
+    fields: {},
+    unit: '',
+    unit_per_px: 0,
+    grid: 0,
     min_zoom: 1,
     max_zoom: 8,
     plan: null,
@@ -99,7 +104,6 @@
         <MapTools
           {id}
           pins
-          markers={chart.markers}
           {placing}
           {marker}
           onkind={(kind) => (placing = placing === kind ? null : kind)}
@@ -110,7 +114,6 @@
             editing = null
           }}
           onclose={() => (editing = null)}
-          onpin={(pinId) => (editing = pinId)}
         />
       {/if}
       {#if label}<figcaption>{label}</figcaption>{/if}

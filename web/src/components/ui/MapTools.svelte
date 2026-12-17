@@ -19,119 +19,155 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import type { MapMarker } from '$lib/api/types'
-  import { collapse } from '$lib/collapse'
+  import type { MapAreaShape, MapMarker } from '$lib/api/types'
+  import type { GlyphName } from './Glyph.svelte'
   import { putQuery, query } from '$lib/navigation'
+  import BaseDialog from '$components/BaseDialog.svelte'
+  import MapIcon from '$components/campaign/MapIcon.svelte'
   import Button from './Button.svelte'
-  import SearchInput from './SearchInput.svelte'
   import Field from './Field.svelte'
-  import Fold from './Fold.svelte'
+  import FloatPanel from './FloatPanel.svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Menu from './Menu.svelte'
-  import Tree from './Tree.svelte'
-  import BaseDialog from '$components/BaseDialog.svelte'
-  import MapIcon from '$components/campaign/MapIcon.svelte'
+  import SearchInput from './SearchInput.svelte'
 
   const {
     id,
     pins = false,
-    markers = [],
     placing = null,
     marker = null,
+    docked = false,
+    dockable = false,
+    cell = null,
     onkind,
+    oncell,
+    shaping = null,
+    onshape,
     onput,
     onremove,
     onclose,
-    onpin,
-    actions,
+    actions: actionsOuter,
     editor,
     foot,
     children
   }: {
     /** The map the tools work on; the panel stands open while the address names it under `tools`. */
     id: string
-    /** Offers the pins to drop, for a reader who may write the map's pins. */
+    /** Offers a pin to drop, for a reader who may write the map's pins. */
     pins?: boolean
-    /** The pins on the map, listed to open one in the editor. */
-    markers?: MapMarker[]
-    /** The pin kind the next click on the map drops, lit among the kinds. */
+    /** The pin kind the next click on the map drops. */
     placing?: MapMarkerKind | null
     /** The pin the editor is open on. */
     marker?: MapMarker | null
-    /** Runs with the kind pressed among the pins to drop. */
+    /** Drawn in the end drawer rather than over the map. */
+    docked?: boolean
+    /** Offers to move the tools into the end drawer and back, where the page docks them. */
+    dockable?: boolean
+    /** The grid's cell in the map's units, offered to change when the map keeps one. */
+    cell?: number | null
+    /** Runs with the kind a dropped pin starts as. */
     onkind?: (kind: MapMarkerKind) => void
+    /** Runs with a new grid cell in the map's units. */
+    oncell?: (cell: number) => void
+    /** The area shape the next presses on the map draw. */
+    shaping?: MapAreaShape | null
+    /** Runs with the shape the reader picks to draw, or the one drawing to stop it. */
+    onshape?: (shape: MapAreaShape) => void
     /** Runs with what changed on the open pin. */
     onput?: (updates: Partial<MapMarker>) => void
     /** Takes the open pin off the map. */
     onremove?: () => void
     /** Closes the pin editor. */
     onclose?: () => void
-    /** Opens the editor on the pin pressed in the list. */
-    onpin?: (pinId: string) => void
-    /** Controls set in the panel's head before its fold. */
+    /** Controls set in the panel's head before its own. */
     actions?: Snippet
     /** The fields of the open pin that only this map knows, under its own. */
     editor?: Snippet<[MapMarker]>
     /** The open pin's acts that only this map knows, in the dialog's foot before Done. */
     foot?: Snippet<[MapMarker]>
-    /** The map's own tools, folds after the pins. */
+    /** The map's own tool groups, after the pin. */
     children?: Snippet
   } = $props()
 
-  const open = $derived($query.get('tools') === id)
+  const SHAPES: { shape: MapAreaShape; title: string; glyph: GlyphName }[] = [
+    { shape: 'rect', title: 'Draw a rectangle area', glyph: 'rectangle' },
+    { shape: 'circle', title: 'Draw a circle area', glyph: 'circle' },
+    { shape: 'oval', title: 'Draw an oval area', glyph: 'ellipse' },
+    { shape: 'free', title: 'Draw a free area, corner by corner', glyph: 'pentagon' }
+  ]
+
   const editing = $derived($query.get('edit') === id)
+  const measuring = $derived($query.get('ruler') === id)
+  const gridShown = $derived($query.get('grid') !== 'off')
   const iconSearch = $derived($query.get('iconSearch') ?? '')
-
-  function toggle() {
-    putQuery({ tools: open ? null : id })
-  }
-
-  let dropOpen = $state(true)
-  let listOpen = $state(true)
 </script>
 
-<div class="dnd-maptools" role="region" aria-label="Map tools">
-  <header class="dnd-maptools-head">
-    <Glyph name="wrench" />
-    <span class="dnd-maptools-title">Map tools</span>
-    {@render actions?.()}
+<FloatPanel title="Map tools" side="end" openKey="tools" {id} glyph="wrench" {docked}>
+  {#snippet actions()}
+    {@render actionsOuter?.()}
     <IconBtn title={editing ? 'Stop editing the pins' : 'Edit the pins on a press'} active={editing} onclick={() => putQuery({ edit: editing ? null : id })}>
       <Glyph name="edit" />
     </IconBtn>
-    <IconBtn title={open ? 'Collapse the tools' : 'Expand the tools'} expanded={open} onclick={toggle}>
-      <Glyph name="chevrondown" />
-    </IconBtn>
-  </header>
+    {#if dockable}
+      <IconBtn title={docked ? 'Float the tools over the map' : 'Open the tools as a side panel'} active={docked} onclick={() => putQuery({ side: docked ? null : 'tools' })}>
+        <Glyph name="sidebar" />
+      </IconBtn>
+    {/if}
+  {/snippet}
 
-  <div class="dnd-maptools-fold" use:collapse={{ open }}>
-    <div class="dnd-scroll dnd-maptools-body" inert={!open}>
-      {#if pins}
-        <Fold title="Drop a pin" glyph="add" variant="row" open={dropOpen} ontoggle={() => (dropOpen = !dropOpen)}>
-          {#each FAMILIES as family (family.name)}
-            <p class="dnd-maptools-family">{family.name}</p>
-            <div class="dnd-maptools-kinds">
-              {#each family.kinds as kind (kind)}
-                <IconBtn title="Place a {kind} pin" active={placing === kind} onclick={() => onkind?.(kind)}>
-                  <MapIcon {kind} size={18} />
-                </IconBtn>
-              {/each}
-            </div>
-          {/each}
-          {#if placing}
-            <p class="dnd-maptools-note">Click the map to drop a {placing} pin at the current zoom.</p>
-          {/if}
-        </Fold>
+  {#if pins}
+    <section class="dnd-maptools-group" aria-label="Pin">
+      <span class="dnd-label">Pin</span>
+      <div class="dnd-maptools-row">
+        <IconBtn title={placing ? 'Stop dropping a pin' : 'Drop a pin, then name it'} active={Boolean(placing)} onclick={() => onkind?.('note')}>
+          <Glyph name="mappin" />
+        </IconBtn>
+        {#if placing}<span class="dnd-maptools-note">Click the map where the pin goes.</span>{/if}
+      </div>
+    </section>
+  {/if}
 
-        <Fold title="Pins" glyph="mappin" variant="row" count={markers.length} empty={markers.length === 0} open={listOpen} ontoggle={() => (listOpen = !listOpen)}>
-          <Tree rows={markers.map((one) => ({ id: one.id, title: one.title, mark: one.kind, glyph: 'mappin' }))} on={marker?.id ?? ''} onopen={(pinId) => onpin?.(pinId)} />
-        </Fold>
-      {/if}
+  {#if pins}
+    <section class="dnd-maptools-group" aria-label="Area">
+      <span class="dnd-label">Area</span>
+      <div class="dnd-maptools-row">
+        {#each SHAPES as one (one.shape)}
+          <IconBtn title={shaping === one.shape ? 'Stop drawing the area' : one.title} active={shaping === one.shape} onclick={() => onshape?.(one.shape)}>
+            <Glyph name={one.glyph} />
+          </IconBtn>
+        {/each}
+      </div>
+      {#if shaping}<span class="dnd-maptools-note">{shaping === 'free' ? 'Press each corner; press the first again or Enter to close it.' : 'Press two points on the map.'}</span>{/if}
+    </section>
+  {/if}
 
-      {@render children?.()}
+  {@render children?.()}
+
+  <section class="dnd-maptools-group" aria-label="Ruler">
+    <span class="dnd-label">Ruler</span>
+    <div class="dnd-maptools-row">
+      <IconBtn title={measuring ? 'Put the ruler away' : 'Measure a distance on the map'} active={measuring} onclick={() => putQuery({ ruler: measuring ? null : id })}>
+        <Glyph name="textheight" />
+      </IconBtn>
+      {#if measuring}<span class="dnd-maptools-note">Press two points on the map.</span>{/if}
     </div>
-  </div>
-</div>
+  </section>
+
+  <section class="dnd-maptools-group" aria-label="Grid">
+    <span class="dnd-label">Grid</span>
+    <div class="dnd-maptools-row">
+      <IconBtn title={gridShown ? 'Hide the grid' : 'Show the grid'} active={gridShown} onclick={() => putQuery({ grid: gridShown ? 'off' : null })}>
+        <Glyph name="thlarge" />
+      </IconBtn>
+      {#if oncell}
+        <Field label="Cell" id="grid-cell-{id}" layout="inline">
+          <input id="grid-cell-{id}" type="number" min="0" step="0.5" value={cell ?? 0} onchange={(e) => oncell?.(Number(e.currentTarget.value))} />
+        </Field>
+      {/if}
+    </div>
+  </section>
+</FloatPanel>
 
 {#if marker}
   <BaseDialog isOpen title={marker.title} description="Name this pin, say what is here and pick its icon; each change is kept on the map as you make it." onClose={() => onclose?.()}>
@@ -169,56 +205,19 @@
   </BaseDialog>
 {/if}
 
+
 <style>
-  .dnd-maptools {
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-3);
-    z-index: 6;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    inline-size: min(var(--size-chat-max), calc(100% - var(--space-6)));
-    max-block-size: calc(100% - var(--space-6));
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
-    box-shadow: var(--shadow-lg);
-    color: var(--ink);
-    overflow: hidden;
-  }
-
-  .dnd-maptools-fold {
+  .dnd-maptools-group {
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    gap: var(--space-1);
   }
 
-  .dnd-maptools-head {
+  .dnd-maptools-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-    color: var(--metal);
-  }
-
-  .dnd-maptools-title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .dnd-maptools-body {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
+    gap: var(--space-1) var(--space-2);
   }
 
   .dnd-maptools-form {
@@ -232,16 +231,6 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--space-0);
     justify-items: center;
-  }
-
-  .dnd-maptools-family {
-    margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
   }
 
   .dnd-maptools-note {

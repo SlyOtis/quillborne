@@ -611,12 +611,16 @@
       "name": "campaign_map",
       "schema": {
         "properties": {
+          "grid": {
+            "description": "The size of one grid cell in units, 0 when the map has no grid.",
+            "type": "number"
+          },
           "image_url": {
             "description": "The stored address of the map picture.",
             "type": "string"
           },
           "is_visible": {
-            "description": "Whether the players see the map.",
+            "description": "Whether the table sees the map: the Player claim reads it only while it is true.",
             "type": "boolean"
           },
           "layers": {
@@ -648,6 +652,14 @@
             "description": "The map title.",
             "type": "string"
           },
+          "unit": {
+            "description": "The unit the map is measured in, empty when it has no scale.",
+            "type": "string"
+          },
+          "unit_per_px": {
+            "description": "How many units one pixel of the map picture spans, 0 when it has no scale.",
+            "type": "number"
+          },
           "user_id": {
             "description": "The dungeon master who drew it.",
             "format": "uuid",
@@ -673,6 +685,71 @@
       },
       "filters": [
         "owner_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
+      "name": "map_mark",
+      "schema": {
+        "properties": {
+          "fields": {
+            "description": "For a pin {x, y, kind, description, record_kind, record_id, link_map_id, min_zoom, max_zoom}, for an area {shape, points, description, record_kind, record_id, link_map_id}; record_id and link_map_id are those of the export and are mapped on import."
+          },
+          "guard": {
+            "description": "The name of the guard it is kept behind, one of the guards of the map's campaign; empty for an area whoever reads the map reads.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "pin or area.",
+            "type": "string"
+          },
+          "owner_id": {
+            "description": "The key of the campaign record.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "The key of the campaign_map record.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name of the mark.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The dungeon master who marked it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          }
+        },
+        "required": [
+          "owner_id",
+          "parent_id",
+          "user_id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "campaign_map",
+        "campaign",
+        "character",
+        "resource"
+      ],
+      "refs": {
+        "owner_id": "campaign",
+        "parent_id": "campaign_map"
+      },
+      "filters": [
+        "owner_id",
+        "user_id"
       ],
       "fields": {
         "sensitive": [],
