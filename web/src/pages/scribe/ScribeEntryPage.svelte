@@ -73,10 +73,10 @@
           requestMedia={getMedia}
           uploadFile={postMedia}
           openAsset={getAssetTab}
-          loadGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)}
+          resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)}
         />
       {:else}
-        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} loadGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)} />
+        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)} />
       {/if}
     {/key}
   {/if}
@@ -99,10 +99,6 @@
   .scribe-page {
     min-width: 0;
     padding: var(--space-3) var(--space-6) var(--space-6);
-  }
-
-  .scribe-page :global(.mar-block-editor-readonly .mar-block-surface) {
-    padding-inline: var(--mar-block-inset, 3rem);
   }
 
   .scribe-page :global(.mar-block-editor-readonly .mar-block-edit-block:not(table, tr, td, th, .mar-cb)) {

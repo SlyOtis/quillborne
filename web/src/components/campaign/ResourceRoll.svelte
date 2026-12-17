@@ -369,7 +369,7 @@
         {/if}
 
         <div class="roll-peek-body">
-          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} loadGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
+          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} resolveGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
         </div>
       </aside>
     {/if}
