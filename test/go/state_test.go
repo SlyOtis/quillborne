@@ -89,13 +89,52 @@ func requireStateServer(t *testing.T, actor uuid.UUID) stateServer {
 
 func (s stateServer) post(path, contentType string, body []byte) (int, []byte) {
 	s.t.Helper()
-	res, err := http.Post(s.url+path, contentType, bytes.NewReader(body))
+	return s.send(http.MethodPost, path, contentType, body)
+}
+
+func (s stateServer) send(method, path, contentType string, body []byte) (int, []byte) {
+	s.t.Helper()
+	req, err := http.NewRequest(method, s.url+path, bytes.NewReader(body))
 	if err != nil {
-		s.t.Fatalf("POST %s: %v", path, err)
+		s.t.Fatalf("%s %s: %v", method, path, err)
+	}
+	req.Header.Set(echo.HeaderContentType, contentType)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		s.t.Fatalf("%s %s: %v", method, path, err)
 	}
 	defer res.Body.Close()
 	out, _ := io.ReadAll(res.Body)
 	return res.StatusCode, out
+}
+
+func (s stateServer) openImportSession() string {
+	s.t.Helper()
+	status, out := s.post("/api/state/import/session", echo.MIMEApplicationJSON, []byte("{}"))
+	if status != http.StatusCreated {
+		s.t.Fatalf("opening an import session answered %d: %s", status, out)
+	}
+	var wrapped struct {
+		Data nstate.Session `json:"data"`
+	}
+	if err := json.Unmarshal(out, &wrapped); err != nil || wrapped.Data.ID == "" {
+		s.t.Fatalf("the import session answered no id: %s", out)
+	}
+	return wrapped.Data.ID
+}
+
+func (s stateServer) putImportPart(session string, number int, lines ...string) {
+	s.t.Helper()
+	status, out := s.send(http.MethodPut, fmt.Sprintf("/api/state/import/session/%s/part/%d", session, number), nstate.MIMENDJSON, []byte(strings.Join(lines, "\n")))
+	if status != http.StatusOK {
+		s.t.Fatalf("part %d answered %d: %s", number, status, out)
+	}
+	var wrapped struct {
+		Data nstate.Part `json:"data"`
+	}
+	if err := json.Unmarshal(out, &wrapped); err != nil || wrapped.Data.Lines != len(lines) {
+		s.t.Fatalf("part %d took %d of %d lines: %s", number, wrapped.Data.Lines, len(lines), out)
+	}
 }
 
 func (s stateServer) importLines(lines ...string) nstate.ImportResponse {
@@ -174,6 +213,58 @@ func TestTheStateImportUpsertsByKeyAndTheExportAnswersIt(t *testing.T) {
 		return
 	}
 	t.Fatalf("the character %s-pc is not in the export", key)
+}
+
+func TestAnImportInPartsCommitsOnceAsOneImport(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-parts-" + uuid.NewString()[:8]
+	session := server.openImportSession()
+	server.putImportPart(session, 2, `{"group":"character","key":"`+key+`-pc","data":{"user_id":"`+player.String()+`","character":{"info":{"name":"Staged"}},"metadata":{"name":"Staged"},"is_public":false},"refs":{"owner_id":"`+key+`"}}`)
+	server.putImportPart(session, 1, `{"format": "2", "service": "quillborne"}`, `{"group":"campaign","key":"`+key+`","data":{"dm_id":"`+dungeonMaster.String()+`","name":"Staged","description":"An import in parts","is_active":true,"player_ids":["`+player.String()+`"]}}`)
+	commit := "/api/state/import/session/" + session + "/commit"
+	status, out := server.post(commit, echo.MIMEApplicationJSON, []byte("{}"))
+	if status != http.StatusOK {
+		t.Fatalf("the commit answered %d: %s", status, out)
+	}
+	var wrapped struct {
+		Data nstate.ImportResponse `json:"data"`
+	}
+	if err := json.Unmarshal(out, &wrapped); err != nil {
+		t.Fatalf("commit: %v: %s", err, out)
+	}
+	if wrapped.Data.Counts[nstate.OutcomeCreated] != 2 || wrapped.Data.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("the commit did not create both records: %+v", wrapped.Data)
+	}
+	found := false
+	for _, line := range server.export(state.GroupCharacter) {
+		if line.Key == key+"-pc" && line.Refs["owner_id"] == key {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("the character %s-pc from part 2 is not at the table of part 1", key)
+	}
+	if status, out := server.post(commit, echo.MIMEApplicationJSON, []byte("{}")); status != http.StatusNotFound {
+		t.Fatalf("a committed session committed again: %d %s", status, out)
+	}
+}
+
+func TestADroppedImportSessionCommitsNothing(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-dropped-" + uuid.NewString()[:8]
+	session := server.openImportSession()
+	server.putImportPart(session, 1, `{"format": "2", "service": "quillborne"}`, `{"group":"campaign","key":"`+key+`","data":{"dm_id":"`+dungeonMaster.String()+`","name":"Dropped","description":"","is_active":true,"player_ids":[]}}`)
+	if status, out := server.send(http.MethodDelete, "/api/state/import/session/"+session, echo.MIMEApplicationJSON, nil); status != http.StatusOK {
+		t.Fatalf("dropping the session answered %d: %s", status, out)
+	}
+	if status, out := server.post("/api/state/import/session/"+session+"/commit", echo.MIMEApplicationJSON, []byte("{}")); status != http.StatusNotFound {
+		t.Fatalf("a dropped session committed: %d %s", status, out)
+	}
+	for _, line := range server.export(state.GroupCampaign) {
+		if line.Key == key {
+			t.Fatalf("the campaign %s of a dropped session is at the table", key)
+		}
+	}
 }
 
 func TestAPlayerExportsOnlyWhatTheirClaimsBind(t *testing.T) {
