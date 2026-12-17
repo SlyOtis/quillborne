@@ -343,17 +343,25 @@
   let natural = $state<Record<string, number>>({})
 
   $effect(() => {
+    const held = untrack(() => stretched)
     for (const [id, height] of Object.entries(heights)) {
+      if (held.includes(id)) continue
       const rows = Math.ceil((height + GAP) / (ROW + GAP))
       if (untrack(() => natural[id]) !== rows) natural = { ...untrack(() => natural), [id]: rows }
     }
   })
 
   const sheetPlaces: DynamicGridItem[] = [
-    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 9 },
-    { id: 'skills', x: 0, y: 12, w: 3, h: 78, minW: 2, minH: 18 },
-    { id: 'rules', x: 3, y: 78, w: 9, h: 21, minW: 3, minH: 9 }
+    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'senses', x: 0, y: 1, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'defences', x: 0, y: 2, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'proficiencies', x: 0, y: 3, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'skills', x: 3, y: 0, w: 3, h: 60, minW: 2, minH: 18 },
+    { id: 'conditions', x: 0, y: 4, w: 6, h: 12, minW: 3, minH: 6 },
+    { id: 'rules', x: 0, y: 5, w: 6, h: 21, minW: 3, minH: 9 },
+    { id: 'actions', x: 6, y: 0, w: 6, h: 66, minW: 4, minH: 24 }
   ]
+  const LEFT = ['saves', 'senses', 'defences', 'proficiencies']
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
   let gridMode = $state<DynamicGridMode>('fixed')
@@ -409,31 +417,30 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const wrapped = $derived(4 - slots.length < 2)
-  const hpWide = $derived(wrapped ? Math.max(2, 6 - slots.length) : 2)
-  const slotPlaces = $derived<DynamicGridItem[]>([
-    { id: 'hp', x: 3, y: 0, w: hpWide, h: 12, minW: 2, minH: 9 },
-    ...['initiative', 'armor', 'inspiration', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 3 + hpWide + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
-    wrapped
-      ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
-      : { id: 'defences', x: 8 + slots.length, y: 0, w: 4 - slots.length, h: 12, minW: 2, minH: 9 },
-    { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
-  ])
-  const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  const grownPlaces = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = place.id === 'actions' ? undefined : natural[place.id]
+    const grown = natural[place.id]
     const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
     return { ...place, ...own, h }
   }))
-  const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const inRow = (id: string) => id === 'hp' || id.startsWith('slot/') || (id === 'defences' && !wrapped)
-  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
-  const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
-  const places = $derived(grownPlaces.map((place) => {
-    if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
-    if (inRow(place.id) && !(layout[place.id]?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
-    return place
-  }))
+  const places = $derived.by(() => {
+    const laid = new Map(grownPlaces.map((place) => [place.id, { ...place }]))
+    const tall = (ids: string[]) => ids.reduce((all, id) => all + (laid.get(id)?.h ?? 0), 0)
+    const stretch = (id: string | undefined, by: number) => {
+      const place = id ? laid.get(id) : undefined
+      if (place && by > 0 && !(layout[place.id]?.h > 0)) place.h += by
+    }
+    const under = ['conditions', 'rules'].filter((id) => laid.has(id))
+    const top = Math.max(tall(LEFT), tall(['skills']))
+    stretch(LEFT[LEFT.length - 1], top - tall(LEFT))
+    stretch('skills', top - tall(['skills']))
+    const side = top + tall(under)
+    const desk = tall(['actions'])
+    if (desk < side) stretch('actions', side - desk)
+    else stretch(under[under.length - 1], desk - side)
+    return [...laid.values()]
+  })
+  const stretched = $derived(places.filter((place) => place.h > (natural[place.id] ?? place.h)).map((place) => place.id))
 
 
   let imageUrl = $derived.by(() => {
@@ -456,11 +463,12 @@
 {#snippet saves()}<SavingThrows/>{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
 {#snippet skills()}<Skills/>{/snippet}
-{#snippet defences()}
-  <DefensesNConditions />
-{/snippet}
+{#snippet defences()}<DefensesNConditions part="defences" />{/snippet}
+{#snippet conditions()}<DefensesNConditions part="conditions" />{/snippet}
+{#snippet senses()}<Senses />{/snippet}
+{#snippet proficiencies()}<Proficiencies />{/snippet}
 {#snippet tabs()}
-  <section class="sheet-desk" class:sheet-desk-held={!tight} aria-label="Actions and inventory">
+  <section class="sheet-desk" aria-label="Actions and inventory" bind:offsetHeight={heights.actions}>
     <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
@@ -807,10 +815,10 @@
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         <Held />
+        <div class="sheet-vitals">{@render vitals()}</div>
         <Carried />
         <div class="sheet-stats">
           <Abilities/>
-          {@render paceStats()}
         </div>
         <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
           <DynamicGrid
@@ -827,34 +835,31 @@
             onresize={(placements) => putLayout(placements, true)}
           >
             {#snippet item(placed)}
-              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
-              {#if placed.id === 'hp'}
-                {@render hitPoints()}
-              {:else if placed.id === 'saves'}
+              {#if placed.id === 'actions'}
+                <div class="sheet-cell sheet-cell-fill">
+                  <div class="sheet-tabs">
+                    {@render group('actions', 'Actions and inventory', tabs)}
+                  </div>
+                </div>
+              {:else}
+              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || stretched.includes(placed.id)} bind:offsetHeight={heights[placed.id]}>
+              {#if placed.id === 'saves'}
                 {@render group('saves', 'Saving throws', saves)}
               {:else if placed.id === 'rules'}
                 {@render group('rules', 'Rules', ruleBlocks)}
               {:else if placed.id === 'skills'}
                 {@render group('skills', 'Skills', skills)}
+              {:else if placed.id === 'senses'}
+                {@render group('senses', 'Senses', senses)}
               {:else if placed.id === 'defences'}
-                {@render group('defences', 'Defences and conditions', defences)}
-              {:else if placed.id === 'slot/initiative'}
-                <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-              {:else if placed.id === 'slot/armor'}
-                {@render armorStat()}
-              {:else if placed.id === 'slot/inspiration'}
-                <Inspiration />
-              {:else if placed.id.startsWith('slot/')}
-                {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
-                {#if slot}
-                  <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-                {/if}
-              {:else if placed.id === 'actions'}
-                <div class="sheet-tabs">
-                  {@render group('actions', 'Actions and inventory', tabs)}
-                </div>
+                {@render group('defences', 'Defences', defences)}
+              {:else if placed.id === 'proficiencies'}
+                {@render group('proficiencies', 'Proficiencies', proficiencies)}
+              {:else if placed.id === 'conditions'}
+                {@render group('conditions', 'Conditions', conditions)}
               {/if}
               </div>
+              {/if}
             {/snippet}
           </DynamicGrid>
         </div>
@@ -1143,10 +1148,6 @@
     block-size: 100%;
   }
 
-  .sheet-cell-row {
-    min-block-size: 100%;
-  }
-
   .sheet-cell > :global(*) {
     flex: 1 1 auto;
     min-block-size: 0;
@@ -1168,22 +1169,19 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 0;
     contain: inline-size;
+  }
+
+  .sheet-cell > .sheet-tabs {
+    flex: none;
   }
 
   .sheet-desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    justify-items: start;
+    align-content: start;
     gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-4);
-    flex: 1 1 auto;
-    min-block-size: 0;
-    border-radius: var(--radius-xl);
-    background: var(--ground-deep);
     container-type: inline-size;
   }
 
@@ -1193,12 +1191,6 @@
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
-  }
-
-  .sheet-desk-held .sheet-desk-pane {
-    --stick-top: 0;
-    min-block-size: 0;
-    overflow-y: auto;
   }
 
   .sheet-leaf {

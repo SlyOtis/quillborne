@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -9,7 +10,7 @@
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
   import FeatureUses from "./FeatureUses.svelte";
-  import {getFeatLeft, getStatisticLines, putFeatureBook} from "$lib/engine";
+  import {getFeatLeft, getStatisticLines, postFeatureUse, putFeatureBook} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
   import Dropdown, {type DropdownOption} from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
@@ -107,15 +108,10 @@
 
   const recovery = $derived(RECOVERS.map((one) => ({
     ...one,
-    lines: [
-      ...$feats.filter((feat) => feat.uses && feat.uses.max > 0 && !feat.uses.pool && getRecovery(feat) === one.id)
-        .map((feat) => `${feat.title}, ${feat.uses?.max} ${feat.uses?.max === 1 ? 'use' : 'uses'}${one.id === 'none' ? `, at ${getRecharge(feat.uses?.recharge ?? '')}` : ''}`),
-      ...($rules.resolved?.pools ?? []).filter((pool) => pool.max > 0 && (pool.regainedAt === one.id || (one.id === 'none' && pool.regainedAt === 'never')))
-        .map((pool) => `${pool.title}, ${pool.regain === pool.max ? 'all' : pool.regain} of ${pool.max}`)
-    ]
-  })).filter((one) => one.lines.length))
+    feats: $feats.filter((feat) => feat.uses && feat.uses.max > 0 && !feat.uses.pool && getRecovery(feat) === one.id),
+    pools: ($rules.resolved?.pools ?? []).filter((pool) => pool.max > 0 && (pool.regainedAt === one.id || (one.id === 'none' && pool.regainedAt === 'never')))
+  })).filter((one) => one.feats.length || one.pools.length))
 
-  const kindOptions = $derived<DropdownOption[]>([{value: '', label: 'All'}, ...kinds.map((one) => ({value: one.id, label: one.title}))])
   const held = $derived(new Map(shown.map((feat) => [feat.id, feat])))
   const rows = $derived<TableRow[]>(shown.map((feat) => ({
     id: feat.id,
@@ -125,6 +121,7 @@
     level: feat.level,
     source: getTitled(feat.source)
   })))
+  const unfolded = $derived($feats.every((feat) => table ? shut[feat.id] === false : shut[feat.id] !== true))
   const opened = $derived(new Set(shown.filter((feat) => shut[feat.id] === false).map((feat) => feat.id)))
 
   function putShut(next: boolean) {
@@ -205,7 +202,7 @@
     {/if}
     {#if getStatisticLines(feat).length}
       <dl class="dnd-facts dnd-features-counts">
-        {#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}
+        {#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd class="dnd-when" title={getWhenTitle(line.at ?? '', $clock)}>{line.value}</dd>{/each}
       </dl>
     {/if}
   </div>
@@ -220,18 +217,30 @@
 
 <div class="dnd-features">
     {#if recovery.length}
-        <Fold title="When things recover" glyph="refresh" open={shut.recovery !== true} ontoggle={() => (shut = {...shut, recovery: shut.recovery !== true})}>
-            <div class="dnd-features-recover">
-                {#each recovery as one (one.id)}
-                    <div class="dnd-features-recover-part">
-                        <span class="dnd-label">{one.title}</span>
-                        <ul class="dnd-features-recover-list">
-                            {#each one.lines as line (line)}<li>{line}</li>{/each}
-                        </ul>
-                    </div>
-                {/each}
-            </div>
-        </Fold>
+        <div class="dnd-features-recover dnd-frame">
+            <Section title="When things recover">
+                <div class="dnd-features-recover-parts">
+                    {#each recovery as one (one.id)}
+                        <div class="dnd-features-recover-part">
+                            <span class="dnd-label">{one.title}</span>
+                            <span class="dnd-features-recover-chips">
+                                {#each one.feats as feat (feat.id)}
+                                    {@const left = getFeatLeft($feats, feat)}
+                                    {#if left > 0}
+                                        <Chip onclick={() => postFeatureUse(feat.id, undefined, $rules.system)}>{feat.title} <b class="dnd-features-recover-count">{left}/{feat.uses?.max}</b></Chip>
+                                    {:else}
+                                        <Chip still>{feat.title} <b class="dnd-features-recover-count">0/{feat.uses?.max}</b></Chip>
+                                    {/if}
+                                {/each}
+                                {#each one.pools as pool (pool.id)}
+                                    <Chip still>{pool.title} <b class="dnd-features-recover-count">{pool.remaining}/{pool.max}</b></Chip>
+                                {/each}
+                            </span>
+                        </div>
+                    {/each}
+                </div>
+            </Section>
+        </div>
     {/if}
     <div class="dnd-features-bar">
         <span class="dnd-features-search">
@@ -239,11 +248,9 @@
         </span>
         <ToggleGroup label="View">
             {#snippet actions()}
-                <Dropdown label="Kind" glyph="blocks" value={filter} options={kindOptions} onchange={(next) => putQuery({featureKind: next || null})} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
-                <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="unfold" /></IconBtn>
-                <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="fold" /></IconBtn>
+                <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
             {/snippet}
             <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
                 <Glyph name="list" />
@@ -253,6 +260,7 @@
             </IconBtn>
         </ToggleGroup>
         <span class="dnd-features-kinds" role="group" aria-label="Show only">
+            <span class="dnd-label dnd-features-word">Type</span>
             <Chip on={!filter} onclick={() => putQuery({featureKind: null})}>All</Chip>
             {#each kinds as one (one.id)}
                 <Chip on={filter === one.id} onclick={() => putQuery({featureKind: filter === one.id ? null : one.id})}>{one.title}</Chip>
@@ -293,7 +301,7 @@
         />
     {:else}
     {#each groups as group (group.title)}
-        <Section title={group.title} note={String(group.feats.length)}>
+        <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`}>
             <div class="dnd-features-grid">
                 {#each group.feats as feat (feat.id)}
                     <Fold
@@ -317,7 +325,7 @@
     .dnd-features {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-5);
         min-width: 0;
         color: var(--ink);
     }
@@ -367,21 +375,21 @@
 
     .dnd-features-grid {
         columns: 3 20rem;
-        column-gap: var(--space-4);
+        column-gap: var(--space-3);
     }
 
     .dnd-features-grid > :global(*) {
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
         break-inside: avoid;
-        margin-block-end: var(--space-4);
+        margin-block-end: var(--space-3);
     }
 
     .dnd-features-text {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
-        padding: var(--space-1) var(--space-5) var(--space-5);
+        gap: var(--space-2);
+        padding: 0 var(--space-4) var(--space-3);
         font-family: var(--font-prose);
         font-size: var(--text-sm);
         line-height: 1.65;
@@ -406,10 +414,17 @@
     }
 
     .dnd-features-recover {
+        min-width: 0;
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
+    }
+
+    .dnd-features-recover-parts {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-        gap: var(--space-4);
-        padding: var(--space-1) var(--space-5) var(--space-5);
+        gap: var(--space-3);
+        min-width: 0;
     }
 
     .dnd-features-recover-part {
@@ -419,14 +434,17 @@
         min-width: 0;
     }
 
-    .dnd-features-recover-list {
+    .dnd-features-recover-chips {
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
         gap: var(--space-1);
-        margin: 0;
-        padding-inline-start: var(--space-4);
-        font-size: var(--text-sm);
-        color: var(--ink-dim);
+        min-width: 0;
+    }
+
+    .dnd-features-recover-count {
+        font-family: var(--font-figures);
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--metal-bright);
     }
 
     .dnd-features-book {

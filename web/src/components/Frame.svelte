@@ -70,7 +70,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .worn-items[title], .row-text[title], .card-bond[title], .mar-be-guard[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .worn-items[title], .row-text[title], .card-bond[title], .dnd-when[title], .mar-be-guard[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')

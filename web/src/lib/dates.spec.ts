@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userProfile } from './stores/auth.store'
 import type { Profile } from './api/types'
-import { getDateText, getDateTimeText, getTimeText, getWeeklyCounts } from './dates'
+import { getDateText, getDateTimeText, getRelativeText, getTimeText, getWeeklyCounts, getWhenText, getWhenTitle } from './dates'
 
 const at = new Date(2026, 11, 16, 14, 5)
 
@@ -74,5 +74,57 @@ describe('the weekly counts behind a spark line', () => {
 
   it('leaves out a moment older than the weeks, in the future or no date at all', () => {
     expect(getWeeklyCounts([daysBack(40), daysBack(-3), 'not a date'], 4, now)).toEqual([0, 0, 0, 0])
+  })
+})
+
+describe('a time written as how long ago', () => {
+  const now = new Date(2026, 11, 16, 14, 5)
+  const back = (ms: number) => new Date(now.getTime() - ms)
+  const minute = 60 * 1000
+
+  it('is just now under a minute', () => {
+    expect(getRelativeText(back(59 * 1000), now)).toBe('just now')
+  })
+
+  it('counts minutes from the first minute', () => {
+    expect(getRelativeText(back(minute), now)).toBe('1 minute ago')
+    expect(getRelativeText(back(59 * minute), now)).toBe('59 minutes ago')
+  })
+
+  it('counts hours from the first hour while the moment is today', () => {
+    expect(getRelativeText(back(60 * minute), now)).toBe('1 hour ago')
+    expect(getRelativeText(new Date(2026, 11, 16, 0, 1), now)).toBe('14 hours ago')
+  })
+
+  it('says yesterday for any moment on the calendar day before, however few hours back', () => {
+    expect(getRelativeText(new Date(2026, 11, 15, 23, 0), now)).toBe('yesterday')
+    expect(getRelativeText(new Date(2026, 11, 15, 0, 0), now)).toBe('yesterday')
+  })
+
+  it('counts calendar days from the day before yesterday', () => {
+    expect(getRelativeText(new Date(2026, 11, 14, 23, 59), now)).toBe('2 days ago')
+    expect(getRelativeText(back((6 * 24 + 23) * 60 * minute), now)).toBe('7 days ago')
+  })
+
+  it('writes the date and time once the moment is a week old', () => {
+    expect(getRelativeText(back(7 * 24 * 60 * minute), now)).toBe('')
+    expect(getWhenText(back(7 * 24 * 60 * minute), now, 'relative')).toBe('09.12.2026 14:05')
+  })
+
+  it('writes the date and time for a moment in the future and nothing for no date', () => {
+    expect(getWhenText(new Date(2026, 11, 17, 9, 0), now, 'relative')).toBe('17.12.2026 09:00')
+    expect(getWhenText('not a date', now, 'relative')).toBe('')
+  })
+
+  it('always writes the date and time in the date style', () => {
+    expect(getWhenText(back(minute), now, 'date')).toBe('16.12.2026 14:04')
+  })
+
+  it('follows the time style the player saved and carries the full date in the title', () => {
+    setPreferences({ time_style: 'relative' })
+    expect(getWhenText(back(2 * minute), now)).toBe('2 minutes ago')
+    expect(getWhenTitle(back(2 * minute), now)).toBe('16.12.2026 14:03')
+    setPreferences({ time_style: 'date' })
+    expect(getWhenTitle(back(2 * minute), now)).toBeUndefined()
   })
 })

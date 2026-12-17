@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -542,7 +543,7 @@
             <div class="gearside">
                 {#if worn.length && picked}
                 <div class="slotpanel dnd-panel dnd-frame">
-                    <h3 class="gh"><Glyph name={(picked.slot.glyph ?? 'armor') as GlyphName} />{picked.slot.title}</h3>
+                    <Section title={picked.slot.title}>
                     {#each picked.items as item (item.id)}
                         <div class="slotpanel-item">
                             <button type="button" class="slotpanel-name" class:slotpanel-name-attuned={Boolean(item.attunement?.attuned)} onclick={() => openDrawer(item)}>{item.title}</button>
@@ -557,11 +558,12 @@
                     {:else}
                         <p class="slotpanel-empty">Nothing worn here.</p>
                     {/each}
+                    </Section>
                 </div>
                 {/if}
                 {#if worn.length || gear.length}
                 <div class="worn dnd-frame">
-                    <h3 class="gh"><Glyph name="character" />Equipped</h3>
+                    <Section title="Equipped">
                     {#if worn.length}
                         {#each worn as one, at (one.slot.id)}
                             {@const names = one.items.map(item => item.title).join(', ')}
@@ -587,6 +589,7 @@
                             </button>
                         {/each}
                     {/if}
+                    </Section>
                 </div>
                 {/if}
                 {#if $rules.system}
@@ -625,14 +628,13 @@
     </div>
 
     {#if side === PARTY}
-        <Section title="Party inventory" note={[partyName, `${partyWeight} lb`].filter(Boolean).join(' · ')}>
+        <Section title="Party inventory" name={whose}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
-                {#if $rules.system && stash}
-                    {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
-                {/if}
-                {@render whose()}
             {/snippet}
+            {#if $rules.system && stash}
+                {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
+            {/if}
             {#if $rules.system && stash}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
                 {#snippet acts()}
@@ -662,10 +664,9 @@
         {#if identifyError}
             <span class="picker-note" role="alert">{identifyError}</span>
         {/if}
-        <Section title="My inventory" note="{listed.length} · {getWeight(listed)} lb">
+        <Section title="Personal inventory" name={whose}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
-                {@render whose()}
             {/snippet}
             {#if view === 'table'}
                 {@render table(listed, false)}
@@ -922,7 +923,7 @@
                         <dd><Dropdown label="Wear {drawn.title} in a body slot" value={getSlot(drawn)} options={getSlotOptions(drawn)} glyph="armor" onchange={value => drawn && putItem({...drawn, slot: value || undefined})} /></dd>
                     {/if}
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
-                    {#each getStatisticLines(drawn) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
+                    {#each getStatisticLines(drawn, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}
                 {/if}
             {/snippet}
             {#snippet acts()}
@@ -957,7 +958,8 @@
         <g class="figure-body">
             <ellipse cx="178" cy="78" rx="25" ry="30" />
             <path d="M166 102H190V124H166Z" />
-            <path d="M166 120C150 122 134 126 124 136C112 144 108 164 106 188L100 300Q98 322 111 324Q124 324 124 304L130 214C134 252 140 274 142 302L138 342L150 534H174L180 370L186 534H210L222 342L218 304C222 298 228 294 232 292L262 248Q276 228 266 202L250 156C246 142 238 130 222 124C210 121 200 120 190 120Z" />
+            <path d="M166 120C150 122 134 126 124 136C112 144 108 164 106 188L100 300Q98 322 111 324Q124 324 124 304L130 214C134 252 140 274 142 302L138 342L150 534H174L180 370L186 534H210L222 342L218 304C220 270 224 232 228 196L234 150C232 136 222 126 206 122C198 120 194 120 190 120Z" />
+            <path d="M234 134L250 140L276 212Q282 226 270 234L240 294L226 290L254 224L238 162Z" />
             <path d="M221 296L229 292L267 470L261 474Z" />
             <path d="M212 302L240 290L242 295L214 307Z" />
         </g>
@@ -1004,12 +1006,20 @@
 {/snippet}
 
 {#snippet whose()}
-    {#if $currentCampaignId}
-        <ToggleGroup label="Whose inventory">
-            <IconBtn title="Personal" active={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}><Glyph name="backpack" /></IconBtn>
-            <IconBtn title="Party" active={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}><Glyph name="group" /></IconBtn>
-        </ToggleGroup>
-    {/if}
+    <span class="whose">
+        <button type="button" class="whose-word" class:whose-on={side !== PARTY} aria-pressed={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}>Personal</button>
+        {#if $currentCampaignId}
+            <span class="whose-cut">/</span>
+            <button type="button" class="whose-word" class:whose-on={side === PARTY} aria-pressed={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}>Party</button>
+        {/if}
+        <span class="whose-size">
+            <button type="button" class="whose-word" class:whose-on={side !== PARTY} title="Show the personal inventory" onclick={() => putQuery({inventory: null}, 'push')}>{$inventory.length} · {getWeight($inventory)} lb</button>
+            {#if $currentCampaignId}
+                <span class="whose-cut">/</span>
+                <button type="button" class="whose-word" class:whose-on={side === PARTY} title={partyName ? `Show the party inventory of ${partyName}` : 'Show the party inventory'} onclick={() => putQuery({inventory: PARTY}, 'push')}>{stash?.items.length ?? 0} · {partyWeight} lb</button>
+            {/if}
+        </span>
+    </span>
 {/snippet}
 
 {#snippet marks(item: InventoryItem)}
@@ -1137,7 +1147,7 @@
                             <div><dt>Stored in</dt><dd>{getContainer($inventory, item)?.title}</dd></div>
                         {/if}
                         {#if item.last_used_at}
-                            <div><dt>Used</dt><dd>{getUseLine(item)}</dd></div>
+                            <div><dt>Used</dt><dd class="dnd-when" title={getWhenTitle(item.last_used_at ?? '', $clock)}>{getUseLine(item, $clock)}</dd></div>
                         {/if}
                     </dl>
                     {#if !shared && item.grants && item.grants.charges.max > 0}
@@ -1177,18 +1187,15 @@
 {#snippet group(id: string, title: string, items: InventoryItem[], load: string, glyph: GlyphName, store?: InventoryItem)}
     {@const shut = folded.includes(id)}
     <section class="group" aria-label={title}>
-        <h3 class="gh">
-            <Glyph name={glyph} />
-            {#if store}
-                <Button variant="plain" size="sm" rarity={store.rarity} label="Show {store.title}" onclick={() => openDrawer(store)}>{title}</Button>
-            {:else}
-                {title}
-            {/if}
-            <span class="gh-note">{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}</span>
-            <IconBtn title="{shut ? 'Show' : 'Hide'} what is in {title}" tone="ink" expanded={!shut} onclick={() => putFolded(id)}>
+        <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}">
+            {#snippet actions()}
+                {#if store}
+                    <IconBtn title="Show {store.title}" tone="ink" onclick={() => openDrawer(store)}><Glyph name={glyph} /></IconBtn>
+                {/if}
+                <IconBtn title="{shut ? 'Show' : 'Hide'} what is in {title}" tone="ink" expanded={!shut} onclick={() => putFolded(id)}>
                 <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
             </IconBtn>
-        </h3>
+            {/snippet}
         <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut}>
             <div>
                 <ul class="cards">
@@ -1198,10 +1205,53 @@
                 </ul>
             </div>
         </div>
+        </Section>
     </section>
 {/snippet}
 
 <style>
+    .whose {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-1);
+    }
+
+    .whose-word {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        color: var(--ink-faint);
+        cursor: pointer;
+        text-decoration: underline transparent;
+        text-underline-offset: 0.2em;
+        transition: color var(--speed) var(--ease), text-decoration-color var(--speed) var(--ease);
+    }
+
+    .whose-word:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .whose-on {
+        color: var(--ink);
+    }
+
+    .whose-cut {
+        color: var(--ink-faint);
+    }
+
+    .whose-size {
+        display: inline-flex;
+        align-items: baseline;
+        gap: var(--space-1);
+        margin-inline-start: var(--space-2);
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        font-weight: 400;
+        letter-spacing: 0;
+    }
+
     .root {
         position: relative;
         display: flex;
@@ -1227,16 +1277,6 @@
 
     .gh > :global(.dnd-glyph) {
         color: var(--metal);
-    }
-
-    .gh-note {
-        flex: 1 1 auto;
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        font-weight: 500;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-faint);
     }
 
     .geartop {
@@ -1423,11 +1463,6 @@
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-    }
-
-    .group > .gh {
-        padding-block-end: var(--space-1);
-        background: linear-gradient(90deg, var(--metal), transparent) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .cards {
