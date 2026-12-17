@@ -5,7 +5,7 @@
   import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
   import { get } from "svelte/store";
-  import { initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
+  import { authError, initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
   import Loader from "$components/ui/Loader.svelte";
   import Search from "$components/search/Search.svelte";
@@ -272,6 +272,13 @@
 {#if $isLoading}
   <div class="loading-screen">
     <Loader />
+  </div>
+{:else if $authError}
+  <div class="page-broke" role="alert">
+    <h2 class="dnd-heading">The service did not answer</h2>
+    <p class="page-broke-text">{$authError}</p>
+    <p class="page-broke-note">Nothing was signed out. Try again once the service answers.</p>
+    <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
   </div>
 {:else}
   <svelte:boundary>

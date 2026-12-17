@@ -9,6 +9,7 @@ vi.mock('sly-svelte-location-router', () => ({
 import { erroneousRoute } from 'sly-svelte-location-router'
 import { ACCESS_MEMBER, ACCESS_OWNER, ACCESS_READ, ACCESS_WRITE } from './api/generated_auth'
 import { getGuard, getRowGuard, takeGuardRow } from './guard'
+import { ApiError } from './api'
 
 const row = (access: number) => ({ id: 's1', access: { access } as never })
 const holder = row(ACCESS_OWNER | ACCESS_WRITE | ACCESS_READ)
@@ -52,9 +53,18 @@ describe('the guard as the router meets it', () => {
     expect(await getGuard('spell/s1', async () => null, 'read')).toBeNull()
     expect(get(erroneousRoute)).toEqual({ error: 'Not found', path: '/main/spells/s1' })
     erroneousRoute.set(null)
-    expect(await getGuard('spell/s1', () => Promise.reject(new Error('403')), 'read')).toBeNull()
-    expect(get(erroneousRoute)).not.toBeNull()
-    erroneousRoute.set(null)
+    for (const status of [404, 403]) {
+      expect(await getGuard('spell/s1', () => Promise.reject(new ApiError(status, 'refused')), 'read')).toBeNull()
+      expect(get(erroneousRoute)).toEqual({ error: 'Not found', path: '/main/spells/s1' })
+      erroneousRoute.set(null)
+    }
+  })
+
+  it('lets a 500 or a read that got no answer through as the failure it is, never as a missing row', async () => {
+    for (const failure of [new ApiError(500, 'broke'), new ApiError(0, 'Failed to fetch')]) {
+      await expect(getGuard('spell/s1', () => Promise.reject(failure), 'read')).rejects.toBe(failure)
+      expect(get(erroneousRoute)).toBeNull()
+    }
   })
 
   it('sends a reader without write from the builder to the row it reads', async () => {

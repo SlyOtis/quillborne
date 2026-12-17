@@ -23,7 +23,7 @@ export function initializeAuth(): Unsubscribe {
   const load = async () => {
     isLoading.set(true)
     try {
-      const found = await getMe().catch(() => null)
+      const found = await getMe()
       if (closed) return
 
       if (found) {
