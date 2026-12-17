@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { takeGuarded } from '$lib/guard'
+  import { takeGuardRow } from '$lib/guard'
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
   import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
@@ -124,7 +124,7 @@
     }
 
     try {
-      campaign = takeGuarded<Campaign>(`campaign/${campaignId}`) ?? (await getCampaign(campaignId, true))
+      campaign = takeGuardRow<Campaign>(`campaign/${campaignId}`) ?? (await getCampaign(campaignId, true))
       picture = await getCampaignPicture(campaignId)
       if (!campaign) {
         error = 'That campaign does not exist, or you are not part of it.'

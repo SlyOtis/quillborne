@@ -136,6 +136,9 @@ case "$landed" in
 esac
 
 visit /main "$hearth" "the hearth" && check_page bar
+page="a row the reader holds no grant on"
+goto "$base/main/character/00000000-0000-4000-8000-000000000000"
+wait_for "location.pathname === '/main' && $hearth" "the not found fallback to send a refused row home"
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   nim resize "${w}x900" >/dev/null

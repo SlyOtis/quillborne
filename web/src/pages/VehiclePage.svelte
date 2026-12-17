@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { getCampaign, getCampaignCharacters, getCampaignId, getCharacter, getCharacters, getProfiles, getVehicleStream, putCharacter, putVehicle } from '$lib/api'
   import type { Campaign, Character, Vehicle, VehicleFields } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
@@ -116,6 +117,11 @@
     if (!id) return
     loading = true
     error = null
+    const guarded = takeGuardRow<Vehicle>(`vehicle/${id}`)
+    if (guarded) {
+      vehicle = guarded
+      loading = false
+    }
     const live = getVehicleStream(id, (loaded) => {
       vehicle = loaded
       loading = false

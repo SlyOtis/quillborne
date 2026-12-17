@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
+  import type { AccessClaim } from '$lib/api/generated_auth'
   import { collapse } from '$lib/collapse'
   import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
   import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
@@ -112,9 +115,13 @@
 
   const traced = $derived(PORTRAIT_FRAMES.find((choice) => choice.id === one.frame)?.id ?? null)
 
-  const canWrite = $derived(
-    fixed ? false : fresh || !one.user_id ? Boolean($user) : Boolean($user && one.user_id === $user.user_id)
-  )
+  let answered = $state<AccessClaim | null | undefined>(undefined)
+
+  $effect(() => {
+    answered = takeGuardRow<{ access?: AccessClaim | null }>(`resource/${recordId}`)?.access
+  })
+
+  const canWrite = $derived(fixed ? false : fresh ? Boolean($user) : holds(answered, 'write'))
   let editing = $state(false)
   const writing = $derived(editing || fresh)
 

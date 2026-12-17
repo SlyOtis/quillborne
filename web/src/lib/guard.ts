@@ -19,7 +19,7 @@ export function getRowGuard(row: GuardedRow, verb: 'read' | 'write', away = ''):
 }
 
 /** The row a guard read for the route on screen, handed to its page once so the page does not ask again. */
-export function takeGuarded<T>(key: string): T | null {
+export function takeGuardRow<T>(key: string): T | null {
   if (!kept || kept.key !== key) return null
   const row = kept.row as T
   kept = null

@@ -84,9 +84,10 @@ import {
   getCharacter,
   getCharacterMetadata,
   getCharacters,
+  getMonster,
   getProfile,
-  getProfiles,
   getResources,
+  getSpell,
   postCampaignCharacter,
   postCampaignChat,
   postCampaignPlayer,
@@ -598,11 +599,20 @@ describe('the profile', () => {
     expect(wire.calls.map((call) => call.path)).toEqual(['/profile', '/profile/dis'])
   })
 
-  it('asks what the reader may do with the profiles it lists only when told to', async () => {
-    await getProfiles(['dis'], { access: true })
-    await getProfiles(['dis'])
+  it('asks what the reader may do with one profile only when told to', async () => {
+    await getProfile('dis', { access: true })
+    await getProfile('dis')
 
-    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/list?ids=dis&with=access', '/profile/list?ids=dis'])
+    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/dis?with=access', '/profile/dis'])
+  })
+
+  it('asks what the reader may do with one monster or spell only when told to', async () => {
+    await getMonster('imp', true)
+    await getMonster('imp')
+    await getSpell('bolt', true)
+    await getSpell('bolt')
+
+    expect(wire.calls.map((call) => call.path)).toEqual(['/monster/imp?with=access', '/monster/imp', '/spell/bolt?with=access', '/spell/bolt'])
   })
 
   it('adds and drops a friend', async () => {

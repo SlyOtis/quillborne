@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from "$lib/guard";
   import * as api from '$lib/api'
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character, UserPreferences } from '$lib/api/types'
@@ -169,7 +170,8 @@
   onMount(() => {
     setTheme(getTheme());
 
-    getCharacter(characterId)
+    const guarded = takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`);
+    (guarded ? Promise.resolve(guarded) : getCharacter(characterId))
       .then((document) => {
         if (!document?.character) {
           missing = "That character does not exist, or it is not shared with you.";

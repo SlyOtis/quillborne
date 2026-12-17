@@ -8,7 +8,7 @@ vi.mock('sly-svelte-location-router', () => ({
 
 import { erroneousRoute } from 'sly-svelte-location-router'
 import { ACCESS_MEMBER, ACCESS_OWNER, ACCESS_READ, ACCESS_WRITE } from './api/generated_auth'
-import { getGuard, getRowGuard, takeGuarded } from './guard'
+import { getGuard, getRowGuard, takeGuardRow } from './guard'
 
 const row = (access: number) => ({ id: 's1', access: { access } as never })
 const holder = row(ACCESS_OWNER | ACCESS_WRITE | ACCESS_READ)
@@ -44,8 +44,8 @@ describe('the guard as the router meets it', () => {
   it('lets a holder in and hands the row it read to the page once', async () => {
     expect(await getGuard('spell/s1', async () => holder, 'read')).toBeNull()
     expect(get(erroneousRoute)).toBeNull()
-    expect(takeGuarded('spell/s1')).toBe(holder)
-    expect(takeGuarded('spell/s1')).toBeNull()
+    expect(takeGuardRow('spell/s1')).toBe(holder)
+    expect(takeGuardRow('spell/s1')).toBeNull()
   })
 
   it('draws the router not found for a row the api refused, whether it answered 404 or 403', async () => {
@@ -59,6 +59,6 @@ describe('the guard as the router meets it', () => {
 
   it('sends a reader without write from the builder to the row it reads', async () => {
     expect(await getGuard('spell/s1', async () => reader, 'write', '/main/spells/s1')).toBe('/main/spells/s1')
-    expect(takeGuarded('spell/s1')).toBeNull()
+    expect(takeGuardRow('spell/s1')).toBeNull()
   })
 })

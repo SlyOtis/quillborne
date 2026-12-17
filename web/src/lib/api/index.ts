@@ -88,9 +88,9 @@ export async function getMe(): Promise<SamnaUser | null> {
 
 export const postProfile = (fields: Pick<Profile, 'email' | 'display_name' | 'photo_url'>) => apiPost('profile', fields)
 
-export function getProfile(userId?: string): Promise<Profile | null> {
+export function getProfile(userId?: string, { access = false }: { access?: boolean } = {}): Promise<Profile | null> {
   const url = userId && userId !== getSession()?.user_id ? `profile/${userId}` : 'profile'
-  return apiGet<Profile>(url).catch((error) => getAbsent(error, null))
+  return apiGet<Profile>(path(url, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 }
 
 export const putProfile = (updates: Partial<Profile>) => apiPut('profile', updates)
@@ -115,10 +115,10 @@ export async function getProfileEmail(email: string): Promise<Profile | null> {
   return found[0] ?? null
 }
 
-export async function getProfiles(userIds: string[], { access = false }: { access?: boolean } = {}): Promise<Profile[]> {
+export async function getProfiles(userIds: string[]): Promise<Profile[]> {
   const unique = Array.from(new Set(userIds)).filter(Boolean)
   if (unique.length === 0) return []
-  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(','), with: access ? 'access' : undefined }))
+  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(',') }))
 }
 
 export const postProfileFriend = (email: string) => apiPost<Profile>('profile/friend', { email })
@@ -336,11 +336,10 @@ export const putVehicle = (vehicleId: string, updates: VehicleFields) => apiPut<
 
 export const deleteVehicle = (vehicleId: string) => apiDelete(`vehicle/${vehicleId}`)
 
-export const getMonsters = (campaignId?: string, { access = false }: { access?: boolean } = {}) =>
-  apiGet<Monster[]>(path('monster', { owner_id: campaignId, with: access ? 'access' : undefined }))
+export const getMonsters = (campaignId?: string) => apiGet<Monster[]>(path('monster', { owner_id: campaignId }))
 
-export const getMonster = (monsterId: string) =>
-  apiGet<Monster>(`monster/${monsterId}`).catch((error) => getAbsent(error, null))
+export const getMonster = (monsterId: string, access = false) =>
+  apiGet<Monster>(path(`monster/${monsterId}`, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 
 export const postMonster = (fields: MonsterFields) => apiPost<Monster>('monster', fields)
 
@@ -348,11 +347,10 @@ export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<
 
 export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
 
-export const getSpells = ({ access = false, ...filter }: { owner_id?: string; user_id?: string; homebrew?: boolean; access?: boolean } = {}) =>
-  apiGet<Spell[]>(path('spell', { ...filter, with: access ? 'access' : undefined }))
+export const getSpells = (filter: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) => apiGet<Spell[]>(path('spell', filter))
 
-export const getSpell = (spellId: string) =>
-  apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
+export const getSpell = (spellId: string, access = false) =>
+  apiGet<Spell>(path(`spell/${spellId}`, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 
 export const postSpell = (fields: SpellFields) => apiPost<Spell>('spell', fields)
 

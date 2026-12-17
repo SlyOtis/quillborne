@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaign, getCharacter, getMonster, getMonsters, getProfiles, getResource, getSpell, getSpells, getVehicle, redirectToLogin } from '$lib/api'
+  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin } from '$lib/api'
   import { getGuard, getRouteSteps, type GuardedRow } from '$lib/guard'
   import type { AccessClaim } from '$lib/api/generated_auth'
   import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
@@ -28,12 +28,6 @@
     };
   }
 
-  async function getWritable<T extends { id: string; owner_id: string }>(one: T | null, list: (owner?: string) => Promise<T[]>): Promise<T | null> {
-    if (!one) return null;
-    const rows = [...(await list().catch(() => [] as T[])), ...(await list(one.owner_id).catch(() => [] as T[]))];
-    return rows.find((row) => row.id === one.id) ?? one;
-  }
-
   const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
   const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, getVehicle);
 
@@ -41,7 +35,7 @@
     if (!get(isAuthenticated)) return redirectToLogin();
     const id = getRouteSteps()[2] ?? '';
     const settings = new URLSearchParams(get(resolvedRoute).search ?? '').get('tab') === 'settings';
-    return getGuard(`profile/${id}`, async () => (await getProfiles([id], { access: true }))[0] ?? null, settings ? 'write' : 'read', `/main/player/${id}`);
+    return getGuard(`profile/${id}`, () => getProfile(id, { access: true }), settings ? 'write' : 'read', `/main/player/${id}`);
   };
 
   const loaders: (() => Promise<unknown>)[] = [];
@@ -167,7 +161,7 @@
     "/main/monsters/:id/build": {
       name: "monster-build",
       component: page("MonsterBuildPage", () => import("./pages/MonsterBuildPage.svelte")),
-      guard: guardRow(2, (id) => `monster/${id}`, async (id) => getWritable(await getMonster(id), (owner) => getMonsters(owner, { access: true })), 'write', (id) => `/main/monsters/${id}`)
+      guard: guardRow(2, (id) => `monster/${id}`, (id) => getMonster(id, true), 'write', (id) => `/main/monsters/${id}`)
     },
     "/main/spell": "/main/spells",
     "/main/spells": {
@@ -188,7 +182,7 @@
     "/main/spells/:id/build": {
       name: "spell-build",
       component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
-      guard: guardRow(2, (id) => `spell/${id}`, async (id) => getWritable(await getSpell(id), (owner) => getSpells({ owner_id: owner, access: true })), 'write', (id) => `/main/spells/${id}`)
+      guard: guardRow(2, (id) => `spell/${id}`, (id) => getSpell(id, true), 'write', (id) => `/main/spells/${id}`)
     }
   }
 

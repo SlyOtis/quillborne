@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { takeGuarded } from '$lib/guard'
+  import { takeGuardRow } from '$lib/guard'
   import { deleteMonster, getAssetTab, getCampaignId, getCampaigns, getMonster, getMonsters, getObjectTags, postMonster, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Campaign, type Monster, type Tag } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -72,7 +72,7 @@
           missing = ''
           return
         }
-        const found = takeGuarded<Monster>(`monster/${id}`) ?? (await getMonster(id))
+        const found = takeGuardRow<Monster>(`monster/${id}`) ?? (await getMonster(id))
         if (!live) return
         if (!found) {
           monster = null

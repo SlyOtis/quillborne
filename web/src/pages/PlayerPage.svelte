@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { takeGuarded } from '$lib/guard'
-  import { getAssets, getCampaignPicture, getCharacters, getProfiles, getSpells, postFile, putProfile } from '$lib/api'
+  import { takeGuardRow } from '$lib/guard'
+  import { getAssets, getCampaignPicture, getCharacters, getProfile, getSpells, postFile, putProfile } from '$lib/api'
   import type { Character, Profile, Spell } from '$lib/api/types'
   import { ACCESS_OWNER, ACCESS_WRITE } from '$lib/api/generated_auth'
   import { onDestroy, tick } from 'svelte'
@@ -90,9 +90,9 @@
     if (!id) return
     loading = true
     const owner = { at: 'user' as const, id }
-    const guarded = takeGuarded<Profile>(`profile/${id}`)
+    const guarded = takeGuardRow<Profile>(`profile/${id}`)
     void Promise.all([
-      guarded ? Promise.resolve([guarded]) : getProfiles([id], { access: true }),
+      guarded ? Promise.resolve(guarded) : getProfile(id, { access: true }),
       getCharacters(id),
       getAll(owner, 'entries').catch(() => []),
       getAll(owner, 'maps').catch(() => []),
@@ -100,7 +100,7 @@
       getSpells({ user_id: id, homebrew: true }).catch(() => [])
     ])
       .then(([held, roll, written, drawn, made, cast]) => {
-        profile = held[0] ?? null
+        profile = held
         characters = roll
         pages = written
         charts = drawn
