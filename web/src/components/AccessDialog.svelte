@@ -129,7 +129,6 @@
     emailLabel = 'Email',
     roleLabel = 'Role',
     confirmLabel = 'Give access',
-    cancelLabel = 'Cancel',
     loading = false,
     busy = false,
     error = null,
@@ -206,8 +205,6 @@
     roleLabel?: string
     /** Label of the confirming button. */
     confirmLabel?: string
-    /** Label of the dismissing button. */
-    cancelLabel?: string
     /** Draws the loading line in the claims list and the people table in place of their rows. */
     loading?: boolean
     /** Blocks both buttons while the host writes the grant. */
@@ -604,12 +601,11 @@
         {@render children()}
       </section>
     {/if}
-
-    <footer class="access-foot">
-      <Button variant="ghost" disabled={busy} onclick={() => (isOpen = false)}>{cancelLabel}</Button>
-      <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
-    </footer>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -760,13 +756,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  .access-foot {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
   }
 
   .access-alarm {

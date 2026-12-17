@@ -625,7 +625,7 @@
     {/if}
 
     {#if draft}
-        <form class="draft" onsubmit={event => { event.preventDefault(); saveDraft() }}>
+        <form id="spell-draft" class="draft" onsubmit={event => { event.preventDefault(); saveDraft() }}>
             <Field label="Name" id="spell-title" required>
                 <input id="spell-title" bind:value={draft.title} />
             </Field>
@@ -749,12 +749,13 @@
             <Field label="Description" id="spell-description">
                 <textarea id="spell-description" rows="3" bind:value={draft.description}></textarea>
             </Field>
-            <span class="draft-acts">
-                <Button type="submit" size="sm" disabled={!draft.title.trim()}>Save spell</Button>
-                <Button variant="ghost" size="sm" onclick={() => (draft = null)}>Cancel</Button>
-            </span>
         </form>
     {/if}
+    {#snippet actions()}
+        {#if draft}
+            <Button size="sm" type="submit" form="spell-draft" disabled={!draft.title.trim()}>Save spell</Button>
+        {/if}
+    {/snippet}
     </BaseDialog>
 
     {#if note}
@@ -1213,12 +1214,6 @@
         padding: var(--space-5);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
-    }
-
-    .draft-acts {
-        display: flex;
-        gap: var(--space-2);
-        grid-column: 1 / -1;
     }
 
     .note {

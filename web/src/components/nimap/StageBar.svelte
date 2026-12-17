@@ -1,11 +1,10 @@
 <script lang="ts">
   import type { EditorAction, EditorView } from '$lib/nimap-editor/editor.svelte'
   import type { LevelsControl } from '$lib/nimap-editor/levels'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
 
   const {
     view,
@@ -61,7 +60,7 @@
       {/each}
     </span>
     {#each actions as action (action.label)}
-      <Button size="sm" variant={action.primary ? 'primary' : 'secondary'} onclick={() => action.run()}>{action.label}</Button>
+      <IconBtn title={action.label} tone={action.primary ? 'ember' : 'metal'} onclick={() => action.run()}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
     {/each}
   </span>
 </header>

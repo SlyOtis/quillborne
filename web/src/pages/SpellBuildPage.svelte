@@ -15,6 +15,8 @@
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
@@ -162,7 +164,7 @@
 </script>
 
 {#snippet acts()}
-  <Button variant="ghost" size="sm" disabled={busy} onclick={cancel}>Cancel</Button>
+  <IconBtn title="Leave without saving" disabled={busy} onclick={cancel}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
@@ -435,6 +437,7 @@
 
   .quire-foot {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
   }
