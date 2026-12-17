@@ -4,6 +4,7 @@
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
+  import Section from '$components/ui/Section.svelte'
   import { putQuery, query } from '$lib/navigation'
 
   const {
@@ -155,35 +156,38 @@
 
   <aside class="cb-side dnd-inset" aria-label="The chosen component">
     {#if candidate}
-      <p class="dnd-label">{current ? `Replacing ${current.name}` : 'Chosen'}</p>
-      <h3 class="dnd-heading cb-side-title">{candidate.def.name}</h3>
-      {#if candidate.def.description}
-        <p class="cb-text">{candidate.def.description}</p>
-      {/if}
-      <table class="cb-table">
-        <thead>
-          <tr><th>Stat</th><th>{current ? 'Now' : ''}</th><th>Chosen</th></tr>
-        </thead>
-        <tbody>
-          {#each diff as row (row.label)}
-            <tr>
-              <td>{row.label}</td>
-              <td class="cb-dim">{row.before}</td>
-              <td class="cb-dir-{row.direction}">{row.after} <small>{arrow(row.direction)}</small></td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      <Section title={candidate.def.name} note={current ? `Replacing ${current.name}` : 'Chosen'}>
+        <div class="cb-side-body">
+          {#if candidate.def.description}
+            <p class="cb-text">{candidate.def.description}</p>
+          {/if}
+          <table class="cb-table">
+            <thead>
+              <tr><th>Stat</th><th>{current ? 'Now' : ''}</th><th>Chosen</th></tr>
+            </thead>
+            <tbody>
+              {#each diff as row (row.label)}
+                <tr>
+                  <td>{row.label}</td>
+                  <td class="cb-dim">{row.before}</td>
+                  <td class="cb-dir-{row.direction}">{row.after} <small>{arrow(row.direction)}</small></td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      </Section>
       {#if after}
-        <p class="dnd-label">The vessel after</p>
-        <dl class="dnd-facts cb-after">
-          {#each after as { line, before } (line.key)}
-            <dt>{line.label}</dt>
-            <dd>
-              {line.value}{#if before && before.value !== line.value}<span class="cb-dim"> (was {before.value})</span>{/if}
-            </dd>
-          {/each}
-        </dl>
+        <Section title="The vessel after">
+          <dl class="dnd-facts cb-after">
+            {#each after as { line, before } (line.key)}
+              <dt>{line.label}</dt>
+              <dd>
+                {line.value}{#if before && before.value !== line.value}<span class="cb-dim"> (was {before.value})</span>{/if}
+              </dd>
+            {/each}
+          </dl>
+        </Section>
       {/if}
       {#if onpick}
         {#if !candidate.fits}
@@ -351,9 +355,10 @@
     padding: var(--space-4);
   }
 
-  .cb-side-title {
-    margin: 0;
-    font-size: var(--text-lg);
+  .cb-side-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .cb-text {

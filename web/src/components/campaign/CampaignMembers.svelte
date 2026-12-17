@@ -10,7 +10,7 @@
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Menu from '$components/ui/Menu.svelte'
   import Section from '$components/ui/Section.svelte'
@@ -197,7 +197,7 @@
     <span>AC {entry.character?.info?.ac ?? 10}</span>
     {#snippet acts()}
       {#if isDm || own}
-        <Menu label="More for {entry.metadata.name}" glyph="more" groups={[{ title: entry.metadata.name, items: [{ value: 'out', label: 'Take out' }] }]} onpick={() => dropCharacter(entry.id)} />
+        <Menu label="More for {entry.metadata.name}" glyph="morevert" groups={[{ title: entry.metadata.name, items: [{ value: 'out', label: 'Take out' }] }]} onpick={() => dropCharacter(entry.id)} />
       {/if}
     {/snippet}
   </Card>
@@ -211,7 +211,7 @@
   <Section title="Players" note="{players.length} at the table" peek>
     {#snippet actions()}
       {#if isDm}
-        <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name="add" /></IconBtn>
+        <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
       {/if}
     {/snippet}
     <div class="table-tiles">
@@ -226,7 +226,7 @@
         >
           {#snippet acts()}
             {#if isDm && seated}
-              <Menu label="More for {player.display_name || player.email}" glyph="more" groups={[{ title: player.display_name || player.email, items: [{ value: 'out', label: 'Remove from the table' }] }]} onpick={() => dropPlayer(player.user_id)} />
+              <Menu label="More for {player.display_name || player.email}" glyph="morevert" groups={[{ title: player.display_name || player.email, items: [{ value: 'out', label: 'Remove from the table' }] }]} onpick={() => dropPlayer(player.user_id)} />
             {/if}
           {/snippet}
         </Card>
@@ -236,10 +236,10 @@
 
   <Section title="Characters" note="{characters.length} brought" peek>
     {#snippet actions()}
+      <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaign.id}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {#if free.length > 0}
-        <IconBtn title="Bring a character" disabled={busy} onclick={() => (bringing = true)}><Glyph name="character" /></IconBtn>
+        <IconBtn title="Bring a character" disabled={busy} onclick={() => (bringing = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
       {/if}
-      <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaign.id}`)}><Glyph name="add" /></IconBtn>
     {/snippet}
     {#if characters.length === 0}
       <p class="table-note">No character has been brought to the campaign.</p>
@@ -255,7 +255,7 @@
   <Section title="NPCs" note="{npcs.length} met" peek>
     {#snippet actions()}
       {#if isDm}
-        <IconBtn title="Add an NPC" onclick={onnpc}><Glyph name="add" /></IconBtn>
+        <IconBtn title="Add an NPC" onclick={onnpc}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/if}
     {/snippet}
     {#if npcs.length === 0}
@@ -271,6 +271,18 @@
 
   {#if isDm}
     <Section title="Settings">
+      {#snippet actions()}
+        <IconBtn title="Save the settings" disabled={busy || !changed || !name.trim()} onclick={save}><Glyph name={ACTION_GLYPHS.save} /></IconBtn>
+        <IconBtn title={campaign.is_active ? 'Archive this campaign' : 'Bring this campaign back'} disabled={busy} onclick={archive}>
+          <Glyph name={campaign.is_active ? ACTION_GLYPHS.conceal : ACTION_GLYPHS.reveal} />
+        </IconBtn>
+        <Menu
+          label="Actions for {campaign.name}"
+          glyph="morevert"
+          groups={[{ title: campaign.name, items: [{ value: 'remove', label: 'Delete this campaign' }] }]}
+          onpick={() => !busy && (dropOpen = true)}
+        />
+      {/snippet}
       <div class="table-body">
         <Field id="campaign-name" label="Name">
           <input id="campaign-name" type="text" bind:value={name} disabled={busy} />
@@ -324,14 +336,6 @@
             />
           </Field>
         </div>
-
-        <div class="table-acts">
-          <Button variant="secondary" size="sm" disabled={busy} onclick={archive}>
-            {campaign.is_active ? 'Archive' : 'Bring back'}
-          </Button>
-          <Button variant="danger" size="sm" disabled={busy} onclick={() => (dropOpen = true)}>Delete</Button>
-          <Button variant="primary" size="sm" disabled={busy || !changed || !name.trim()} onclick={save}>Save</Button>
-        </div>
       </div>
     </Section>
   {/if}
@@ -343,10 +347,11 @@
       <Field id="campaign-invite" label="Their email">
         <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
       </Field>
-      <div class="table-acts">
-        <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -362,10 +367,11 @@
           options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
         />
       </Field>
-      <div class="table-acts">
-        <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -376,11 +382,11 @@
         The campaign goes for good, with its maps, its encounters and everything you wrote in it. Every character
         sheet stays with its player.
       </p>
-      <div class="table-acts">
-        <Button variant="ghost" disabled={busy} onclick={() => (dropOpen = false)}>Keep it</Button>
-        <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -414,13 +420,6 @@
     --table-field: calc(var(--space-8) * 4);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--table-field), 100%), 1fr));
-    gap: var(--space-3);
-  }
-
-  .table-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-3);
   }
 

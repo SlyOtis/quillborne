@@ -2,9 +2,8 @@
   import { centimetres, type PenMethod, type StageId, type ToolId } from '$lib/nimap'
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
   import { COMMAND_KEY } from '$lib/nimap-editor/platform'
-  import Button from '$components/ui/Button.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
 
   const {
     editor,
@@ -43,17 +42,17 @@
   const enabled = $derived(editor.toolsEnabled)
   const pen = $derived(active === 'wall-pen' || active === 'fixture-pen')
   const width = $derived(active === 'wall-pen' ? centimetres(editor.wallWidth) : active === 'door' || active === 'window' ? centimetres(editor.openingWidth[active]) : null)
-  const calibrateLabel = $derived(editor.calibration.active ? 'Cancel' : editor.drawn ? 'Align image' : editor.reference?.calibrated ? 'Recalibrate' : 'Calibrate')
-  const calibrateTitle = $derived(editor.drawn ? 'Two points on the image, then the same two on the drawing' : 'Set the scale of the image from a distance you know')
+  const calibrateLabel = $derived(editor.calibration.active ? 'Cancel the calibration' : editor.drawn ? 'Align image' : editor.reference?.calibrated ? 'Recalibrate' : 'Calibrate')
+  const calibrateTitle = $derived(editor.calibration.active ? calibrateLabel : `${calibrateLabel}: ${editor.drawn ? 'two points on the image, then the same two on the drawing' : 'set the scale of the image from a distance you know'}`)
 
   const toggleCalibration = () => (editor.calibration.active ? editor.cancelCalibration() : editor.startCalibration())
 </script>
 
 <div class="dnd-editor-toolbar" role="toolbar" aria-label="Tools" tabindex="-1" onpointerdown={e => e.stopPropagation()}>
   {#if stage.id === 'setup'}
-    <Button variant="secondary" size="sm" title="Choose the floorplan image" onclick={onchooseimage}>Image</Button>
+    <IconBtn title="Choose the floorplan image" onclick={onchooseimage}><Glyph name={ACTION_GLYPHS.upload} /></IconBtn>
     {#if editor.reference}
-      <Button variant={!editor.calibrated || editor.calibration.active ? 'primary' : 'secondary'} size="sm" title={calibrateTitle} onclick={toggleCalibration}>{calibrateLabel}</Button>
+      <IconBtn title={calibrateTitle} tone={editor.calibrated ? 'metal' : 'ember'} active={editor.calibration.active} onclick={toggleCalibration}><Glyph name={ACTION_GLYPHS.pin} /></IconBtn>
     {/if}
   {:else}
     {#each shown as id (id)}

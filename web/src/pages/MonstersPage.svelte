@@ -24,15 +24,15 @@
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
-  import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Chip from '$components/ui/Chip.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
   import Panel from '$components/ui/Panel.svelte'
+  import Section from '$components/ui/Section.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -357,9 +357,9 @@
 </script>
 
 {#snippet actions()}
-  <Button variant="primary" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" /> New monster
-  </Button>
+  <IconBtn title="Add a monster" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name={ACTION_GLYPHS.add} />
+  </IconBtn>
 {/snippet}
 
 {#snippet kinds()}
@@ -425,17 +425,15 @@
         <Panel title="Advanced filters" pad="sm">
           <div class="lair-shelves">
             {#each SHELVES as shelf (shelf.title)}
-              <section class="lair-shelf" aria-label={shelf.title}>
-                <h3 class="dnd-label lair-shelf-title">{shelf.title}</h3>
+              <Section title={shelf.title}>
                 <div class="lair-shelf-row">
                   {#each shelf.keys.flatMap((key) => facets.filter((one) => one.key === key)) as facet (facet.key)}
                     <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
                   {/each}
                 </div>
-              </section>
+              </Section>
             {/each}
-            <section class="lair-shelf" aria-label="Legend">
-              <h3 class="dnd-label lair-shelf-title">Legend</h3>
+            <Section title="Legend">
               <div class="lair-shelf-row">
                 {#each system.flags as flag (flag.id)}
                   <Dropdown
@@ -449,18 +447,19 @@
                   />
                 {/each}
               </div>
-            </section>
-            <section class="lair-shelf" aria-label="Figures">
-              <h3 class="dnd-label lair-shelf-title">Figures</h3>
-              <Field id="lair-ac-min" label="Armor class" inline>
-                <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
-                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
-              </Field>
-              <Field id="lair-hp-min" label="Average hit points" inline>
-                <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
-                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
-              </Field>
-            </section>
+            </Section>
+            <Section title="Figures">
+              <div class="lair-shelf">
+                <Field id="lair-ac-min" label="Armor class" inline>
+                  <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
+                  <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
+                </Field>
+                <Field id="lair-hp-min" label="Average hit points" inline>
+                  <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
+                  <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
+                </Field>
+              </div>
+            </Section>
           </div>
         </Panel>
       </div>
@@ -561,7 +560,7 @@
     {:else if shown.length === 0}
       <div class="dnd-empty">
         <p class="lair-note">Nothing in the bestiary answers to these filters.</p>
-        <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
+        <IconBtn title="Reset all filters" onclick={reset}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
       </div>
     {:else if tree}
       {@render listing(groups)}
@@ -662,10 +661,6 @@
     align-items: flex-start;
     gap: var(--space-1);
     min-width: 0;
-  }
-
-  .lair-shelf-title {
-    margin: 0;
   }
 
   .lair-shelf-row {

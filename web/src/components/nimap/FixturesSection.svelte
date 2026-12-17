@@ -1,8 +1,8 @@
 <script lang="ts">
   import { fixtureGroup } from '$lib/nimap'
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
-  import Fold from '$components/ui/Fold.svelte'
   import Row from '$components/ui/Row.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     editor
@@ -11,7 +11,6 @@
     editor: Editor
   } = $props()
 
-  let open = $state(true)
   const fixtures = $derived(editor.level.fixtures)
   const selected = $derived(editor.selection.fixtureIds)
   const groups = $derived.by(() => {
@@ -27,7 +26,7 @@
   }
 </script>
 
-<Fold title="Furniture" count={fixtures.length} {open} ontoggle={() => (open = !open)}>
+<Section title="Furniture" note={String(fixtures.length)}>
   <div class="dnd-fixtures-section">
     {#if !fixtures.length}
       <p class="dnd-fixtures-section-hint">Nothing traced yet.</p>
@@ -36,7 +35,7 @@
       <Row title={group.name} mark={String(group.ids.length)} on={group.ids.every(id => selected.has(id))} onclick={e => pick(group.ids, e.shiftKey)} />
     {/each}
   </div>
-</Fold>
+</Section>
 
 <style>
   .dnd-fixtures-section {
