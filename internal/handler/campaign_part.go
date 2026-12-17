@@ -646,16 +646,6 @@ func GetCampaignMapMark(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid mark_id, expected UUID")
 	}
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
-		if errors.Is(err, sdb.ErrNotFound) {
-			return respond.Error(ctx, http.StatusNotFound, "Not found")
-		}
-		if errors.Is(err, sdb.ErrNoAccess) {
-			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
-		}
-		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMark: %v", err))
-		return respond.ErrorInternal(ctx)
-	}
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
