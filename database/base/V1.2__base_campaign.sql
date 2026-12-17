@@ -34,7 +34,6 @@ CREATE TABLE IF NOT EXISTS campaign_map (
     image_url      TEXT NOT NULL DEFAULT '',
     layers         JSONB NOT NULL DEFAULT '[]'::jsonb,
     markers        JSONB NOT NULL DEFAULT '[]'::jsonb,
-    is_visible     BOOLEAN NOT NULL DEFAULT FALSE,
     min_zoom       DOUBLE PRECISION NOT NULL DEFAULT 1,
     max_zoom       DOUBLE PRECISION NOT NULL DEFAULT 8,
     plan           JSONB,
@@ -60,7 +59,6 @@ COMMENT ON COLUMN campaign_map.title IS 'The map title';
 COMMENT ON COLUMN campaign_map.image_url IS 'The stored address of the map picture';
 COMMENT ON COLUMN campaign_map.layers IS 'The image layers drawn over the map';
 COMMENT ON COLUMN campaign_map.markers IS 'The markers placed on the map, each pointing at a resource';
-COMMENT ON COLUMN campaign_map.is_visible IS 'Whether the players see the map';
 COMMENT ON COLUMN campaign_map.min_zoom IS 'The smallest zoom the map allows';
 COMMENT ON COLUMN campaign_map.max_zoom IS 'The largest zoom the map allows';
 COMMENT ON COLUMN campaign_map.plan IS 'The drawn plan of the map as a stored nimap document, shown in 3D, null when none is drawn';
