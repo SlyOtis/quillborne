@@ -349,8 +349,6 @@
     }
 
     .formatted-content :global(a[href^='#player:']) {
-        background: color-mix(in srgb, var(--verdigris) 14%, transparent);
-        color: var(--verdigris);
         cursor: default;
     }
 
