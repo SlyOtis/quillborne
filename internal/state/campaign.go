@@ -2,7 +2,9 @@ package state
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
@@ -19,6 +21,13 @@ type CampaignData struct {
 	IsActive    bool            `json:"is_active"`
 	Settings    json.RawMessage `json:"settings,omitempty"`
 	PlayerIDs   []string        `json:"player_ids"`
+	Guards      []GuardData     `json:"guards,omitempty"`
+}
+
+type GuardData struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	UserIDs     []string `json:"user_ids"`
 }
 
 type campaignView struct {
@@ -41,6 +50,7 @@ func getCampaignGroup() nstate.Group[CampaignData] {
 			"is_active":   getProperty("boolean", "Whether the campaign is being played."),
 			"settings":    getJSON("Character editing, sheet sharing, private notes and the experience mode."),
 			"player_ids":  getList("The user ids seated at the table, each granted the Player claim."),
+			"guards":      getJSON("The guards of the campaign, claims of its organization made to hide and not to share, each {name, description, user_ids}; a guarded block names its guard by name."),
 		}, "dm_id", "name"),
 		DependsOn: []string{GroupProfile},
 		Filters:   []string{"user_id"},
@@ -87,6 +97,16 @@ func exportCampaigns(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[C
 		}
 		views = kept
 	}
+	guards := make(map[uuid.UUID][]GuardData, len(views))
+	for _, view := range views {
+		held, err := getCampaignGuards(ctx, caller, view.ID.String())
+		if err != nil {
+			return nil, err
+		}
+		for _, guard := range held {
+			guards[view.ID] = append(guards[view.ID], GuardData{Name: guard.Name, Description: guard.Description, UserIDs: getStrings(guard.UserIDs)})
+		}
+	}
 	return getRecords(ctx, GroupCampaign, query, views, func(view campaignView) uuid.UUID { return view.ID }, func(view campaignView) CampaignData {
 		return CampaignData{
 			DmID:        view.DmID.String(),
@@ -95,6 +115,7 @@ func exportCampaigns(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[C
 			IsActive:    view.IsActive,
 			Settings:    getRaw(view.Settings),
 			PlayerIDs:   getStrings(view.PlayerIDs),
+			Guards:      guards[view.ID],
 		}
 	})
 }
@@ -162,6 +183,9 @@ func importCampaign(ctx *nstate.Context, record nstate.Record[CampaignData]) (st
 			return "", err
 		}
 	}
+	if err := putCampaignGuards(ctx, actor, id.String(), record.Data.Guards); err != nil {
+		return "", err
+	}
 	return id.String(), nil
 }
 
@@ -172,4 +196,60 @@ func deleteCampaign(ctx *nstate.Context, id string) error {
 	}
 	_, err = call(ctx, actor, http.MethodDelete, "/api/campaign/"+id, nil)
 	return err
+}
+
+// getCampaignGuards answers a campaign's guards through its route, and none to a caller who does not own its organization.
+func getCampaignGuards(ctx *nstate.Context, actor uuid.UUID, campaignID string) ([]db.Guard, error) {
+	data, err := call(ctx, actor, http.MethodGet, "/api/campaign/"+campaignID+"/guard", nil)
+	if err != nil {
+		var refused *echo.HTTPError
+		if errors.As(err, &refused) && (refused.Code == http.StatusForbidden || refused.Code == http.StatusNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	guards := make([]db.Guard, 0)
+	return guards, json.Unmarshal(data, &guards)
+}
+
+// putCampaignGuards makes every guard the record names that the campaign lacks, found by its name, and grants it to the players the record names.
+func putCampaignGuards(ctx *nstate.Context, actor uuid.UUID, campaignID string, wanted []GuardData) error {
+	if len(wanted) == 0 {
+		return nil
+	}
+	held, err := getCampaignGuards(ctx, actor, campaignID)
+	if err != nil {
+		return err
+	}
+	for _, record := range wanted {
+		var guard *db.Guard
+		for i := range held {
+			if held[i].Name == record.Name {
+				guard = &held[i]
+			}
+		}
+		if guard == nil {
+			data, err := call(ctx, actor, http.MethodPost, "/api/campaign/"+campaignID+"/guard", map[string]any{"name": record.Name, "description": record.Description})
+			if err != nil {
+				return err
+			}
+			guard = &db.Guard{}
+			if err := json.Unmarshal(data, guard); err != nil {
+				return err
+			}
+		}
+		for _, raw := range record.UserIDs {
+			user, err := uuid.Parse(raw)
+			if err != nil {
+				return echo.NewHTTPError(http.StatusBadRequest, "user_ids must be a list of ids")
+			}
+			if slices.Contains(guard.UserIDs, user) {
+				continue
+			}
+			if _, err := call(ctx, actor, http.MethodPost, "/api/claim/"+guard.ID.String()+"/user", map[string]any{"user_id": user}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

@@ -478,9 +478,9 @@ func TestACampaignIsAnOrganizationThatOwnsItsRows(t *testing.T) {
 	}
 }
 
-func postGuard(t *testing.T, campaignID, name string) string {
+func postCampaignGuard(t *testing.T, campaignID, name string) string {
 	t.Helper()
-	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"name":"`+name+`","description":"Only the named read it"}`, map[string]string{"id": campaignID}, handler.PostGuard)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"name":"`+name+`","description":"Only the named read it"}`, map[string]string{"id": campaignID}, handler.PostCampaignGuard)
 	if status != http.StatusCreated {
 		t.Fatalf("PostGuard: %d %+v", status, made.Error)
 	}
@@ -500,16 +500,16 @@ func TestAGuardIsMadeByTheCampaignOwnerAlone(t *testing.T) {
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
 	params := map[string]string{"id": campaignID}
-	if status, _ := call(t, player, http.MethodPost, "/", `{"name":"Mine"}`, params, handler.PostGuard); status != http.StatusForbidden {
+	if status, _ := call(t, player, http.MethodPost, "/", `{"name":"Mine"}`, params, handler.PostCampaignGuard); status != http.StatusForbidden {
 		t.Fatalf("a seated player made a guard: %d", status)
 	}
-	if status, _ := call(t, uuid.New(), http.MethodPost, "/", `{"name":"Stranger"}`, params, handler.PostGuard); status == http.StatusCreated {
+	if status, _ := call(t, uuid.New(), http.MethodPost, "/", `{"name":"Stranger"}`, params, handler.PostCampaignGuard); status == http.StatusCreated {
 		t.Fatalf("a stranger made a guard")
 	}
-	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"name":"  "}`, params, handler.PostGuard); status != http.StatusBadRequest {
+	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"name":"  "}`, params, handler.PostCampaignGuard); status != http.StatusBadRequest {
 		t.Fatalf("a nameless guard answered %d", status)
 	}
-	guardID := postGuard(t, campaignID, "Elders")
+	guardID := postCampaignGuard(t, campaignID, "Elders")
 	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ObjectIDs: []uuid.UUID{uuid.MustParse(campaignID)}, ClaimIDs: []uuid.UUID{uuid.MustParse(guardID)}})
 	if err != nil {
 		t.Fatalf("bindings: %v", err)
@@ -517,7 +517,7 @@ func TestAGuardIsMadeByTheCampaignOwnerAlone(t *testing.T) {
 	if len(bindings) != 1 || bindings[0].EffectiveAccess == nil || *bindings[0].EffectiveAccess != sdb.ACCESS_READ {
 		t.Fatalf("the guard is not bound on the organization with the read bit alone: %+v", bindings)
 	}
-	status, listedGuards := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetGuards)
+	status, listedGuards := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetCampaignGuards)
 	if status != http.StatusOK {
 		t.Fatalf("GetGuards: %d", status)
 	}
@@ -525,7 +525,7 @@ func TestAGuardIsMadeByTheCampaignOwnerAlone(t *testing.T) {
 	if err := json.Unmarshal(listedGuards.Data, &guards); err != nil || len(guards) != 1 || guards[0].ID.String() != guardID || guards[0].Name != "Elders" || len(guards[0].UserIDs) != 0 {
 		t.Fatalf("the owner does not list the guard as made, held by nobody: %s", string(listedGuards.Data))
 	}
-	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetGuards); status != http.StatusForbidden {
+	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetCampaignGuards); status != http.StatusForbidden {
 		t.Fatalf("a seated player listed the guards: %d", status)
 	}
 }
@@ -534,7 +534,7 @@ func TestAGuardIsNeverTakenForASeatAtTheTable(t *testing.T) {
 	requireStack(t)
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
-	guardID := postGuard(t, campaignID, "Inner circle")
+	guardID := postCampaignGuard(t, campaignID, "Inner circle")
 	grantGuard(t, guardID, player)
 	var view struct {
 		DmID      string   `json:"dm_id"`

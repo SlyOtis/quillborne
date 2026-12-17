@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 	"os"
-	"slices"
 
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
@@ -21,7 +20,6 @@ const (
 	GroupSong        = "song"
 	GroupChatEntry   = "chat_entry"
 	GroupStash       = "stash"
-	GroupGuard       = "guard"
 )
 
 var markerGroups = map[string]string{
@@ -576,129 +574,4 @@ func importStash(ctx *nstate.Context, record nstate.Record[StashData]) (string, 
 		return "", err
 	}
 	return id.String(), putKey(rctx, GroupStash, record.Key, id)
-}
-
-type GuardData struct {
-	OwnerID     string   `json:"owner_id"`
-	UserID      string   `json:"user_id,omitempty"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	UserIDs     []string `json:"user_ids"`
-}
-
-func getGuardGroup() nstate.Group[GuardData] {
-	return nstate.Group[GuardData]{
-		Name: GroupGuard,
-		Schema: getSchema(map[string]any{
-			"owner_id":    getRef(GroupCampaign),
-			"user_id":     getOwner("The owner of the campaign's organization the import makes the guard as."),
-			"name":        getProperty("string", "The guard's name, offered when something is hidden."),
-			"description": getProperty("string", "What the guard is for."),
-			"user_ids":    getList("The players the guard is granted to."),
-		}, "owner_id", "name"),
-		DependsOn: []string{GroupCampaign},
-		Refs:      map[string]string{"owner_id": GroupCampaign},
-		Filters:   []string{"owner_id"},
-		Export:    exportGuards,
-		Import:    importGuard,
-	}
-}
-
-func exportGuards(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[GuardData], error) {
-	caller, err := getCaller(ctx)
-	if err != nil {
-		return nil, err
-	}
-	views, err := getCampaignViews(ctx, caller, "/api/campaign")
-	if err != nil {
-		return nil, err
-	}
-	type held struct {
-		campaign uuid.UUID
-		guard    db.Guard
-	}
-	rows := make([]held, 0)
-	for _, view := range views {
-		if campaignID, ok := query.Filter["owner_id"]; ok && campaignID != view.ID.String() {
-			continue
-		}
-		data, err := call(ctx, caller, http.MethodGet, "/api/campaign/"+view.ID.String()+"/guard", nil)
-		if err != nil {
-			var refused *echo.HTTPError
-			if errors.As(err, &refused) && (refused.Code == http.StatusForbidden || refused.Code == http.StatusNotFound) {
-				continue
-			}
-			return nil, err
-		}
-		guards := make([]db.Guard, 0)
-		if err := json.Unmarshal(data, &guards); err != nil {
-			return nil, err
-		}
-		for _, guard := range guards {
-			rows = append(rows, held{campaign: view.ID, guard: guard})
-		}
-	}
-	return getRecords(ctx, GroupGuard, query, rows, func(row held) uuid.UUID { return row.guard.ID }, func(row held) GuardData {
-		users := make([]string, 0, len(row.guard.UserIDs))
-		for _, user := range row.guard.UserIDs {
-			users = append(users, user.String())
-		}
-		return GuardData{OwnerID: row.campaign.String(), Name: row.guard.Name, Description: row.guard.Description, UserIDs: users}
-	})
-}
-
-func importGuard(ctx *nstate.Context, record nstate.Record[GuardData]) (string, error) {
-	owner, err := getOptionalID(&record.Data.UserID, "user_id")
-	if err != nil {
-		return "", err
-	}
-	actor, err := getActor(ctx, owner)
-	if err != nil {
-		return "", err
-	}
-	if _, err := uuid.Parse(record.Data.OwnerID); err != nil {
-		return "", echo.NewHTTPError(http.StatusBadRequest, "owner_id invalid")
-	}
-	rctx := ctx.Request().Context()
-	guard := db.Guard{}
-	if record.ID != "" {
-		guard.ID, err = uuid.Parse(record.ID)
-		if err != nil {
-			return "", echo.NewHTTPError(http.StatusBadRequest, "id invalid")
-		}
-		data, err := call(ctx, actor, http.MethodGet, "/api/campaign/"+record.Data.OwnerID+"/guard", nil)
-		if err != nil {
-			return "", err
-		}
-		guards := make([]db.Guard, 0)
-		if err := json.Unmarshal(data, &guards); err != nil {
-			return "", err
-		}
-		for _, one := range guards {
-			if one.ID == guard.ID {
-				guard = one
-			}
-		}
-	} else {
-		data, err := call(ctx, actor, http.MethodPost, "/api/campaign/"+record.Data.OwnerID+"/guard", map[string]any{"name": record.Data.Name, "description": record.Data.Description})
-		if err != nil {
-			return "", err
-		}
-		if err := json.Unmarshal(data, &guard); err != nil {
-			return "", err
-		}
-	}
-	for _, raw := range record.Data.UserIDs {
-		user, err := uuid.Parse(raw)
-		if err != nil {
-			return "", echo.NewHTTPError(http.StatusBadRequest, "user_ids must be a list of ids")
-		}
-		if slices.Contains(guard.UserIDs, user) {
-			continue
-		}
-		if _, err := call(ctx, actor, http.MethodPost, "/api/claim/"+guard.ID.String()+"/user", map[string]any{"user_id": user}); err != nil {
-			return "", err
-		}
-	}
-	return guard.ID.String(), putKey(rctx, GroupGuard, record.Key, guard.ID)
 }

@@ -26,6 +26,7 @@ type membership struct {
 	memberClaim *uuid.UUID
 	owners      []uuid.UUID
 	members     []uuid.UUID
+	guards      []db.Guard
 }
 
 func postWriter(ctx context.Context, actorID uuid.UUID, ownerID *uuid.UUID) (*Writer, error) {
@@ -135,18 +136,28 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 	slices.SortStableFunc(bindings, func(a, b sdb.ClaimObject) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	bound := map[uuid.UUID][]uuid.UUID{}
 	claims := make([]uuid.UUID, 0)
+	guarded := map[uuid.UUID]bool{}
 	for _, binding := range bindings {
-		if binding.DeletedAt != nil || binding.ObjectID == nil || binding.EffectiveAccess == nil || *binding.EffectiveAccess&sdb.ACCESS_MEMBER == 0 {
+		if binding.DeletedAt != nil || binding.ObjectID == nil || binding.EffectiveAccess == nil {
 			continue
 		}
 		campaign := held[*binding.ObjectID]
 		claimID := binding.ClaimID
-		if *binding.EffectiveAccess&sdb.ACCESS_OWNER != 0 {
+		switch {
+		case *binding.EffectiveAccess == sdb.ACCESS_READ:
+			if guarded[claimID] {
+				continue
+			}
+			guarded[claimID] = true
+			campaign.guards = append(campaign.guards, db.Guard{ID: claimID, UserIDs: []uuid.UUID{}})
+		case *binding.EffectiveAccess&sdb.ACCESS_MEMBER == 0:
+			continue
+		case *binding.EffectiveAccess&sdb.ACCESS_OWNER != 0:
 			if campaign.ownerClaim != nil {
 				continue
 			}
 			campaign.ownerClaim = &claimID
-		} else {
+		default:
 			if campaign.memberClaim != nil {
 				continue
 			}
@@ -173,13 +184,48 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 		}
 		for _, campaignID := range bound[grant.ClaimID] {
 			campaign := held[campaignID]
-			if campaign.ownerClaim != nil && *campaign.ownerClaim == grant.ClaimID {
+			switch {
+			case guarded[grant.ClaimID]:
+				for i := range campaign.guards {
+					if campaign.guards[i].ID == grant.ClaimID {
+						campaign.guards[i].UserIDs = append(campaign.guards[i].UserIDs, grant.UserID)
+					}
+				}
+			case campaign.ownerClaim != nil && *campaign.ownerClaim == grant.ClaimID:
 				campaign.owners = append(campaign.owners, grant.UserID)
-			} else {
+			default:
 				campaign.members = append(campaign.members, grant.UserID)
 			}
 			held[campaignID] = campaign
 		}
+	}
+	if len(guarded) == 0 {
+		return held, nil
+	}
+	guardIDs := make([]uuid.UUID, 0, len(guarded))
+	for id := range guarded {
+		guardIDs = append(guardIDs, id)
+	}
+	named, err := sdb.Instance().GetClaimsMany(ctx, guardIDs, nil)
+	if err != nil {
+		return nil, err
+	}
+	for campaignID, campaign := range held {
+		kept := campaign.guards[:0]
+		for _, guard := range campaign.guards {
+			for _, claim := range named {
+				if claim.ID != guard.ID || claim.DeletedAt != nil || claim.OwnerID != campaignID {
+					continue
+				}
+				guard.Name = claim.Name
+				if claim.Description != nil {
+					guard.Description = *claim.Description
+				}
+				kept = append(kept, guard)
+			}
+		}
+		campaign.guards = kept
+		held[campaignID] = campaign
 	}
 	return held, nil
 }
@@ -422,56 +468,6 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 		reach = append(reach, claimID)
 	}
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_ASSET, assetID, want, reach)
-}
-
-// getGuards answers the guards of a campaign: claims bound on its organization with the read bit alone, with their holders.
-func getGuards(ctx context.Context, campaignID uuid.UUID) ([]db.Guard, error) {
-	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ObjectIDs: []uuid.UUID{campaignID}})
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]uuid.UUID, 0)
-	for _, binding := range bindings {
-		if binding.DeletedAt != nil || binding.EffectiveAccess == nil || *binding.EffectiveAccess != sdb.ACCESS_READ || slices.Contains(ids, binding.ClaimID) {
-			continue
-		}
-		ids = append(ids, binding.ClaimID)
-	}
-	guards := make([]db.Guard, 0, len(ids))
-	if len(ids) == 0 {
-		return guards, nil
-	}
-	claims, err := sdb.Instance().GetClaimsMany(ctx, ids, []uuid.UUID{campaignID})
-	if err != nil {
-		return nil, err
-	}
-	grants, err := sdb.Instance().GetGrants(ctx, sdb.GrantFilters{ClaimIDs: ids, NoClients: true})
-	if err != nil {
-		return nil, err
-	}
-	now := time.Now()
-	held := map[uuid.UUID][]uuid.UUID{}
-	for _, grant := range grants {
-		if grant.DeletedAt != nil || (grant.StartsAt != nil && grant.StartsAt.After(now)) || (grant.EndsAt != nil && !grant.EndsAt.After(now)) {
-			continue
-		}
-		held[grant.ClaimID] = append(held[grant.ClaimID], grant.UserID)
-	}
-	slices.SortStableFunc(claims, func(a, b sdb.Claim) int { return a.CreatedAt.Compare(b.CreatedAt) })
-	for _, claim := range claims {
-		if claim.DeletedAt != nil {
-			continue
-		}
-		guard := db.Guard{ID: claim.ID, Name: claim.Name, UserIDs: held[claim.ID]}
-		if claim.Description != nil {
-			guard.Description = *claim.Description
-		}
-		if guard.UserIDs == nil {
-			guard.UserIDs = []uuid.UUID{}
-		}
-		guards = append(guards, guard)
-	}
-	return guards, nil
 }
 
 // postGuard makes a guard on a campaign's organization: a claim the organization owns, bound on it with the read bit alone and granted to nobody.

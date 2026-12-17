@@ -187,14 +187,14 @@ func TestEveryStoredFormOfADocumentIsReadAsOneMarDocument(t *testing.T) {
 
 const hiddenContent = `{"root":["h1"],"blocks":{"h1":{"id":"h1","kind":"paragraph","content":[{"insert":"The baron is the lich"}],"options":{}}}}`
 
-func postHidden(t *testing.T, actor uuid.UUID, pageID, block, guardID, content string) (int, envelope) {
+func postResourceHidden(t *testing.T, actor uuid.UUID, pageID, block, guardID, content string) (int, envelope) {
 	t.Helper()
-	return call(t, actor, http.MethodPost, "/", `{"block":"`+block+`","guard_id":"`+guardID+`","content":`+content+`}`, map[string]string{"id": pageID}, handler.PostHidden)
+	return call(t, actor, http.MethodPost, "/", `{"block":"`+block+`","guard_id":"`+guardID+`","content":`+content+`}`, map[string]string{"id": pageID}, handler.PostResourceHidden)
 }
 
-func getHidden(t *testing.T, actor uuid.UUID, pageID, block string) (int, envelope) {
+func getResourceHidden(t *testing.T, actor uuid.UUID, pageID, block string) (int, envelope) {
 	t.Helper()
-	return call(t, actor, http.MethodGet, "/", "", map[string]string{"id": pageID, "block": block}, handler.GetHidden)
+	return call(t, actor, http.MethodGet, "/", "", map[string]string{"id": pageID, "block": block}, handler.GetResourceHidden)
 }
 
 func postGuardedPage(t *testing.T) (string, string, string) {
@@ -202,34 +202,34 @@ func postGuardedPage(t *testing.T) (string, string, string) {
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
 	pageID := postResource(t, dungeonMaster, `{"kind":"entries","name":"Moonfall","owner_id":"`+campaignID+`","share_campaigns":["`+campaignID+`"],"content":"{\"root\":[\"g1\"],\"blocks\":{\"g1\":{\"id\":\"g1\",\"kind\":\"guarded\",\"options\":{}}}}"}`)
-	guardID := postGuard(t, campaignID, "Elders")
+	guardID := postCampaignGuard(t, campaignID, "Elders")
 	return campaignID, pageID, guardID
 }
 
 func TestAGuardedBlockIsReadByItsGuardAlone(t *testing.T) {
 	requireStack(t)
 	_, pageID, guardID := postGuardedPage(t)
-	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("PostHidden: %d %+v", status, made.Error)
 	}
-	status, stranger := getHidden(t, uuid.New(), pageID, "g1")
+	status, stranger := getResourceHidden(t, uuid.New(), pageID, "g1")
 	if status != http.StatusNotFound {
 		t.Fatalf("a stranger was answered %d", status)
 	}
-	if status, _ := getHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
 		t.Fatalf("a seated player without the guard was answered %d", status)
 	}
-	status, missing := getHidden(t, player, pageID, "never-made")
+	status, missing := getResourceHidden(t, player, pageID, "never-made")
 	if status != http.StatusNotFound || stranger.Error == nil || missing.Error == nil || stranger.Error.Message != missing.Error.Message {
 		t.Fatalf("a refused block is told apart from one that is not there: %d", status)
 	}
-	status, owned := getHidden(t, dungeonMaster, pageID, "g1")
+	status, owned := getResourceHidden(t, dungeonMaster, pageID, "g1")
 	hidden := db.Hidden{}
 	if status != http.StatusOK || json.Unmarshal(owned.Data, &hidden) != nil || !strings.Contains(string(hidden.Content), "lich") || hidden.Guard == nil || hidden.Guard.Name != "Elders" {
 		t.Fatalf("the owner does not read the block and its guard: %d %s", status, string(owned.Data))
 	}
 	grantGuard(t, guardID, player)
-	if status, held := getHidden(t, player, pageID, "g1"); status != http.StatusOK || !strings.Contains(string(held.Data), "lich") {
+	if status, held := getResourceHidden(t, player, pageID, "g1"); status != http.StatusOK || !strings.Contains(string(held.Data), "lich") {
 		t.Fatalf("a holder of the guard was answered %d", status)
 	}
 	if status, _ := call(t, player, http.MethodPost, "/", `{"user_id":"`+uuid.NewString()+`"}`, map[string]string{"id": guardID}, handler.PostClaimUser); status == http.StatusCreated {
@@ -238,7 +238,7 @@ func TestAGuardedBlockIsReadByItsGuardAlone(t *testing.T) {
 	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": guardID, "user_id": player.String()}, handler.DeleteClaimUser); status != http.StatusOK && status != http.StatusNoContent {
 		t.Fatalf("DeleteClaimUser: %d", status)
 	}
-	if status, _ := getHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
 		t.Fatalf("a player the guard was taken from was answered %d", status)
 	}
 }
@@ -246,24 +246,28 @@ func TestAGuardedBlockIsReadByItsGuardAlone(t *testing.T) {
 func TestOnlyAPageWriterHidesABlockAndOnlyBehindItsCampaignsGuard(t *testing.T) {
 	requireStack(t)
 	_, pageID, guardID := postGuardedPage(t)
-	if status, _ := postHidden(t, player, pageID, "g1", guardID, hiddenContent); status != http.StatusForbidden {
+	if status, _ := postResourceHidden(t, player, pageID, "g1", guardID, hiddenContent); status != http.StatusForbidden {
 		t.Fatalf("a reader of the page hid a block: %d", status)
 	}
 	other := postCampaign(t)
-	elsewhere := postGuard(t, other, "Elsewhere")
-	if status, _ := postHidden(t, dungeonMaster, pageID, "g1", elsewhere, hiddenContent); status != http.StatusBadRequest {
+	elsewhere := postCampaignGuard(t, other, "Elsewhere")
+	if status, _ := postResourceHidden(t, dungeonMaster, pageID, "g1", elsewhere, hiddenContent); status != http.StatusBadRequest {
 		t.Fatalf("a block was hidden behind another campaign's guard: %d", status)
 	}
-	if status, _ := postHidden(t, dungeonMaster, pageID, "g1", postClaim(t, dungeonMaster, "Plain readers"), hiddenContent); status != http.StatusBadRequest {
+	if status, _ := postResourceHidden(t, dungeonMaster, pageID, "g1", postClaim(t, dungeonMaster, "Plain readers"), hiddenContent); status != http.StatusBadRequest {
 		t.Fatalf("a block was hidden behind a claim that is no guard: %d", status)
 	}
-	if status, _ := postHidden(t, dungeonMaster, pageID, "g1", guardID, `"text"`); status != http.StatusBadRequest {
+	if status, _ := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, `"text"`); status != http.StatusBadRequest {
 		t.Fatalf("content that is no block document answered %d", status)
 	}
-	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+	ownPage := postResource(t, dungeonMaster, `{"kind":"entries","name":"My own notes"}`)
+	if status, _ := postResourceHidden(t, dungeonMaster, ownPage, "g1", guardID, hiddenContent); status != http.StatusBadRequest {
+		t.Fatalf("a block of a page no campaign keeps was hidden: %d", status)
+	}
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("PostHidden: %d %+v", status, made.Error)
 	}
-	if status, _ := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusConflict {
+	if status, _ := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusConflict {
 		t.Fatalf("a block was hidden twice: %d", status)
 	}
 }
@@ -271,7 +275,7 @@ func TestOnlyAPageWriterHidesABlockAndOnlyBehindItsCampaignsGuard(t *testing.T) 
 func TestAPageNeverCarriesTheTextOfItsGuardedBlock(t *testing.T) {
 	requireStack(t)
 	campaignID, pageID, guardID := postGuardedPage(t)
-	status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent)
+	status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent)
 	if status != http.StatusCreated {
 		t.Fatalf("PostHidden: %d %+v", status, made.Error)
 	}
@@ -298,28 +302,28 @@ func TestAPageNeverCarriesTheTextOfItsGuardedBlock(t *testing.T) {
 func TestRehidingABlockMovesItBehindTheNewGuard(t *testing.T) {
 	requireStack(t)
 	campaignID, pageID, guardID := postGuardedPage(t)
-	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("PostHidden: %d %+v", status, made.Error)
 	}
 	grantGuard(t, guardID, player)
-	council := postGuard(t, campaignID, "Council")
+	council := postCampaignGuard(t, campaignID, "Council")
 	params := map[string]string{"id": pageID, "block": "g1"}
-	if status, _ := call(t, player, http.MethodPut, "/", `{"guard_id":"`+council+`"}`, params, handler.PutHidden); status != http.StatusForbidden {
+	if status, _ := call(t, player, http.MethodPut, "/", `{"guard_id":"`+council+`"}`, params, handler.PutResourceHidden); status != http.StatusForbidden {
 		t.Fatalf("a holder moved the block: %d", status)
 	}
-	status, moved := call(t, dungeonMaster, http.MethodPut, "/", `{"guard_id":"`+council+`","content":{"root":[],"blocks":{}}}`, params, handler.PutHidden)
+	status, moved := call(t, dungeonMaster, http.MethodPut, "/", `{"guard_id":"`+council+`","content":{"root":[],"blocks":{}}}`, params, handler.PutResourceHidden)
 	hidden := db.Hidden{}
 	if status != http.StatusOK || json.Unmarshal(moved.Data, &hidden) != nil || hidden.Guard == nil || hidden.Guard.ID.String() != council {
 		t.Fatalf("PutHidden: %d %s", status, string(moved.Data))
 	}
-	if status, _ := getHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusNotFound {
 		t.Fatalf("the old guard's holder still reads the moved block: %d", status)
 	}
-	if _, read := getHidden(t, dungeonMaster, pageID, "g1"); strings.Contains(string(read.Data), "lich") {
+	if _, read := getResourceHidden(t, dungeonMaster, pageID, "g1"); strings.Contains(string(read.Data), "lich") {
 		t.Fatalf("the next read does not answer the new content")
 	}
 	grantGuard(t, council, player)
-	if status, _ := getHidden(t, player, pageID, "g1"); status != http.StatusOK {
+	if status, _ := getResourceHidden(t, player, pageID, "g1"); status != http.StatusOK {
 		t.Fatalf("the new guard's holder was answered %d", status)
 	}
 }
@@ -327,29 +331,29 @@ func TestRehidingABlockMovesItBehindTheNewGuard(t *testing.T) {
 func TestUnhidingDeletesTheGuardedRow(t *testing.T) {
 	requireStack(t)
 	_, pageID, guardID := postGuardedPage(t)
-	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("PostHidden: %d %+v", status, made.Error)
 	}
 	grantGuard(t, guardID, player)
 	params := map[string]string{"id": pageID, "block": "g1"}
-	if status, _ := call(t, player, http.MethodDelete, "/", "", params, handler.DeleteHidden); status != http.StatusForbidden {
+	if status, _ := call(t, player, http.MethodDelete, "/", "", params, handler.DeleteResourceHidden); status != http.StatusForbidden {
 		t.Fatalf("a holder unhid the block: %d", status)
 	}
-	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", params, handler.DeleteHidden); status != http.StatusOK {
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", params, handler.DeleteResourceHidden); status != http.StatusOK {
 		t.Fatalf("DeleteHidden: %d", status)
 	}
 	for _, actor := range []uuid.UUID{dungeonMaster, player} {
-		if status, _ := getHidden(t, actor, pageID, "g1"); status != http.StatusNotFound {
+		if status, _ := getResourceHidden(t, actor, pageID, "g1"); status != http.StatusNotFound {
 			t.Fatalf("an unhidden block is still read: %d", status)
 		}
 	}
-	if status, made := postHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
+	if status, made := postResourceHidden(t, dungeonMaster, pageID, "g1", guardID, hiddenContent); status != http.StatusCreated {
 		t.Fatalf("the block could not be hidden again: %d %+v", status, made.Error)
 	}
 	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": pageID}, handler.DeleteResource); status != http.StatusOK {
 		t.Fatalf("DeleteResource: %d", status)
 	}
-	if status, _ := getHidden(t, dungeonMaster, pageID, "g1"); status != http.StatusNotFound {
+	if status, _ := getResourceHidden(t, dungeonMaster, pageID, "g1"); status != http.StatusNotFound {
 		t.Fatalf("a burned page's guarded block is still read: %d", status)
 	}
 }

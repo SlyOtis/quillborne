@@ -148,8 +148,8 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/stash/items", Handler: PostStashItem},
 		{Method: http.MethodDelete, Path: "/:id/stash/items/:item_id", Handler: DeleteStashItem},
 		{Method: http.MethodPut, Path: "/:id/stash/coin", Handler: PutStashCoin},
-		{Method: http.MethodGet, Path: "/:id/guard", Handler: GetGuards},
-		{Method: http.MethodPost, Path: "/:id/guard", Handler: PostGuard},
+		{Method: http.MethodGet, Path: "/:id/guard", Handler: GetCampaignGuards},
+		{Method: http.MethodPost, Path: "/:id/guard", Handler: PostCampaignGuard},
 	} {
 		route.Name = echo.HandlerName(route.Handler)
 		if _, err := campaign.AddRoute(route); err != nil {
@@ -169,10 +169,10 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/update", Handler: PostResourceUpdate},
 		{Method: http.MethodPut, Path: "/:id/update", Handler: PutResourceUpdates},
 		{Method: http.MethodDelete, Path: "/:id/update", Handler: DeleteResourceUpdates},
-		{Method: http.MethodPost, Path: "/:id/hidden", Handler: PostHidden},
-		{Method: http.MethodGet, Path: "/:id/hidden/:block", Handler: GetHidden},
-		{Method: http.MethodPut, Path: "/:id/hidden/:block", Handler: PutHidden},
-		{Method: http.MethodDelete, Path: "/:id/hidden/:block", Handler: DeleteHidden},
+		{Method: http.MethodPost, Path: "/:id/hidden", Handler: PostResourceHidden},
+		{Method: http.MethodGet, Path: "/:id/hidden/:block", Handler: GetResourceHidden},
+		{Method: http.MethodPut, Path: "/:id/hidden/:block", Handler: PutResourceHidden},
+		{Method: http.MethodDelete, Path: "/:id/hidden/:block", Handler: DeleteResourceHidden},
 	} {
 		route.Name = echo.HandlerName(route.Handler)
 		if _, err := resource.AddRoute(route); err != nil {

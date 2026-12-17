@@ -90,7 +90,10 @@ export function joinDoc(_owner: Owner, _kind: string, id: string): Session {
   })
 
   async function fold() {
-    const merged = Y.encodeStateAsUpdate(ydoc)
+    const settled = new Y.Doc()
+    Y.applyUpdate(settled, Y.encodeStateAsUpdate(ydoc))
+    const merged = Y.encodeStateAsUpdate(settled)
+    settled.destroy()
     const written = await putResourceUpdates(id, toBase64(merged))
     seen = new Set([written.id])
   }

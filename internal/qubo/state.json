@@ -153,6 +153,9 @@
             "type": "string",
             "x-immutable": true
           },
+          "guards": {
+            "description": "The guards of the campaign, claims of its organization made to hide and not to share, each {name, description, user_ids}; a guarded block names its guard by name."
+          },
           "is_active": {
             "description": "Whether the campaign is being played.",
             "type": "boolean"
@@ -190,61 +193,6 @@
         "sensitive": [],
         "immutable": [
           "/dm_id"
-        ],
-        "server_default": [],
-        "sensitive_by": {}
-      }
-    },
-    {
-      "name": "guard",
-      "schema": {
-        "properties": {
-          "description": {
-            "description": "What the guard is for.",
-            "type": "string"
-          },
-          "name": {
-            "description": "The guard's name, offered when something is hidden.",
-            "type": "string"
-          },
-          "owner_id": {
-            "description": "The key of the campaign record.",
-            "type": "string"
-          },
-          "user_id": {
-            "description": "The owner of the campaign's organization the import makes the guard as.",
-            "format": "uuid",
-            "type": "string",
-            "x-immutable": true
-          },
-          "user_ids": {
-            "description": "The players the guard is granted to.",
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "owner_id",
-          "name"
-        ],
-        "type": "object"
-      },
-      "depends_on": [
-        "campaign"
-      ],
-      "refs": {
-        "owner_id": "campaign"
-      },
-      "filters": [
-        "owner_id"
-      ],
-      "fields": {
-        "sensitive": [],
-        "immutable": [
-          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}
@@ -973,8 +921,8 @@
           "content": {
             "description": "The hidden block document."
           },
-          "guard_id": {
-            "description": "The key of the guard record.",
+          "guard": {
+            "description": "The name of the guard it hides behind, one of the guards of the page's campaign.",
             "type": "string"
           },
           "parent_id": {
@@ -992,16 +940,15 @@
           "parent_id",
           "user_id",
           "block",
-          "guard_id"
+          "guard"
         ],
         "type": "object"
       },
       "depends_on": [
         "resource",
-        "guard"
+        "campaign"
       ],
       "refs": {
-        "guard_id": "guard",
         "parent_id": "resource"
       },
       "filters": [

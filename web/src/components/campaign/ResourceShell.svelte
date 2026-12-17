@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
+  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
   import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
@@ -20,10 +20,10 @@
     type ResourceKind
   } from '$lib/resources'
   import { joinDoc, type Session } from '$lib/collab'
-  import { insertBlock, makeBlock, marDocumentFromJson, updateBlock, type MarBlockGuard, type MarBlockMention, type MarDocument, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
+  import { insertBlock, makeBlock, marDocumentFromJson, putGuarded, takeGuarded, updateBlock, type MarBlockGuard, type MarBlockMention, type MarDocument, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader, type BlockEngine, type SlashCommand } from '@nimling/marblocks/svelte'
   import { createYBinding } from '@nimling/marblocks/collab'
-  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, putGuardedBlock, slashCommands } from '$lib/blocks'
+  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, putGuardedBlock, putSnapshotContent, slashCommands } from '$lib/blocks'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
   import AccessDialog from '$components/AccessDialog.svelte'
   import Field from '$components/ui/Field.svelte'
@@ -552,7 +552,7 @@
     guarding = false
     const asked = campaignId
     if (!asked || !writing || fresh) return
-    void getGuards(asked)
+    void getCampaignGuards(asked)
       .then((held) => {
         if (asked !== campaignId) return
         guards = held
@@ -582,7 +582,7 @@
     guardBusy = true
     guardError = null
     try {
-      const made = await postGuard(campaignId, { name: guardName.trim(), description: guardNote.trim() })
+      const made = await postCampaignGuard(campaignId, { name: guardName.trim(), description: guardNote.trim() })
       guards = [...guards, made]
       guardAsked?.(getGuardOptions([made])[0])
       guardAsked = null
@@ -603,8 +603,14 @@
       fail(reason)
       return false
     })
-    if (stored) setTimeout(() => void keepHidden().catch(fail), 0)
-    return stored
+    if (!stored) return false
+    const guarded = { ...makeBlock('guarded'), id: block }
+    const ids = Object.keys(content.blocks)
+    setTimeout(() => {
+      putSnapshots((doc) => putGuarded(doc, ids, guarded))
+      void keepHidden().catch(fail)
+    }, 0)
+    return true
   }
 
   async function keepHidden() {
@@ -612,11 +618,19 @@
     await session?.fold()
   }
 
-  function showBlocks(block: string) {
-    return deleteGuardedBlock(recordId, block).catch((reason) => {
+  async function showBlocks(block: string) {
+    const content = await deleteGuardedBlock(recordId, block).catch((reason) => {
       fail(reason)
       return null
     })
+    if (content) setTimeout(() => putSnapshots((doc) => takeGuarded(doc, block, content)), 0)
+    return content
+  }
+
+  function putSnapshots(change: (doc: MarDocument) => MarDocument) {
+    past = past.map((snapshot) => putSnapshotContent(snapshot, change))
+    ahead = ahead.map((snapshot) => putSnapshotContent(snapshot, change))
+    began = putSnapshotContent(began, change)
   }
 
   async function createPageBlock(title: string) {

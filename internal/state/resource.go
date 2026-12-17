@@ -144,7 +144,7 @@ type HiddenData struct {
 	ParentID string          `json:"parent_id"`
 	UserID   string          `json:"user_id"`
 	Block    string          `json:"block"`
-	GuardID  string          `json:"guard_id"`
+	Guard    string          `json:"guard"`
 	Content  json.RawMessage `json:"content,omitempty"`
 }
 
@@ -155,11 +155,11 @@ func getHiddenGroup() nstate.Group[HiddenData] {
 			"parent_id": getRef(GroupResource),
 			"user_id":   getOwner("The player who hid it."),
 			"block":     getProperty("string", "The id of the guarded block in its page's document."),
-			"guard_id":  getRef(GroupGuard),
+			"guard":     getProperty("string", "The name of the guard it hides behind, one of the guards of the page's campaign."),
 			"content":   getJSON("The hidden block document."),
-		}, "parent_id", "user_id", "block", "guard_id"),
-		DependsOn: []string{GroupResource, GroupGuard},
-		Refs:      map[string]string{"parent_id": GroupResource, "guard_id": GroupGuard},
+		}, "parent_id", "user_id", "block", "guard"),
+		DependsOn: []string{GroupResource, GroupCampaign},
+		Refs:      map[string]string{"parent_id": GroupResource},
 		Filters:   []string{"owner_id", "user_id"},
 		Export:    exportHidden,
 		Import:    importHidden,
@@ -197,7 +197,7 @@ func exportHidden(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[Hidd
 		hidden := held[row.ID]
 		data := HiddenData{ParentID: row.ParentID.String(), UserID: row.UserID.String(), Block: hidden.Block, Content: getRaw(hidden.Content)}
 		if hidden.Guard != nil {
-			data.GuardID = hidden.Guard.ID.String()
+			data.Guard = hidden.Guard.Name
 		}
 		return data
 	})
@@ -212,7 +212,11 @@ func importHidden(ctx *nstate.Context, record nstate.Record[HiddenData]) (string
 	if err != nil {
 		return "", err
 	}
-	body := map[string]any{"guard_id": record.Data.GuardID, "content": record.Data.Content}
+	guardID, err := getHiddenGuardID(ctx, actor, record.Data.ParentID, record.Data.Guard)
+	if err != nil {
+		return "", err
+	}
+	body := map[string]any{"guard_id": guardID, "content": record.Data.Content}
 	target, method := "/api/resource/"+record.Data.ParentID+"/hidden", http.MethodPost
 	if record.ID != "" {
 		target, method = target+"/"+url.PathEscape(record.Data.Block), http.MethodPut
@@ -249,4 +253,28 @@ func deleteHidden(ctx *nstate.Context, id string) error {
 	_ = json.Unmarshal(row.Fields, &fields)
 	_, err = call(ctx, actor, http.MethodDelete, "/api/resource/"+row.ParentID.String()+"/hidden/"+url.PathEscape(fields.Block), nil)
 	return err
+}
+
+// getHiddenGuardID finds, among the guards of the page's campaign, the guard a record names by its name.
+func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, pageID, name string) (string, error) {
+	data, err := call(ctx, actor, http.MethodGet, "/api/resource/"+pageID, nil)
+	if err != nil {
+		return "", err
+	}
+	page := struct {
+		OwnerID string `json:"owner_id"`
+	}{}
+	if err := json.Unmarshal(data, &page); err != nil {
+		return "", err
+	}
+	guards, err := getCampaignGuards(ctx, actor, page.OwnerID)
+	if err != nil {
+		return "", err
+	}
+	for _, guard := range guards {
+		if guard.Name == name {
+			return guard.ID.String(), nil
+		}
+	}
+	return "", echo.NewHTTPError(http.StatusUnprocessableEntity, "the page's campaign has no guard named "+name)
 }
