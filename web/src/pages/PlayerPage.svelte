@@ -404,6 +404,7 @@
     background: none;
     color: var(--ink);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
   }
 

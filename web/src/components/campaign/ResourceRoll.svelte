@@ -616,7 +616,7 @@
 
   .roll-peek-lede {
     margin: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-prose);
     color: var(--ink-dim);
   }
 
@@ -628,7 +628,7 @@
 
   .roll-peek-body {
     min-width: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-prose);
   }
 
   .roll-note {

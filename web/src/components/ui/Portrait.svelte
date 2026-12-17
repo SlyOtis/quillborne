@@ -113,9 +113,12 @@
 
   .dnd-portrait-initial {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: 34cqh;
     line-height: 1;
-    font-weight: 700;
+    font-weight: 600;
+    font-style: italic;
+    font-variation-settings: var(--font-flourish-axes);
     color: var(--metal-bright);
   }
 

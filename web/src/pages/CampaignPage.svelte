@@ -440,7 +440,7 @@
     max-width: var(--size-read-max);
     margin: 0;
     font-family: var(--font-prose);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     line-height: 1.65;
     color: var(--ink-dim);
     overflow-wrap: anywhere;

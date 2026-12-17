@@ -151,7 +151,7 @@
     font-family: var(--font-figures);
     font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     color: var(--ink);
     pointer-events: none;

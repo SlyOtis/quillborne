@@ -199,9 +199,10 @@
   .dnd-monster-name {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.15;
     overflow-wrap: break-word;
     color: var(--ink);
@@ -249,7 +250,6 @@
   }
 
   .dnd-monster-short {
-    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -260,8 +260,9 @@
 
   .dnd-monster-figure {
     font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1.1;
     color: var(--ink);
@@ -270,7 +271,7 @@
   .dnd-monster-mod {
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink-dim);
   }
@@ -314,9 +315,9 @@
 
   .dnd-monster-feat {
     margin: 0 0 var(--space-3);
-    font-family: var(--font-body);
-    font-size: var(--text-md);
-    line-height: 1.6;
+    font-family: var(--font-prose);
+    font-size: var(--text-sm);
+    line-height: 1.65;
     color: var(--ink);
     break-inside: avoid;
   }

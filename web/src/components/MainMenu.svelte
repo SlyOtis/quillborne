@@ -618,6 +618,7 @@
     border-radius: var(--radius-pill);
     background: var(--ground-lift);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
     color: var(--metal-bright);
   }

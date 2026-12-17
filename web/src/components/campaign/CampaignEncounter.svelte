@@ -725,8 +725,9 @@
   .fray-initiative {
     align-self: center;
     font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--metal-bright);
   }
@@ -796,9 +797,10 @@
   .fray-name {
     min-width: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;

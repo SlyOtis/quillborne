@@ -192,7 +192,8 @@
 
   .dnd-fold-lg .dnd-fold-head {
     font-family: var(--font-display);
-    letter-spacing: var(--tracking-wide);
+    font-variation-settings: var(--font-display-axes);
+    letter-spacing: var(--tracking-tight);
   }
 
   .dnd-fold-empty .dnd-fold-head {

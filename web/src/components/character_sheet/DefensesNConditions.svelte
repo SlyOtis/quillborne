@@ -170,7 +170,7 @@
 
     .chip > .level {
         font-family: var(--font-figures);
-        font-weight: 700;
+        font-weight: 600;
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--metal-bright);
     }

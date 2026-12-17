@@ -89,7 +89,7 @@
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn),
   .dnd-togglegroup-acts > :global(.dnd-iconbtn) {
-    --icon-tone: var(--ink-faint);
+    --icon-tone: var(--ink-dim);
     aspect-ratio: 1;
     inline-size: auto;
     block-size: 100%;
@@ -133,15 +133,22 @@
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover:not(:disabled):not(.dnd-iconbtn-on)),
   .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover:not(:disabled):not(.dnd-iconbtn-on)) {
     --icon-tone: var(--ink);
-    background: var(--metal-wash);
+    background: var(--ground-veil);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on) {
-    --icon-tone: var(--metal);
+    --icon-tone: var(--metal-bright);
     background: var(--metal-wash);
   }
 
   .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
     --icon-tone: var(--ink);
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn > svg),
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:hover > svg),
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn:hover > svg) {
+    filter: none;
   }
 </style>

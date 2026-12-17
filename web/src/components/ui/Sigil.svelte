@@ -75,6 +75,17 @@
     color: var(--ink-on);
   }
 
+  .dnd-sigil-filled:hover:not(:disabled),
+  .dnd-sigil-filled.dnd-sigil-active {
+    background: var(--metal-bright);
+    color: var(--ink-on);
+  }
+
+  .dnd-sigil-filled :global(svg),
+  .dnd-sigil-filled:hover:not(:disabled) :global(svg) {
+    filter: none;
+  }
+
   .dnd-sigil-metal {
     --sigil-tone: var(--metal);
   }
@@ -119,22 +130,23 @@
     color: var(--ink-on);
   }
 
-  .dnd-sigil:hover:not(:disabled),
-  .dnd-sigil:focus-visible {
-    background: var(--metal-wash);
+  .dnd-sigil :global(svg) {
+    transition: filter var(--speed) var(--ease);
+  }
+
+  .dnd-sigil:hover:not(:disabled) {
+    color: var(--metal-bright);
+    background: var(--ground-veil);
+  }
+
+  .dnd-sigil:hover:not(:disabled) :global(svg),
+  .dnd-sigil-active :global(svg) {
+    filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
 
   .dnd-sigil-active,
   .dnd-sigil-active:hover:not(:disabled) {
-    color: var(--metal);
-    background: var(--metal-wash);
-  }
-
-  .dnd-sigil-filled:hover:not(:disabled),
-  .dnd-sigil-filled.dnd-sigil-active,
-  .dnd-sigil-filled:focus-visible {
-    background: var(--metal-bright);
-    color: var(--ink-on);
+    color: var(--metal-bright);
   }
 
   .dnd-sigil:active:not(:disabled) {
@@ -148,6 +160,7 @@
 
   .dnd-sigil:focus-visible {
     outline: none;
+    background: var(--ground-veil);
     box-shadow: var(--focus-ring);
   }
 </style>

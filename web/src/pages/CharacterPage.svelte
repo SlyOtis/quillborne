@@ -998,9 +998,8 @@
   }
 
   .sheet-name::first-letter {
-    font-size: 2em;
-    line-height: 1;
-    color: var(--metal);
+    color: var(--metal-bright);
+    font-variation-settings: var(--font-flourish-axes);
   }
 
   .sheet-name {
@@ -1266,6 +1265,7 @@
     border: none;
     background: none;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;

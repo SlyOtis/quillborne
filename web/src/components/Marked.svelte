@@ -92,9 +92,9 @@
         position: relative;
         width: 100%;
         height: 100%;
-        font-family: var(--font-body);
+        font-family: var(--font-prose);
         font-size: var(--text-md);
-        line-height: 1.6;
+        line-height: 1.7;
         color: var(--ink);
     }
 
@@ -134,8 +134,9 @@
     :global(.marked-root :is(h1, h2, h3, h4)) {
         margin: var(--space-5) 0 var(--space-2);
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-weight: 600;
-        letter-spacing: var(--tracking-wide);
+        letter-spacing: var(--tracking-tight);
         line-height: 1.25;
         color: var(--ink);
     }

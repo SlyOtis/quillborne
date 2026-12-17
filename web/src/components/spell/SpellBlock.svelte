@@ -105,9 +105,10 @@
   .dnd-spell-name {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.15;
     overflow-wrap: break-word;
     color: var(--ink);
@@ -137,15 +138,15 @@
   .dnd-spell-prose {
     min-width: 0;
     max-width: var(--size-read-max);
-    font-family: var(--font-body);
-    line-height: 1.6;
+    font-family: var(--font-prose);
+    line-height: 1.65;
   }
 
   .dnd-spell-line {
     margin: 0;
     max-width: var(--size-read-max);
-    font-family: var(--font-body);
-    line-height: 1.6;
+    font-family: var(--font-prose);
+    line-height: 1.65;
   }
 
   .dnd-spell-line b {

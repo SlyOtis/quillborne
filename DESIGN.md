@@ -34,45 +34,36 @@ colors:
   rarity-artifact: "#e07f62"
 typography:
   display:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "clamp(1.5rem, 1rem + 1.6vw, 2.125rem)"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.05em"
+    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(2.3rem, 1.9rem + 1vw, 3.2rem)"
+    fontWeight: 600
+    letterSpacing: "-0.015em"
+    fontVariation: "'SOFT' 60, 'WONK' 0"
   headline:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    letterSpacing: "0.05em"
-  title:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "1rem"
-    fontWeight: 700
-    letterSpacing: "0.05em"
+    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(1.38rem, 1.22rem + 0.38vw, 1.68rem)"
+    fontWeight: 600
+    letterSpacing: "-0.015em"
+    fontVariation: "'SOFT' 60, 'WONK' 0"
   figure:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "2rem"
-    fontWeight: 700
+    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(1.8rem, 1.56rem + 0.6vw, 2.3rem)"
+    fontWeight: 600
     lineHeight: 1
     fontFeature: "tnum, lnum"
   body:
-    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem)"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
   prose:
-    fontFamily: "Source Serif 4, Georgia, serif"
-    fontSize: "1rem"
+    fontFamily: "Literata, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem)"
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: 1.6
   label:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "0.6875rem"
-    fontWeight: 600
-    letterSpacing: "0.08em"
-  tab:
-    fontFamily: "Cinzel, Cormorant SC, Georgia, serif"
-    fontSize: "0.78125rem"
+    fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "clamp(0.74rem, 0.68rem + 0.12vw, 0.84rem)"
     fontWeight: 600
     letterSpacing: "0.08em"
   mono:
@@ -183,9 +174,9 @@ components:
 
 Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is a forest night green, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space; the frames, rails and grain The Fantasy Touches names are the only marks on them.
 
-The fantasy is a light touch: the type (Cinzel for names, headings, labels and figures in small caps, and `.dnd-flourish`, Cinzel 700 in `--metal-bright`, for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
+The fantasy is a light touch: the type (Fraunces for names, headings and figures, and its soft italic `.dnd-flourish` for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
 
-The character sheet is dense and stays readable at a glance: Inter for every control and line of text, Cinzel figures for the numbers that matter, and tight, consistent spacing between surfaces.
+The character sheet is dense and stays readable at a glance: Figtree for every control and label, large Fraunces figures for the numbers that matter, and generous, consistent spacing between surfaces.
 
 ## Colors
 
@@ -214,35 +205,31 @@ The hearth theme is the default and lives in `:root` in `web/src/app.css`; every
 
 ## Typography
 
-**Display and figures:** Cinzel, a face of capitals whose lowercase draws as small capitals, so a name written in sentence case reads in small caps. Every heading, title, tab, label and figure.
-**Body and UI:** Inter, for every control, button, row name, rule text and line of interface text.
-**Prose:** Source Serif 4, for long reading only: the story, a lore page, a hero's lede.
+**Display and figures:** Fraunces, with `font-variation-settings: var(--font-display-axes)`, `'SOFT' 60, 'WONK' 0`, which rounds its serifs a little and keeps its letterforms calm.
+**Body and UI:** Figtree, for every control, label, button and line of interface text. A tab is the one control in the display face: small caps, tracked.
+**Prose:** Literata, for long reading text only: lore pages, descriptions, the block reader.
 **Mono:** IBM Plex Mono.
 
 The fonts load from Google Fonts in `web/index.html`.
 
 ### Hierarchy
-- **Hero** (`.dnd-heading-hero`, a page head): Cinzel 700 at `--text-3xl`, `--tracking-wide`, line height 1.
-- **Heading** (`h1` to `h6`, `.dnd-heading`, a dialog title): Cinzel 700 at `--text-xl`, `--tracking-wide`.
-- **Section title:** Cinzel 700 at `--text-lg` in `--ink`; a Section inside another Section's body a step down, at `--text-md`, its diamond shrinking with it.
-- **Card and row name:** a card's title Cinzel at `--text-md`; a row's name Inter 600 at `--text-md`.
-- **Figure** (`.dnd-value`, a stat, hit points, armour class, a level): `--font-figures` 700 at `--text-2xl`, `tabular-nums lining-nums`.
-- **Body:** Inter 400 at `--text-md`, line height 1.5. Rule text, a spell's, a feature's or an action's description, is body at line height 1.6.
-- **Prose:** Source Serif 4 at `--text-lg`, line height 1.7, held to 68ch in the story.
-- **Label** (`.dnd-label`, `.dnd-caption`, a table head, a fact's term, a stat's label): Cinzel 600 at `--text-xs`, uppercase, `--tracking-caps`, `--ink-faint`.
-- **Tab:** Cinzel 600 at `--text-sm`, uppercase, `--tracking-caps`.
-- **Small text:** a chip, a section's note, a stat's note and the tooltip at `--text-sm`; a tag at `--text-xs`.
+- **Hero** (`.dnd-heading-hero`, a page head): Fraunces 600 at `--text-3xl`, line height 1.05.
+- **Heading** (`h1` to `h6`, `.dnd-heading`, a dialog title): Fraunces 600 at `--text-xl`, `--tracking-tight`, sentence case.
+- **Section title:** Fraunces 600 at `--text-xl` in `--ink`; a Section inside another Section's body a step down, at `--text-lg`, its diamond shrinking with it.
+- **Figure** (`.dnd-value`, a stat, hit points, armour class, a level): `--font-figures` 600 at `--text-2xl`, `tabular-nums lining-nums`.
+- **Body:** Figtree 400 at `--text-md`, line height 1.55.
+- **Label** (`.dnd-label`): Figtree 600 at `--text-xs`, uppercase, `--tracking-caps`, `--ink-faint`. Used sparingly.
 
-Sizes are fixed rem steps, so the reader's text size on the root scales them all: `--text-xs` 0.6875rem, `--text-sm` 0.78125rem, `--text-md` 0.875rem, `--text-lg` 1rem, `--text-xl` 1.25rem, `--text-2xl` 2rem, and `--text-3xl` the one clamp, 1.5rem to 2.125rem. Tracking is `--tracking-caps` 0.08em for uppercase and `--tracking-wide` 0.05em for the display face.
+Sizes run `--text-xs` to `--text-3xl` as fluid clamps; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
 
 ### Named Rules
-**The Sentence Case Rule.** Headings, titles, buttons and names are written in sentence case and never transformed; Cinzel draws them in small caps. A label and a tab are uppercase in the display face.
+**The Sentence Case Rule.** Headings, buttons and dialog titles are sentence case. The small label is uppercase in Figtree, and a tab is uppercase in the display face.
 
 **The Figures Rule.** A number that matters is set in `--font-figures` with tabular lining numerals.
 
 ## Layout
 
-Spacing is `--space-0` to `--space-8` (2px to 72px), and the user's design keeps to its lower steps. A card or panel pads itself `--space-3`; things inside one item sit `--space-1` apart, cards in a grid `--space-4` on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges, and a page's parts `--space-3`, inside a page inset of `--space-4`. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
+Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` or `--space-5`; between sections `--space-6` or `--space-7`. Cards in a grid sit `--space-4` apart on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
@@ -262,7 +249,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
-- **The rubricated name and initial**: the first letter of a sheet's name is a rubricated capital in Cinzel, twice the name's size, in `--metal`, and the first paragraph of a lore page opens on an ember drop cap.
+- **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
 - **The neatline**: a plain pressable stat carries a faint gold line on its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
@@ -284,7 +271,7 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
@@ -293,7 +280,7 @@ The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1
 ## Components
 
 ### Buttons
-A button carries a word. A pill, Inter 600 at `--text-sm`, sentence case; sizes sm 1.75rem, md 2rem, lg 2.5rem high, its hit area held at 2.25rem by a transparent `::before`. An `image` draws a round picture before the word with no ground behind it, at `--radius-md`, with a tight start inset and gap.
+A button carries a word. A pill, Figtree 600 at `--text-sm`, sentence case; sizes sm 1.75rem, md 2rem, lg 2.5rem high, its hit area held at 2.25rem by a transparent `::before`. An `image` draws a round picture before the word with no ground behind it, at `--radius-md`, with a tight start inset and gap.
 - **Primary:** a `--metal` fill with `--ink-on` text.
 - **Secondary:** a `--ground-veil` fill with `--ink` text.
 - **Ghost:** no fill, `--ink-dim` text that takes a veil and `--ink` on hover.
@@ -302,12 +289,12 @@ A button carries a word. A pill, Inter 600 at `--text-sm`, sentence case; sizes 
 - **States:** hover steps the fill one tone; press scales to 0.98; focus is `--focus-ring`; loading shows a spinner in place of the label.
 
 ### Icon Buttons and Sigils
-- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--ink` with no tone, or the tone it is given (`metal`, `ember`, `verdigris`, `bane`, and `ink`, the `--ink-faint` of a head's own glyphs that turns `--ink` on hover). Hover lays a `--metal-wash` behind it; chosen turns the glyph `--metal` on that wash, with no glow; a count sits in the lower right on a gold pill.
-- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Hover lays a `--metal-wash` behind it and active turns the glyph `--metal` on that wash, with no glow; a charge count sits on its lower right. It holds the bar's handles, which draw no fill. `filled` draws a card's one filled act, the die, the cast or an item's use, as a gold square with its glyph in `--ink-on`, brightening on hover.
+- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--metal` or the tone it is given (`ember`, `verdigris`, `bane`, `ink`). Hover and chosen tint the glyph and glow along it, with no veil behind; a count sits in the lower right on a gold pill.
+- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Hover and active tint the glyph and glow along it; a charge count sits on its lower right. It holds the bar's handles, which draw no fill.
 - **Framed button:** `FrameBtn` is a `Sigil` by another name, for a glyph control that is a landmark of its surface.
 
 ### Chips
-A pill on `--ground-veil` with the word in Inter at `--text-sm` and an optional leading glyph. Hover steps the fill; on is `--metal-wash` with `--metal-bright` text; still cannot be pressed; a rarity chip takes the rarity ink.
+A pill on `--ground-veil` with the word in Figtree and an optional leading glyph. Hover steps the fill; on is `--metal-wash` with `--metal-bright` text; still cannot be pressed; a rarity chip takes the rarity ink.
 
 The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read from the one table in `web/src/lib/tags.ts` (the rule system's weapon properties draw as weapons), and the app's tooltip lists every tag of the row.
 
@@ -319,19 +306,19 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
 
 ### Section
-A titled divide inside a page: the name in Cinzel at `--text-lg`, `--text-md` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
+A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
 
 ### What is new
 The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Scribe view ends on it.
 
 ### Inputs / Fields
-A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Inter above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
+A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
 
 ### Tabs
 Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
-A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, its glyphs resting in `--ink-faint`, `--ink` on a `--metal-wash` hover, and the chosen toggle `--metal` on `--metal-wash`; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.
+A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, the chosen toggle on `--metal-wash` with `--metal-bright` ink; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.
 
 ### Navigation
 The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil, the crest, which goes home, and the back and forward sigils; the page's own nav; the open campaign's members; the character and campaign chips, linked banners on `--ground-raised` whose `--chip-tail` points into the next with the round face half outside the plate; the search sigil; the chat sigil.
@@ -345,10 +332,10 @@ Every detail, an item, a term, a vital and its sum, opens through `Drawer`: a pa
 The band that opens a page: the hero heading with a count, the actions at the end, then crumbs, the search, a one-line description and a content row, with the page tabs on its bottom edge. A banner picture sits behind it under a 62 percent `--ground` scrim. It collapses on scroll to the title row and the tabs.
 
 ### Dialogs
-One shell: a `--ground-raised` surface at `--radius-md` under `--shadow-lg`, framed by the seal, over a `--shade` backdrop with a slight blur. The title is Cinzel 700 at `--text-xl`, written in sentence case, and every dialog carries a one-sentence description in `--ink-dim` at `--text-sm` close under it, saying what the dialog is for. The actions sit in one foot under the body, aligned to the end with the confirming action last.
+One shell: a `--ground-raised` surface at `--radius-md` under `--shadow-lg`, framed by the seal, over a `--shade` backdrop with a slight blur. The title is Fraunces 600 at `--text-xl`, sentence case, and every dialog carries a one-sentence description in `--ink-dim` at `--text-sm` close under it, saying what the dialog is for. The actions sit in one foot under the body, aligned to the end with the confirming action last.
 
 ### Toast and Tooltip
-A toast is a `--ground-lift` surface under `--shadow-lg` at the bottom end corner. The one tooltip is drawn top most by the Frame: a `--ground-lift` plate at `--radius-sm` under `--shadow-md`, Inter 500 at `--text-sm`, sentence case on one line.
+A toast is a `--ground-lift` surface under `--shadow-lg` at the bottom end corner. The one tooltip is drawn top most by the Frame: a `--ground-lift` plate at `--radius-sm` under `--shadow-md`, Figtree at `--text-xs`, sentence case on one line.
 
 ### Tree and Table
 A tree row is compact and carries its padding inside; nothing pads around a list. The row and its fold chevron are two targets with their own hover, the row a veil and the current row `--metal-wash`. A table has hairline dividers and small-label headers.
@@ -357,10 +344,10 @@ A tree row is compact and carries its padding inside; nothing pads around a list
 The app's mark on the bar: a shield in `--ground-lift` stroked in `--metal` around the favicon.
 
 ### Portrait
-A picture cut to arch, round, square or shield on a `--ground-lift` ground; without a picture its first letter in Cinzel. Heights sm, md, lg or the height it is given.
+A picture cut to arch, round, square or shield on a `--ground-lift` ground; without a picture its first letter in Fraunces. Heights sm, md, lg or the height it is given.
 
 ### Stat
-The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg` holding a Cinzel figure at `--text-2xl`, with a small line above it and one under it when given, and the label under the figure as a small uppercase Cinzel line in `--ink-dim`. Hover steps the tone; lit takes its tone. Its `frame` is `none`, `corners`, the corner flourish on `--ground-raised`, or `shield`, cut by `--shape-shield` inside a 45 percent gold line.
+The pressable tile that shows a figure: a `--ground-veil` tile at `--radius-lg` holding a Fraunces figure, with a small line above it and one under it when given, and the label under the figure as a small uppercase line in `--ink-dim`. Hover steps the tone; lit takes its tone. Its `frame` is `none`, `corners`, the corner flourish on `--ground-raised`, or `shield`, cut by `--shape-shield` inside a 45 percent gold line.
 
 ### Meters, Orbs and Pools
 A meter is a pill track in `--stone` with a flat fill of its tone: ember for life, gold for mana and stamina. An orb is a `--ground-veil` disc with a figure. A pool is a row of marks, gold while held and stone once spent.
@@ -386,7 +373,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Do** take every colour, space, radius, type size, shadow and border width from the tokens in `web/src/app.css`.
 - **Do** declare a new colour token in `:root` and in all five themes.
 - **Do** separate surfaces by tone and space, stepping one tone for a nested surface.
-- **Do** write names and headings in sentence case in Cinzel, and every control in Inter.
+- **Do** set names and headings in Fraunces, sentence case, and every control in Figtree.
 - **Do** set the numbers that matter in `--font-figures` with tabular numerals.
 - **Do** make every button, chip and glyph control a pill.
 - **Do** mark selection with `--metal-wash` and `--metal-bright`, or a small gold dot.
@@ -399,7 +386,7 @@ A theme re-declares the colour tokens and nothing else; no component knows which
 - **Don't** draw a border around a surface, or a gold line or a gradient that The Fantasy Touches does not name.
 - **Don't** cast a shadow from anything that does not float.
 - **Don't** use a text shadow, a glow on text or anything the Nothing Glows Rule does not name, a stud or a rivet; texture and clip-path only as The Fantasy Touches name them.
-- **Don't** transform a heading, a name or a button to uppercase; only a label and a tab are uppercase.
+- **Don't** set a heading or a button in uppercase display caps.
 - **Don't** put a border and a background around a glyph by hand; a round glyph button is `Sigil`.
 - **Don't** wrap a primitive to move or size it, or restyle it from outside.
 - **Don't** draw a tooltip inside the surface its control sits in; the Frame draws the one tooltip.

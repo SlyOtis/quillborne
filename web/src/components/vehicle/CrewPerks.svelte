@@ -213,8 +213,9 @@
 
   .cp-perk-name {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 

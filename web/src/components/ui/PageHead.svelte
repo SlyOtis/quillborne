@@ -96,7 +96,7 @@
     gap: var(--space-3);
     min-width: 0;
     margin: 0;
-    padding: var(--space-2) 0 var(--space-1);
+    padding: var(--space-6) 0 var(--space-4);
   }
 
   .dnd-pagehead-banner {
@@ -179,7 +179,7 @@
   .dnd-pagehead-name {
     margin: 0;
     min-width: 0;
-    font-size: var(--text-3xl);
+    font-size: var(--text-2xl);
     overflow-wrap: anywhere;
   }
 

@@ -124,6 +124,7 @@
   .set-head {
     margin: 0 0 var(--space-1);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
     font-weight: 500;
     letter-spacing: var(--tracking-caps);

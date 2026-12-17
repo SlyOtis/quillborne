@@ -647,7 +647,7 @@
     background: var(--metal-wash);
     font-family: var(--font-figures);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--metal-bright);
   }
