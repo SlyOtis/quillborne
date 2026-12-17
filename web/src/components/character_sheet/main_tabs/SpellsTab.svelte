@@ -580,6 +580,7 @@
             <b class="spell-label" title={spell.title}>{spell.title}</b>
         </span>
         <span class="spell-acts">
+            <Menu label="More for {spell.title}" glyph="morevert" groups={[{title: spell.title, items: [{value: 'edit', label: 'Edit the spell'}, {value: 'remove', label: 'Remove the spell'}]}]} onpick={actSpell} />
             <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
                 <Glyph name="info" />
             </IconBtn>
@@ -593,7 +594,20 @@
                     <Glyph name="flame" />
                 </IconBtn>
             {/if}
-            <Menu label="More for {spell.title}" glyph="morevert" groups={[{title: spell.title, items: more.filter(one => one.value !== 'attack' && one.value !== 'damage')}]} onpick={actSpell} />
+            {#if spell.level > 0 && open.length > 1}
+                {#each open.filter(level => level !== getSlot(spell)) as level (level)}
+                    <IconBtn count={level} title="Cast {spell.title} with a level {level} slot" onclick={() => actSpell(`slot:${level}`)}><Glyph name="sparkles" /></IconBtn>
+                {/each}
+            {/if}
+            {#if free}
+                <IconBtn count={free.left} disabled={free.left === 0} title="Cast {spell.title} free from {free.title}, {free.left} left" onclick={() => cast(spell, true)}><Glyph name="star" /></IconBtn>
+            {/if}
+            {#if isRitual(spell) && spell.level > 0}
+                <IconBtn title="Cast {spell.title} as a ritual, no slot spent, ten minutes longer" onclick={() => castRitual(spell)}><Glyph name="scroll" /></IconBtn>
+            {/if}
+            {#if !spell.alwaysPrepared && (spell.prepared || hasRoom(spell))}
+                <IconBtn title={spell.prepared ? `Unprepare ${spell.title}` : `Prepare ${spell.title}`} onclick={() => putPrepared(spell)}><Glyph name={spell.prepared ? 'close' : 'add'} /></IconBtn>
+            {/if}
             <FrameBtn
                 filled
                 title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"

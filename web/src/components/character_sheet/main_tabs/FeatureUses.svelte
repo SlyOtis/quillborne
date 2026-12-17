@@ -17,7 +17,7 @@
   import { clock, getWhenTitle } from "$lib/dates";
   import type {Feat, FeatOption} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {counted, getFeatLeft, getStatisticLines, getUseLine, getUseTitle, postFeatureUse, putFeatureBook, putFeatureSpent} from "$lib/engine";
+  import {counted, getFeatLeft, getStatisticLines, getUseLine, getUseTitle, postFeatureUse, postOmens, putFeatureBook, putFeatureSpent} from "$lib/engine";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -52,6 +52,8 @@
   const shared = $derived((uses?.options ?? []).filter(one => one.max === undefined))
   const own = $derived((uses?.options ?? []).filter(one => one.max !== undefined))
   const left = $derived(getFeatLeft($feats, feat))
+  const omen = $derived($rules.system?.omens?.find(one => one.feat === feat.id))
+  const spent = $derived(uses ? (feat.uses?.pool ? 0 : uses.spent) + own.reduce((all, one) => all + (one.spent ?? 0), 0) : 0)
   const source = $derived(`${feat.source.charAt(0).toUpperCase()}${feat.source.slice(1)}${feat.book ? ` · ${feat.book}` : ''}`)
   const sourceTitle = $derived(`From the ${feat.source === 'class' || feat.source === 'subclass' ? `${$info.class?.name || 'class'} ${feat.source}` : feat.source}${feat.level ? `, gained at level ${feat.level}` : ''}${feat.book ? `, printed in ${feat.book}` : ''}`)
   let statted = $state(false)
@@ -84,8 +86,18 @@
     </FrameBtn>
 {/snippet}
 
-{#snippet menu()}
-    <Menu label="More" glyph="morevert" title="Act on {feat.title}" groups={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]} onpick={pick} />
+{#snippet cardActs()}
+    <Menu label="More" glyph="morevert" title="Act on {feat.title}" groups={[{title: feat.title, items: [{value: 'book', label: 'Set the book'}]}]} onpick={pick} />
+    {#each shared.slice(1) as option (option.id)}
+        <IconBtn disabled={left === 0} title="Use {feat.title}: {option.title}" onclick={() => postFeatureUse(feat.id, option.id, $rules.system)}><Glyph name="bolt" /></IconBtn>
+    {/each}
+    {#if omen}
+        <IconBtn title="Roll {omen.title} now. It rolls by itself after a {omen.rest} rest" onclick={() => { if ($rules.system && omen) void postOmens($rules.system, omen.rest) }}><Glyph name="dice" /></IconBtn>
+    {/if}
+    {#if spent > 0}
+        <IconBtn title="Regain every use of {feat.title}" onclick={() => { putFeatureSpent(feat.id, 0); for (const one of own) putFeatureSpent(feat.id, 0, one.id) }}><Glyph name="revert" /></IconBtn>
+    {/if}
+    {#if uses && !own.length}{@render use(shared[0])}{/if}
 {/snippet}
 
 {#snippet chips()}
@@ -156,8 +168,7 @@
         <span class="dnd-uses-glyph"><Glyph name={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'} /></span>
         <span class="dnd-uses-title" title={feat.title}>{feat.title}</span>
         <span class="dnd-uses-acts">
-            {@render menu()}
-            {#if uses && !own.length}{@render use(shared[0])}{/if}
+            {@render cardActs()}
         </span>
     </span>
     {@render chips()}
