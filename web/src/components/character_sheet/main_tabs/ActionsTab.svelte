@@ -1,5 +1,6 @@
 <script lang="ts">
   import {getContext} from "svelte";
+  import { collapse } from "$lib/collapse";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
@@ -16,6 +17,11 @@
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+
+  let {compact = false}: {
+    /** Draws every attack, use and item as one dense row that opens under itself, for the one page layout's panel. */
+    compact?: boolean
+  } = $props()
 
   const {actions, info, feats, inventory, proficients, spells} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -48,13 +54,14 @@
   const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!)) && carries(getItemTerms(item))) : [])
   const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
+  let unfolded = $state<Record<string, boolean>>({})
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
 {#snippet uses()}
-    <ul class="uses dnd-cards dnd-cards-wide">
+    <ul class={compact ? 'rows' : 'uses dnd-cards dnd-cards-wide'}>
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} />
+            <FeatureUses {feat} {compact} />
         {/each}
     </ul>
 {/snippet}
@@ -90,16 +97,44 @@
     {/each}
 {/snippet}
 
+{#snippet itemUse(item: CharacterInventoryItem)}
+    <IconBtn title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
+        <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
+    </IconBtn>
+{/snippet}
+
 {#snippet items()}
+    {#if compact}
+    <ul class="rows">
+        {#each usable as item (item.id)}
+            {@const open = unfolded[item.id] === true}
+            <li class="row" class:row-open={open}>
+                <span class="row-line">
+                    <button type="button" class="row-fold" aria-expanded={open} title={item.title} onclick={() => (unfolded = {...unfolded, [item.id]: !open})}>
+                        <span class="row-name">{item.title}</span>
+                        <span class="row-key">x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}</span>
+                    </button>
+                    {@render itemUse(item)}
+                </span>
+                <div class="row-more" inert={!open} use:collapse={{ open }}>
+                    {#if item.description}<p class="usable-text">{item.description}</p>{/if}
+                    {#if getItemTerms(item).length}
+                        <span class="terms">
+                            {#each getItemTerms(item) as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
+                        </span>
+                    {/if}
+                </div>
+            </li>
+        {/each}
+    </ul>
+    {:else}
     <ul class="usable dnd-cards dnd-cards-wide">
         {#each usable as item (item.id)}
             <li class="usable-card dnd-frame dnd-frame-bracket">
                 <span class="usable-head">
                     <span class="usable-name" title={item.title}>{item.title}</span>
                     <span class="usable-count">x{item.quantity}</span>
-                    <IconBtn title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
-                        <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
-                    </IconBtn>
+                    {@render itemUse(item)}
                 </span>
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
                 {#if getItemTerms(item).length}
@@ -110,6 +145,7 @@
             </li>
         {/each}
     </ul>
+    {/if}
 {/snippet}
 
 {#snippet omen()}
@@ -145,7 +181,7 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title} fold>
-                    <ActionAttack actions={group.attacks} {now} />
+                    <ActionAttack actions={group.attacks} {now} {compact} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
@@ -364,5 +400,88 @@
         .main {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    .rows {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .row {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    }
+
+    .row:last-child {
+        background-image: none;
+    }
+
+    .row-line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+        min-block-size: 1.75em;
+        padding: var(--space-1);
+    }
+
+    .row-fold {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: baseline;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        text-align: start;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .row-name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+
+    .row-fold:hover .row-name,
+    .row-open .row-name {
+        color: var(--metal-bright);
+    }
+
+    .row-fold:focus-visible {
+        outline: none;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--focus-ring);
+    }
+
+    .row-key {
+        flex: none;
+        font-size: var(--text-xs);
+        white-space: nowrap;
+        color: var(--ink-dim);
+    }
+
+    .row-more {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-width: 0;
+        padding-inline: var(--space-1);
+    }
+
+    .row-open .row-more {
+        padding-block-end: var(--space-2);
     }
 </style>

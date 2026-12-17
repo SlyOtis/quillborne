@@ -26,9 +26,14 @@
     shown = {entry, kind}
     showing = true
   }
+
+  const {compact = false}: {
+    /** Draws the card slimmer, as the One page layout's column wants it. */
+    compact?: boolean
+  } = $props()
 </script>
 
-<div class="root dnd-frame">
+<div class="root dnd-frame" class:compact={compact}>
     <header class="head">
         <h3 class="dnd-heading">Proficiencies</h3>
     </header>
@@ -85,5 +90,17 @@
         outline: none;
         border-radius: var(--radius-sm);
         box-shadow: var(--focus-ring);
+    }
+
+    .compact {
+        padding: var(--space-3);
+    }
+
+    .compact .head {
+        margin-block-end: var(--space-2);
+    }
+
+    .compact .head h3 {
+        font-size: var(--text-md);
     }
 </style>

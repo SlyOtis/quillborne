@@ -433,13 +433,13 @@
 
 <Overlay />
 
-{#snippet saves()}<SavingThrows/>{/snippet}
+{#snippet saves()}<SavingThrows compact={carved} />{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
-{#snippet skills()}<Skills/>{/snippet}
-{#snippet defences()}<DefensesNConditions part="defences"/>{/snippet}
-{#snippet conditions()}<DefensesNConditions part="conditions"/>{/snippet}
-{#snippet senses()}<Senses/>{/snippet}
-{#snippet proficiencies()}<Proficiencies/>{/snippet}
+{#snippet skills()}<Skills compact={carved} />{/snippet}
+{#snippet defences()}<DefensesNConditions part="defences" compact={carved} />{/snippet}
+{#snippet conditions()}<DefensesNConditions part="conditions" compact={carved} />{/snippet}
+{#snippet senses()}<Senses compact={carved} />{/snippet}
+{#snippet proficiencies()}<Proficiencies compact={carved} />{/snippet}
 {#snippet tabs()}
   <section class="sheet-desk" aria-label="Actions and inventory">
     {#key desk}
@@ -488,11 +488,11 @@
     <DefensesNConditions part="conditions" />
     {@render ruleBlocks()}
   {:else if id === 'actions'}
-    <ActionsTab/>
+    <ActionsTab compact={carved} />
   {:else if id === 'spells'}
-    <SpellsTab/>
+    <SpellsTab compact={carved} />
   {:else if id === 'features'}
-    <FeaturesTab/>
+    <FeaturesTab compact={carved} />
   {:else if id === 'items'}
     {#if !carved}<Carried />{/if}
     <InventoryTab/>

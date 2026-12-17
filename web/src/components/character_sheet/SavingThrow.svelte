@@ -1,7 +1,9 @@
 <script lang="ts">
   import {rollSave} from "$lib/engine";
 
-  const {title, short, modifier, proficient, open = false, oninfo}: {
+  const {title, short, modifier, proficient, open = false, compact = false, oninfo}: {
+    /** Draws the row at the slim height of the One page layout. */
+    compact?: boolean
     /** The name of the save, written in the roll log. */
     title: string
     /** The caps abbreviation shown on the row. */
@@ -24,7 +26,7 @@
   }
 </script>
 
-<div class="save" class:save-proficient={proficient}>
+<div class="save" class:save-proficient={proficient} class:save-compact={compact}>
   <span class="save-pip"></span>
   <button type="button" class="save-short" title="What the {title} save is" aria-expanded={open} onclick={oninfo}>{short}</button>
   <button type="button" class="save-bonus" title="Roll {title} save" onclick={roll}>{sign}{modifier}</button>
@@ -113,5 +115,9 @@
 
   .save-proficient .save-bonus {
     color: var(--metal-bright);
+  }
+
+  .save-compact {
+    min-block-size: 1.75em;
   }
 </style>
