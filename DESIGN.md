@@ -252,7 +252,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
-- **The attuned glow** (`--attuned-glow`): an item the character is attuned to glows a little along its own row, card or slot wherever the sheet lists it; it is drawn for attuned items only and nothing moves.
+- **The attuned glow** (`--attuned-glow`): an item the character is attuned to glows a little on its indicator, the link glyph and its name, wherever the sheet lists it, in a row, a card, a slot or a table; never on the row or the card itself, for attuned items only, and nothing moves.
 
 ### Named Rules
 **The Tone Not Lines Rule.** Surfaces separate by tone and space. A card or panel is `--ground-raised` at `--radius-lg` with no border and no shadow, a card's leaf edge aside; a surface nested in it steps one tone, to `--ground-lift` or `--ground-veil`. The one line is a hairline divider that fades at both ends (`--rule-fade`) where rows need one, in a table or a list, and under the hearth's and a campaign's hero, which carries no surface and no marks.
@@ -316,7 +316,7 @@ A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The
 Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
-A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is a `--ground-veil` track whose chosen toggle rises to `--ground-lift`.
+A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, the chosen toggle on `--metal-wash` with `--metal-bright` ink; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.
 
 ### Navigation
 The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil, the crest, which goes home, and the back and forward sigils; the page's own nav; the open campaign's members; the character and campaign chips, linked banners on `--ground-raised` whose `--chip-tail` points into the next with the round face half outside the plate; the search sigil; the chat sigil.

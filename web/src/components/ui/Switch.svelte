@@ -1,12 +1,15 @@
 <script lang="ts">
   const {
     label,
+    id,
     on = false,
     disabled = false,
     onchange
   }: {
     /** Reads as the accessible name of the switch. */
     label: string
+    /** The id a Field's label points at, so pressing the label turns the switch. */
+    id?: string
     /** Whether the switch is on. */
     on?: boolean
     /** Blocks the switch and dims it. */
@@ -19,6 +22,7 @@
 <button
   type="button"
   role="switch"
+  {id}
   class="dnd-switch"
   class:dnd-switch-on={on}
   aria-checked={on}

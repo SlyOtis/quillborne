@@ -491,7 +491,7 @@
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
-  <Inspiration view="tile" />
+  <Inspiration />
   {#each slots as slot (slot.id)}
     <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
   {/each}
@@ -592,7 +592,6 @@
       <AdditionalSlots {level} view="dots" />
     {/each}
     <AdditionalSlots view="dots" />
-    <Inspiration />
     {#each limited as feat (feat.id)}
       {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
       {#if own.length}
@@ -844,7 +843,7 @@
               {:else if placed.id === 'slot/armor'}
                 {@render armorStat()}
               {:else if placed.id === 'slot/inspiration'}
-                <Inspiration view="tile" />
+                <Inspiration />
               {:else if placed.id.startsWith('slot/')}
                 {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
                 {#if slot}

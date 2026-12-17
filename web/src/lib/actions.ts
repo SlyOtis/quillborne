@@ -21,6 +21,7 @@ export const ACTIONS: AppAction[] = [
   { id: 'music', title: 'Music', glyph: 'music', run: uiStore.openMusic },
   { id: 'menu', title: 'Toggle the menu', glyph: 'menu', run: uiStore.toggleMenu },
   { id: 'chat', title: 'Toggle the chat', glyph: 'chat', run: uiStore.toggleChat },
+  { id: 'drawers', title: 'Close or bring back the sidebars', glyph: 'menu', run: uiStore.cycleDrawers },
   { id: 'search', title: 'Search', glyph: 'search', run: uiStore.toggleSearchDialog },
   { id: 'theme', title: 'Change theme', glyph: 'theme', ui: 'openThemeDialog', run: () => postUIAction('openThemeDialog') },
   { id: 'levelup', title: 'Level up', glyph: 'levelup', ui: 'openLevelUpDialog', run: () => postUIAction('openLevelUpDialog') },

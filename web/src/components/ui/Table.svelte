@@ -38,7 +38,6 @@
     columns,
     rows,
     selectedIds = new Set<string>(),
-    glowIds = new Set<string>(),
     loading = false,
     emptyMessage = 'Nothing to list.',
     manualSort = false,
@@ -57,8 +56,6 @@
     rows: TableRow[]
     /** Ids drawn with the selected ground, owned by the caller. */
     selectedIds?: Set<string>
-    /** Ids drawn with the attuned glow along the row, owned by the caller. */
-    glowIds?: Set<string>
     /** Draws placeholder rows shaped like the columns while there are no rows yet. */
     loading?: boolean
     /** Written when there are no rows and nothing loads. */
@@ -194,7 +191,6 @@
   <div
     class="dnd-table-row"
     class:dnd-table-row-selected={selectedIds.has(row.id)}
-    class:dnd-table-row-glow={glowIds.has(row.id)}
     class:dnd-table-row-press={Boolean(onrow) || branch}
     class:dnd-table-row-branch={branch}
     role="row"
@@ -452,10 +448,6 @@
 
   .dnd-table-row-press:hover .dnd-table-td-lead {
     color: var(--metal-bright);
-  }
-
-  .dnd-table-row-glow {
-    box-shadow: var(--attuned-glow);
   }
 
   .dnd-table-row-selected,
