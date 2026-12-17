@@ -40,7 +40,7 @@
       <span class="dnd-stage-bar-title">{title}</span>
     {/if}
     {#if levels && levels.levels.length > 1}
-      <Field label="Level" inline id={`${id}-level`}>
+      <Field label="Level" layout="inline" id={`${id}-level`}>
         <Dropdown
           id={`${id}-level`}
           label="Level"

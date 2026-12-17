@@ -755,7 +755,7 @@
         <Field label="Note" id="trinket-note" help="Where it came from, or what it does when it matters">
             <input id="trinket-note" type="text" maxlength="200" placeholder="Won at knucklebones from a guard in Avernus" bind:value={draftNote} />
         </Field>
-        <Field label="Mark it as the rolled trinket" id="trinket-rolled" inline>
+        <Field label="Mark it as the rolled trinket" id="trinket-rolled" layout="inline">
             <Switch id="trinket-rolled" label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
         </Field>
     </form>

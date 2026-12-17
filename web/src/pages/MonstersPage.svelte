@@ -450,11 +450,11 @@
             </Section>
             <Section title="Figures">
               <div class="lair-shelf">
-                <Field id="lair-ac-min" label="Armor class" inline>
+                <Field id="lair-ac-min" label="Armor class" layout="inline">
                   <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
                   <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
                 </Field>
-                <Field id="lair-hp-min" label="Average hit points" inline>
+                <Field id="lair-hp-min" label="Average hit points" layout="inline">
                   <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
                   <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
                 </Field>
