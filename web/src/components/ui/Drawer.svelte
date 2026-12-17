@@ -11,6 +11,7 @@
     title = '',
     description = '',
     head,
+    actions,
     children
   }: {
     /** Whether the detail is showing; a press outside it or Escape closes it, and the press still reaches the page. */
@@ -20,6 +21,8 @@
     description?: string
     /** Drawn in place of the title, such as an item's tile, name and actions, in the panel and the dialog alike. */
     head?: Snippet
+    /** Buttons beside the title, before the close, in the panel and the dialog alike. */
+    actions?: Snippet
     /** What the detail shows, the same in the panel and the dialog. */
     children?: Snippet
   } = $props()
@@ -53,8 +56,15 @@
 
 <svelte:window onkeydown={press} onpointerdown={shut} />
 
+{#snippet titled()}
+  <span class="dnd-drawer-titled">
+    <h2 class="dnd-drawer-title">{title}</h2>
+    {@render actions?.()}
+  </span>
+{/snippet}
+
 {#if dialog}
-  <BaseDialog bind:isOpen={open} {title} {description} {head} width="min(var(--size-chat-max), 94vw)">
+  <BaseDialog bind:isOpen={open} {title} {description} head={head ?? (actions ? titled : undefined)} width="min(var(--size-chat-max), 94vw)">
     {@render children?.()}
   </BaseDialog>
 {:else}
@@ -64,6 +74,8 @@
         <header class="dnd-drawer-head">
           {#if head}
             {@render head()}
+          {:else if actions}
+            {@render titled()}
           {:else if title}
             <h2 class="dnd-drawer-title">{title}</h2>
           {/if}
@@ -117,6 +129,18 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  .dnd-drawer-titled {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .dnd-drawer-titled .dnd-drawer-title {
+    flex: 1;
   }
 
   .dnd-drawer-title {
