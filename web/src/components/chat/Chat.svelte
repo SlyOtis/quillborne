@@ -310,8 +310,9 @@
   let typed = ''
 
   $effect(() => {
-    sent = getSentLines($user?.user_id ?? '')
-    recallAt = sent.length
+    const lines = getSentLines($user?.user_id ?? '')
+    sent = lines
+    recallAt = lines.length
   })
 
   function putTyped() {
