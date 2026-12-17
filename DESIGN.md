@@ -325,6 +325,8 @@ The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil
 ### Drawers
 The menu and chat drawers are `Sidebar`s: raised `--ground-raised` panels with an `--radius-xl` inner top corner, set apart from the page by tone alone. They slide in over 250ms and lay their content out at the full run width whatever they are squeezed to.
 
+Every detail, an item, a term, a vital and its sum, opens through `Drawer`: a panel that slides in from the end edge and back out by `transform`, or a dialog over the page, by the reader's `detail_view` preference; the content and its head are the same in both. A vital's sum is a `Tally`, an equation on a line under a figure or a row per part with its glyph and the total under the diamond rule.
+
 ### Page Head
 The band that opens a page: the hero heading with a count, the actions at the end, then crumbs, the search, a one-line description and a content row, with the page tabs on its bottom edge. A banner picture sits behind it under a 62 percent `--ground` scrim. It collapses on scroll to the title row and the tabs.
 
