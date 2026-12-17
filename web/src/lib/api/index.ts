@@ -330,8 +330,8 @@ export const putCharacterSources = (characterId: string, sources: string[]) =>
 export const getCharacterSources = (characterId: string) =>
   getData<string[]>(getApi().get('/api/character/{id}/sources', { path: { id: characterId } })).catch((error) => getAbsent(error, [] as string[]))
 
-export const getVehicle = (vehicleId: string) =>
-  getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId } })).catch((error) => getAbsent(error, null))
+export const getVehicle = (vehicleId: string, access = false) =>
+  getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId }, query: { with: getWith(access) } })).catch((error) => getAbsent(error, null))
 
 export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle | null) => void): Unsubscribe =>
   getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
