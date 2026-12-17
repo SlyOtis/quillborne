@@ -42,6 +42,13 @@
   export type GlyphName =
     | IconName
     | 'dice'
+    | 'd4'
+    | 'd6'
+    | 'd8'
+    | 'd10'
+    | 'd12'
+    | 'd20'
+    | 'd100'
     | 'menu'
     | 'anchor'
     | 'chat'
@@ -398,6 +405,36 @@
   {:else if name === 'tent'}
     <path d="M12 4 2.5 20h19Z" />
     <path d="M12 11l-3.5 9h7Z" opacity="0.7" />
+
+  {:else if name === 'd4'}
+    <path d="M12 3 21.5 19.5h-19Z" />
+    <text x="12" y="17" text-anchor="middle" font-size="6.5" font-weight="600" fill="currentColor" stroke="none">4</text>
+
+  {:else if name === 'd6'}
+    <path d="M4.5 4.5h15v15h-15Z" />
+    <text x="12" y="15" text-anchor="middle" font-size="8" font-weight="600" fill="currentColor" stroke="none">6</text>
+
+  {:else if name === 'd8'}
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
+    <text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="600" fill="currentColor" stroke="none">8</text>
+
+  {:else if name === 'd10'}
+    <path d="M12 2.5 21 10.5 12 21.5 3 10.5Z" />
+    <text x="12" y="14.2" text-anchor="middle" font-size="6" font-weight="600" fill="currentColor" stroke="none">10</text>
+
+  {:else if name === 'd12'}
+    <path d="M12 2.5 21.5 9.4 17.9 20.5H6.1L2.5 9.4Z" />
+    <text x="12" y="15" text-anchor="middle" font-size="6" font-weight="600" fill="currentColor" stroke="none">12</text>
+
+  {:else if name === 'd20'}
+    <path d="M12 2 20.7 7v10L12 22 3.3 17V7Z" />
+    <path d="M12 2 6.4 15.5h11.2Z" opacity="0.5" />
+    <text x="12" y="13.8" text-anchor="middle" font-size="5" font-weight="600" fill="currentColor" stroke="none">20</text>
+
+  {:else if name === 'd100'}
+    <path d="M7 3.5 11.2 9.5 7 20.5 2.8 9.5ZM17 3.5 21.2 9.5 17 20.5 12.8 9.5Z" />
+    <text x="7" y="13.4" text-anchor="middle" font-size="4.5" font-weight="600" fill="currentColor" stroke="none">00</text>
+    <text x="17" y="13.4" text-anchor="middle" font-size="4.5" font-weight="600" fill="currentColor" stroke="none">0</text>
 
   {:else if name === 'dice'}
     <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7Z" />

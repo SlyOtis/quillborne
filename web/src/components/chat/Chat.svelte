@@ -7,7 +7,7 @@
   import ChatItem from "./ChatItem.svelte";
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from "$components/ui/Glyph.svelte";
   import { collapse } from "$lib/collapse";
   import Menu from "$components/ui/Menu.svelte";
   import Button from "$components/ui/Button.svelte";
@@ -122,6 +122,11 @@
     if (die === 20 && amount === 1) rollMode.set($rollView.mode)
     rollFormula(`${amount}d${die}${bonus > 0 ? `+${bonus}` : bonus < 0 ? bonus : ''}${mode === 'advantage' ? 'adv' : mode === 'disadvantage' ? 'dis' : ''}`)
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
+  }
+
+  function rollTray(die: number, amount = 1, bonus = 0) {
+    trayOpen = false
+    rollDie(die, amount, bonus)
   }
 
   let trayOpen = $state(false)
@@ -554,7 +559,7 @@
         {/if}
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Stat value="d{die}" label="" title="Roll a d{die}" onclick={() => rollDie(die)} />
+                <IconBtn title="Roll a d{die}" tone="ink" onclick={() => rollTray(die)}><Glyph name={`d${die}` as GlyphName} /></IconBtn>
             {/each}
         </div>
         <div class="tray-own" role="group" aria-label="Your own dice">
@@ -576,7 +581,7 @@
     </div>
     {#snippet actions()}
         {#if isDm}
-            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
+            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
         {/if}
         <ToggleGroup label="Advantage or disadvantage, kept until changed">
             {#each MODES as mode (mode.id)}
@@ -585,7 +590,7 @@
                 </IconBtn>
             {/each}
         </ToggleGroup>
-        <Button variant="primary" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
     {/snippet}
 </BaseDialog>
 
@@ -1059,9 +1064,10 @@
 
     .tray-dice {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        justify-items: center;
         gap: var(--space-1);
-        font-size: calc(2.5rem / 5.5);
+        font-size: calc(2.75rem / 1.75);
     }
 
     .tray-own {
