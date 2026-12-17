@@ -5,18 +5,20 @@
   import type {RulesState} from "$lib/rules/store";
   import {getFeatLeft, getHeld, getRestOmens, postFeatureUse, postItemUse, postOmens} from "$lib/engine";
   import {getAttackActions, isConsumable} from "$lib/rules/sheet";
-  import type {ActionType} from "$lib/character.types";
-  import ActionAttack from "./ActionAttack.svelte";
+  import type {ActionType, CharacterInventoryItem} from "$lib/character.types";
+  import ActionAttack, {getAttackTerms} from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
-  import FeatureUses from "./FeatureUses.svelte";
+  import FeatureUses, {getLimitedTerms} from "./FeatureUses.svelte";
   import Chip from "$components/ui/Chip.svelte";
+  import Term from "$components/ui/Term.svelte";
+  import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
-  const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
+  const {actions, info, feats, inventory, proficients, spells} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
   const TYPES: {type: ActionType, title: string, filter: string}[] = [
@@ -33,13 +35,18 @@
   })
 
   const held = $derived(getHeld($info, now))
-  const attacks = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack'))
+  const chosen = $derived(getQueryTerms($query, 'actionTerm'))
+  const carries = (terms: string[]) => chosen.every(term => terms.includes(term))
+  const getItemTerms = (item: CharacterInventoryItem) => [item.rarity ?? '', item.properties?.use?.roll ?? ''].filter(Boolean)
+
+  const putTerm = (term: string) => putQueryTerm('actionTerm', term)
+  const attacks = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack' && carries(getAttackTerms(a, $spells, $rules.system))))
   const groups = $derived(TYPES.map(one => ({...one, attacks: attacks.filter(a => a.type === one.type)})).filter(one => one.attacks.length))
   const specials = $derived($actions.filter(a => a.layout !== 'Attack'))
   const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
-  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat)).sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '')))
+  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat) && carries(getLimitedTerms(feat, $rules.system))).sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '')))
   const omens = $derived($rules.system ? getRestOmens($rules.system, 'long', $feats).concat(getRestOmens($rules.system, 'short', $feats)) : [])
-  const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!))) : [])
+  const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!)) && carries(getItemTerms(item))) : [])
   const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
@@ -94,13 +101,12 @@
                         <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
                     </IconBtn>
                 </span>
-                {#if item.rarity || item.properties?.use?.roll}
-                    <span class="usable-tags">
-                        {#if item.rarity}<Chip still rarity={item.rarity}>{item.rarity}</Chip>{/if}
-                        {#if item.properties?.use?.roll}<Chip still>{item.properties.use.roll}</Chip>{/if}
+                {#if item.description}<p class="usable-text">{item.description}</p>{/if}
+                {#if getItemTerms(item).length}
+                    <span class="terms">
+                        {#each getItemTerms(item) as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
                     </span>
                 {/if}
-                {#if item.description}<p class="usable-text">{item.description}</p>{/if}
             </li>
         {/each}
     </ul>
@@ -127,6 +133,14 @@
 {/snippet}
 
 <div class="root">
+    {#if chosen.length}
+        <div class="chosen" role="group" aria-label="Showing only">
+            <span class="dnd-label">Showing</span>
+            {#each chosen as term (term)}
+                <Chip on>{term}{#snippet action()}<IconBtn title="Stop showing only {term}" onclick={() => putTerm(term)}><Glyph name="close" /></IconBtn>{/snippet}</Chip>
+            {/each}
+        </div>
+    {/if}
     <div class="main">
         <div class="groups">
             {#each groups as group (group.type)}
@@ -134,7 +148,7 @@
                     <ActionAttack actions={group.attacks} {now} />
                 </Section>
             {:else}
-                {#if !specials.length && !limited.length}<p class="note">No actions yet.</p>{/if}
+                {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
             {/each}
         </div>
 
@@ -265,10 +279,18 @@
         color: var(--metal);
     }
 
-    .usable-tags {
+    .terms {
+        min-width: 0;
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
+    }
+
+    .chosen {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-1);
+        align-items: center;
+        gap: var(--space-2);
         min-width: 0;
     }
 

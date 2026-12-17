@@ -116,7 +116,7 @@
               </Field>
               {@render editor?.(marker)}
               <div class="dnd-maptools-acts">
-                <Menu label="More for {marker.title}" glyph="more" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
+                <Menu label="More for {marker.title}" glyph="morevert" groups={[{ title: marker.title, items: [{ value: 'remove', label: 'Remove the pin' }] }]} onpick={() => onremove?.()} />
               </div>
             </div>
           </Fold>

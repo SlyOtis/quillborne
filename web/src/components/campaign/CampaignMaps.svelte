@@ -10,7 +10,6 @@
   import { userCampaigns } from '$lib/stores/campaign.store'
   import AccessDialog, { type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
-  import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
@@ -20,7 +19,7 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import MapCanvas from './MapCanvas.svelte'
   import MapTools, { KINDS } from '$components/ui/MapTools.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import DocumentEditor from '$components/nimap/DocumentEditor.svelte'
   import MapView from '$components/nimap/MapView.svelte'
   import { createDocument, createLevel, type MapDocument } from '$lib/nimap'
@@ -69,6 +68,7 @@
   const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
   let title = $state('')
   let adding = $state(false)
+  let layerPicker = $state<HTMLInputElement>()
   let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
 
   type Source = { key: string; title: string; word: string; glyph: GlyphName; kind: MapMarkerKind; record_kind?: CampaignRecordKind; record_id?: string; link_map_id?: string }
@@ -417,7 +417,7 @@
     >
       {#snippet actions()}
         {#if canAdd}
-          <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name="add" /></IconBtn>
+          <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
         {/if}
       {/snippet}
 
@@ -450,10 +450,9 @@
               <input id="pin-max" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.max_zoom} onchange={(e) => putMarker(pin.id, { max_zoom: Number(e.currentTarget.value) })} />
             </Field>
           </div>
-          <Button variant="plain" size="sm" onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>
-            <Glyph name={pin.is_visible ? 'conceal' : 'reveal'} />
-            {pin.is_visible ? 'Hide from the players' : 'Reveal to the players'}
-          </Button>
+          <IconBtn title={pin.is_visible ? 'Hide this pin from the players' : 'Reveal this pin to the players'} onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>
+            <Glyph name={pin.is_visible ? ACTION_GLYPHS.conceal : ACTION_GLYPHS.reveal} />
+          </IconBtn>
         {/if}
       {/snippet}
 
@@ -464,17 +463,14 @@
           <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
             <div class="dnd-maps-acts">
               {#if may.plan}
-                <Button variant="plain" size="sm" onclick={() => (drawing = true)}><Glyph name="wall" /> Draw the plan</Button>
+                <IconBtn title="Draw the plan" onclick={() => (drawing = true)}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
               {/if}
               {#if may.reveal}
-                <Button variant="plain" size="sm" onclick={() => (sharing = true)}>
-                  <Glyph name={selected.is_visible ? 'reveal' : 'conceal'} />
-                  Access
-                </Button>
+                <IconBtn title="Share this map" onclick={() => (sharing = true)}><Glyph name={ACTION_GLYPHS.share} /></IconBtn>
               {/if}
               {#if may.drop}
                 <span class="dnd-maps-acts-end">
-                  <Menu label="More for {selected.title}" glyph="more" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
+                  <Menu label="More for {selected.title}" glyph="morevert" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
                 </span>
               {/if}
             </div>
@@ -499,7 +495,7 @@
           <div class="dnd-maps-layer">
             <div class="dnd-maps-row">
               <input class="dnd-maps-input" aria-label="Layer name" value={entry.title} onchange={(e) => putLayer(entry.id, { title: e.currentTarget.value })} />
-              <Menu label="More for {entry.title}" glyph="more" groups={[{ title: entry.title, items: [{ value: 'remove', label: 'Remove the layer' }] }]} onpick={(action) => pickLayer(action, entry.id)} />
+              <Menu label="More for {entry.title}" glyph="morevert" groups={[{ title: entry.title, items: [{ value: 'remove', label: 'Remove the layer' }] }]} onpick={(action) => pickLayer(action, entry.id)} />
             </div>
             <div class="dnd-maps-row">
               <label class="dnd-maps-inline">from <input class="dnd-maps-number" type="number" step="0.1" value={entry.min_zoom} onchange={(e) => putLayer(entry.id, { min_zoom: Number(e.currentTarget.value) })} /></label>
@@ -513,10 +509,10 @@
             </div>
           </div>
         {/each}
-        <label class="dnd-maps-upload">
-          <span class="dnd-maps-upload-word"><Glyph name="add" /> Add a detail layer</span>
-          <input type="file" accept="image/*" disabled={busy} onchange={addLayer} />
-        </label>
+        <div class="dnd-maps-acts">
+          <IconBtn title={busy ? 'Uploading' : 'Add a detail layer'} disabled={busy} onclick={() => layerPicker?.click()}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+          <input bind:this={layerPicker} type="file" accept="image/*" aria-label="Add a detail layer" hidden disabled={busy} onchange={addLayer} />
+        </div>
       </Fold>
       {/if}
       {/if}

@@ -170,6 +170,7 @@
 
   .dnd-iconbtn:focus-visible {
     outline: none;
+    background: var(--ground-veil);
     box-shadow: var(--focus-ring);
   }
 

@@ -9,7 +9,7 @@ paths:
 
 `Button` carries a word. A pill in sentence case: primary, secondary, ghost, danger and plain, which is the words alone with no fill. Anything the user reads as a sentence is this and nothing else.
 
-`FrameBtn` is a glyph inside a plain round button with a veil fill, built on `Sigil`. Reach for it when the control is a landmark the eye should find without reading.
+`FrameBtn` is a glyph inside a plain round button, built on `Sigil`, with no ground at rest and its veil on hover and focus. Reach for it when the control is a landmark the eye should find without reading.
 
 `IconBtn` is a glyph and nothing around it. No border, no background at rest, only a round veil on hover. It is the default for a glyph-only control, and `FrameBtn` is the exception that has to earn its fill.
 

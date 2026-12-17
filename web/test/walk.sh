@@ -261,25 +261,27 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$crown_pickers" = "0" ] || fail "the crown carries $crown_pickers frame picker controls"
   crown_names="$(js "/\b(Arch|Round|Square|Shield)\b/.test(document.querySelector('.sheet-crown').textContent)")"
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
-  layout_worn="$(js "document.querySelector('.sheet-grid') ? 'One page' : 'Tabs'")"
+  layout_worn="$(js "document.querySelector('.sheet-board, .sheet-grid') ? 'One page' : 'Tabs'")"
   sheet_layout "One page"
-  if wait_for "document.querySelector('.sheet-grid .dnd-grid-item[data-id=\"actions\"] .sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
-    stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
+  if wait_for "document.querySelector('.sheet-board-desk.sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
+    stat_boxes=".sheet-vitals .dnd-stat, .sheet-stats > .dnd-stat"
     lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
     [ -z "$lacking" ] || fail "the sheet carries no stat box for $lacking"
-    strip="$(js "/defen[cs]es/i.test(document.querySelector('.sheet-grid')?.textContent ?? '')")"
-    [ "$strip" = "true" ] || fail "the defences block does not stand in the sheet grid"
+    strip="$(js "/defen[cs]es/i.test(document.querySelector('.sheet-board-left')?.textContent ?? '')")"
+    [ "$strip" = "true" ] || fail "the defences block does not stand in the sheet's left column"
     for w in 1280 1600 2000; do
       nim resize "${w}x900" >/dev/null
       spill="$(js "[...document.querySelectorAll('$stat_boxes')].flatMap((box) => [...box.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.trim() && (() => { const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 })())).map((e) => e.textContent.trim()).join(', ')")"
       [ -z "$spill" ] || fail "the stat titles run outside their boxes at $w: $spill"
-      short="$(js "String(Math.round(document.querySelector('.sheet-grid').getBoundingClientRect().right - document.querySelector('.sheet-tabs').getBoundingClientRect().right))")"
-      [ "$short" = "0" ] || fail "the tabs panel stops ${short}px short of the grid's right edge at $w"
+      short="$(js "String(Math.round(document.querySelector('.sheet-board').getBoundingClientRect().right - document.querySelector('.sheet-board-desk').getBoundingClientRect().right))")"
+      [ "$short" = "0" ] || fail "the tabs panel stops ${short}px short of the board's right edge at $w"
+      ragged="$(js "(() => { const end = (s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom); return Math.abs(end('.sheet-board-left') - end('.sheet-board-skills')) + Math.abs(end('.sheet-board-under') - end('.sheet-board-desk')) })()")"
+      [ "$ragged" = "0" ] || fail "the one page columns end ${ragged}px apart at $w"
     done
     nim resize 1600x900 >/dev/null
   fi
   sheet_layout "Tabs"
-  wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-grid') === null" "the tabbed sheet from the layout toggle"
+  wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-board, .sheet-grid') === null" "the tabbed sheet from the layout toggle"
   sheet_tool "Choose the portrait frame"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Portrait frame'" "the frame dialog from the sheet's tools"
   crown_clip="document.querySelector('.sheet-crown .dnd-portrait-glass').getAttribute('style')"

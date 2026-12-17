@@ -156,11 +156,11 @@
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" width="32rem">
   <div class="rune-doom">
     <p class="rune-note">The spell is gone for good, for everyone who could read it. Sheets that carry it keep their own copy.</p>
-    <div class="rune-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -199,11 +199,5 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .rune-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 </style>
