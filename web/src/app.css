@@ -153,6 +153,7 @@
   --ink-on: #17120a;
 
   --state-good: #6fb08a;
+  --state-online: #3ee66e;
   --state-warn: #e0b25a;
   --state-bad: #e0836a;
 
@@ -280,6 +281,7 @@
   --ink-faint: #74624a;
   --ink-on: #fbf3df;
   --state-good: #3f7a4e;
+  --state-online: #0f8f3d;
   --state-warn: #9a6212;
   --state-bad: #9c2a2a;
   --rarity-common: #74624a;
@@ -294,6 +296,7 @@
 }
 
 :root[data-theme='grove'] {
+  --state-online: #3ee66e;
   --ground-deep: #07110b;
   --ground: #0b170f;
   --ground-raised: #112117;
@@ -315,6 +318,7 @@
 }
 
 :root[data-theme='ember'] {
+  --state-online: #3ee66e;
   --ground-deep: #0f0908;
   --ground: #150e0d;
   --ground-raised: #211614;
@@ -336,6 +340,7 @@
 }
 
 :root[data-theme='dusk'] {
+  --state-online: #3ee66e;
   --ground-deep: #0e0910;
   --ground: #130d15;
   --ground-raised: #1b141f;

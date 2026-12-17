@@ -237,7 +237,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   function stepDrawers(event: KeyboardEvent) {
-    if (!event.shiftKey || !(event.metaKey || event.ctrlKey) || !$shell.drawers) return
+    if (event.defaultPrevented || !event.shiftKey || !(event.metaKey || event.ctrlKey) || !$shell.drawers) return
 
     if (event.key.toLowerCase() === 'c') {
       event.preventDefault()
@@ -248,7 +248,7 @@ import Toast from '$components/ui/Toast.svelte'
     if (event.key.toLowerCase() !== 's') return
 
     event.preventDefault()
-    uiStore.toggleMenu()
+    uiStore.cycleDrawers()
   }
 </script>
 
