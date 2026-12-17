@@ -29,6 +29,7 @@
   import type {CharacterContext} from "$lib/types";
   import Chip from "$components/ui/Chip.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
+  import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
   let {actions, now}: {
@@ -183,7 +184,7 @@
                         {/if}
                     {/if}
                     {#if row.hurts.length}
-                        <IconBtn disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></IconBtn>
+                        <FrameBtn disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></FrameBtn>
                     {/if}
                     {@render used(row)}
                 </span>

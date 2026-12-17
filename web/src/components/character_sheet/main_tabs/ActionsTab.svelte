@@ -3,14 +3,12 @@
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
-  import {getCastingLines, getFeatLeft, getHeld, getRestOmens, postFeatureUse, postItemUse, postOmens, postTurn} from "$lib/engine";
-  import {getAttackActions, isActionShown, isConsumable} from "$lib/rules/sheet";
-  import {putQuery, query} from "$lib/navigation";
+  import {getFeatLeft, getHeld, getRestOmens, postFeatureUse, postItemUse, postOmens} from "$lib/engine";
+  import {getAttackActions, isConsumable} from "$lib/rules/sheet";
   import type {ActionType} from "$lib/character.types";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses from "./FeatureUses.svelte";
-  import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -27,21 +25,6 @@
     {type: 'Reaction', title: 'Reactions', filter: 'reaction'},
     {type: 'Other', title: 'Other', filter: 'other'}
   ]
-  const FILTERS = [
-    {id: 'attack', title: 'Attack'},
-    {id: 'action', title: 'Action'},
-    {id: 'bonus', title: 'Bonus action'},
-    {id: 'reaction', title: 'Reaction'},
-    {id: 'other', title: 'Other'},
-    {id: 'limited', title: 'Limited use'}
-  ]
-
-  const filter = $derived($query.get('actionKind') ?? '')
-
-  function putFilter(id: string) {
-    putQuery({actionKind: id || null})
-  }
-
   let now = $state(Date.now())
 
   $effect(() => {
@@ -50,23 +33,15 @@
   })
 
   const held = $derived(getHeld($info, now))
-  const attacks = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack' && isActionShown(filter, 'attack', a.type)))
+  const attacks = $derived(getAttackActions($actions, $inventory, $proficients, $rules.resolved).filter(a => a.layout === 'Attack'))
   const groups = $derived(TYPES.map(one => ({...one, attacks: attacks.filter(a => a.type === one.type)})).filter(one => one.attacks.length))
-  const specials = $derived($actions.filter(a => a.layout !== 'Attack' && isActionShown(filter, 'special', a.type)))
+  const specials = $derived($actions.filter(a => a.layout !== 'Attack'))
   const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
-  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat) && isActionShown(filter, 'limited', feat.action)).sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '')))
+  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat)).sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '')))
   const omens = $derived($rules.system ? getRestOmens($rules.system, 'long', $feats).concat(getRestOmens($rules.system, 'short', $feats)) : [])
-  const usable = $derived($rules.system && isActionShown(filter, 'special', 'Action') ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!))) : [])
-  const combat = $derived(filter ? [] : $rules.system?.combat ?? [])
+  const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!))) : [])
+  const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
-  const casting = $derived.by(() => {
-    if (!$rules.resolved) return ''
-    const lines = getCastingLines($info.spells, $rules.resolved)
-    if (lines.length) return lines.map(line => `${line.title} ${line.attack >= 0 ? '+' : ''}${line.attack}, DC ${line.saveDc}`).join(' · ')
-    if (!$info.spells?.modifier) return ''
-    const attack = $rules.resolved.scope['derived.spellAttack'] ?? 0
-    return `Spell attack ${attack >= 0 ? '+' : ''}${attack}, spell save DC ${$rules.resolved.scope['derived.spellSaveDc'] ?? 0}`
-  })
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
@@ -152,18 +127,6 @@
 {/snippet}
 
 <div class="root">
-    <header class="head">
-        <span class="casting">{casting}</span>
-        <Button variant="ghost" size="sm" title="Start a new turn: no action taken yet" onclick={postTurn}>New turn</Button>
-    </header>
-
-    <div class="quick" role="group" aria-label="Show only">
-        <Chip on={!filter} onclick={() => putFilter('')}>All</Chip>
-        {#each FILTERS as one (one.id)}
-            <Chip on={filter === one.id} onclick={() => putFilter(one.id)}>{one.title}</Chip>
-        {/each}
-    </div>
-
     <div class="main">
         <div class="groups">
             {#each groups as group (group.type)}
@@ -171,12 +134,12 @@
                     <ActionAttack actions={group.attacks} {now} />
                 </Section>
             {:else}
-                {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
+                {#if !specials.length && !limited.length}<p class="note">No actions yet.</p>{/if}
             {/each}
         </div>
 
         {#if shaping.length}
-            <aside class="forms">
+            <aside class="forms dnd-frame">
                 {@render forms()}
             </aside>
         {/if}
@@ -215,21 +178,6 @@
         min-width: 0;
     }
 
-    .head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-2);
-        min-width: 0;
-    }
-
-    .casting {
-        min-width: 0;
-        font-size: var(--text-sm);
-        color: var(--ink-dim);
-    }
-
     .main {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
@@ -242,19 +190,19 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .quick {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        min-width: 0;
-    }
-
     .groups,
     .forms {
         display: flex;
         flex-direction: column;
         gap: var(--space-5);
         min-width: 0;
+    }
+
+    .forms {
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
     }
 
     .uses, .special, .usable {
