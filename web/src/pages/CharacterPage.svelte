@@ -1337,11 +1337,6 @@
       gap: var(--space-1);
       font-size: var(--text-sm);
     }
-
-    .sheet-pill-name,
-    .sheet-pill-name + .sheet-pill-sep {
-      display: none;
-    }
   }
 
   @container pills (width < 12rem) {
