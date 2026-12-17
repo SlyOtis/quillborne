@@ -1,11 +1,11 @@
 <script lang="ts">
   import { deleteSession, getProfiles, putProfileDetails, putProfilePreferences } from '$lib/api'
-  import type { Profile, SheetLayout, UserPreferences } from '$lib/api/types'
+  import type { DetailView, Profile, SheetLayout, UserPreferences } from '$lib/api/types'
   import { userDetails, userProfile } from '$lib/stores/auth.store'
   import { INTEGRATIONS, type Integration } from '$lib/integrations'
   import { DATE_FORMATS, getDateText, getTimeText, TIME_FORMATS, type DateFormat, type TimeFormat } from '$lib/dates'
   import { getAction, putShortcuts, shortcuts } from '$lib/actions'
-  import { availableThemes, getDisplay, getTheme, setDisplay, setTheme, sheetLayout, SHEET_LAYOUTS, TEXT_SIZES, type Display } from '$lib/dialogs/theme'
+  import { availableThemes, DETAIL_VIEWS, detailView, getDisplay, getTheme, setDisplay, setTheme, sheetLayout, SHEET_LAYOUTS, TEXT_SIZES, type Display } from '$lib/dialogs/theme'
   import { DICE_STYLES, DICE_THROWS, postTestThrow, putRollMode, ROLL_MODES, rollView } from '$lib/engine'
   import FriendsPanel from '../pages/main/FriendsPanel.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
@@ -67,6 +67,10 @@
 
   function putLayout(layout: SheetLayout) {
     void putPreferences({ sheet_layout: layout })
+  }
+
+  function putDetailView(view: DetailView) {
+    void putPreferences({ detail_view: view })
   }
 
   function keyHeld(field: string): boolean {
@@ -201,6 +205,16 @@
         {#each SHEET_LAYOUTS as one (one.id)}
           <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
             <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+          </IconBtn>
+        {/each}
+      </ToggleGroup>
+    </div>
+    <div class="set-row">
+      {@render words('Details', DETAIL_VIEWS.find((one) => one.id === $detailView)?.note ?? '')}
+      <ToggleGroup label="How details open">
+        {#each DETAIL_VIEWS as one (one.id)}
+          <IconBtn title={one.title} active={$detailView === one.id} onclick={() => putDetailView(one.id)}>
+            <Glyph name={one.id === 'panel' ? 'sidebar' : 'windowmaximize'} />
           </IconBtn>
         {/each}
       </ToggleGroup>

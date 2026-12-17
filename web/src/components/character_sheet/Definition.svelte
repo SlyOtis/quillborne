@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BaseDialog from "$components/BaseDialog.svelte";
+  import Drawer from "$components/ui/Drawer.svelte";
 
   let {open = $bindable(false), title, kind, text, sum}: {
     /** Whether the definition is showing. */
@@ -15,13 +15,13 @@
   } = $props()
 </script>
 
-<BaseDialog bind:isOpen={open} {title} width="min(30rem, 100%)">
+<Drawer bind:open {title}>
   <div class="dnd-definition">
     <span class="dnd-label">{kind}</span>
     {#if text}<p class="dnd-definition-text">{text}</p>{/if}
     {#if sum}<p class="dnd-definition-sum">{sum}</p>{/if}
   </div>
-</BaseDialog>
+</Drawer>
 
 <style>
   .dnd-definition {
