@@ -501,7 +501,7 @@ func PostEncounter(ctx *echo.Context) error {
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
-	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}

@@ -17,7 +17,7 @@
   import type { CharacterCurrency } from '$lib/character.types'
   import { postCoinShares, postGift } from '$lib/engine'
   import type { RuleSystem } from '$lib/rules/spec.types'
-  import { user, userProfile } from '$lib/stores/auth.store'
+  import { holds } from '$lib/access'
   import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type ItemFilter, type Rarity, type Resource } from '$lib/resources'
 
   const campaignList = getCampaignsQuery()
@@ -25,7 +25,7 @@
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
   const room = $derived(steps[0] !== 'campaign')
   const campaignId = $derived(room ? '' : (steps[1] ?? ''))
-  const isDm = $derived(Boolean(campaignId && $user && campaignList.data.value.find((one) => one.id === campaignId)?.dm_id === $user.user_id))
+  const isDm = $derived(Boolean(campaignId && holds(campaignList.data.value.find((one) => one.id === campaignId)?.access, 'write')))
   const listed = $derived($query.get('layout') === 'list')
 
   const filter = $derived<ItemFilter>({

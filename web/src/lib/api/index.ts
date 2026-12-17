@@ -427,8 +427,8 @@ export const postAI = <T = Record<string, unknown>>(path: string, body: Record<s
 /** Reads a Replicate address through the service with the caller's own key, and answers Replicate's own JSON. */
 export const getAI = <T = Record<string, unknown>>(path: string) => getData<T>(getApi().get('/api/ai/{path}', { path: { path } }))
 
-/** The campaigns the player sits at, held by the query cache every component reading them shares. */
-export const getCampaignsQuery = () => getQueries().useQuery('get', '/api/campaign').narrow<Campaign[]>()
+/** The campaigns the player sits at, each with the access the player holds on it, held by the query cache every component reading them shares. */
+export const getCampaignsQuery = () => getQueries().useQuery('get', '/api/campaign', { query: { with: ['access' as const] } }).narrow<(Campaign & Required<Pick<Campaign, 'access'>>)[]>()
 
 export async function getCampaignPicture(campaignId: string): Promise<string> {
   const held = (await getObjectAssets('campaign', campaignId)) ?? []
