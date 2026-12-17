@@ -71,9 +71,10 @@
     margin: 0;
     overflow: hidden;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink);
