@@ -150,13 +150,13 @@
   }
 </script>
 
-{#snippet words(label: string, hint: string)}
-  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
+{#snippet words(label: string, hints: string[], chosen = 0)}
+  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span></span>
 {/snippet}
 
 {#snippet switchRow(label: string, hint: string, on: boolean, change: (next: boolean) => void)}
   <div class="set-row">
-    {@render words(label, hint)}
+    {@render words(label, [hint])}
     <Switch {label} {on} onchange={change} />
   </div>
 {/snippet}
@@ -186,7 +186,7 @@
       {/each}
     </div>
     <div class="set-row">
-      {@render words('Text size', 'Every word and figure in the app')}
+      {@render words('Text size', ['Every word and figure in the app'])}
       <Dropdown
         label="Text size"
         value={display.text}
@@ -197,7 +197,7 @@
     {@render switchRow('Flourishes', 'The leaf corners and the vine rails', display.flourish, (next) => putDisplay({ flourish: next }))}
     {@render switchRow('Motion', 'Fades, slides and hover changes', display.motion, (next) => putDisplay({ motion: next }))}
     <div class="set-row">
-      {@render words('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
+      {@render words('Layout', SHEET_LAYOUTS.map((one) => one.note), SHEET_LAYOUTS.findIndex((one) => one.id === $sheetLayout))}
       <ToggleGroup label="Sheet layout">
         {#each SHEET_LAYOUTS as one (one.id)}
           <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
@@ -207,7 +207,7 @@
       </ToggleGroup>
     </div>
     <div class="set-row">
-      {@render words('Details', DETAIL_VIEWS.find((one) => one.id === $detailView)?.note ?? '')}
+      {@render words('Details', DETAIL_VIEWS.map((one) => one.note), DETAIL_VIEWS.findIndex((one) => one.id === $detailView))}
       <ToggleGroup label="How details open">
         {#each DETAIL_VIEWS as one (one.id)}
           <IconBtn title={one.title} active={$detailView === one.id} onclick={() => putDetailView(one.id)}>
@@ -222,7 +222,7 @@
   <Section title="Dates and times">
     <div class="set-part">
     <div class="set-row">
-      {@render words('Dates', 'How every date in Quillborne is written')}
+      {@render words('Dates', ['How every date in Quillborne is written'])}
       <Dropdown
         label="Dates"
         value={preferences.date_format ?? 'nb'}
@@ -231,7 +231,7 @@
       />
     </div>
     <div class="set-row">
-      {@render words('Time', 'The clock every time is written on')}
+      {@render words('Time', ['The clock every time is written on'])}
       <Dropdown
         label="Time"
         value={preferences.time_format ?? '24'}
@@ -247,7 +247,7 @@
     <div class="set-part">
     {@render switchRow('Sound', 'Dice, crits, spells and the rest of the table noise', preferences.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
     <div class="set-row">
-      {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, 'How loud the table plays')}
+      {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, ['How loud the table plays'])}
       <input
         class="set-range"
         type="range"
@@ -274,7 +274,7 @@
     {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
     {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
     <div class="set-row">
-      {@render words('Every d20', 'The way a d20 rolls unless the tray says otherwise')}
+      {@render words('Every d20', ['The way a d20 rolls unless the tray says otherwise'])}
       <ToggleGroup label="Every d20">
         {#each ROLL_MODES as one (one.id)}
           <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
@@ -284,7 +284,7 @@
       </ToggleGroup>
     </div>
     <div class="set-row">
-      {@render words('Dice style', DICE_STYLES.find((one) => one.id === $rollView.dice)?.title ?? '')}
+      {@render words('Dice style', DICE_STYLES.map((one) => one.title), DICE_STYLES.findIndex((one) => one.id === $rollView.dice))}
       <ToggleGroup label="Dice style">
         {#each DICE_STYLES as one (one.id)}
           <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
@@ -294,7 +294,7 @@
       </ToggleGroup>
     </div>
     <div class="set-row">
-      {@render words('Dice throw', DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title ?? '')}
+      {@render words('Dice throw', DICE_THROWS.map((one) => one.title), DICE_THROWS.findIndex((one) => one.id === $rollView.throwing))}
       <ToggleGroup label="Dice throw">
         {#each DICE_THROWS as one (one.id)}
           <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
@@ -304,7 +304,7 @@
       </ToggleGroup>
     </div>
     <div class="set-row">
-      {@render words('Test die', 'Throw a d20 in your style, kept out of the log')}
+      {@render words('Test die', ['Throw a d20 in your style, kept out of the log'])}
       <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}><Glyph name="dice" /></IconBtn>
     </div>
     </div>
@@ -380,7 +380,7 @@
   <Section title="Account">
     <div class="set-part">
     <div class="set-row">
-      {@render words('Sign out', $userProfile?.email ?? '')}
+      {@render words('Sign out', [$userProfile?.email ?? ''])}
       <IconBtn title="Sign out" tone="bane" onclick={signOut}><Glyph name={ACTION_GLYPHS.signout} /></IconBtn>
     </div>
     </div>
@@ -414,6 +414,7 @@
   .set-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
     column-gap: var(--space-3);
     min-width: 0;
@@ -430,8 +431,17 @@
   }
 
   .set-row > .set-words > .set-hint {
-    grid-column: 1 / -1;
+    display: grid;
+    grid-column: 1;
     grid-row: 2;
+  }
+
+  .set-row > .set-words > .set-hint > * {
+    grid-area: 1 / 1;
+  }
+
+  .set-row > .set-words > .set-hint > [aria-hidden='true'] {
+    visibility: hidden;
   }
 
   .set-row > :global(:not(.set-words)) {
