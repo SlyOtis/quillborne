@@ -539,10 +539,15 @@ export const putCampaignEncounter = (campaignId: string, id: string, updates: Pa
 export const deleteCampaignEncounter = (campaignId: string, id: string) =>
   getData(getApi().delete('/api/campaign/{id}/encounter/{encounter_id}', { path: { id: campaignId, encounter_id: id } }))
 
-export const getCampaignEncountersStream = (campaignId: string, onChange: (encounters: Encounter[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'encounter', () => getCampaignEncounters(campaignId), onChange, (error) =>
-    console.error('Campaign encounters did not load:', error)
-  )
+/** A campaign's encounters, held by the query cache; waits while no campaign is named. */
+export const getCampaignEncountersQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/encounter', (skip) => (campaignId() ? { path: { id: campaignId() } } : skip))
+    .narrow<Encounter[]>()
+
+/** Refetches a campaign's encounters on the stream as they change. */
+export const getCampaignEncountersQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'encounter', '/api/campaign/{id}/encounter', { id: campaignId })
 
 export const getCampaignChat = (campaignId: string) => getData<ChatEntry[]>(getApi().get('/api/campaign/{id}/chat', { path: { id: campaignId } }))
 export const deleteCampaignChat = (campaignId: string, entryId: string) =>
