@@ -727,7 +727,7 @@
         grid-area: 1 / 1 / 2 / 2;
         box-sizing: border-box;
         min-width: 0;
-        min-height: 2.375rem;
+        min-height: calc(2lh + var(--space-2) * 2);
         max-height: 7.5rem;
         margin: 0;
         padding: var(--space-2) 0;
