@@ -134,15 +134,16 @@
     level: feat.level,
     source: getTitled(feat.source)
   })))
-  const unfolded = $derived($feats.every((feat) => table ? shut[feat.id] === false : shut[feat.id] !== true))
-  const opened = $derived(new Set(shown.filter((feat) => shut[feat.id] === false).map((feat) => feat.id)))
+  const isOpen = (id: string) => table || view === 'rows' ? shut[id] === false : shut[id] !== true
+  const unfolded = $derived($feats.every((feat) => isOpen(feat.id)))
+  const opened = $derived(new Set(shown.filter((feat) => isOpen(feat.id)).map((feat) => feat.id)))
 
   function putShut(next: boolean) {
     shut = Object.fromEntries($feats.map((feat) => [feat.id, next]))
   }
 
   function putOpened(id: string) {
-    shut = {...shut, [id]: shut[id] !== false ? false : true}
+    shut = {...shut, [id]: isOpen(id)}
   }
 </script>
 
@@ -235,7 +236,7 @@
                 <Dropdown label="Recovers" glyph="timer" values={recovers} options={[{value: '', label: 'Any recovery'}, ...RECOVERS.map((one) => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('featureRecovers', next)} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
-                {#if table}<IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>{/if}
+                <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
             {/snippet}
             <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
                 <Glyph name="list" />
@@ -283,7 +284,7 @@
         <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`} fold>
             <ul class={view === 'rows' ? 'dnd-features-cards' : 'dnd-features-grid dnd-features-cards'}>
                 {#each group.feats as feat (feat.id)}
-                    <FeatureUses {feat} termKey="featureTerm" view={view === 'rows' ? 'row' : 'card'} />
+                    <FeatureUses {feat} termKey="featureTerm" view={view === 'rows' ? 'row' : 'card'} open={isOpen(feat.id)} ontoggle={() => putOpened(feat.id)} />
                 {/each}
             </ul>
         </Section>
