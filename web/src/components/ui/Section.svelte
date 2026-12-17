@@ -105,7 +105,7 @@
   }
 
   .dnd-section-fold :global(.dnd-section-title) {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
   }
 
   .dnd-section-note {
