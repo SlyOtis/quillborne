@@ -6,10 +6,12 @@
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
-  const {
+  let {
     title,
     note,
     peek = false,
+    fold = false,
+    open = $bindable(false),
     name,
     actions,
     children
@@ -20,6 +22,10 @@
     note?: string
     /** The body is a grid that, when it runs past its first row, opens on that row and a sliver of the next under a fade, with Show all under it. */
     peek?: boolean
+    /** The divide carries a button that folds the whole body away and opens it again. */
+    fold?: boolean
+    /** Whether a peeking grid shows all it holds; bound by a page that opens it to reach a mark inside. */
+    open?: boolean
     /** Drawn as the name in place of the title text, for a name made of its own controls; the title still names the section for a reader. */
     name?: Snippet
     /** Controls placed at the tail of the divide, after the fold. */
@@ -37,7 +43,7 @@
     seen = now
   })
 
-  let open = $state(false)
+  let shut = $state(false)
   let sliver = $state(0)
   const more = $derived(sliver > 0)
 
@@ -62,14 +68,17 @@
     {#if more}
       <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
     {/if}
+    {#if fold}
+      <IconBtn title="{shut ? 'Open' : 'Close'} {title}" expanded={!shut} onclick={() => (shut = !shut)}><Glyph name={shut ? 'unfold' : 'fold'} /></IconBtn>
+    {/if}
     {@render actions?.()}
   </header>
 
-  <div class="dnd-section-fold" class:dnd-section-shut={more && !open} style:--section-sliver="{sliver}px" use:collapse={{ open: open || !peek, closed: (body) => getRows(body).reach, onmeasure: peek ? measureRows : undefined }}>
+  <div class="dnd-section-fold" class:dnd-section-bleed={peek && !shut} class:dnd-section-shut={more && !open && !shut} style:--section-sliver="{sliver}px" inert={shut} use:collapse={{ open: !shut && (open || !peek), closed: (body) => (shut ? 0 : getRows(body).reach), onmeasure: peek ? measureRows : undefined }}>
     {@render children()}
   </div>
 
-  {#if more && !open}
+  {#if more && !open && !shut}
     <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
   {/if}
 </section>
@@ -141,7 +150,11 @@
     --icon-tone: var(--ink);
   }
 
-  .dnd-section-fold {
+  .dnd-section-fold :global(.dnd-section-title) {
+    font-size: var(--text-lg);
+  }
+
+  .dnd-section-bleed {
     --section-bleed: var(--space-4);
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);

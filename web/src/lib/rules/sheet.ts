@@ -1,7 +1,6 @@
 import type { ActionType, Character, CharacterAction, CharacterCurrency, CharacterInventoryItem, CharacterProficiency, CharacterSkill, Damage, Proficiency, Range } from '../character.types'
 import { getResolvedCharacter } from './derive'
 import { getExpressionNames, getExpressionValue } from './expression'
-import { getSigned } from './monster'
 import type { ItemGrants } from './item.types'
 import type { ArmorCategorySpec, CharacterSheet, EncumbranceSpec, GlossarySpec, ProficiencyTier, RechargeSpec, ResolvedCharacter, Rest, RuleSystem, SlotSpec } from './spec.types'
 
@@ -170,12 +169,6 @@ export function getRollBreakdown(part: 'save' | 'skill', id: string, items: Appl
   return { lines, total: entry.value }
 }
 
-/** A breakdown written out as one sentence: `Wisdom +4 + Proficient +4 + Cloak of Protection +1 = +9.` */
-export function getRollSentence(breakdown: RollBreakdown): string {
-  const parts = breakdown.lines.map((line) => `${line.title} ${getSigned(line.value)}${line.note ? ` (${line.note})` : ''}`)
-  return `${parts.join(' + ')} = ${getSigned(breakdown.total)}.`
-}
-
 /** The term the system defines for a word written in a sheet row of that kind, by its title or one of its aliases, singular or plural. */
 export function getGlossaryEntry(system: RuleSystem, kind: string, word: string): GlossarySpec | undefined {
   const wanted = word.trim().toLowerCase()
@@ -211,7 +204,7 @@ function getWornArmor(inventory: CharacterInventoryItem[], system: RuleSystem): 
   }
 }
 
-export type ArmorLine = { title: string; value: number }
+export type ArmorLine = { title: string; value: number; glyph?: string }
 
 export type ArmorClassBreakdown = { lines: ArmorLine[]; total: number; categories: ArmorCategorySpec[] }
 
@@ -225,25 +218,28 @@ export function getArmorClassBreakdown(inventory: CharacterInventoryItem[], reso
   const worn = inventory.filter((item) => item.equipped && item.properties?.ac)
   const shields = worn.filter((item) => getArmorCategory(item, system)?.shield)
   const body = worn.find((item) => !shields.includes(item))
-  const title = (id: string) => system.derived.find((one) => one.id === id)?.title ?? id
-  const piece = (item: CharacterInventoryItem): ArmorLine => ({ title: item.title, value: (item.properties?.ac?.base ?? 0) + (item.properties?.ac?.bonus ?? 0) })
+  const derived = (id: string) => system.derived.find((one) => one.id === id)
+  const title = (id: string) => derived(id)?.title ?? id
+  const glyph = (item: CharacterInventoryItem) => system.items?.categories?.find((one) => one.id === item.type)?.glyph
+  const piece = (item: CharacterInventoryItem): ArmorLine => ({ title: item.title, value: (item.properties?.ac?.base ?? 0) + (item.properties?.ac?.bonus ?? 0), glyph: glyph(item) })
   const lines: ArmorLine[] = []
 
   const category = body && getArmorCategory(body, system)
   if (body) {
     lines.push(piece(body))
     const dex = scope['mod.dex'] ?? 0
-    if (category?.dex) lines.push(category.cap ? { title: `Dexterity, up to +${category.cap}`, value: Math.min(dex, category.cap) } : { title: 'Dexterity', value: dex })
+    const agile = system.attributes.find((one) => one.id === 'dex')
+    if (category?.dex) lines.push(category.cap ? { title: `${agile?.title ?? 'Dexterity'}, up to +${category.cap}`, value: Math.min(dex, category.cap), glyph: agile?.glyph } : { title: agile?.title ?? 'Dexterity', value: dex, glyph: agile?.glyph })
   } else {
-    lines.push({ title: title('unarmored'), value: scope['derived.unarmored'] ?? 0 })
+    lines.push({ title: title('unarmored'), value: scope['derived.unarmored'] ?? 0, glyph: derived('unarmored')?.glyph })
   }
 
   lines.push(...shields.map(piece))
   const armored = body ? scope['derived.armoredBonus'] ?? 0 : 0
-  if (armored) lines.push({ title: title('armoredBonus'), value: armored })
+  if (armored) lines.push({ title: title('armoredBonus'), value: armored, glyph: derived('armoredBonus')?.glyph })
   for (const item of getAppliedItems(inventory, system)) {
     const value = item.grants.bonuses.filter((one) => one.id === 'armorClass').reduce((all, one) => all + one.value, 0)
-    if (value) lines.push({ title: item.title, value })
+    if (value) lines.push({ title: item.title, value, glyph: glyph(item) })
   }
 
   const categories = [category, ...shields.map((item) => getArmorCategory(item, system))]

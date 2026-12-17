@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { childIds, deltaText, marDocumentFromJson, marDocumentToMarkdown, normalize, type MarDocument } from '@nimling/marblocks/core'
-import { createPoll, getInline, getSafeHtml, slashCommands } from './blocks'
+import { childIds, deltaText, makeBlock, marDocumentFromJson, marDocumentToMarkdown, normalize, putGuarded, type MarDocument } from '@nimling/marblocks/core'
+import { createPoll, getInline, getSafeHtml, putSnapshotContent, slashCommands } from './blocks'
 import { converted } from './blocks.fixture'
 
 const read = (value: string): MarDocument => normalize(marDocumentFromJson(value))
@@ -129,5 +129,25 @@ describe('the runs a stat block line is made of', () => {
 
   it('leaves an underscore inside a word and a sigil inside a word alone', () => {
     expect(getInline('snake_case_name and mail@host')).toEqual([{ text: 'snake_case_name and mail@host' }])
+  })
+})
+
+describe('a step back snapshot of the page shell', () => {
+  const page = '{"root":["p1","p2"],"blocks":{"p1":{"id":"p1","kind":"paragraph","content":[{"insert":"Open"}],"options":{}},"p2":{"id":"p2","kind":"paragraph","content":[{"insert":"The baron is the lich"}],"options":{}}}}'
+  const snapshot = JSON.stringify({ title: 'Moonfall', content: page, created_at: null, id: null }) + '|lore, moon'
+  const guarded = { ...makeBlock('guarded'), id: 'g1' }
+
+  it('holds the guarded block in place of the hidden text once it is hidden', () => {
+    const next = putSnapshotContent(snapshot, (doc) => putGuarded(doc, ['p2'], guarded))
+    const body = JSON.parse(next.slice(0, next.lastIndexOf('|'))) as { title: string; content: string }
+    expect(next).not.toContain('lich')
+    expect(body.title).toBe('Moonfall')
+    expect(next.endsWith('|lore, moon')).toBe(true)
+    expect(kinds(read(body.content)).slice(0, 2)).toEqual(['paragraph', 'guarded'])
+  })
+
+  it('keeps a snapshot it cannot read as it is', () => {
+    expect(putSnapshotContent('not a snapshot', (doc) => doc)).toBe('not a snapshot')
+    expect(putSnapshotContent('{broken|tags', (doc) => doc)).toBe('{broken|tags')
   })
 })

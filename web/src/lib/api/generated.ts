@@ -220,6 +220,20 @@ export interface Resource extends Share {
   updated_at: string;
   access?: AccessClaim;
 }
+export const RESOURCE_KIND_HIDDEN = "hidden";
+export interface Guard {
+  id: string;
+  name: string;
+  description: string;
+  user_ids: string[];
+}
+export interface Hidden {
+  id: string;
+  page_id: string;
+  block: string;
+  content: any;
+  guard?: Guard;
+}
 export interface ResourceUpdate {
   id: string;
   resource_id: string;

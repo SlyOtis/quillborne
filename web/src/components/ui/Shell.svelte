@@ -22,6 +22,7 @@
     crumbs = [],
     oncrumb,
     onshare,
+    loading = false,
     children
   }: {
     /** The name written on the bar beside the crest. */
@@ -48,16 +49,18 @@
     oncrumb?: (id: string) => void
     /** Opens the sharing of the thing the page shows, from a share button after the trail; a page with nothing to share leaves it out. */
     onshare?: () => void
+    /** Holds the page behind the frame's one page loader until the page's own data has loaded, then shows it whole. */
+    loading?: boolean
     /** The scrolling body of the page. */
     children?: Snippet
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb, onshare }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb, onshare, loading }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined, onshare: undefined } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined, onshare: undefined, loading: false } : now
       )
   })
 </script>

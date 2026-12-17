@@ -101,8 +101,13 @@ func GetSearch(ctx *echo.Context) error {
 	if len(ids) > 0 {
 		idList = uuidArray(ids)
 	}
-	if len(body.ExcludeIDs) > 0 {
-		excludeList = uuidArray(body.ExcludeIDs)
+	hidden := make([]uuid.UUID, 0)
+	if err := db.Instance().NewSelect().Model((*db.Resource)(nil)).Column("id").Where("kind = ?", db.RESOURCE_KIND_HIDDEN).Scan(rctx, &hidden); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		ctx.Logger().Error(fmt.Sprintf("GetSearch: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if excluded := append(append([]uuid.UUID{}, body.ExcludeIDs...), hidden...); len(excluded) > 0 {
+		excludeList = uuidArray(excluded)
 	}
 	rows := make([]ResponseSearch, 0)
 	if err := db.Instance().NewRaw(

@@ -37,7 +37,7 @@ type specOperation struct {
 
 var specStatus = map[string]int{http.MethodPost: http.StatusCreated}
 
-var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true}
+var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true, "block": true}
 
 var specMethods = map[string]bool{
 	http.MethodGet: true, http.MethodHead: true, http.MethodPost: true, http.MethodPut: true, http.MethodPatch: true, http.MethodDelete: true,
@@ -137,6 +137,8 @@ var specOperations = []specOperation{
 	{handler: PostStashItem, body: BodyStashItem{}, response: db.Stash{}, status: http.StatusOK},
 	{handler: DeleteStashItem, body: BodyStashItem{}, response: db.Stash{}},
 	{handler: PutStashCoin, body: BodyStashCoin{}, response: db.Stash{}},
+	{handler: GetCampaignGuards, response: []db.Guard{}},
+	{handler: PostCampaignGuard, body: BodyGuard{}, response: db.Guard{}},
 
 	{handler: GetResources, query: []string{"kind", "reach", "owner_id", "user_id"}, response: []db.Resource{}, with: true, record: true},
 	{handler: PostResource, body: map[string]any{}, response: db.Resource{}, record: true},
@@ -148,6 +150,10 @@ var specOperations = []specOperation{
 	{handler: PostResourceUpdate, body: BodyUpdate{}, response: db.ResourceUpdate{}},
 	{handler: PutResourceUpdates, body: BodyUpdate{}, response: db.ResourceUpdate{}},
 	{handler: DeleteResourceUpdates},
+	{handler: PostResourceHidden, body: BodyHidden{}, response: db.Hidden{}},
+	{handler: GetResourceHidden, response: db.Hidden{}},
+	{handler: PutResourceHidden, body: BodyHidden{}, response: db.Hidden{}},
+	{handler: DeleteResourceHidden},
 
 	{handler: GetAssets, query: []string{"mime_type", "q", "type", "exclude_types", "exclude_object_types", "reserved", "tag", "tag_id", "parent_id", "offset", "limit", "column", "order"}, response: []db.Asset{}, with: true},
 	{handler: PostAsset, body: BodyAsset{}, response: db.Asset{}, form: true},

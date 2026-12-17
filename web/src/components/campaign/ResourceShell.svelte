@@ -1,7 +1,7 @@
 <script lang="ts">
   import { collapse } from '$lib/collapse'
-  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset, putAttachments, type UploadScope } from '$lib/api'
-  import type { Campaign, ObjectAsset, Owner } from '$lib/api/types'
+  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
+  import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -21,11 +21,13 @@
     type ResourceKind
   } from '$lib/resources'
   import { joinDoc, type Session } from '$lib/collab'
-  import { insertBlock, makeBlock, marDocumentFromJson, updateBlock, type MarBlockMention, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
+  import { insertBlock, makeBlock, marDocumentFromJson, putGuarded, takeGuarded, updateBlock, type MarBlockGuard, type MarBlockMention, type MarDocument, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader, type BlockEngine, type SlashCommand } from '@nimling/marblocks/svelte'
   import { createYBinding } from '@nimling/marblocks/collab'
-  import { createPoll, slashCommands } from '$lib/blocks'
+  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, putGuardedBlock, putSnapshotContent, slashCommands } from '$lib/blocks'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
+  import AccessDialog from '$components/AccessDialog.svelte'
+  import Field from '$components/ui/Field.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import FrameDialog from '$components/FrameDialog.svelte'
   import GalleryDialog from '$components/GalleryDialog.svelte'
@@ -537,6 +539,107 @@
     }
   }
 
+  let guards = $state<Guard[]>([])
+  let guarding = $state(false)
+  let guardOpen = $state(false)
+  let guardName = $state('')
+  let guardNote = $state('')
+  let guardBusy = $state(false)
+  let guardError = $state<string | null>(null)
+  let guardAsked: ((guard: MarBlockGuard | null) => void) | null = null
+
+  $effect(() => {
+    guards = []
+    guarding = false
+    const asked = campaignId
+    if (!asked || !writing || fresh) return
+    void getCampaignGuards(asked)
+      .then((held) => {
+        if (asked !== campaignId) return
+        guards = held
+        guarding = true
+      })
+      .catch(() => undefined)
+  })
+
+  $effect(() => {
+    if (guardOpen || !guardAsked) return
+    guardAsked(null)
+    guardAsked = null
+  })
+
+  const guardHost = $derived(guarding ? { guards: getGuardOptions(guards), requestGuard, hideBlocks, showBlocks } : {})
+
+  function requestGuard(): Promise<MarBlockGuard | null> {
+    guardAsked?.(null)
+    guardName = ''
+    guardNote = ''
+    guardError = null
+    guardOpen = true
+    return new Promise((resolve) => (guardAsked = resolve))
+  }
+
+  async function makeGuard() {
+    guardBusy = true
+    guardError = null
+    try {
+      const made = await postCampaignGuard(campaignId, { name: guardName.trim(), description: guardNote.trim() })
+      guards = [...guards, made]
+      guardAsked?.(getGuardOptions([made])[0])
+      guardAsked = null
+      guardOpen = false
+    } catch (reason) {
+      guardError = reason instanceof Error ? reason.message : String(reason)
+    } finally {
+      guardBusy = false
+    }
+  }
+
+  const kept = new Set<string>()
+
+  async function loadGuarded(block: string) {
+    const found = await getGuardedBlock(recordId, block)
+    if (found) kept.add(block)
+    return found
+  }
+
+  async function hideBlocks(block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
+    const stored = await putGuardedBlock(recordId, block, guard, content, kept.has(block)).catch((reason) => {
+      fail(reason)
+      return false
+    })
+    if (!stored) return false
+    kept.add(block)
+    const guarded = { ...makeBlock('guarded'), id: block }
+    const ids = Object.keys(content.blocks)
+    setTimeout(() => {
+      putSnapshots((doc) => putGuarded(doc, ids, guarded))
+      void keepHidden().catch(fail)
+    }, 0)
+    return true
+  }
+
+  async function keepHidden() {
+    await putResource(recordId, { body: one.content })
+    await session?.fold()
+  }
+
+  async function showBlocks(block: string) {
+    const content = await deleteGuardedBlock(recordId, block).catch((reason) => {
+      fail(reason)
+      return null
+    })
+    if (content) kept.delete(block)
+    if (content) setTimeout(() => putSnapshots((doc) => takeGuarded(doc, block, content)), 0)
+    return content
+  }
+
+  function putSnapshots(change: (doc: MarDocument) => MarDocument) {
+    past = past.map((snapshot) => putSnapshotContent(snapshot, change))
+    ahead = ahead.map((snapshot) => putSnapshotContent(snapshot, change))
+    began = putSnapshotContent(began, change)
+  }
+
   async function createPageBlock(title: string) {
     const id = await postOne(owner, kind, { ...blank(), title, parent_id: recordId })
     await reload()
@@ -634,6 +737,7 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
@@ -653,9 +757,7 @@
     />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {#if !loading}
     <input bind:this={picker} class="page-pick" type="file" accept="image/*" aria-label="Add a picture" onchange={addImage} />
 
     <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0}>
@@ -789,6 +891,8 @@
             onopenmention={follow}
             {createPageBlock}
             onopenpageblock={openPageBlock}
+            {loadGuarded}
+            {...guardHost}
           />
         {/if}
         <Sidebar side="end" open={blocksOpen} run="calc(var(--space-8) * 3)">
@@ -801,7 +905,7 @@
         </Sidebar>
         </div>
       {:else}
-        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} />
+        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} {loadGuarded} />
       {/if}
     </section>
 
@@ -876,6 +980,27 @@
         bind:one
         onChange={reload}
       />
+    {/if}
+
+    {#if guardOpen}
+      <AccessDialog
+        bind:isOpen={guardOpen}
+        mode="guard"
+        title="New guard"
+        description="A guard is a claim of this campaign. Only the people you give it read what hides behind it."
+        confirmLabel="Make guard"
+        pending={guardName.trim().length > 0}
+        busy={guardBusy}
+        error={guardError}
+        onconfirm={makeGuard}
+      >
+        <Field id="guard-name" label="Name">
+          <input id="guard-name" type="text" bind:value={guardName} disabled={guardBusy} />
+        </Field>
+        <Field id="guard-description" label="Description">
+          <textarea id="guard-description" rows="3" bind:value={guardNote} disabled={guardBusy}></textarea>
+        </Field>
+      </AccessDialog>
     {/if}
   {/if}
 </Shell>

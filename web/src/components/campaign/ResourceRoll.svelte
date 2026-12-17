@@ -20,6 +20,7 @@
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { getGuardedBlock } from '$lib/blocks'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
@@ -263,7 +264,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full">
+<Shell loading={loading} drawers title={shape.many} width="full">
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
@@ -328,9 +329,7 @@
         </form>
       {/if}
 
-      {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-      {:else if shown.length === 0 && limbs.length === 0}
+            {#if shown.length === 0 && limbs.length === 0}
         <p class="roll-note">Nothing here yet.</p>
       {:else}
         {@render tree()}
@@ -369,7 +368,7 @@
         {/if}
 
         <div class="roll-peek-body">
-          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} />
+          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} loadGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
         </div>
       </aside>
     {/if}
