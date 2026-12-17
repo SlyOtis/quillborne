@@ -31,17 +31,14 @@
   let error = $state<string | null>(null)
   let saved = $state<string | null>(null)
   let friends = $state<Profile[]>([])
-  let friendsLoading = $state(true)
 
   const preferences = $derived<Partial<UserPreferences>>($userProfile?.preferences ?? {})
 
   $effect(() => {
     const ids = $userProfile?.friends ?? []
-    friendsLoading = true
     void getProfiles(ids)
       .then((found) => (friends = found))
       .catch(() => (friends = []))
-      .finally(() => (friendsLoading = false))
   })
 
   async function putPreferences(next: Partial<UserPreferences>) {
@@ -362,7 +359,7 @@
 
   <Section title="Friends">
     <div class="set-part">
-    <FriendsPanel loading={friendsLoading} bind:friends />
+    <FriendsPanel bind:friends />
     </div>
   </Section>
 

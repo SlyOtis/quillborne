@@ -263,7 +263,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full">
+<Shell loading={loading} drawers title={shape.many} width="full">
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
@@ -328,9 +328,7 @@
         </form>
       {/if}
 
-      {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-      {:else if shown.length === 0 && limbs.length === 0}
+            {#if shown.length === 0 && limbs.length === 0}
         <p class="roll-note">Nothing here yet.</p>
       {:else}
         {@render tree()}

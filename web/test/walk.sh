@@ -139,7 +139,7 @@ visit /main "$hearth" "the hearth" && check_page bar
 page="/main at 1280 and 1600"
 for w in 1280 1600; do
   nim resize "${w}x900" >/dev/null
-  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.hall-grid .dnd-loading') === null" "the three hearth regions at $w" || continue
+  wait_for "document.querySelectorAll('.hall-grid > .dnd-section').length === 3 && document.querySelector('.dnd-shell-loader') === null" "the three hearth regions at $w" || continue
   [ "$(js "document.querySelector('.hall-grid > .hall-hero:first-child .hall-hero-name') !== null")" = "true" ] || fail "no hero over the regions at $w"
   regions="$(js "[...document.querySelectorAll('.hall-grid > .dnd-section')].map((e) => e.getAttribute('aria-label')).join(',')")"
   [ "$regions" = "Campaigns,Characters,Friends" ] || fail "the hearth regions are $regions at $w"
@@ -549,7 +549,7 @@ fi
 
 visit /main/create/campaign "document.querySelector('#campaign-title') !== null" "the campaign form" && check_page plain
 
-lair="document.querySelector('.lair-roll') !== null && document.querySelector('.lair-roll .dnd-loading') === null"
+lair="document.querySelector('.lair-roll') !== null && document.querySelector('.dnd-shell-loader') === null"
 visit /main/monsters "$lair && document.querySelector('.lair-roll .dnd-table-row') !== null" "the bestiary" && check_page plain
 
 page="/main/monsters?source=srd-5.2"

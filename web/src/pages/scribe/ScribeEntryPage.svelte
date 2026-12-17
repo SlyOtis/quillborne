@@ -56,9 +56,7 @@
 </script>
 
 <section class="scribe-page" aria-label="Page">
-  {#if scribe.table.loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if scribe.open}
+  {#if scribe.open}
     {#key scribe.open.id}
       {#if scribe.mode === 'edit'}
         <MarBlockEditor
