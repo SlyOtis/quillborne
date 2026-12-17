@@ -137,11 +137,12 @@
     {/each}
 {/snippet}
 
-{#snippet tail()}
+{#snippet tail(dotted = false)}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
     <span class="dnd-uses-source" title={sourceTitle}>Source: {source}</span>
+    {#if dotted && uses && !own.length}<span class="dnd-uses-chips">{@render ownDots()}</span>{/if}
     <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={getUseTitle(feat)} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
     <div inert={!statted} use:collapse={{ open: statted }}>
         <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
@@ -203,12 +204,11 @@
             {/if}
         {/snippet}
         {#if variant === 'band'}
-            {#if uses && !own.length}<span class="dnd-uses-chips">{@render ownDots()}</span>{/if}
             {@render optionRows()}
         {:else}
             {@render chips()}
         {/if}
-        {@render tail()}
+        {@render tail(variant === 'band')}
     </Fold>
 {/snippet}
 
