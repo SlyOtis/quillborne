@@ -703,17 +703,19 @@
         </div>
     </div>
     {#snippet actions()}
-        {#if isDm}
-            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
-        {/if}
-        <ToggleGroup label="Advantage or disadvantage, kept until changed">
-            {#each MODES as mode (mode.id)}
-                <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                    <Glyph name={mode.glyph} />
-                </IconBtn>
-            {/each}
-        </ToggleGroup>
-        <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        <div class="tray-foot">
+            {#if isDm}
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
+            {/if}
+            <ToggleGroup label="Advantage or disadvantage, kept until changed">
+                {#each MODES as mode (mode.id)}
+                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                        <Glyph name={mode.glyph} />
+                    </IconBtn>
+                {/each}
+            </ToggleGroup>
+            <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        </div>
     {/snippet}
 </BaseDialog>
 
@@ -1217,6 +1219,13 @@
 
     .tray-last b.tray-fail {
         color: var(--state-bad);
+    }
+
+    .tray-foot {
+        display: grid;
+        grid-auto-flow: column;
+        justify-content: end;
+        gap: var(--space-2);
     }
 
     .tray-dice {
