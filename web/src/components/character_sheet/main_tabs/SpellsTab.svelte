@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { clock, getWhenTitle } from "$lib/dates";
+  import { clock, getWhenText, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -29,6 +29,10 @@
   import Menu from "$components/ui/Menu.svelte";
   import Section from "$components/ui/Section.svelte";
   import BaseDialog from "$components/BaseDialog.svelte";
+  import SearchInput from "$components/ui/SearchInput.svelte";
+  import ToggleGroup from "$components/ui/ToggleGroup.svelte";
+  import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
+  import type {DropdownOption} from "$components/ui/Dropdown.svelte";
 
   const {info, spells, inventory, feats} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -47,8 +51,30 @@
     {id: 'longer', title: 'Longer'}
   ]
 
+  const CASTS = KINDS.filter(one => ['action', 'bonus', 'reaction', 'longer'].includes(one.id))
+  const QUALITIES = KINDS.filter(one => !CASTS.includes(one))
+  const ORDERS: DropdownOption[] = [{value: '', label: 'Level'}, {value: 'name', label: 'A to Z'}, {value: 'used', label: 'Recently used'}]
+  const COLUMNS: TableColumn[] = [
+    {key: 'title', label: 'Name', width: 'minmax(9em, 2fr)', sortable: true},
+    {key: 'level', label: 'Level', width: 'minmax(4em, 0.6fr)', sortable: true},
+    {key: 'school', label: 'School', width: 'minmax(6em, 1fr)', sortable: true},
+    {key: 'cast', label: 'Cast time', width: 'minmax(6em, 1fr)'},
+    {key: 'range', label: 'Range', width: 'minmax(5em, 1fr)'},
+    {key: 'duration', label: 'Duration', width: 'minmax(6em, 1fr)'},
+    {key: 'components', label: 'Components', width: 'minmax(5em, 0.8fr)'},
+    {key: 'resolve', label: 'To hit or DC', width: 'minmax(6em, 1fr)'},
+    {key: 'damage', label: 'Damage', width: 'minmax(5em, 1fr)'},
+    {key: 'used', label: 'Last used', width: 'minmax(7em, 1fr)', sortable: true}
+  ]
+
   const level = $derived($query.get('spellLevel') ?? '')
   const kind = $derived($query.get('spellKind') ?? '')
+  const castTime = $derived($query.get('spellCast') ?? '')
+  const caster = $derived($query.get('spellClass') ?? '')
+  const asked = $derived(($query.get('spellSearch') ?? '').trim().toLowerCase())
+  const order = $derived($query.get('spellSort') ?? '')
+  const falling = $derived($query.get('spellOrder') === 'desc')
+  const table = $derived($query.get('layout') === 'table')
   let opened = $state<Record<string, boolean>>({})
 
   const isKind = (spell: CharacterSpell, id: string) =>
@@ -140,14 +166,36 @@
   const spentSlots = $derived(LEVELS.filter(one => (spellcasting.slots_spent?.[one] ?? 0) > 0).map(one => `${spellcasting.slots_spent?.[one]} of level ${one}`).join(', '))
 
   const held = $derived([0, ...LEVELS].filter(one => ($spells ?? []).some(spell => (spell.level ?? 0) === one)))
-  const kinds = $derived(KINDS.filter(one => ($spells ?? []).some(spell => isKind(spell, one.id))))
+  const kinds = $derived(QUALITIES.filter(one => ($spells ?? []).some(spell => isKind(spell, one.id))))
 
+  const shown = $derived(($spells ?? [])
+    .filter(spell => (level === '' || String(spell.level ?? 0) === level) && (!kind || isKind(spell, kind)) && (!castTime || isKind(spell, castTime)) && (!caster || spell.class === caster))
+    .filter(spell => !asked || [spell.title, spell.school, spell.description].some(text => text?.toLowerCase().includes(asked)))
+    .sort((a, b) => {
+      const by = order === 'name' ? a.title.localeCompare(b.title) : order === 'used' ? (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '') : 0
+      return falling ? -by : by
+    }))
   const groups = $derived(
-    held
-      .filter(one => level === '' || String(one) === level)
-      .map(one => ({level: one, entries: ($spells ?? []).filter(spell => (spell.level ?? 0) === one && (!kind || isKind(spell, kind)))}))
+    (order ? [-1] : held)
+      .map(one => ({level: one, entries: shown.filter(spell => one === -1 || (spell.level ?? 0) === one)}))
       .filter(group => group.entries.length)
   )
+  const tableRows = $derived<TableRow[]>(shown.map(spell => {
+    const row = rows.get(spell.spell_id ?? '')
+    return {
+      id: spell.id,
+      title: spell.title,
+      level: spell.level > 0 ? spell.level : 'Cantrip',
+      school: spell.school ?? '',
+      cast: row?.casting_time ?? '',
+      range: row?.range_area ?? '',
+      duration: row?.duration ?? '',
+      components: row?.components.join(', ') ?? '',
+      resolve: getCastLine(spell),
+      damage: spell.damage?.[0] ? renderDamage(spell.damage[0]) : spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : '',
+      used: spell.last_used_at ? getWhenText(spell.last_used_at, $clock) : ''
+    }
+  }))
 
   const casters = $derived($rules.system ? getAppliedItems($inventory, $rules.system).filter(item => item.grants.spells.length > 0) : [])
 
@@ -338,7 +386,7 @@
   }
   const isRitual = (spell: CharacterSpell) => Boolean(spell.ritual || rows.get(spell.spell_id ?? '')?.is_ritual)
 
-  const LIBRARY_CASTS = KINDS.filter(one => ['action', 'bonus', 'reaction', 'longer'].includes(one.id))
+  const LIBRARY_CASTS = CASTS
   let libraryOpen = $state(false)
   const libraryClass = $derived($query.get('libraryClass') ?? '')
   const libraryLevel = $derived($query.get('libraryLevel') ?? '')
@@ -479,19 +527,24 @@
 
 
     <div class="book">
-    <div class="filters">
-        <span class="filter" role="group" aria-label="Show only the level">
-            <Chip on={level === ''} onclick={() => putQuery({spellLevel: null})}>All</Chip>
-            {#each held as one (one)}
-                <Chip on={level === String(one)} onclick={() => putQuery({spellLevel: level === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
-            {/each}
+    <div class="bar">
+        <span class="bar-search">
+            <SearchInput value={$query.get('spellSearch') ?? ''} label="Spell name" placeholder="Search spells" autofocus={Boolean(asked)} onsearch={(next) => putQuery({spellSearch: next || null})} />
         </span>
-        <span class="filter" role="group" aria-label="Show only the kind">
-            <Chip on={kind === ''} onclick={() => putQuery({spellKind: null})}>Any</Chip>
-            {#each kinds as one (one.id)}
-                <Chip on={kind === one.id} onclick={() => putQuery({spellKind: kind === one.id ? null : one.id})}>{one.title}</Chip>
-            {/each}
-        </span>
+        <ToggleGroup label="View">
+            {#snippet actions()}
+                <Dropdown label="Level" glyph="sortnumericup" value={level} options={[{value: '', label: 'All levels'}, ...held.map(one => ({value: String(one), label: one === 0 ? 'Cantrips' : `Level ${one}`}))]} onchange={(next) => putQuery({spellLevel: next || null})} />
+                <Dropdown label="Kind" glyph="blocks" value={kind} options={[{value: '', label: 'Any kind'}, ...kinds.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellKind: next || null})} />
+                <Dropdown label="Cast time" glyph="clock" value={castTime} options={[{value: '', label: 'Any cast time'}, ...CASTS.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellCast: next || null})} />
+                {#if classes.length > 1}
+                    <Dropdown label="Class" glyph="group" value={caster} options={[{value: '', label: 'Every class'}, ...classes.map(one => ({value: one.id, label: one.title}))]} onchange={(next) => putQuery({spellClass: next || null})} />
+                {/if}
+                <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({spellSort: next || null})} />
+                <IconBtn title={falling ? 'Sorted falling: sort rising' : 'Sorted rising: sort falling'} onclick={() => putQuery({spellOrder: falling ? null : 'desc'})}><Glyph name={falling ? 'arrowdown' : 'arrowup'} /></IconBtn>
+            {/snippet}
+            <IconBtn title="Cards" active={!table} onclick={() => putQuery({layout: null}, 'push')}><Glyph name="list" /></IconBtn>
+            <IconBtn title="Table" active={table} onclick={() => putQuery({layout: 'table'}, 'push')}><Glyph name="table" /></IconBtn>
+        </ToggleGroup>
     </div>
 
     <BaseDialog isOpen={Boolean(draft)} onClose={() => (draft = null)} title={draft?.id ? `Edit ${draft.title || 'the spell'}` : 'Add a spell'} width="56rem">
@@ -645,10 +698,13 @@
         <span class="note" role="status">{note}</span>
     {/if}
 
+    {#if table}
+        <Table columns={COLUMNS} rows={tableRows} emptyMessage={($spells ?? []).length ? 'No spells match.' : 'No spells yet.'} onrow={(row) => (opened = {...opened, [row.id]: !opened[row.id]})} />
+    {:else}
     <div class="list">
         <span class="list-acts"><IconBtn title="Add a spell" onclick={openBlank}><Glyph name="add" /></IconBtn></span>
         {#each groups as group (group.level)}
-            <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
+            <Section title={group.level === -1 ? 'Spells' : group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
             <ul>
                 {#each group.entries as spell (spell.id)}
                     {@const open = getOpenSlots(spell)}
@@ -789,6 +845,7 @@
             </Section>
         {/each}
     </div>
+    {/if}
 
     <Section title="Spell library">
         {#snippet actions()}
@@ -1054,6 +1111,25 @@
 
     .library .note {
         margin: 0;
+    }
+
+    .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        min-width: 0;
+    }
+
+    .bar-search {
+        display: flex;
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+
+    .bar-search > :global(*) {
+        flex: 1;
+        min-width: 0;
     }
 
     .filters {
