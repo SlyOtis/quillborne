@@ -119,6 +119,42 @@
     | 'cube'
     | 'bestiary'
 
+  /** The one glyph of each action, used by every icon button that does it, so the same action never wears two glyphs. */
+  export const ACTION_GLYPHS = {
+    add: 'add',
+    remove: 'remove',
+    close: 'close',
+    edit: 'edit',
+    confirm: 'check',
+    save: 'save',
+    back: 'back',
+    open: 'forward',
+    run: 'play',
+    share: 'share',
+    settings: 'gear',
+    revert: 'revert',
+    fold: 'fold',
+    unfold: 'unfold',
+    search: 'search',
+    roll: 'dice',
+    use: 'bolt',
+    upload: 'upload',
+    export: 'export',
+    copy: 'copy',
+    link: 'link',
+    pin: 'mappin',
+    seat: 'userplus',
+    unseat: 'userminus',
+    give: 'gift',
+    split: 'scale',
+    more: 'more',
+    signout: 'signout',
+    reveal: 'reveal',
+    conceal: 'conceal'
+  } as const satisfies Record<string, GlyphName>
+
+  export type GlyphAction = keyof typeof ACTION_GLYPHS
+
   export function getMimeGlyph(mimeType: string): GlyphName {
     if (mimeType.startsWith('image/')) return 'picture'
     if (mimeType.startsWith('video/')) return 'play'
