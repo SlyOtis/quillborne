@@ -20,6 +20,7 @@
   import CampaignMembers from '$components/campaign/CampaignMembers.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Button from '$components/ui/Button.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
@@ -208,12 +209,12 @@
         <p class="camp-hero-lede">{campaign.description}</p>
       {/if}
       <div class="camp-hero-acts">
-        <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+        <Button variant={isDm ? 'secondary' : 'primary'} title="Forge a new character for this campaign" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name={ACTION_GLYPHS.add} />New character</Button>
         {#if isDm}
-          <IconBtn title="Run an encounter" onclick={() => openTab('encounter')}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+          <Button title="Run an encounter" onclick={() => openTab('encounter')}><Glyph name={ACTION_GLYPHS.run} />Encounter</Button>
         {/if}
-        <IconBtn title="Open the maps" onclick={() => openTab('maps')}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
-        <IconBtn title={tab === 'players' ? 'Back to the overview' : 'Players'} active={tab === 'players'} onclick={() => openTab(tab === 'players' ? 'overview' : 'players')}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
+        <Button variant="secondary" title="Open the maps" onclick={() => openTab('maps')}><Glyph name={ACTION_GLYPHS.open} />Maps</Button>
+        <Button variant="secondary" title={tab === 'players' ? 'Back to the overview' : 'The players at this table'} onclick={() => openTab(tab === 'players' ? 'overview' : 'players')}><Glyph name={ACTION_GLYPHS.seat} />{tab === 'players' ? 'Overview' : 'Players'}</Button>
       </div>
     </div>
   </header>
