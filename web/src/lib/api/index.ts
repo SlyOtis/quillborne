@@ -329,8 +329,6 @@ export const putCharacterSources = (characterId: string, sources: string[]) =>
 export const getCharacterSources = (characterId: string) =>
   getData<string[]>(getApi().get('/api/character/{id}/sources', { path: { id: characterId } })).catch((error) => getAbsent(error, [] as string[]))
 
-export const getVehicles = (campaignId?: string) => getData<Vehicle[]>(getApi().get('/api/vehicle', { query: { owner_id: campaignId || undefined } }))
-
 export const getVehicle = (vehicleId: string) =>
   getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId } })).catch((error) => getAbsent(error, null))
 
@@ -339,10 +337,18 @@ export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle 
     console.error('Vehicle did not load:', error)
   )
 
-export const getCampaignVehiclesStream = (campaignId: string, onChange: (vehicles: Vehicle[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'vehicle', () => getVehicles(campaignId), onChange, (error) =>
-    console.error('Campaign vehicles did not load:', error)
-  )
+/** The vehicles a campaign keeps, or every vehicle the player reads when the name is empty, held by the query cache; waits while the campaign is null. */
+export const getVehiclesQuery = (campaignId: () => string | null) =>
+  getQueries()
+    .useQuery('get', '/api/vehicle', (skip) => {
+      const id = campaignId()
+      return id === null ? skip : { query: { owner_id: id || undefined } }
+    })
+    .narrow<Vehicle[]>()
+
+/** Refetches the vehicle lists on the stream as a campaign's vehicles change. */
+export const getCampaignVehiclesQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'vehicle', '/api/vehicle')
 
 export const postVehicle = (fields: VehicleFields) => getData<Vehicle>(getApi().post('/api/vehicle', { body: fields }))
 

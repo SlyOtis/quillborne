@@ -1,7 +1,7 @@
 <script lang="ts">
   import { takeGuardRow } from "$lib/guard";
   import * as api from '$lib/api'
-  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
+  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesQueryStream, getCharacter, getVehiclesQuery, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character, UserPreferences } from '$lib/api/types'
   import { getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from "$lib/dialogs/theme";
   import PlainBox from "$character-sheet/PlainBox.svelte";
@@ -103,9 +103,14 @@
     if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
 
+  const fleetRead = getVehiclesQuery(() => campaign?.id ?? null);
+
   $effect(() => {
-    if (!campaign) return;
-    return getCampaignVehiclesStream(campaign.id, (vehicles) => (fleet = vehicles.length));
+    if (campaign && fleetRead.status.value === 'success') fleet = fleetRead.data.value.length;
+  });
+
+  $effect(() => {
+    if (campaign) return getCampaignVehiclesQueryStream(campaign.id);
   });
 
   $effect(() => {
