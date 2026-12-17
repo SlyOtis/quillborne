@@ -87,7 +87,7 @@
   .dnd-section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-4);
     min-width: 0;
   }
 
