@@ -41,7 +41,7 @@
 </script>
 
 {#snippet row(label: string, hints: string[], chosen = 0)}
-  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span></span>
+  <span class="dnd-setting-title">{label}</span><span class="dnd-setting-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span>
 {/snippet}
 
 <BaseDialog bind:isOpen title="Appearance" description="Choose how Quillborne looks and reads; each choice takes hold the moment you make it." width="min(30rem, 94vw)">
@@ -68,37 +68,45 @@
 
     <section class="set-part" aria-labelledby="look-reading">
       <h3 class="set-head" id="look-reading">Reading</h3>
-      <div class="set-row">
+      <div class="dnd-setting">
         {@render row('Text size', ['Every word and figure in the app'])}
-        <Dropdown
-          id="look-text"
-          label="Text size"
-          value={display.text}
-          options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
-          onchange={(next) => putDisplay({ text: next as Display['text'] })}
-        />
+        <div class="dnd-setting-control">
+          <Dropdown
+            id="look-text"
+            label="Text size"
+            value={display.text}
+            options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
+            onchange={(next) => putDisplay({ text: next as Display['text'] })}
+          />
+        </div>
       </div>
     </section>
 
     <section class="set-part" aria-labelledby="look-marks">
       <h3 class="set-head" id="look-marks">Marks and motion</h3>
-      <div class="set-row">
+      <div class="dnd-setting">
         {@render row('Flourishes', ['The leaf corners and the vine rails'])}
-        <Switch label="Flourishes" on={display.flourish} onchange={(next) => putDisplay({ flourish: next })} />
+        <div class="dnd-setting-control">
+          <Switch label="Flourishes" on={display.flourish} onchange={(next) => putDisplay({ flourish: next })} />
+        </div>
       </div>
-      <div class="set-row">
+      <div class="dnd-setting">
         {@render row('Motion', ['Fades, slides and hover changes'])}
-        <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
+        <div class="dnd-setting-control">
+          <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
+        </div>
       </div>
-      <div class="set-row">
+      <div class="dnd-setting">
         {@render row('Layout', SHEET_LAYOUTS.map((one) => one.note), SHEET_LAYOUTS.findIndex((one) => one.id === $sheetLayout))}
-        <ToggleGroup label="Sheet layout">
-          {#each SHEET_LAYOUTS as one (one.id)}
-            <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-              <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
-            </IconBtn>
-          {/each}
-        </ToggleGroup>
+        <div class="dnd-setting-control">
+          <ToggleGroup label="Sheet layout">
+            {#each SHEET_LAYOUTS as one (one.id)}
+              <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+                <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+              </IconBtn>
+            {/each}
+          </ToggleGroup>
+        </div>
       </div>
     </section>
   </div>
@@ -130,49 +138,6 @@
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-faint);
-  }
-
-  .set-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: var(--space-3);
-    min-width: 0;
-    padding-block: var(--space-1);
-  }
-
-  .set-words {
-    display: contents;
-  }
-
-  .set-row > .set-words > .set-label {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .set-row > .set-words > .set-hint {
-    display: grid;
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .set-row > .set-words > .set-hint > * {
-    grid-area: 1 / 1;
-  }
-
-  .set-row > .set-words > .set-hint > [aria-hidden='true'] {
-    visibility: hidden;
-  }
-
-  .set-row > :global(:not(.set-words)) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .set-label {
-    font-size: var(--text-sm);
-    color: var(--ink);
   }
 
   .set-hint {

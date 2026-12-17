@@ -304,6 +304,7 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
+- **Setting** (`.dnd-setting`): a settings row as one grid, the title (`.dnd-setting-title`) in `--ink` at `--text-sm` over its hint (`.dnd-setting-hint`) in `--ink-faint` at `--text-xs`, and the control (`.dnd-setting-control`) at the end of the title's line. A hint that follows the choice stacks every choice's words in its one cell with all but the chosen hidden, so it keeps the height of the longest and switching moves neither the title nor the control.
 
 ### Section
 A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
