@@ -456,8 +456,14 @@ func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb 
 		answer = map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(payload)}}
 	}
 	responses := map[string]any{fmt.Sprint(status): map[string]any{"description": http.StatusText(status), "content": answer}}
-	if !op.bare {
-		responses["default"] = map[string]any{"description": "Error", "content": map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(nil)}}}
+	refused := map[string]any{"description": "Error", "content": map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(nil)}}}
+	switch {
+	case op.bare:
+	case op.stream || op.blob:
+		responses["4XX"] = refused
+		responses[fmt.Sprint(http.StatusInternalServerError)] = refused
+	default:
+		responses["default"] = refused
 	}
 	operation["responses"] = responses
 	return path, operation
