@@ -13,6 +13,7 @@
     loading = false,
     title,
     label,
+    expanded,
     rarity,
     image = '',
     onclick,
@@ -36,6 +37,8 @@
     title?: string
     /** The accessible name, for when the words alone do not say what is pressed; it holds the words. */
     label?: string
+    /** Says whether what the button opens is open, for a button that shows and hides a region. */
+    expanded?: boolean
     /** Writes the words in the tone of their rarity. */
     rarity?: Rarity
     /** A round picture before the words, drawn with no ground behind it. */
@@ -52,6 +55,7 @@
   {form}
   {title}
   aria-label={label}
+  aria-expanded={expanded}
   class="dnd-button dnd-button-{variant} dnd-button-{size}"
   class:dnd-button-fill={fill}
   class:dnd-button-loading={loading}

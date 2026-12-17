@@ -2,7 +2,6 @@
   import { fixtureGroup } from '$lib/nimap'
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
   import Row from '$components/ui/Row.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     editor
@@ -26,7 +25,11 @@
   }
 </script>
 
-<Section title="Furniture" note={String(fixtures.length)}>
+<section class="dnd-fixtures-section-part">
+  <header class="dnd-fixtures-section-head">
+    <h3 class="dnd-heading">Furniture</h3>
+    <span class="dnd-fixtures-section-note">{fixtures.length}</span>
+  </header>
   <div class="dnd-fixtures-section">
     {#if !fixtures.length}
       <p class="dnd-fixtures-section-hint">Nothing traced yet.</p>
@@ -35,7 +38,7 @@
       <Row title={group.name} mark={String(group.ids.length)} on={group.ids.every(id => selected.has(id))} onclick={e => pick(group.ids, e.shiftKey)} />
     {/each}
   </div>
-</Section>
+</section>
 
 <style>
   .dnd-fixtures-section {
@@ -48,5 +51,22 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
+  }
+
+  .dnd-fixtures-section-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dnd-fixtures-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dnd-fixtures-section-note {
+    font-size: var(--text-xs);
+    color: var(--ink-faint);
   }
 </style>

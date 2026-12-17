@@ -1087,3 +1087,17 @@ input::placeholder,
 textarea::placeholder {
   color: var(--ink-faint);
 }
+
+svg[data-glyph='chevrondown'] {
+  transition: transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[aria-expanded='true'] svg[data-glyph='chevrondown'] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg[data-glyph='chevrondown'] {
+    transition: none;
+  }
+}

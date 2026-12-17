@@ -134,8 +134,7 @@
     share: 'share',
     settings: 'gear',
     revert: 'revert',
-    fold: 'fold',
-    unfold: 'unfold',
+    fold: 'chevrondown',
     search: 'search',
     roll: 'dice',
     use: 'bolt',
@@ -168,6 +167,7 @@
 <svg
   class="dnd-glyph"
   {...attrs}
+  data-glyph={name}
   aria-hidden="true"
   focusable="false"
 >

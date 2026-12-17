@@ -5,7 +5,6 @@
   import {getGlossaryEntry} from "$lib/rules/sheet";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
-  import Section from "$components/ui/Section.svelte";
   import Definition from "./Definition.svelte";
 
   const {proficients, info} = getContext<CharacterContext>('character')
@@ -30,7 +29,9 @@
 </script>
 
 <div class="root dnd-frame">
-<Section title="Proficiencies">
+    <header class="head">
+        <h3 class="dnd-heading">Proficiencies</h3>
+    </header>
     <dl class="dnd-facts">
         {#each rows as row (row.id)}
             <dt>{row.title}</dt>
@@ -42,7 +43,6 @@
             </dd>
         {/each}
     </dl>
-</Section>
 </div>
 
 {#if shown}
@@ -55,6 +55,13 @@
         padding: var(--space-5);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
     }
 
     .term {

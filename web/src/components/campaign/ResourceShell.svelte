@@ -722,8 +722,8 @@
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
-    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} />
+    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} expanded={tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
+      <Glyph name={ACTION_GLYPHS.fold} />
     </IconBtn>
   {/if}
 {/snippet}
