@@ -369,6 +369,46 @@ func TestAnAttachmentIsOwnedByTheCampaignOfItsRow(t *testing.T) {
 	}
 }
 
+func TestAnAttachmentPutOnARowIsOwnedByTheCampaignOfItsRow(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postDocument(t, dungeonMaster, "Map notes", campaignID)
+	params := map[string]string{"id": mapID}
+	link := `{"object_type":"campaign","object_id":"` + campaignID + `"}`
+	if status, _ := call(t, player, http.MethodPut, "/api/asset/"+mapID+"/object", link, params, handler.PutObjectAsset); status != http.StatusForbidden {
+		t.Fatalf("a seated player put an attachment on a campaign they cannot write: %d", status)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/api/asset/"+mapID+"/object", link, params, handler.PutObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PutObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != campaignID {
+		t.Fatalf("an attachment put on a campaign is owned by %v, not the campaign %s", owner, campaignID)
+	}
+	linkID := id(t, answer)
+	status, answer = call(t, player, http.MethodGet, "/api/asset/object?object_type=campaign&object_id="+campaignID, "", nil, handler.GetObjectAssets)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused the campaign's attachments: %d", status)
+	}
+	if owner := found(t, answer, linkID)["owner_id"]; owner != campaignID {
+		t.Fatalf("the campaign's attachment is listed as owned by %v, not the campaign %s", owner, campaignID)
+	}
+
+	ownID := postDocument(t, player, "Sketch", "")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's notes"}`)
+	page := `{"object_type":"resource","object_id":"` + pageID + `"}`
+	status, answer = call(t, player, http.MethodPut, "/api/asset/"+ownID+"/object", page, map[string]string{"id": ownID}, handler.PutObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PutObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != os.Getenv("SERVER_OWNER_ID") {
+		t.Fatalf("an attachment put on a player's own page is owned by %v, not the server owner", owner)
+	}
+}
+
 func TestAnAssetMovesOnlyWithinItsOwnTree(t *testing.T) {
 	requireBlob(t)
 	ensureProfile(t, dungeonMaster, "testy@quillborne.local")

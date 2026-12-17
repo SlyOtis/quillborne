@@ -328,6 +328,48 @@ func TestAPageIsReadByThoseItIsSharedWith(t *testing.T) {
 	}
 }
 
+func postGrant(t *testing.T, actor, holder uuid.UUID, name, objectID string, access sdb.ClaimAccess) {
+	t.Helper()
+	mask := fmt.Sprint(int(access))
+	status, made := call(t, actor, http.MethodPost, "/api/claim", `{"name":"`+name+`","access":`+mask+`}`, nil, handler.PostClaim)
+	if status != http.StatusCreated {
+		t.Fatalf("PostClaim: %d %+v", status, made.Error)
+	}
+	params := map[string]string{"id": id(t, made)}
+	if status, answer := call(t, actor, http.MethodPost, "/", `{"object_type":"resource","object_id":"`+objectID+`","access":`+mask+`}`, params, handler.PostClaimObject); status != http.StatusCreated {
+		t.Fatalf("PostClaimObject: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, actor, http.MethodPost, "/", `{"user_id":"`+holder.String()+`"}`, params, handler.PostClaimUser); status != http.StatusCreated {
+		t.Fatalf("PostClaimUser: %d %+v", status, answer.Error)
+	}
+}
+
+func TestAPageIsSharedByTheHoldersOfItsOwnerClaimAlone(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's ledger"}`)
+	params := map[string]string{"id": pageID}
+	share := `{"share_users":["` + dungeonMaster.String() + `"]}`
+
+	postGrant(t, player, dungeonMaster, "Ledger writers", pageID, sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Pip's ledger, amended"}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("a holder of the write claim was refused an edit: %d %+v", status, answer.Error)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", share, params, handler.PutResource)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Only the owner shares a page" {
+		t.Fatalf("a writer who does not hold the owner claim shared the page: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, player, http.MethodPut, "/", share, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the page's owner was refused sharing it: %d %+v", status, answer.Error)
+	}
+
+	postGrant(t, player, dungeonMaster, "Ledger keepers", pageID, sdb.ACCESS_OWNER|sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("a holder of the owner claim was refused sharing the page: %d %+v", status, answer.Error)
+	}
+}
+
 func TestALiveEditNeedsWriteOnItsPage(t *testing.T) {
 	requireStack(t)
 	ensureProfile(t, player, "pip@quillborne.local")
