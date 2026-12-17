@@ -616,7 +616,7 @@
                 {#each groups as group (group.key)}
                     {@const folds = $rollView.grouped && group.items.length > 1}
                     {@const open = !folds || opened.includes(group.key)}
-                    <li class="run" class:run-own={group.author === getAuthor().author_name}>
+                    <li class="run">
                         {#if group.author}
                             <span class="run-author">{group.author}</span>
                         {/if}
@@ -729,15 +729,12 @@
 </BaseDialog>
 
 <Drawer bind:open={detailOpen} title={detailName}>
-    {#snippet head()}
-        <span class="detail-head">
-            <h2 class="detail-name">{detailName}</h2>
-            {#if detail}
-                <IconBtn title={detail.kind === 'page' ? `Open ${detailName} in Scribe` : `Open ${detail.map.title} on ${detailName}`} tone="ink" onclick={openDetail}>
-                    <Glyph name="opennew" />
-                </IconBtn>
-            {/if}
-        </span>
+    {#snippet actions()}
+        {#if detail}
+            <IconBtn title={detail.kind === 'page' ? `Open ${detailName} in Scribe` : `Open ${detail.map.title} on ${detailName}`} tone="ink" onclick={openDetail}>
+                <Glyph name="opennew" />
+            </IconBtn>
+        {/if}
     {/snippet}
     {#if detail?.kind === 'page'}
         <div class="detail">
@@ -854,29 +851,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-    }
-
-    .detail-head {
-        display: flex;
-        flex: 1;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-    }
-
-    .detail-name {
-        flex: 1;
-        min-width: 0;
-        margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-lg);
-        font-weight: 600;
-        letter-spacing: var(--tracking-tight);
-        color: var(--ink);
     }
 
     .detail-map {
@@ -1207,10 +1181,6 @@
         color: var(--ink);
     }
 
-    .run-own .run-author {
-        color: var(--metal);
-    }
-
     .run-items {
         display: flex;
         flex-direction: column;
@@ -1261,8 +1231,8 @@
 
     .tray-foot {
         display: grid;
-        grid-auto-flow: column;
-        justify-content: end;
+        flex: 1 1 100%;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
         gap: var(--space-2);
     }
 
