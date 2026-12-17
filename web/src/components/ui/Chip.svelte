@@ -12,7 +12,6 @@
     rarity,
     title,
     onclick,
-    title,
     action,
     children
   }: {
@@ -32,8 +31,6 @@
     title?: string
     /** Runs when the chip is pressed. */
     onclick?: (event: MouseEvent) => void
-    /** Native tooltip text, saying what pressing the chip does. */
-    title?: string
     /** An `IconBtn` set at the end of the chip, filling the chip's height; given, the chip is a mark and the button is what is pressed. */
     action?: Snippet
     /** The word the chip carries. */
@@ -66,7 +63,6 @@
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
     aria-pressed={on}
-    {title}
     {onclick}
   >
     {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} /></span>{/if}
