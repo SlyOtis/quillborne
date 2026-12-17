@@ -542,7 +542,7 @@
             <div class="gearside">
                 {#if worn.length && picked}
                 <div class="slotpanel dnd-panel dnd-frame">
-                    <h3 class="gh"><Glyph name={(picked.slot.glyph ?? 'armor') as GlyphName} />{picked.slot.title}</h3>
+                    <Section title={picked.slot.title}>
                     {#each picked.items as item (item.id)}
                         <div class="slotpanel-item">
                             <button type="button" class="slotpanel-name" class:slotpanel-name-attuned={Boolean(item.attunement?.attuned)} onclick={() => openDrawer(item)}>{item.title}</button>
@@ -557,11 +557,12 @@
                     {:else}
                         <p class="slotpanel-empty">Nothing worn here.</p>
                     {/each}
+                    </Section>
                 </div>
                 {/if}
                 {#if worn.length || gear.length}
                 <div class="worn dnd-frame">
-                    <h3 class="gh"><Glyph name="character" />Equipped</h3>
+                    <Section title="Equipped">
                     {#if worn.length}
                         {#each worn as one, at (one.slot.id)}
                             {@const names = one.items.map(item => item.title).join(', ')}
@@ -587,6 +588,7 @@
                             </button>
                         {/each}
                     {/if}
+                    </Section>
                 </div>
                 {/if}
                 {#if $rules.system}
@@ -1178,18 +1180,15 @@
 {#snippet group(id: string, title: string, items: InventoryItem[], load: string, glyph: GlyphName, store?: InventoryItem)}
     {@const shut = folded.includes(id)}
     <section class="group" aria-label={title}>
-        <h3 class="gh">
-            <Glyph name={glyph} />
-            {#if store}
-                <Button variant="plain" size="sm" rarity={store.rarity} label="Show {store.title}" onclick={() => openDrawer(store)}>{title}</Button>
-            {:else}
-                {title}
-            {/if}
-            <span class="gh-note">{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}</span>
-            <IconBtn title="{shut ? 'Show' : 'Hide'} what is in {title}" tone="ink" expanded={!shut} onclick={() => putFolded(id)}>
+        <Section {title} note="{items.length} · {getWeight(items)} lb{load ? ` · ${load}` : ''}">
+            {#snippet actions()}
+                {#if store}
+                    <IconBtn title="Show {store.title}" tone="ink" onclick={() => openDrawer(store)}><Glyph name={glyph} /></IconBtn>
+                {/if}
+                <IconBtn title="{shut ? 'Show' : 'Hide'} what is in {title}" tone="ink" expanded={!shut} onclick={() => putFolded(id)}>
                 <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
             </IconBtn>
-        </h3>
+            {/snippet}
         <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut}>
             <div>
                 <ul class="cards">
@@ -1199,6 +1198,7 @@
                 </ul>
             </div>
         </div>
+        </Section>
     </section>
 {/snippet}
 
@@ -1228,16 +1228,6 @@
 
     .gh > :global(.dnd-glyph) {
         color: var(--metal);
-    }
-
-    .gh-note {
-        flex: 1 1 auto;
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        font-weight: 500;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-faint);
     }
 
     .geartop {
@@ -1424,11 +1414,6 @@
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-    }
-
-    .group > .gh {
-        padding-block-end: var(--space-1);
-        background: linear-gradient(90deg, var(--metal), transparent) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .cards {

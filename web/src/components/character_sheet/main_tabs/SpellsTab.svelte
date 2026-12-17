@@ -819,7 +819,7 @@
                 </span>
             </div>
             {#each libraryGroups as group (group.level)}
-                <span class="dnd-label">{group.level === 0 ? 'Cantrips' : `Level ${group.level}`} · {group.entries.length}</span>
+                <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={String(group.entries.length)}>
                 <ul>
                     {#each group.entries as one (one.id)}
                         {@const locked = isLocked(one)}
@@ -841,6 +841,7 @@
                         </li>
                     {/each}
                 </ul>
+                </Section>
             {:else}
                 <span class="note">{reached.length ? 'Nothing in the library matches.' : 'No spells to show.'}</span>
             {/each}
