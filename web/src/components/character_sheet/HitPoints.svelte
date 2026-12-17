@@ -206,9 +206,8 @@
     padding: 0 var(--space-1);
     background: none;
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.1;
     color: var(--ink-dim);
   }
@@ -219,7 +218,7 @@
 
   .vitals-now {
     font-size: min(var(--text-2xl), 16cqi);
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 
@@ -230,6 +229,7 @@
   }
 
   .vitals-word {
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -264,7 +264,6 @@
 
   .vitals-change-figure {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
     font-weight: 700;
     color: var(--ink);
@@ -289,9 +288,8 @@
 
   .vitals-dice-figure {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }

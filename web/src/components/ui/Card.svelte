@@ -271,8 +271,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'medallion body';
     align-items: center;
-    column-gap: var(--space-4);
-    padding: var(--space-4);
+    column-gap: var(--space-2);
+    padding: var(--space-3);
   }
 
   .dnd-card-tile {
@@ -380,9 +380,7 @@
 
   .dnd-card-initial {
     font-family: var(--font-display);
-    font-style: italic;
-    font-variation-settings: var(--font-flourish-axes);
-    font-weight: 600;
+    font-weight: 700;
     color: var(--metal-bright);
   }
 
@@ -442,11 +440,10 @@
 
   .dnd-card-title {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     line-height: 1.25;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;

@@ -30,7 +30,7 @@ Used live during play, where a roll, a hit point change or a spell slot must be 
 
 ## Brand Commitments
 
-The visual world is a book in a lamplit room, applied everywhere including sign-in and dialogs: clean, warm and minimal, a forest night ground, candle gold for what matters, Fraunces names over Figtree controls, surfaces told apart by tone, and a light fantasy touch of small marks borrowed from old maps and manuscripts. The sheet's dense data stays readable first; the touch sits beside it, never over it.
+The visual world is a book in a lamplit room, applied everywhere including sign-in and dialogs: clean, warm and minimal, a forest night ground, candle gold for what matters, Cinzel small-caps names and figures over Inter controls, Source Serif 4 for long reading, surfaces told apart by tone, and a light fantasy touch of small marks borrowed from old maps and manuscripts. The sheet's dense data stays readable first; the touch sits beside it, never over it.
 
 ## Evidence on Hand
 

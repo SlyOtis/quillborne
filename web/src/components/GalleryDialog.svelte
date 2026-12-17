@@ -282,7 +282,7 @@
   .gallery-count,
   .gallery-scale {
     font-family: var(--font-figures);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     font-size: var(--text-sm);
     white-space: nowrap;

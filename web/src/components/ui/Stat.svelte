@@ -179,8 +179,6 @@
 
   .dnd-stat-shield .dnd-stat-label {
     order: -1;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     color: var(--ink-faint);
   }
 
@@ -211,10 +209,10 @@
 
   .dnd-stat-value {
     font-family: var(--font-figures);
-    font-size: min(2em, 30cqi);
-    font-weight: 600;
+    font-size: min(var(--text-2xl), 30cqi);
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     line-height: 1.05;
     color: var(--ink);
     transition: color var(--speed) var(--ease);
@@ -239,13 +237,13 @@
   }
 
   .dnd-stat-sub {
-    font-size: 0.8em;
+    font-size: var(--text-sm);
     line-height: 1.2;
     color: var(--ink-faint);
   }
 
   .dnd-stat-over {
-    font-size: 0.8em;
+    font-size: var(--text-sm);
     font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
@@ -256,7 +254,8 @@
     display: flex;
     justify-content: center;
     max-width: 100%;
-    font-size: min(0.8em, 11cqi);
+    font-family: var(--font-display);
+    font-size: min(var(--text-xs), 11cqi);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
@@ -277,8 +276,8 @@
     padding: 0.125em 1em;
     background: var(--stat-rule) top / 100% var(--border-hair) no-repeat, var(--stat-rule) bottom / 100% var(--border-hair) no-repeat;
     font-family: var(--font-figures);
-    font-size: 0.9em;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-caps);
     line-height: 1.5;

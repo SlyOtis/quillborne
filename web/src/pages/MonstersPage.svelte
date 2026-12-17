@@ -452,11 +452,11 @@
             <section class="lair-group" aria-label="Figures">
               <header class="lair-head"><h3 class="dnd-heading lair-shelf-name">Figures</h3></header>
               <div class="lair-shelf">
-                <Field id="lair-ac-min" label="Armor class" inline>
+                <Field id="lair-ac-min" label="Armor class" layout="inline">
                   <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
                   <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
                 </Field>
-                <Field id="lair-hp-min" label="Average hit points" inline>
+                <Field id="lair-hp-min" label="Average hit points" layout="inline">
                   <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
                   <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
                 </Field>
@@ -774,10 +774,9 @@
 
   .lair-title {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
     text-decoration: underline transparent;
     text-decoration-thickness: var(--border-hair);
@@ -844,9 +843,8 @@
 
   .lair-cr {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }

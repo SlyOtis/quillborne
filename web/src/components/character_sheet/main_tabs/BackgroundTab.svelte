@@ -172,9 +172,18 @@
 {/snippet}
 
 {#snippet notes()}
-    <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
-        <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
-    </Field>
+    <MarBlockEditor
+        value={$info.notes ?? ''}
+        placeholder="What you write down at the table, or press slash for a block"
+        {slashCommands}
+        {createPoll}
+        readonlyDisplay="block"
+        onchange={putNotes}
+        searchMentions={seek}
+        requestMedia={getMedia}
+        uploadFile={postMedia}
+        openAsset={getAssetTab}
+    />
 {/snippet}
 
 <div class="dnd-story">
@@ -237,24 +246,23 @@
     </div>
     <div class="dnd-story-side">
         <Section title="Traits">
-            <dl class="dnd-story-traits">
-                <div class="dnd-story-trait">
-                    <dt><label for="character-alignment">Alignment</label></dt>
-                    <dd><input id="character-alignment" class="dnd-story-trait-value" value={$info.alignment ?? ''} placeholder="Neutral Good" title="Written after the class under the name" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} /></dd>
-                </div>
+            <div class="dnd-story-traits">
+                <Field label="Alignment" id="character-alignment" layout="column">
+                    <input id="character-alignment" value={$info.alignment ?? ''} placeholder="Neutral Good" title="Written after the class under the name" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} />
+                </Field>
                 {#each $background.additional ?? [] as additional (additional.title)}
-                    <div class="dnd-story-trait">
+                    <dl class="dnd-story-trait">
                         <dt>{additional.type}</dt>
                         <dd>
                             <b>{additional.title}</b>
                             {#if additional.description}<span>{additional.description}</span>{/if}
                         </dd>
-                    </div>
+                    </dl>
                 {/each}
-            </dl>
+            </div>
         </Section>
         <Section title="Notes">
-            <div class="dnd-story-notes">
+            <div class="dnd-story-notes" id="character-notes">
                 {@render notes()}
             </div>
         </Section>
@@ -325,9 +333,9 @@
     .dnd-story-text {
         --mar-block-inset: 0;
         --mar-block-pad-x: 0;
-        max-width: 80ch;
+        max-width: 68ch;
         font-family: var(--font-prose);
-        font-size: var(--text-md);
+        font-size: var(--text-lg);
         line-height: 1.7;
     }
 
@@ -336,26 +344,24 @@
     }
 
     .dnd-story-traits {
-        display: flex;
-        flex-direction: column;
-        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 0.3fr) minmax(0, 1fr);
+        row-gap: var(--space-2);
     }
 
     .dnd-story-trait {
         display: grid;
-        grid-template-columns: minmax(0, 0.3fr) minmax(0, 1fr);
-        gap: var(--space-3);
-        padding-block: var(--space-3);
-        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
-    }
-
-    .dnd-story-trait:last-child {
-        background: none;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        column-gap: var(--space-3);
+        margin: 0;
+        padding-block-start: var(--space-2);
+        background: var(--rule-fade) top / 100% var(--border-hair) no-repeat;
     }
 
     .dnd-story-trait dt {
         padding-block-start: var(--space-0);
-        font-family: var(--font-body);
+        font-family: var(--font-display);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
@@ -371,29 +377,6 @@
         font-size: var(--text-sm);
         line-height: 1.55;
         color: var(--ink-dim);
-    }
-
-    .dnd-story-trait-value {
-        inline-size: 100%;
-        min-width: 0;
-        padding: 0;
-        border: none;
-        border-radius: var(--radius-sm);
-        background: none;
-        font: inherit;
-        font-weight: 600;
-        color: var(--ink);
-        transition: background-color var(--speed) var(--ease);
-    }
-
-    .dnd-story-trait-value::placeholder {
-        color: var(--ink-faint);
-    }
-
-    .dnd-story-trait-value:hover,
-    .dnd-story-trait-value:focus {
-        outline: none;
-        background: var(--ground-veil);
     }
 
     .dnd-story-trait dd b {
@@ -646,8 +629,10 @@
     }
 
 
-    .dnd-story-notes :global(textarea) {
-        font-family: var(--font-prose);
+    .dnd-story-notes {
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
     }
 
     @container page (max-width: 900px) {

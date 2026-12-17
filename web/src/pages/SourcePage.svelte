@@ -159,10 +159,9 @@
   .source-name {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-3xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     line-height: 1.1;
     color: var(--ink);
     overflow-wrap: anywhere;
@@ -194,6 +193,7 @@
   }
 
   .source-fact dt {
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -204,9 +204,8 @@
   .source-fact dd {
     margin: 0;
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--ink);
   }
@@ -239,19 +238,18 @@
   .source-trait-name {
     margin: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }
 
   .source-trait-note {
     margin: 0;
     max-width: var(--size-read-max);
-    font-family: var(--font-prose);
-    font-size: var(--text-sm);
-    line-height: 1.65;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: 1.6;
     color: var(--ink-dim);
     overflow-wrap: anywhere;
   }
@@ -267,7 +265,7 @@
     max-width: var(--size-read-max);
     margin: 0;
     font-family: var(--font-prose);
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     line-height: 1.7;
     color: var(--ink);
     overflow-wrap: anywhere;

@@ -248,10 +248,9 @@
     flex: 1;
     min-width: 0;
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-lg);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     line-height: 1.2;
     color: var(--ink);
   }
@@ -311,7 +310,6 @@
 
   .dnd-catalog-initial {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
     font-weight: 600;
     color: var(--metal);

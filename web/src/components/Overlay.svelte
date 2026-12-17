@@ -609,13 +609,12 @@
     position: absolute;
     color: var(--ink);
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-size: 1.4em;
     font-weight: 600;
     transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     transform-origin: center;
     white-space: nowrap;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: var(--tracking-wide);
     user-select: none;
   }
   

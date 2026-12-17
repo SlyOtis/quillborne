@@ -3,7 +3,7 @@
 
   const {
     title,
-    tone = 'metal',
+    tone,
     frame = 'none',
     active = false,
     expanded,
@@ -38,7 +38,7 @@
 
 <button
   type="button"
-  class="dnd-iconbtn dnd-iconbtn-{tone} dnd-iconbtn-{frame}"
+  class="dnd-iconbtn {tone ? `dnd-iconbtn-${tone}` : ''} dnd-iconbtn-{frame}"
   class:dnd-iconbtn-on={active}
   class:dnd-iconbtn-counted={count !== undefined}
   aria-pressed={active || undefined}
@@ -72,7 +72,7 @@
     background: none;
     color: var(--icon-tone);
     cursor: pointer;
-    --icon-tone: var(--metal);
+    --icon-tone: var(--ink);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
@@ -93,7 +93,7 @@
   }
 
   .dnd-iconbtn-ink {
-    --icon-tone: var(--ink-dim);
+    --icon-tone: var(--ink-faint);
   }
 
   .dnd-iconbtn > :global(svg) {
@@ -104,19 +104,15 @@
   }
 
   .dnd-iconbtn > :global(svg) {
-    transition: filter var(--speed) var(--ease), transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-iconbtn:hover:not(:disabled) {
-    background: var(--ground-veil);
-  }
-
-  .dnd-iconbtn-on > :global(svg) {
-    filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
+    background: var(--metal-wash);
   }
 
   .dnd-iconbtn-ink:hover:not(:disabled) {
-    color: var(--ink);
+    --icon-tone: var(--ink);
   }
 
   .dnd-iconbtn:active:not(:disabled) {
@@ -142,7 +138,8 @@
 
   .dnd-iconbtn-on,
   .dnd-iconbtn-on:hover:not(:disabled) {
-    color: var(--metal-bright);
+    color: var(--metal);
+    background: var(--metal-wash);
   }
 
   .dnd-iconbtn-corners {

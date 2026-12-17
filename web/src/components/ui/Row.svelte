@@ -114,10 +114,10 @@
   .dnd-row-press {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     flex: 1;
     min-width: 0;
-    padding: calc(var(--space-1) + var(--space-0)) var(--space-1);
+    padding: var(--space-0) var(--space-1);
     border: none;
     border-radius: var(--radius-md);
     background: none;
@@ -164,11 +164,9 @@
 
   .dnd-row-title {
     max-width: 100%;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
+    font-family: var(--font-body);
     font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: var(--tracking-tight);
     color: var(--row-ink, var(--ink));
     transition: color var(--speed) var(--ease);
     overflow: hidden;
