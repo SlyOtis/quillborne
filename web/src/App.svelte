@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin } from '$lib/api'
-  import { getGuard, getRouteSteps, type GuardedRow } from '$lib/guard'
+  import { getGuard, getRouteSteps, routeError, type GuardedRow } from '$lib/guard'
   import type { AccessClaim } from '$lib/api/generated_auth'
   import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
@@ -273,10 +273,10 @@
   <div class="loading-screen">
     <Loader />
   </div>
-{:else if $authError}
+{:else if $authError || $routeError}
   <div class="page-broke" role="alert">
     <h2 class="dnd-heading">The service did not answer</h2>
-    <p class="page-broke-text">{$authError}</p>
+    <p class="page-broke-text">{$authError ?? $routeError}</p>
     <p class="page-broke-note">Nothing was signed out. Try again once the service answers.</p>
     <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
   </div>
