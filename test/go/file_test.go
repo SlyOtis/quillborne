@@ -409,6 +409,53 @@ func TestAnAttachmentPutOnARowIsOwnedByTheCampaignOfItsRow(t *testing.T) {
 	}
 }
 
+func TestAnAttachmentIsReadByTheShortAndTheLongNameOfItsType(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	short := "/api/asset/object?object_type=campaign&object_id=" + campaignID
+	long := "/api/asset/object?object_type=public.campaign&object_id=" + campaignID
+
+	notesID := postDocument(t, dungeonMaster, "Session notes", campaignID)
+	link := `{"object_type":"campaign","object_id":"` + campaignID + `"}`
+	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/asset/"+notesID+"/object", link, map[string]string{"id": notesID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	if objectType := getField(t, answer, "object_type"); objectType != "public.campaign" {
+		t.Fatalf("an attachment made by the short name is stored as %v, not public.campaign", objectType)
+	}
+	shortID := id(t, answer)
+
+	handoutID := postDocument(t, dungeonMaster, "Handout", campaignID)
+	link = `{"object_type":"public.campaign","object_id":"` + campaignID + `"}`
+	status, answer = call(t, dungeonMaster, http.MethodPost, "/api/asset/"+handoutID+"/object", link, map[string]string{"id": handoutID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	longID := id(t, answer)
+
+	for _, listing := range []string{short, long} {
+		if status, _ := call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets); status == http.StatusOK {
+			t.Fatalf("a player away from the table read the campaign's attachments through %s", listing)
+		}
+	}
+	seatPlayer(t, campaignID)
+	for _, listing := range []string{short, long} {
+		status, answer := call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets)
+		if status != http.StatusOK {
+			t.Fatalf("a seated player was refused the campaign's attachments through %s: %d", listing, status)
+		}
+		if !listed(t, answer, shortID) {
+			t.Fatalf("the attachment made by the short name is not listed through %s", listing)
+		}
+		if !listed(t, answer, longID) {
+			t.Fatalf("the attachment made by the long name is not listed through %s", listing)
+		}
+	}
+}
+
 func TestAnAssetMovesOnlyWithinItsOwnTree(t *testing.T) {
 	requireBlob(t)
 	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
