@@ -422,10 +422,16 @@ func getPageShare(ctx context.Context, objectType string, objectIDs []uuid.UUID)
 
 func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID, objectType string, objectID uuid.UUID, page map[uuid.UUID]sdb.ClaimAccess, managed []uuid.UUID) error {
 	asset := db.Asset{ID: assetID}
-	if err := tx.NewSelect().Model(&asset).Column("id", "sa_parent_id", "uploaded_by").WherePK().Scan(ctx); err != nil {
+	if err := tx.NewSelect().Model(&asset).Column("id", "sa_parent_id").WherePK().Scan(ctx); err != nil {
 		return err
 	}
-	if asset.UploadedBy != w.ActorID || asset.ParentID == uuid.Nil || asset.ParentID == asset.ID {
+	if _, err := sdb.Instance().MutationAccess(ctx, w.ActorID, assetID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_OWNER); err != nil {
+		if errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, sdb.ErrNotFound) {
+			return nil
+		}
+		return err
+	}
+	if asset.ParentID == uuid.Nil || asset.ParentID == asset.ID {
 		return nil
 	}
 	folder, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: db.OBJECT_TYPE_ASSET, ObjectIDs: []uuid.UUID{asset.ParentID}})

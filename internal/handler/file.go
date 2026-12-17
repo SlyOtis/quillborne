@@ -1052,7 +1052,15 @@ func PostObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	w, err := postWriter(rctx, actorID, nil)
+	var ownerID uuid.UUID
+	if err := db.Instance().NewRaw("SELECT sa_owner_id FROM ? WHERE id = ?", bun.Ident(table), *body.ObjectID).Scan(rctx, &ownerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	w, err := postWriter(rctx, actorID, &ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
 			ctx.Logger().Error(err.Error())
