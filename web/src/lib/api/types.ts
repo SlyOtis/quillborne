@@ -42,9 +42,12 @@ export interface UserPreferences {
   time_format?: TimeFormat
   time_style?: TimeStyle
   fold_others?: boolean
+  detail_view?: DetailView
 }
 
 export type SheetLayout = 'sheet' | 'tabs'
+
+export type DetailView = 'panel' | 'dialog'
 
 export interface Shortcut {
   action: string
