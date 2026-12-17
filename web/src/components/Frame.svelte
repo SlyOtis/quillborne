@@ -1,11 +1,11 @@
 <script lang="ts">
   import { flushSync, setContext, tick, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
-  import { getCampaigns, getCharacters, getProfiles } from '$lib/api'
+  import { getCampaignsQuery, getCharactersQuery, getProfiles } from '$lib/api'
   import type { Profile } from '$lib/api/types'
 import { user, userProfile } from '$lib/stores/auth.store'
-import { campaignPresence, currentCampaignId, getCampaignPresence, userCampaigns } from '$lib/stores/campaign.store'
-import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
+import { campaignPresence, currentCampaignId, getCampaignPresence, putChatCampaign } from '$lib/stores/campaign.store'
+import { currentCharacterId } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
   import { getRouteCrumbs } from '$lib/navigation'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
@@ -21,6 +21,11 @@ import Toast from '$components/ui/Toast.svelte'
   import MenuPanel from '$components/MenuPanel.svelte'
   import SongImportDialog from '$components/music/SongImportDialog.svelte'
   import Chat from '$chat/Chat.svelte'
+
+  const campaignList = getCampaignsQuery()
+  const characterList = getCharactersQuery()
+
+  $effect(() => putChatCampaign(campaignList.data.value))
 
   const { children }: { children?: Snippet } = $props()
 
@@ -41,12 +46,12 @@ import Toast from '$components/ui/Toast.svelte'
     importOpen = true
   }
 
-  const character = $derived($userCharacters.find((one) => one.id === ($currentCharacterId ?? $userProfile?.preferences?.active_characters?.[$currentCampaignId ?? $userCampaigns[0]?.id ?? ''] ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null)
-  const campaign = $derived($userCampaigns.find((one) => one.id === ($currentCampaignId ?? character?.owner_id)) ?? $userCampaigns[0] ?? null)
+  const character = $derived(characterList.data.value.find((one) => one.id === ($currentCharacterId ?? $userProfile?.preferences?.active_characters?.[$currentCampaignId ?? campaignList.data.value[0]?.id ?? ''] ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null)
+  const campaign = $derived(campaignList.data.value.find((one) => one.id === ($currentCampaignId ?? character?.owner_id)) ?? campaignList.data.value[0] ?? null)
   const onSheet = $derived(Boolean(character) && $resolvedRoute.path === `/main/character/${character?.id}`)
   const atHome = $derived($resolvedRoute.path === '/main')
   const trail = $derived([
-    ...getRouteCrumbs($resolvedRoute.path, $userCampaigns).map((one) => ({ key: `route:${one.id}:${one.title}`, title: one.title, go: one.id ? () => navigate(one.id) : undefined })),
+    ...getRouteCrumbs($resolvedRoute.path, campaignList.data.value).map((one) => ({ key: `route:${one.id}:${one.title}`, title: one.title, go: one.id ? () => navigate(one.id) : undefined })),
     ...($shell.crumbs ?? [])
       .filter((one) => one.title.trim())
       .map((one) => ({ key: `page:${one.id}:${one.title}`, title: one.title, go: $shell.oncrumb ? () => $shell.oncrumb?.(one.id) : undefined }))
@@ -124,16 +129,6 @@ import Toast from '$components/ui/Toast.svelte'
     }
     navigate(`/main/character/${character.id}`)
   }
-  let loadedFor = ''
-
-  $effect(() => {
-    const userId = $user?.user_id ?? ''
-    if (!userId || userId === loadedFor) return
-    loadedFor = userId
-    if ($userCampaigns.length === 0) void getCampaigns().then((held) => userCampaigns.set(held)).catch(() => {})
-    if ($userCharacters.length === 0) void getCharacters().then((held) => userCharacters.set(held)).catch(() => {})
-  })
-
   let scroller = $state<HTMLDivElement | null>(null)
   let path = ''
   let arrived = $state(false)

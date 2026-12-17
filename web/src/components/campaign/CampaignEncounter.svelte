@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { deleteCampaignEncounter, getCampaignEncountersStream, getMonsters, postCampaignEncounter, postMonster, putCampaignEncounter } from '$lib/api'
+  import { deleteCampaignEncounter, getCampaignEncountersQuery, getCampaignEncountersQueryStream, getMonsters, postCampaignEncounter, postMonster, putCampaignEncounter } from '$lib/api'
   import type { Campaign, Encounter, EncounterCombatant, Monster } from '$lib/api/types'
   import type * as api from '$lib/api/types'
   import { rollDice, rollDie } from '$lib/engine'
@@ -58,7 +58,8 @@
     npcs: api.Character[]
   } = $props()
 
-  let encounters = $state<Encounter[]>([])
+  const encounterRead = getCampaignEncountersQuery(() => campaign.id)
+  const encounters = $derived([...encounterRead.data.value].sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0)))
   let systems = $state<MonsterSystem[]>([])
   let sources = $state<MonsterSource[]>([])
   let rows = $state<Monster[]>([])
@@ -131,12 +132,7 @@
     difficulty?.difficulty ? (difficulty.budgets.find((one) => one.id === difficulty.difficulty?.id) ?? difficulty.budgets.at(-1) ?? null) : null
   )
 
-  $effect(() => {
-    const stop = getCampaignEncountersStream(campaign.id, (found) => {
-      encounters = found.sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0))
-    })
-    return stop
-  })
+  $effect(() => getCampaignEncountersQueryStream(campaign.id))
 
   $effect(() => {
     const running = isDm

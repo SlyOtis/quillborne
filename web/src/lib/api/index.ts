@@ -1,7 +1,7 @@
 import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
 import { getLogoutUrl, guardedFetch, startLogin } from '@nimling/samna-auth-middleware'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
-import { ApiError, baseURL, getApi, getData, getSession, getSessionId, getStream, putSession } from './core'
+import { ApiError, baseURL, getApi, getData, getQueries, getQueryStream, getServiceFailure, getSession, getSessionId, getStream, putSession, type ServiceFailure } from './core'
 import type {
   Tag,
   Asset,
@@ -31,7 +31,8 @@ import type {
   VehicleFields
 } from './types'
 
-export { ApiError, baseURL, getSession, getSessionId, getStream }
+export { ApiError, baseURL, getServiceFailure, getSession, getSessionId, getStream }
+export type { ServiceFailure }
 
 export type Unsubscribe = () => void
 
@@ -296,10 +297,22 @@ export async function postCharacterCopy(characterId: string): Promise<string> {
 
 export const deleteCharacter = (characterId: string) => getData(getApi().delete('/api/character/{id}', { path: { id: characterId } }))
 
+/** The characters the player reads, held by the query cache every component reading them shares. */
+export const getCharactersQuery = () => getQueries().useQuery('get', '/api/character').narrow<Character[]>()
+
 export async function getCharacters(userId?: string): Promise<Character[]> {
   const found = await getData<Character[]>(getApi().get('/api/character', { query: { user_id: userId || undefined } }))
+  putCharacterRepairs(found)
+  return found
+}
 
-  for (const character of found) {
+const repaired = new Set<string>()
+
+/** Writes back what a listed character holds stale: a dead portrait cleared, and the summary its sheet derives, once a session for each, so a write the service answers differently never repeats. */
+export function putCharacterRepairs(characters: Character[]): void {
+  for (const character of characters) {
+    if (repaired.has(character.id)) continue
+    repaired.add(character.id)
     deleteDeadPortrait(character)
 
     const derived = getCharacterMetadata(character.character)
@@ -309,8 +322,6 @@ export async function getCharacters(userId?: string): Promise<Character[]> {
     character.metadata = { ...character.metadata, ...derived }
     getData(getApi().put('/api/character/{id}', { path: { id: character.id }, body: { metadata: derived } })).catch(() => undefined)
   }
-
-  return found
 }
 
 export const putCharacterSources = (characterId: string, sources: string[]) =>
@@ -318,8 +329,6 @@ export const putCharacterSources = (characterId: string, sources: string[]) =>
 
 export const getCharacterSources = (characterId: string) =>
   getData<string[]>(getApi().get('/api/character/{id}/sources', { path: { id: characterId } })).catch((error) => getAbsent(error, [] as string[]))
-
-export const getVehicles = (campaignId?: string) => getData<Vehicle[]>(getApi().get('/api/vehicle', { query: { owner_id: campaignId || undefined } }))
 
 export const getVehicle = (vehicleId: string) =>
   getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId } })).catch((error) => getAbsent(error, null))
@@ -329,10 +338,18 @@ export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle 
     console.error('Vehicle did not load:', error)
   )
 
-export const getCampaignVehiclesStream = (campaignId: string, onChange: (vehicles: Vehicle[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'vehicle', () => getVehicles(campaignId), onChange, (error) =>
-    console.error('Campaign vehicles did not load:', error)
-  )
+/** The vehicles a campaign keeps, or every vehicle the player reads when the name is empty, held by the query cache; waits while the campaign is null. */
+export const getVehiclesQuery = (campaignId: () => string | null) =>
+  getQueries()
+    .useQuery('get', '/api/vehicle', (skip) => {
+      const id = campaignId()
+      return id === null ? skip : { query: { owner_id: id || undefined } }
+    })
+    .narrow<Vehicle[]>()
+
+/** Refetches the vehicle lists on the stream as a campaign's vehicles change. */
+export const getCampaignVehiclesQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'vehicle', '/api/vehicle')
 
 export const postVehicle = (fields: VehicleFields) => getData<Vehicle>(getApi().post('/api/vehicle', { body: fields }))
 
@@ -391,6 +408,16 @@ export const getCampaign = (campaignId: string, access = false) =>
 
 export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
 
+/** Passes a call on to Replicate through the service with the caller's own key, and answers Replicate's own JSON. */
+export const postAI = <T = Record<string, unknown>>(path: string, body: Record<string, unknown>) =>
+  getData<T>(getApi().post('/api/ai/{path}', { path: { path }, body }))
+
+/** Reads a Replicate address through the service with the caller's own key, and answers Replicate's own JSON. */
+export const getAI = <T = Record<string, unknown>>(path: string) => getData<T>(getApi().get('/api/ai/{path}', { path: { path } }))
+
+/** The campaigns the player sits at, held by the query cache every component reading them shares. */
+export const getCampaignsQuery = () => getQueries().useQuery('get', '/api/campaign').narrow<Campaign[]>()
+
 export async function getCampaignPicture(campaignId: string): Promise<string> {
   const held = (await getObjectAssets('campaign', campaignId)) ?? []
   const picture = held.find((link) => link.asset?.mime_type.startsWith('image/'))
@@ -428,10 +455,15 @@ export const deleteCampaignCharacter = (campaignId: string, characterId: string)
 export const getCampaignCharacters = (campaignId: string) =>
   getData<Character[]>(getApi().get('/api/campaign/{id}/character', { path: { id: campaignId } }))
 
-export const getCampaignCharactersStream = (campaignId: string, onChange: (characters: Character[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'character', () => getCampaignCharacters(campaignId), onChange, (error) =>
-    console.error('Campaign characters did not load:', error)
-  )
+/** A campaign's characters, held by the query cache; waits while no campaign is named. */
+export const getCampaignCharactersQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/character', (skip) => (campaignId() ? { path: { id: campaignId() } } : skip))
+    .narrow<Character[]>()
+
+/** Refetches a campaign's characters on the stream as they change. */
+export const getCampaignCharactersQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'character', '/api/campaign/{id}/character', { id: campaignId })
 
 export const getCampaignMaps = (campaignId: string, access = false) =>
   getData<CampaignMap[]>(getApi().get('/api/campaign/{id}/map', { path: { id: campaignId }, query: { with: getWith(access) } }))
@@ -462,10 +494,15 @@ export const putCampaignMap = (campaignId: string, mapId: string, updates: Parti
 export const deleteCampaignMap = (campaignId: string, mapId: string) =>
   getData(getApi().delete('/api/campaign/{id}/map/{map_id}', { path: { id: campaignId, map_id: mapId } }))
 
-export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId, true), onChange, (error) =>
-    console.error('Campaign maps did not load:', error)
-  )
+/** A campaign's maps with what the reader may do with each, held by the query cache; waits while no campaign is named. */
+export const getCampaignMapsQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/map', (skip) => (campaignId() ? { path: { id: campaignId() }, query: { with: ['access' as const] } } : skip))
+    .narrow<CampaignMap[]>()
+
+/** Refetches a campaign's maps on the stream as they change. */
+export const getCampaignMapsQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'map', '/api/campaign/{id}/map', { id: campaignId })
 
 export const getSongs = (campaignId?: string) => getData<Song[]>(getApi().get('/api/song', { query: { owner_id: campaignId || undefined } }))
 
@@ -503,10 +540,15 @@ export const putCampaignEncounter = (campaignId: string, id: string, updates: Pa
 export const deleteCampaignEncounter = (campaignId: string, id: string) =>
   getData(getApi().delete('/api/campaign/{id}/encounter/{encounter_id}', { path: { id: campaignId, encounter_id: id } }))
 
-export const getCampaignEncountersStream = (campaignId: string, onChange: (encounters: Encounter[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'encounter', () => getCampaignEncounters(campaignId), onChange, (error) =>
-    console.error('Campaign encounters did not load:', error)
-  )
+/** A campaign's encounters, held by the query cache; waits while no campaign is named. */
+export const getCampaignEncountersQuery = (campaignId: () => string) =>
+  getQueries()
+    .useQuery('get', '/api/campaign/{id}/encounter', (skip) => (campaignId() ? { path: { id: campaignId() } } : skip))
+    .narrow<Encounter[]>()
+
+/** Refetches a campaign's encounters on the stream as they change. */
+export const getCampaignEncountersQueryStream = (campaignId: string): Unsubscribe =>
+  getQueryStream(`campaign:${campaignId}`, 'encounter', '/api/campaign/{id}/encounter', { id: campaignId })
 
 export const getCampaignChat = (campaignId: string) => getData<ChatEntry[]>(getApi().get('/api/campaign/{id}/chat', { path: { id: campaignId } }))
 export const deleteCampaignChat = (campaignId: string, entryId: string) =>

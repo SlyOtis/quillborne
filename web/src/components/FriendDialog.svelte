@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { getCampaignCharacters, getProfiles, postProfileFriend } from '$lib/api'
+  import { getCampaignCharacters, getProfiles, postProfileFriend, getCampaignsQuery } from '$lib/api'
   import type { Character, Profile } from '$lib/api/types'
   import { user, userProfile } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import BaseDialog from './BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Presence, { type PresenceUser } from '$components/ui/Presence.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   let {
     isOpen = $bindable(false),
@@ -57,11 +58,11 @@
     error = null
     void (async () => {
       try {
-        const seated = await Promise.all($userCampaigns.map((one) => getCampaignCharacters(one.id).catch(() => [] as Character[])))
+        const seated = await Promise.all(campaignList.data.value.map((one) => getCampaignCharacters(one.id).catch(() => [] as Character[])))
         const roll = seated.flat().filter((one, index, all) => all.findIndex((other) => other.id === one.id) === index)
         const ids = new Set<string>([
           ...($userProfile?.friends ?? []),
-          ...$userCampaigns.flatMap((one) => [one.dm_id, ...one.player_ids]),
+          ...campaignList.data.value.flatMap((one) => [one.dm_id, ...one.player_ids]),
           ...roll.map((one) => one.user_id)
         ])
         characters = roll

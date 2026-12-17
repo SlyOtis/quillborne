@@ -4,7 +4,6 @@
   import { navigate } from 'sly-svelte-location-router'
   import { deleteResources } from '$lib/resources'
   import { user, userProfile } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
@@ -106,7 +105,6 @@
   async function reread() {
     const found = await getCampaign(campaign.id)
     if (found) campaign = found
-    userCampaigns.update((all) => all.map((entry) => (entry.id === campaign.id ? campaign : entry)))
   }
 
   function save() {
@@ -173,7 +171,6 @@
     void write(async () => {
       await deleteResources({ at: 'campaign', id }, userId)
       await deleteCampaign(id)
-      userCampaigns.update((all) => all.filter((entry) => entry.id !== id))
       dropOpen = false
       navigate('/main')
     })

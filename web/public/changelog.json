@@ -2,6 +2,26 @@
   "title": "What is new",
   "entries": [
     {
+      "date": "2026-12-17",
+      "items": [
+        "The app follows the George Gloomie design throughout: compact controls, section dividers, one card grid that fills every row, and dialogs with a seal frame, a description and their actions in one foot.",
+        "Every action is an icon button with its tooltip in a fixed place, row actions sit behind a vertical three-dots menu, and every fold opens smoothly with one chevron.",
+        "Tabs, filters, sorts and views live in the address, every section is reached by its # link, and cut-off text shows in full in the tooltip.",
+        "The top bar carries back and forward, breadcrumbs, a share button, the chosen character with its level beside the name, and who is online at the table.",
+        "The menu keeps pinned, recent and the structure of your campaign, with Bestiary and Vehicles as items of their own and the campaign's and character's own parts at the top.",
+        "The character sheet's Actions, Spells, Features, Items and Story tabs follow the artifact, with filters you can combine, a table view, and short-hand terms you can click to filter by.",
+        "A one page layout sets the whole sheet beside a compact panel of actions, spells and gear, and you choose it in Settings.",
+        "Items show their tags as small marks, attuned items carry their link mark, coins sit in a purse you change in place, and equipment stands on a figure with its slots.",
+        "The player page shows your stats with spark lines, everything you took part in, and a Settings tab holding every setting, including dates in Norwegian 24 hour time or as time since.",
+        "Choose whether extra information opens in a side panel or a dialog, per player.",
+        "A dungeon master can hide a block of a Scribe page behind a claim, and only the players holding it see it, marked with a small red dot.",
+        "Scribe pages are either tabs of their parent or linked pages, maps live inside Scribe with their pin tools at the top right, and pins can point at pages.",
+        "Campaign cards show the campaign's banner, and the page loads behind one loader instead of many.",
+        "The chat keeps your campaign's history on every page, groups one player's repeated rolls behind Show all, and dice thrown together knock into each other.",
+        "Pages open only for those whose claims let them read them, and a service that does not answer shows a clear message instead of a sign in."
+      ]
+    },
+    {
       "date": "2026-12-16",
       "items": [
         "The character sheet wears the George Gloomie look: leaf corners, shield stats, vine rails, a parchment grain and fading dividers.",

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { takeGuardRow } from '$lib/guard'
-  import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
-  import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
-  import { onDestroy, onMount, setContext } from 'svelte'
+  import { getCampaign, getCampaignCharactersQuery, getCampaignCharactersQueryStream, getCampaignEncounters, getCampaignMapsQuery, getCampaignMapsQueryStream, getCampaignPicture, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
+  import type { Campaign, Character, Encounter } from '$lib/api/types'
+  import { onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -43,8 +43,10 @@
 
   let campaign = $state<Campaign | null>(null)
   let picture = $state('')
-  let characters = $state<Character[]>([])
-  let maps = $state<CampaignMap[]>([])
+  const characterRead = getCampaignCharactersQuery(() => campaignId)
+  const mapRead = getCampaignMapsQuery(() => campaignId)
+  const characters = $derived(characterRead.data.value)
+  const maps = $derived([...mapRead.data.value].sort((a, b) => a.title.localeCompare(b.title)))
   let places = $state<Place[]>([])
   let sessions = $state<Session[]>([])
   let items = $state<Item[]>([])
@@ -112,9 +114,6 @@
   }
 
 
-  let stopMaps: (() => void) | null = null
-  let stopCharacters: (() => void) | null = null
-
   onMount(async () => {
     setTheme(getTheme())
 
@@ -137,25 +136,21 @@
     } finally {
       loading = false
     }
-
-    stopMaps = getCampaignMapsStream(campaignId, (loaded) => {
-      maps = loaded.sort((a, b) => a.title.localeCompare(b.title))
-    })
-    stopCharacters = getCampaignCharactersStream(campaignId, (loaded) => {
-      characters = loaded
-    })
   })
 
-  onDestroy(() => {
-    stopMaps?.()
-    stopCharacters?.()
+  $effect(() => {
+    if (!campaignId) return
+    const stopCharacters = getCampaignCharactersQueryStream(campaignId)
+    const stopMaps = getCampaignMapsQueryStream(campaignId)
+    return () => {
+      stopCharacters()
+      stopMaps()
+    }
   })
 
   async function reload() {
     const kept = { at: 'campaign' as const, id: campaignId }
-    const [held, board, world, played, carried, written, fought, seen] = await Promise.all([
-      getCampaignCharacters(campaignId),
-      getCampaignMaps(campaignId, true),
+    const [world, played, carried, written, fought, seen] = await Promise.all([
       getAll(kept, 'places') as Promise<Place[]>,
       getAll(kept, 'sessions') as Promise<Session[]>,
       getAll(kept, 'items') as Promise<Item[]>,
@@ -164,8 +159,6 @@
       getProfiles(campaign ? [campaign.dm_id, ...campaign.player_ids] : [])
     ])
 
-    characters = held
-    maps = board
     places = world
     sessions = played.sort((a, b) => b.number - a.number)
     items = carried

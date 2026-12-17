@@ -158,7 +158,7 @@ export interface MapLayer {
 export interface CampaignMap extends Omit<generated.CampaignMap, 'layers' | 'markers' | 'plan'> {
   layers: MapLayer[]
   markers: MapMarker[]
-  plan?: MapDocument | null
+  plan: MapDocument | null
 }
 
 export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session' | 'entry'
