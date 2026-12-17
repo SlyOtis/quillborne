@@ -48,7 +48,7 @@
 <section class="dnd-purse dnd-panel dnd-frame" {id} aria-label={title}>
   <header class="dnd-purse-head">
     <h3 class="dnd-purse-title"><Glyph name="gem" />{title}</h3>
-    <IconBtn title="Change the coin" onclick={() => (changing = true)}><Glyph name="edit" /></IconBtn>
+    <IconBtn title="Change the coin" onclick={() => (changing = true)}><Glyph name="add" /></IconBtn>
   </header>
   <ul class="dnd-purse-row">
     {#each coins as coin (coin.id)}
@@ -66,7 +66,7 @@
   {#if status}<span class="dnd-purse-status" role="status">{status}</span>{/if}
 </section>
 
-<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} width="min(30rem, 100%)">
+<BaseDialog isOpen={changing} onClose={() => (changing = false)} {title} description="Type the coin to add or remove, then press the act; nothing changes until you do." width="min(30rem, 100%)">
   <form class="dnd-purse-adjust" onsubmit={(event) => { event.preventDefault(); onsubmit() }}>
     <span class="dnd-purse-fields">
       {#each coins as coin (coin.id)}

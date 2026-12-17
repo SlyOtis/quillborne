@@ -492,7 +492,6 @@ export interface SlotsInfo {
   regainedAt?: string      // When slots refresh
 }
 
-/** Core character information */
 /** A keepsake carried from the road, rolled for when the table wants a small story */
 export interface CharacterTrinket {
   name: string
@@ -500,6 +499,7 @@ export interface CharacterTrinket {
   note?: string
 }
 
+/** Core character information */
 export interface CharacterInfo {
   name: string
   description: string

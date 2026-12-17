@@ -125,7 +125,7 @@
   function getPin(id: string, at: number) {
     const pin = pins.find(one => one.id === id)
     const start = pin?.start ?? at % 2 === 0
-    const box = {x: start ? 10 : 306, y: 60 + (pin && pin.rows > 1 ? pin.row * 430 / (pin.rows - 1) : 0)}
+    const box = {x: start ? 4 : 312, y: 60 + (pin && pin.rows > 1 ? pin.row * 430 / (pin.rows - 1) : 0)}
     return {box, lead: {x: start ? box.x + 44 : box.x, y: box.y + 22}, mark: {x: box.x + 2, y: box.y + 2}}
   }
 
@@ -551,15 +551,7 @@
                                 <span class="slotpanel-bond" class:slotpanel-bond-on={item.attunement.attuned}><Glyph name="link" />{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</span>
                             {/if}
                             <span class="slotpanel-acts">
-                                {#if item.attunement?.required}
-                                    {#if item.attunement.attuned}
-                                        <Button variant="ghost" size="sm" onclick={() => endAttunement(item)}>End attunement</Button>
-                                    {:else}
-                                        <Button variant="secondary" size="sm" onclick={() => attune(item)}>Attune</Button>
-                                    {/if}
-                                {/if}
-                                <Button variant="ghost" size="sm" onclick={() => putEquipped(item, false, getSlot(item))}>Unequip</Button>
-                                <Button variant="plain" size="sm" onclick={() => openDrawer(item)}>Details</Button>
+                                <Menu label="More" glyph="more" title="Act on {item.title}" groups={[{title: item.title, items: [...(item.attunement?.required ? [item.attunement.attuned ? {value: 'end', label: 'End attunement'} : {value: 'attune', label: 'Attune'}] : []), {value: 'unequip', label: 'Unequip'}]}]} onpick={(value) => value === 'attune' ? attune(item) : value === 'end' ? endAttunement(item) : putEquipped(item, false, getSlot(item))} />
                             </span>
                         </div>
                     {:else}
@@ -576,7 +568,7 @@
                             <button type="button" class="worn-row" class:worn-row-on={chosen === one.slot.id} class:worn-row-attuned={one.items.some(item => item.attunement?.attuned)} aria-pressed={chosen === one.slot.id} onclick={() => pickPin(one.slot.id)}>
                                 <span class="worn-pin">{at + 1}</span>
                                 <span class="worn-slot">{one.slot.title}</span>
-                                <span class="worn-items" class:worn-items-empty={!names}>{names || 'Empty'}</span>
+                                <span class="worn-items" class:worn-items-empty={!names} title={names || undefined}>{#each one.items as item, i (item.id)}<span class:worn-item-attuned={Boolean(item.attunement?.attuned)}>{item.title}</span>{i < one.items.length - 1 ? ', ' : ''}{:else}Empty{/each}</span>
                                 {#each one.items as item (item.id)}{@render marks(item)}{/each}
                                 {#if one.items.some(item => item.attunement?.attuned)}
                                     <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
@@ -587,7 +579,7 @@
                         {#each gear as item (item.id)}
                             <button type="button" class="worn-row" class:worn-row-attuned={Boolean(item.attunement?.attuned)} onclick={() => openDrawer(item)}>
                                 <span class="worn-slot">{getTypeLine(item)}</span>
-                                <span class="worn-items">{item.title}</span>
+                                <span class="worn-items" class:worn-item-attuned={Boolean(item.attunement?.attuned)}>{item.title}</span>
                                 {@render marks(item)}
                                 {#if item.attunement?.attuned}
                                     <span class="worn-bond" title="Attuned"><Glyph name="link" /></span>
@@ -636,10 +628,10 @@
         <Section title="Party inventory" note={[partyName, `${partyWeight} lb`].filter(Boolean).join(' · ')}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
-                {@render whose()}
                 {#if $rules.system && stash}
                     {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
                 {/if}
+                {@render whose()}
             {/snippet}
             {#if $rules.system && stash}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
@@ -755,10 +747,10 @@
                 {#each trinkets as one, at (at)}
                     <li class="row" class:row-rolled={at === $info.trinket}>
                         <span class="row-roll" title="Rolled as {at + 1} on the d{trinkets.length}">{at + 1}</span>
-                        <span class="row-name row-text">{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
+                        <span class="row-name row-text" title={one.note ? `${one.name} · ${one.note}` : one.name}>{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
                         {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
                         <span class="row-acts">
-                            <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at))} />
+                            <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
                         </span>
                     </li>
                 {:else}
@@ -769,19 +761,17 @@
     {/if}
 </div>
 
-<BaseDialog isOpen={trinketing} onClose={() => (trinketing = false)} title="Add a trinket" width="min(26rem, 94vw)">
+<BaseDialog isOpen={trinketing} onClose={() => (trinketing = false)} title="Add a trinket" description="A keepsake with a story; the roll throws a die as large as the list and marks the one it lands on." width="min(26rem, 94vw)">
     <form class="trinkets-add" onsubmit={postTrinket}>
-        <p class="trinkets-lede">A trinket is a small keepsake the road gave {$info.name || 'the character'}: a thing with a story, not a tool. The roll on the Trinkets divider throws one die as large as the list and marks the one it lands on, for when the table wants a story told.</p>
         <Field label="Trinket" id="trinket-new">
             <input id="trinket-new" type="text" maxlength="160" placeholder="A tin whistle that calls lost small animals" bind:value={draftTrinket} />
         </Field>
         <Field label="Note" id="trinket-note" help="Where it came from, or what it does when it matters">
             <input id="trinket-note" type="text" maxlength="200" placeholder="Won at knucklebones from a guard in Avernus" bind:value={draftNote} />
         </Field>
-        <span class="trinkets-rolled">
-            <Switch label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
-            <span>Mark it as the rolled trinket</span>
-        </span>
+        <Field label="Mark it as the rolled trinket" id="trinket-rolled" inline>
+            <Switch id="trinket-rolled" label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
+        </Field>
         <div class="trinkets-acts">
             <Button variant="plain" size="sm" onclick={() => (trinketing = false)}>Cancel</Button>
             <Button variant="primary" size="sm" type="submit" disabled={!draftTrinket.trim()}>Add</Button>
@@ -963,7 +953,7 @@
 
 {#snippet figure()}
     <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
-        <path class="figure-arch" d="M52 560V176A128 128 0 0 1 308 176V560Z" />
+        <path class="figure-arch" d="M52 560V156A128 128 0 0 1 308 156V560Z" />
         <g class="figure-body">
             <ellipse cx="178" cy="78" rx="25" ry="30" />
             <path d="M166 102H190V124H166Z" />
@@ -1040,6 +1030,7 @@
             {#if key === 'name' && item}
                 <span class="row-name" class:row-name-attuned={Boolean(item.attunement?.attuned)} style:--item-ink={getRarityInk(item.rarity)}>
                     <b>{item.title}</b>
+                    {#if item.attunement?.attuned}<Glyph name="link" />{/if}
                 </span>
             {:else}
                 {row[key] ?? ''}
@@ -1065,6 +1056,7 @@
             <div class="card-lines">
                 <h4 class="card-name" title={item.title}>
                     <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => (shared ? openParty(item) : openDrawer(item))}>{item.title}</Button>
+                    {#if item.attunement?.attuned}<span class="card-bond" title="Attuned"><Glyph name="link" /></span>{/if}
                 </h4>
                 <span class="card-tags">
                     {@render marks(item)}
@@ -1470,10 +1462,11 @@
     }
 
     .row-name-attuned,
-    .card-attuned .card-name,
-    .worn-row-attuned .worn-items,
+    .card-attuned .card-name > :global(.dnd-button),
+    .card-bond,
+    .worn-item-attuned,
     .worn-row-attuned .worn-bond,
-    .row-attuned .row-name,
+    .row-attuned .row-name > :global(.dnd-button),
     .row-attuned .row-state {
         color: var(--metal-bright);
         filter: var(--attuned-glow);
@@ -1731,20 +1724,6 @@
         flex-direction: column;
         gap: var(--space-3);
         padding: var(--space-5);
-    }
-
-    .trinkets-lede {
-        margin: 0;
-        font-size: var(--text-sm);
-        color: var(--ink-dim);
-    }
-
-    .trinkets-rolled {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        font-size: var(--text-sm);
-        color: var(--ink);
     }
 
     .trinkets-acts {
@@ -2054,9 +2033,7 @@
 
     .slotpanel-acts {
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
-        flex-basis: 100%;
+        margin-inline-start: auto;
     }
 
     .slotpanel-empty {
@@ -2069,13 +2046,13 @@
         container-type: inline-size;
     }
 
-    @container (min-width: 44rem) {
+    @container (width > 44rem) {
         .geartop-figured .worn {
             display: none;
         }
     }
 
-    @container (max-width: 44rem) {
+    @container (width <= 44rem) {
         .geartop-figured .gearfig,
         .geartop-figured .slotpanel {
             display: none;
@@ -2130,9 +2107,9 @@
         box-sizing: border-box;
         inline-size: 100%;
         block-size: 100%;
-        border-radius: var(--radius-sm);
+        clip-path: polygon(12.5% 0, 87.5% 0, 100% 12.5%, 100% 87.5%, 87.5% 100%, 12.5% 100%, 0 87.5%, 0 12.5%);
         background: var(--ground-lift);
-        font-size: 1.25rem;
+        font-size: var(--text-xl);
         color: var(--ink-faint);
         transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
     }
@@ -2155,12 +2132,15 @@
     }
 
     .figure-slot-held .figure-box {
-        background: var(--metal-wash);
         color: var(--ink);
     }
 
-    .figure-slot-held .figure-box::after,
-    .figure-slot:hover .figure-box::after {
+    .figure-slot-held .figure-box::after {
+        background: var(--ink-faint);
+    }
+
+    .figure-slot:hover .figure-box::after,
+    .figure-slot-on .figure-box::after {
         background: var(--metal);
     }
 
@@ -2185,6 +2165,6 @@
     }
 
     .figure-slot:focus-visible .figure-box {
-        box-shadow: var(--focus-ring);
+        box-shadow: inset 0 0 0 calc(var(--border-hair) * 3) var(--metal-bright);
     }
 </style>

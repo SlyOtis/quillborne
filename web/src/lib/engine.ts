@@ -1952,11 +1952,11 @@ export async function postScrollRead(item: InventoryItem, spell: ItemSpell, reso
   return cast
 }
 
-/** Keeps the trinkets the character carries from the road, marks the rolled one when one is named, and forgets a rolled one that is gone. */
-export function putTrinkets(trinkets: CharacterTrinket[], rolled?: number) {
+/** Keeps the trinkets the character carries from the road, marks the rolled one when one is named or clears it on null, and forgets a rolled one that is gone. */
+export function putTrinkets(trinkets: CharacterTrinket[], rolled?: number | null) {
   updateCharacterWithChangeLog(
     'info',
-    info => ({ ...info, trinkets, trinket: rolled ?? (info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined) }),
+    info => ({ ...info, trinkets, trinket: rolled === null ? undefined : rolled ?? (info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined) }),
     ChangeActions.INVENTORY_CHANGE,
     'Changed the trinkets'
   )

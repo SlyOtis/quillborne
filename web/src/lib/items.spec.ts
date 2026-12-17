@@ -146,6 +146,13 @@ describe('the trinkets from the road', () => {
     expect(get(store.info).trinket).toBeUndefined()
   })
 
+  it('keeps the mark on the same trinket when one before it is removed', () => {
+    const store = opened()
+    putTrinkets([{ name: 'A' }, { name: 'B' }, { name: 'C' }], 2)
+    putTrinkets([{ name: 'B' }, { name: 'C' }], 1)
+    expect(get(store.info).trinkets?.[get(store.info).trinket ?? -1].name).toBe('C')
+  })
+
   it('marks the rolled trinket when it is added as the rolled one', () => {
     const store = opened()
     putTrinkets([{ name: 'A' }, { name: 'B', note: 'Found in a gate' }], 1)

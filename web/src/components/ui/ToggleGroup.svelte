@@ -33,7 +33,8 @@
     --togglegroup-line: color-mix(in srgb, var(--ink) 10%, transparent);
     display: flex;
     align-items: stretch;
-    align-self: stretch;
+    align-self: center;
+    block-size: max-content;
     min-width: 0;
     font-size: var(--text-sm);
   }
@@ -100,10 +101,14 @@
     block-size: auto;
     min-block-size: var(--size-icon);
     max-block-size: none;
-    padding: var(--space-1) var(--space-3);
+    padding: 0.25em 0.625em;
     border: none;
     border-radius: 0;
     background: transparent;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn:focus-visible) {
+    box-shadow: inset 0 0 0 calc(var(--border-hair) * 2) var(--metal-bright);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn:first-child) {
@@ -131,10 +136,13 @@
     background: var(--ground-veil);
   }
 
-  .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on),
-  .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn.dnd-iconbtn-on) {
     --icon-tone: var(--metal-bright);
     background: var(--metal-wash);
+  }
+
+  .dnd-togglegroup-acts > :global(.dnd-iconbtn.dnd-iconbtn-on) {
+    --icon-tone: var(--ink);
   }
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg),
