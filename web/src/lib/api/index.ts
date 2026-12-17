@@ -401,6 +401,13 @@ export const getCampaign = (campaignId: string, access = false) =>
 
 export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
 
+/** Passes a call on to Replicate through the service with the caller's own key, and answers Replicate's own JSON. */
+export const postAI = <T = Record<string, unknown>>(path: string, body: Record<string, unknown>) =>
+  getData<T>(getApi().post('/api/ai/{path}', { path: { path }, body }))
+
+/** Reads a Replicate address through the service with the caller's own key, and answers Replicate's own JSON. */
+export const getAI = <T = Record<string, unknown>>(path: string) => getData<T>(getApi().get('/api/ai/{path}', { path: { path } }))
+
 /** The campaigns the player sits at, held by the query cache every component reading them shares. */
 export const getCampaignsQuery = () => getQueries().useQuery('get', '/api/campaign').narrow<Campaign[]>()
 

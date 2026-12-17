@@ -1,5 +1,4 @@
-import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getVehicle, postCampaignChat } from './api'
-import { guardedFetch } from "@nimling/samna-auth-middleware";
+import { ApiError, deleteCampaignChat, getAI, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getVehicle, postAI, postCampaignChat } from './api'
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
@@ -394,34 +393,14 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
     throw new Error("Replicate api key is missing")
   }
 
-  const url = "/api/ai/models/" + model + "/predictions";
-  console.log('Making Replicate API call to:', url);
-  
-  const req = await guardedFetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      stream: false,
-      input
-    })
+  const resp = await postAI<{ urls?: { get?: string } }>(`models/${model}/predictions`, { stream: false, input }).catch((error: ApiError) => {
+    console.error('Replicate error:', error.message);
+    throw new Error(`Replicate API error ${error.status}: ${error.message}`)
   })
-
-  console.log('Replicate response status:', req.status);
-  
-  if (!req.ok) {
-    const errorText = await req.text();
-    console.error('Replicate error:', errorText);
-    throw new Error(`Replicate API error ${req.status}: ${req.statusText} - ${errorText}`)
-  }
 
   const sentAt = new Date()
 
-  const resp = await req.json()
-  let getUrl: string | undefined = resp?.urls?.get
-  // https://api.replicate.com/v1/predictions/zc4xabca4hrj00cmsd9s1ps9xw
-  getUrl = getUrl?.replace('https://api.replicate.com/v1', '/api/ai')
+  const getUrl = resp?.urls?.get?.replace('https://api.replicate.com/v1/', '')
 
   if (!getUrl) {
     throw new Error(`Invalid response`)
@@ -441,19 +420,12 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
       try {
         console.log(`Polling Replicate result, attempt ${currentRetries}`);
         
-        const res = await guardedFetch(getUrl, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
+        const body = await getAI<{ status?: string; output?: string[]; error?: string }>(getUrl).catch((error: ApiError) => {
+          console.log(`Poll failed with status ${error.status}, retrying...`);
+          return null
         })
 
-        if (!res.ok) {
-          console.log(`Poll failed with status ${res.status}, retrying...`);
-          return pullResult(currentRetries + 1).then(resolve).catch(reject);
-        }
-
-        const body = await res.json()
+        if (!body) return pullResult(currentRetries + 1).then(resolve).catch(reject);
         
         if (body.status === 'succeeded') {
           const output = body.output?.join('');
@@ -3161,27 +3133,17 @@ ${itemsList}
 
 Return only the index number of the best match, or -1 if no good match exists.`;
 
-    const response = await guardedFetch("/api/ai/models/meta/meta-llama-3-8b-instruct/predictions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        stream: false,
-        input: {
+    const result = await postAI<{ urls?: { get?: string } }>("models/meta/meta-llama-3-8b-instruct/predictions", {
+      stream: false,
+      input: {
           prompt,
           max_tokens: 50,
           temperature: 0.1
-        }
-      })
-    });
-
-    if (!response.ok) {
+      }
+    }).catch(() => {
       throw new Error('AI matching failed');
-    }
-
-    const result = await response.json();
-    let getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1', '/api/ai');
+    });
+    const getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1/', '');
     
     if (!getUrl) {
       throw new Error('Invalid AI response');
@@ -3191,12 +3153,9 @@ Return only the index number of the best match, or -1 if no good match exists.`;
     for (let i = 0; i < 15; i++) {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const res = await guardedFetch(getUrl, {
-        headers: {}
-      });
+      const body = await getAI<{ output?: string | string[] }>(getUrl).catch(() => null);
 
-      if (res.ok) {
-        const body = await res.json();
+      if (body) {
         const output = typeof body.output === 'string' ? body.output : body.output?.join('');
         
         if (output) {
@@ -3225,14 +3184,9 @@ async function generateItemImage(item: any): Promise<string> {
   try {
     const prompt = `A detailed fantasy ${item.type} called "${item.title}". ${item.description || ''}. High quality digital art, fantasy style, isolated on white background, D&D item illustration`;
 
-    const response = await guardedFetch("/api/ai/models/black-forest-labs/flux-1.1-pro/predictions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        stream: false,
-        input: {
+    const result = await postAI<{ urls?: { get?: string } }>("models/black-forest-labs/flux-1.1-pro/predictions", {
+      stream: false,
+      input: {
           prompt,
           width: 512,
           height: 512,
@@ -3240,16 +3194,11 @@ async function generateItemImage(item: any): Promise<string> {
           guidance_scale: 3.5,
           num_inference_steps: 28,
           seed: Math.floor(Math.random() * 1000000)
-        }
-      })
-    });
-
-    if (!response.ok) {
+      }
+    }).catch(() => {
       throw new Error('Image generation failed');
-    }
-
-    const result = await response.json();
-    let getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1', '/api/ai');
+    });
+    const getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1/', '');
     
     if (!getUrl) {
       throw new Error('Invalid image generation response');
@@ -3259,12 +3208,9 @@ async function generateItemImage(item: any): Promise<string> {
     for (let i = 0; i < 30; i++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const res = await guardedFetch(getUrl, {
-        headers: {}
-      });
+      const body = await getAI<{ output?: string | string[] }>(getUrl).catch(() => null);
 
-      if (res.ok) {
-        const body = await res.json();
+      if (body) {
         const output = body.output;
         
         if (output && Array.isArray(output) && output.length > 0) {

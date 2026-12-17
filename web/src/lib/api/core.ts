@@ -1,5 +1,5 @@
 import { createClient, createQueryClient, type Client } from '@nimling/nimquery/svelte'
-import { configureEdge, csrfHeader, EDGE_MODE_BFF, guardedFetch, handleUnauthenticated } from '@nimling/samna-auth-middleware'
+import { configureEdge, csrfHeader, EDGE_MODE_BFF, handleUnauthenticated } from '@nimling/samna-auth-middleware'
 import { entities, operations, type EntityTypes, type Paths } from './paths.gen'
 import type { SamnaUser, StreamEvent } from './types'
 
@@ -51,11 +51,14 @@ export function getApi(): Client<Paths> {
   return client
 }
 
+/** The writes that change no row a read holds: following a stream topic, and a call passed on to Replicate. */
+const UNREAD_WRITES: unknown[] = ['/api/stream/{id}/topic/{topic}', '/api/ai/{path}']
+
 /** A write that refetches the reads on screen once it succeeds, as a mutation of the query runtime does. */
 function getRefetching<F extends (...args: never[]) => Promise<{ error: unknown }>>(write: F): F {
   return (async (...args: Parameters<F>) => {
     const answer = await write(...args)
-    if (!answer.error) queries?.invalidate()
+    if (!answer.error && !UNREAD_WRITES.includes(args[0])) queries?.invalidate()
     return answer
   }) as F
 }
@@ -132,21 +135,15 @@ function getSource(): Stream {
   return held
 }
 
-/** Follows or leaves a topic on the one stream through the middleware's fetch, not the generated client: the client sends `{topic}` encoded, and the service reads a path param as sent, so `campaign:id` would reach it as `campaign%3Aid`. */
-async function putTopicFollow(id: string, topic: string, method: 'PUT' | 'DELETE'): Promise<void> {
-  const answer = await guardedFetch(`${baseURL}stream/${id}/topic/${topic}`, { method, headers: { Accept: 'application/json' } })
-  if (!answer.ok) throw new ApiError(answer.status, `${method} ${topic} answered ${answer.status}`)
-}
-
 function putTopic(held: Stream, topic: string): void {
-  putTopicFollow(held.id, topic, 'PUT').catch((error: unknown) => {
+  getData(getApi().put('/api/stream/{id}/topic/{topic}', { path: { id: held.id, topic } })).catch((error: unknown) => {
     for (const watcher of held.topics.get(topic)?.watchers ?? []) watcher.fail(error)
   })
 }
 
 function deleteTopic(held: Stream, topic: string): void {
   if (!held.id) return
-  putTopicFollow(held.id, topic, 'DELETE').catch((error: unknown) => console.error(`${topic} was not left:`, error))
+  getData(getApi().delete('/api/stream/{id}/topic/{topic}', { path: { id: held.id, topic } })).catch((error: unknown) => console.error(`${topic} was not left:`, error))
 }
 
 /** Puts a watcher on a topic of the one stream, following the topic when it is the first, and answers what takes it off again, leaving the topic and closing the stream with the last. */

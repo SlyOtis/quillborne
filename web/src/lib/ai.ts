@@ -1,5 +1,5 @@
 import { guardedFetch } from '@nimling/samna-auth-middleware'
-import { getProfileDetails } from './api'
+import { ApiError, getAI, getProfileDetails, postAI } from './api'
 import { derived, get, type Readable } from "svelte/store";
 import { userDetails } from "./stores/auth.store";
 
@@ -43,7 +43,8 @@ export interface PictureReading {
 }
 
 const MODEL = "anthropic/claude-4-sonnet";
-const ENDPOINT = "/api/ai";
+/** Where Replicate answers a prediction, which the service stands in for at /api/ai. */
+const REPLICATE_ADDRESS = "https://api.replicate.com/v1/";
 const POLL_ATTEMPTS = 40;
 const POLL_DELAY = 1500;
 
@@ -73,21 +74,10 @@ class AIService {
 
     if (request.image) input.image = request.image;
 
-    const started = await guardedFetch(`${ENDPOINT}/models/${model}/predictions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stream: false, input })
+    const prediction = await postAI<{ urls?: { get?: string } }>(`models/${model}/predictions`, { stream: false, input }).catch((error: ApiError) => {
+      throw new Error(`Replicate answered ${error.status}: ${error.message}`);
     });
-
-    if (!started.ok) {
-      throw new Error(`Replicate answered ${started.status}: ${await started.text()}`);
-    }
-
-    const prediction = await started.json();
-    const pollUrl = (prediction?.urls?.get as string | undefined)?.replace(
-      "https://api.replicate.com/v1",
-      ENDPOINT
-    );
+    const pollUrl = prediction?.urls?.get?.replace(REPLICATE_ADDRESS, "");
 
     if (!pollUrl) {
       throw new Error("Replicate returned no polling address.");
@@ -100,14 +90,9 @@ class AIService {
     for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, POLL_DELAY));
 
-      const answer = await guardedFetch(pollUrl, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" }
-      });
+      const body = await getAI<{ status?: string; output?: string | string[]; error?: string }>(pollUrl).catch(() => null);
 
-      if (!answer.ok) continue;
-
-      const body = await answer.json();
+      if (!body) continue;
 
       if (body.status === "succeeded") {
         const output = Array.isArray(body.output) ? body.output.join("") : body.output;
