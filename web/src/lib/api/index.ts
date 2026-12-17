@@ -22,6 +22,8 @@ import type {
   CharacterStatus,
   ChatEntry,
   Encounter,
+  Guard,
+  Hidden,
   Monster,
   MonsterFields,
   ObjectAsset,
@@ -549,6 +551,22 @@ export const deleteResourceUpdates = (resourceId: string) => apiDelete(`resource
 
 export const getResourceUpdatesStream = (resourceId: string, onChange: (updates: ResourceUpdate[]) => void): Unsubscribe =>
   getStream(`resource:${resourceId}`, 'update', () => getResourceUpdates(resourceId), onChange)
+
+export const getCampaignGuards = (campaignId: string) => apiGet<Guard[]>(`campaign/${campaignId}/guard`)
+
+export const postCampaignGuard = (campaignId: string, guard: { name: string; description: string }) =>
+  apiPost<Guard>(`campaign/${campaignId}/guard`, guard)
+
+export const getResourceHidden = (pageId: string, block: string) =>
+  apiGet<Hidden>(`resource/${pageId}/hidden/${encodeURIComponent(block)}`).catch((error) => getAbsent<Hidden | null>(error, null))
+
+export const postResourceHidden = (pageId: string, hidden: { block: string; guard_id: string; content: unknown }) =>
+  apiPost<Hidden>(`resource/${pageId}/hidden`, hidden)
+
+export const putResourceHidden = (pageId: string, block: string, hidden: { guard_id?: string; content?: unknown }) =>
+  apiPut<Hidden>(`resource/${pageId}/hidden/${encodeURIComponent(block)}`, hidden)
+
+export const deleteResourceHidden = (pageId: string, block: string) => apiDelete(`resource/${pageId}/hidden/${encodeURIComponent(block)}`)
 
 const LOCAL_PREFIX = 'local:'
 const FILE_PREFIX = 'file:'

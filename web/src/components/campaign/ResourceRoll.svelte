@@ -19,6 +19,7 @@
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { getGuardedBlock } from '$lib/blocks'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
@@ -368,7 +369,7 @@
         {/if}
 
         <div class="roll-peek-body">
-          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} />
+          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} loadGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
         </div>
       </aside>
     {/if}

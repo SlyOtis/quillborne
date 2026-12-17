@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { MarBlock } from '@nimling/marblocks/core'
   import { readerContext, type BlockReaderContext } from '@nimling/marblocks/svelte'
-  import type { CampaignMap, MapMarker } from '$lib/api/types'
+  import type { CampaignMap, MapMarker, MapMarkerKind } from '$lib/api/types'
+  import { putQuery } from '$lib/navigation'
   import MapCanvas from '$components/campaign/MapCanvas.svelte'
   import Field from './Field.svelte'
+  import MapTools from './MapTools.svelte'
   import StoredImage from './StoredImage.svelte'
 
   const {
@@ -46,7 +48,29 @@
     updated_at: ''
   })
 
+  const writable = $derived(Boolean(updateAttributes))
+  let placing = $state<MapMarkerKind | null>(null)
+  let editing = $state<string | null>(null)
+  const marker = $derived(chart.markers.find((one) => one.id === editing) ?? null)
+
+  function putMarkers(markers: MapMarker[]) {
+    updateAttributes?.({ markers })
+  }
+
+  function place(x: number, y: number) {
+    if (!placing) return
+    const pin: MapMarker = { id: `${Date.now()}`, title: `New ${placing}`, kind: placing, x, y, is_visible: true, min_zoom: chart.min_zoom, max_zoom: chart.max_zoom }
+    placing = null
+    editing = pin.id
+    putMarkers([...chart.markers, pin])
+  }
+
   function follow(marker: MapMarker) {
+    if (writable) {
+      editing = marker.id
+      putQuery({ tools: id })
+      return
+    }
     const name = marker.title.replace(/\s+/g, '')
     reader?.openMention({ id: name, type: '', href: name })
   }
@@ -62,10 +86,30 @@
       <MapCanvas
         map={chart}
         lookup={(marker) => ({ name: marker.title, note: marker.kind, body: marker.description ?? '', href: reader ? marker.title : undefined })}
+        canEdit={writable}
+        {placing}
+        onPlace={place}
         onSelect={follow}
         onOpen={follow}
         inline
       />
+      {#if writable}
+        <MapTools
+          {id}
+          pins
+          count={chart.markers.length}
+          {placing}
+          {marker}
+          onkind={(kind) => (placing = placing === kind ? null : kind)}
+          onput={(updates) => marker && putMarkers(chart.markers.map((one) => (one.id === marker.id ? { ...one, ...updates } : one)))}
+          onremove={() => {
+            if (!marker) return
+            putMarkers(chart.markers.filter((one) => one.id !== marker.id))
+            editing = null
+          }}
+          onclose={() => (editing = null)}
+        />
+      {/if}
       {#if label}<figcaption>{label}</figcaption>{/if}
     </figure>
   {:else}
@@ -95,6 +139,7 @@
   }
 
   .dnd-map-view-figure {
+    position: relative;
     margin: 0;
     display: flex;
     flex-direction: column;

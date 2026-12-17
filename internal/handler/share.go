@@ -26,6 +26,7 @@ type membership struct {
 	memberClaim *uuid.UUID
 	owners      []uuid.UUID
 	members     []uuid.UUID
+	guards      []db.Guard
 }
 
 func postWriter(ctx context.Context, actorID uuid.UUID, ownerID *uuid.UUID) (*Writer, error) {
@@ -135,18 +136,28 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 	slices.SortStableFunc(bindings, func(a, b sdb.ClaimObject) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	bound := map[uuid.UUID][]uuid.UUID{}
 	claims := make([]uuid.UUID, 0)
+	guarded := map[uuid.UUID]bool{}
 	for _, binding := range bindings {
-		if binding.DeletedAt != nil || binding.ObjectID == nil || binding.EffectiveAccess == nil || *binding.EffectiveAccess&sdb.ACCESS_MEMBER == 0 {
+		if binding.DeletedAt != nil || binding.ObjectID == nil || binding.EffectiveAccess == nil {
 			continue
 		}
 		campaign := held[*binding.ObjectID]
 		claimID := binding.ClaimID
-		if *binding.EffectiveAccess&sdb.ACCESS_OWNER != 0 {
+		switch {
+		case *binding.EffectiveAccess == sdb.ACCESS_READ:
+			if guarded[claimID] {
+				continue
+			}
+			guarded[claimID] = true
+			campaign.guards = append(campaign.guards, db.Guard{ID: claimID, UserIDs: []uuid.UUID{}})
+		case *binding.EffectiveAccess&sdb.ACCESS_MEMBER == 0:
+			continue
+		case *binding.EffectiveAccess&sdb.ACCESS_OWNER != 0:
 			if campaign.ownerClaim != nil {
 				continue
 			}
 			campaign.ownerClaim = &claimID
-		} else {
+		default:
 			if campaign.memberClaim != nil {
 				continue
 			}
@@ -173,13 +184,48 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 		}
 		for _, campaignID := range bound[grant.ClaimID] {
 			campaign := held[campaignID]
-			if campaign.ownerClaim != nil && *campaign.ownerClaim == grant.ClaimID {
+			switch {
+			case guarded[grant.ClaimID]:
+				for i := range campaign.guards {
+					if campaign.guards[i].ID == grant.ClaimID {
+						campaign.guards[i].UserIDs = append(campaign.guards[i].UserIDs, grant.UserID)
+					}
+				}
+			case campaign.ownerClaim != nil && *campaign.ownerClaim == grant.ClaimID:
 				campaign.owners = append(campaign.owners, grant.UserID)
-			} else {
+			default:
 				campaign.members = append(campaign.members, grant.UserID)
 			}
 			held[campaignID] = campaign
 		}
+	}
+	if len(guarded) == 0 {
+		return held, nil
+	}
+	guardIDs := make([]uuid.UUID, 0, len(guarded))
+	for id := range guarded {
+		guardIDs = append(guardIDs, id)
+	}
+	named, err := sdb.Instance().GetClaimsMany(ctx, guardIDs, nil)
+	if err != nil {
+		return nil, err
+	}
+	for campaignID, campaign := range held {
+		kept := campaign.guards[:0]
+		for _, guard := range campaign.guards {
+			for _, claim := range named {
+				if claim.ID != guard.ID || claim.DeletedAt != nil || claim.OwnerID != campaignID {
+					continue
+				}
+				guard.Name = claim.Name
+				if claim.Description != nil {
+					guard.Description = *claim.Description
+				}
+				kept = append(kept, guard)
+			}
+		}
+		campaign.guards = kept
+		held[campaignID] = campaign
 	}
 	return held, nil
 }
@@ -422,4 +468,12 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 		reach = append(reach, claimID)
 	}
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_ASSET, assetID, want, reach)
+}
+
+func postGuard(ctx context.Context, tx bun.Tx, w *Writer, campaignID uuid.UUID, name, description string) (uuid.UUID, error) {
+	claimID, err := postClaim(ctx, tx, w, name, description, sdb.ACCESS_READ)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return claimID, putBindings(ctx, tx, w, string(sdb.OBJECT_TYPE_ORGANIZATION), campaignID, map[uuid.UUID]sdb.ClaimAccess{claimID: sdb.ACCESS_READ}, nil)
 }
