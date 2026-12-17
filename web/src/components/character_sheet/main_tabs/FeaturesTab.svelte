@@ -64,7 +64,6 @@
   const table = $derived($query.get('layout') === 'table')
   const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
-  let closed = $state<Record<string, boolean>>({})
   let booking = $state('')
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
@@ -224,10 +223,6 @@
   {/if}
 {/snippet}
 
-{#snippet fold(id: string)}
-    <IconBtn title="{closed[id] ? 'Open' : 'Close'} {id}" expanded={!closed[id]} onclick={() => (closed = {...closed, [id]: !closed[id]})}><Glyph name={closed[id] ? 'unfold' : 'fold'} /></IconBtn>
-{/snippet}
-
 <div class="dnd-features">
     {#if recovery.length}
         <div class="dnd-features-recover dnd-frame">
@@ -309,9 +304,7 @@
         />
     {:else}
     {#each groups as group (group.title)}
-        <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`}>
-            {#snippet actions()}{@render fold(group.title)}{/snippet}
-            <div class="dnd-unfold" class:dnd-unfold-open={!closed[group.title]} inert={closed[group.title]} style:--unfold-reach="calc(var(--space-8) * 60)">
+        <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`} fold>
             <div class="dnd-features-grid">
                 {#each group.feats as feat (feat.id)}
                     <Fold
@@ -323,7 +316,6 @@
                         {@render body(feat)}
                     </Fold>
                 {/each}
-            </div>
             </div>
         </Section>
     {:else}
