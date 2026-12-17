@@ -5,7 +5,6 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Menu from '$components/ui/Menu.svelte'
   import Row from '$components/ui/Row.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     levels
@@ -26,10 +25,14 @@
   <Menu label="Actions for {current?.name || 'Unnamed'}" glyph="morevert" groups={[{ title: current?.name || 'Unnamed', items: [{ value: 'remove', label: 'Remove this level' }] }]} onpick={remove} />
 {/snippet}
 
-<Section title="Levels" note={String(levels.levels.length)}>
-  {#snippet actions()}
-    <IconBtn title="Add a level" onclick={() => levels.add()}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
-  {/snippet}
+<section class="dnd-levels-section-part">
+  <header class="dnd-levels-section-head">
+    <h3 class="dnd-heading">Levels</h3>
+    <span class="dnd-levels-section-note">{levels.levels.length}</span>
+    <span class="dnd-levels-section-acts">
+      <IconBtn title="Add a level" onclick={() => levels.add()}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+    </span>
+  </header>
   <div class="dnd-levels-section">
     {#each levels.levels as level (level.id)}
       <Row title={level.name || 'Unnamed'} on={level.id === levels.current} onclick={() => levels.switchTo(level.id)} acts={level.id === levels.current && levels.levels.length > 1 ? removable : undefined} />
@@ -40,12 +43,36 @@
       </Field>
     {/if}
   </div>
-</Section>
+</section>
 
 <style>
   .dnd-levels-section {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+
+  .dnd-levels-section-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dnd-levels-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dnd-levels-section-note {
+    font-size: var(--text-xs);
+    color: var(--ink-faint);
+  }
+
+  .dnd-levels-section-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
   }
 </style>

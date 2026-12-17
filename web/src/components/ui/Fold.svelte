@@ -52,7 +52,7 @@
 <section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
   <div class="dnd-fold-bar">
     {#if !leaf}
-      <span class="dnd-fold-chevron" class:dnd-fold-chevron-shut={!open}>
+      <span class="dnd-fold-chevron">
         <IconBtn title="{open ? 'Fold' : 'Unfold'} {title}" expanded={open} disabled={empty} onclick={ontoggle}><Glyph name="chevrondown" /></IconBtn>
       </span>
     {/if}
@@ -104,14 +104,6 @@
   .dnd-fold-chevron :global(.dnd-iconbtn),
   .dnd-fold-more :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-faint);
-  }
-
-  .dnd-fold-chevron :global(svg) {
-    transition: transform var(--speed) var(--ease);
-  }
-
-  .dnd-fold-chevron-shut :global(svg) {
-    transform: rotate(-90deg);
   }
 
   .dnd-fold-more {

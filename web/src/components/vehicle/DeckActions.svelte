@@ -5,7 +5,6 @@
   import type { Crewman, VehicleContext } from '$lib/rules/vehicle.types'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     ctx,
@@ -31,7 +30,10 @@
 
   {#each phase.steps as { step, working, blocked, perks } (step.key)}
     {@const armed = attacks.filter((entry) => entry.component.def.category === step.needs)}
-    <Section title={step.name}>
+    <section class="da-part">
+      <header class="da-head">
+        <h3 class="dnd-heading">{step.name}</h3>
+      </header>
       <div class="da-step" class:da-step-off={Boolean(blocked)}>
         <p class="da-note">{step.text}</p>
         {#if blocked}
@@ -91,11 +93,14 @@
           </div>
         {/each}
       </div>
-    </Section>
+    </section>
   {/each}
 
   {#if phase.others.length}
-    <Section title="Reactions and other actions">
+    <section class="da-part">
+      <header class="da-head">
+        <h3 class="dnd-heading">Reactions and other actions</h3>
+      </header>
       <div class="da-step">
         {#each phase.others as { perk, count } (perk.id)}
           <div class="da-perk">
@@ -104,7 +109,7 @@
           </div>
         {/each}
       </div>
-    </Section>
+    </section>
   {/if}
 </div>
 
@@ -114,6 +119,19 @@
     flex-direction: column;
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .da-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .da-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .da-rule,

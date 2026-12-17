@@ -1,11 +1,11 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { CharacterSourceData } from '../lib/character.types';
   import BaseDialog from './BaseDialog.svelte';
   import Field from '$components/ui/Field.svelte';
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte';
   import IconBtn from '$components/ui/IconBtn.svelte';
   import Menu from '$components/ui/Menu.svelte';
-  import Section from '$components/ui/Section.svelte';
   import { aiService } from '$lib/ai';
   import { getDateText } from '$lib/dates';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
@@ -15,7 +15,6 @@
   let sources = $state<any[]>([]);
   let dragActive = $state(false);
   let processing = $state(false);
-  let processingMessage = $state('Processing character source with AI...');
   let errorMessage = $state<string | undefined>(undefined);
   let successMessage = $state<string | undefined>(undefined);
   let showImportDialog = $state(false);
@@ -520,14 +519,6 @@
         content: file
       };
 
-      if (fileType === 'pdf') {
-        processingMessage = `Extracting text from PDF with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else if (fileType === 'image') {
-        processingMessage = `Analyzing image content with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else {
-        processingMessage = 'Processing character source with AI...';
-      }
-
       const extractedData = await processCharacterSource(sourceData);
       
       if (extractedData) {
@@ -731,12 +722,15 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     <div class="content">
       <p class="description">Manage character progression sources for level-up capabilities</p>
 
-      <Section title="Sources">
-        {#snippet actions()}
-          <IconBtn title="Import a source" onclick={openImportDialog}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
-          <IconBtn title="Rebuild the database" onclick={buildAndSaveStructuredData}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
-          <IconBtn title="Export the database" onclick={exportStructuredData}><Glyph name={ACTION_GLYPHS.export} /></IconBtn>
-        {/snippet}
+      <section class="part">
+        <header class="head">
+          <h3 class="dnd-heading">Sources</h3>
+          <span class="head-acts">
+            <IconBtn title="Import a source" onclick={openImportDialog}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+            <IconBtn title="Rebuild the database" onclick={buildAndSaveStructuredData}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+            <IconBtn title="Export the database" onclick={exportStructuredData}><Glyph name={ACTION_GLYPHS.export} /></IconBtn>
+          </span>
+        </header>
         {#if sources.length === 0}
           <div class="niche">
             <h3 class="niche-title">No sources yet</h3>
@@ -768,7 +762,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
             {/each}
           </ul>
         {/if}
-      </Section>
+      </section>
 
       <p class="tally">
         <strong>Enabled</strong> {sources.filter(s => s.enabled).length} / {sources.length}
@@ -785,10 +779,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
       <p class="description">Upload character class descriptions, PDFs, or images to extract level progression data</p>
 
       {#if processing}
-        <div class="reading">
-          <span class="dnd-spinner"></span>
-          <p class="reading-note">{processingMessage}</p>
-        </div>
+        <Loader />
       {:else}
         <div
           class="drop"
@@ -820,7 +811,10 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
         </div>
       {/if}
 
-      <Section title="Supported formats">
+      <section class="part">
+        <header class="head">
+          <h3 class="dnd-heading">Supported formats</h3>
+        </header>
         <div class="formats">
           <ul class="formats-list">
             <li><strong>JSON:</strong> Structured character class data (recommended)</li>
@@ -836,7 +830,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
             <small><strong>Tip:</strong> For best results, use the JSON format with structured level progression data.</small>
           </div>
           </div>
-      </Section>
+      </section>
     </div>
   </BaseDialog>
 {/if}
@@ -846,6 +840,26 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .head-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
   }
 
   .description {
@@ -968,21 +982,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
   .tally-sep {
     margin-inline: var(--space-2);
-  }
-
-  .reading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6);
-  }
-
-  .reading-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-    text-align: center;
   }
 
   .drop {

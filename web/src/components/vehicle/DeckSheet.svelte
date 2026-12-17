@@ -4,7 +4,6 @@
   import Fold from '$components/ui/Fold.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     ctx,
@@ -45,12 +44,16 @@
       </div>
     {/each}
   </dl>
-  <Section title={ctx.system.crew.perks} note={crewman ? `${used}/${crewman.crewLevel}` : undefined}>
-    {#snippet actions()}
-      {#if onperks}
-        <IconBtn title="Open the {ctx.system.crew.perks.toLowerCase()}" onclick={onperks}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
-      {/if}
-    {/snippet}
+  <section class="ds-perks">
+    <header class="ds-head">
+      <h3 class="dnd-heading">{ctx.system.crew.perks}</h3>
+      {#if crewman}<span class="ds-note">{used}/{crewman.crewLevel}</span>{/if}
+      <span class="ds-acts">
+        {#if onperks}
+          <IconBtn title="Open the {ctx.system.crew.perks.toLowerCase()}" onclick={onperks}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+        {/if}
+      </span>
+    </header>
     <div class="ds-part">
       {#if !crewman}
         <p class="ds-quiet">Choose who you sail as to see their perks.</p>
@@ -71,7 +74,7 @@
         {/each}
       {/if}
     </div>
-  </Section>
+  </section>
 </div>
 
 <style>
@@ -109,6 +112,32 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
+  }
+
+  .ds-perks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .ds-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ds-note {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-faint);
+  }
+
+  .ds-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
   }
 
   .ds-part {

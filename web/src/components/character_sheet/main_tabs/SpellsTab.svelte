@@ -638,7 +638,7 @@
         <p class="hint">Tap a pip to spend a slot, tap again to get it back. Slots return on a long rest. Cantrips are unlimited. Ritual spells cost no slot but take 10 extra minutes.</p>
         <button type="button" class="setting-row" aria-expanded={setting} onclick={() => (setting = !setting)}>
             <span class="casting-label">Casting setup</span>
-            <Glyph name={setting ? 'fold' : 'unfold'} />
+            <Glyph name="chevrondown" />
         </button>
         <div inert={!setting} use:collapse={{ open: setting }}>
             <div class="setting">
@@ -966,7 +966,7 @@
 
         <Section title="Spell library" note={shut.library ? undefined : `${library.length} ${library.length === 1 ? 'spell' : 'spells'}`}>
             {#snippet actions()}
-                <IconBtn title={shut.library ? 'Open the spell library' : 'Close the spell library'} expanded={!shut.library} onclick={openLibrary}><Glyph name={shut.library ? 'unfold' : 'fold'} /></IconBtn>
+                <IconBtn title={shut.library ? 'Open the spell library' : 'Close the spell library'} expanded={!shut.library} onclick={openLibrary}><Glyph name="chevrondown" /></IconBtn>
             {/snippet}
             {#if !shut.library}
                 {#if table}
