@@ -765,3 +765,34 @@ func TestAMapMarkImportsByKeyAndKeepsItsGuardByName(t *testing.T) {
 		t.Fatalf("a holder of the guard does not export the pin: %v", keys)
 	}
 }
+
+func TestAGuardHolderExportsTheirMarksWhileTheMapIsHidden(t *testing.T) {
+	asPlayer := requireStateServer(t, player)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The undercroft"}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The trapdoor","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+	exported := func() bool {
+		for _, line := range asPlayer.export(state.GroupMapMark) {
+			if line.ID == pinID {
+				return true
+			}
+		}
+		return false
+	}
+
+	if status, _ := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusNotFound {
+		t.Fatalf("a seated player without the guard was answered %d, not 404, for a pin of a hidden map", status)
+	}
+	if exported() {
+		t.Fatalf("a seated player without the guard exports a pin of a hidden map")
+	}
+	grantGuard(t, guardID, player)
+	if status, answer := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusOK {
+		t.Fatalf("a holder of the guard was refused the pin of a hidden map: %d %+v", status, answer.Error)
+	}
+	if !exported() {
+		t.Fatalf("a holder of the guard does not export the pin of a hidden map")
+	}
+}
