@@ -67,14 +67,13 @@ describe('the inventory is searched, filtered, switched and viewed from one tool
     expect(tab.source).not.toContain('>Add item</Button>')
   })
 
-  it('puts the add plus on the inventory section', () => {
-    expect(tab.source).toMatch(/<Section title="My inventory"[^]*?<IconBtn title="Add item"/)
-    expect(tab.source).toMatch(/<Section title="My inventory"[^]*?\{@render whose\(\)\}/)
+  it('puts only the add plus at the end of the inventory divider, its name the Personal and Party switch', () => {
+    expect(tab.source).toMatch(/<Section title="Personal inventory" name=\{whose\}>\s*\{#snippet actions\(\)\}\s*<IconBtn title="Add item"[^\n]*\n\s*\{\/snippet\}/)
   })
 
   it('places the tools row after the equipped block and before the inventory section', () => {
     expect(tab.source.indexOf('class="geartop"')).toBeLessThan(tab.source.indexOf('<ItemFilters bind:filter={() => carriedFilter'))
-    expect(tab.source.indexOf('<ItemFilters bind:filter={() => carriedFilter')).toBeLessThan(tab.source.indexOf('<Section title="My inventory"'))
+    expect(tab.source.indexOf('<ItemFilters bind:filter={() => carriedFilter')).toBeLessThan(tab.source.indexOf('<Section title="Personal inventory"'))
   })
 
   it('keeps whose items, the view and the filters in the address', () => {

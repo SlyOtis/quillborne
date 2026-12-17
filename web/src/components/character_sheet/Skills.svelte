@@ -107,6 +107,7 @@
         min-width: 0;
         min-block-size: 2.25rem;
         padding: 0 var(--space-2);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
         color: var(--ink);
     }
 

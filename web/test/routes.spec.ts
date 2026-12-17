@@ -98,7 +98,6 @@ describe('a query written on the page it is on leaves the page mounted', async (
     ['Chat', (await import('../src/components/chat/Chat.svelte?raw')).default],
     ['InventoryTab', (await import('../src/components/character_sheet/main_tabs/InventoryTab.svelte?raw')).default],
     ['FeaturesTab', (await import('../src/components/character_sheet/main_tabs/FeaturesTab.svelte?raw')).default],
-    ['ActionsTab', (await import('../src/components/character_sheet/main_tabs/ActionsTab.svelte?raw')).default],
     ['SpellsTab', (await import('../src/components/character_sheet/main_tabs/SpellsTab.svelte?raw')).default],
     ['ResourceRoll', (await import('../src/components/campaign/ResourceRoll.svelte?raw')).default],
     ['CampaignMaps', (await import('../src/components/campaign/CampaignMaps.svelte?raw')).default],

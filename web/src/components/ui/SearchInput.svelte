@@ -194,7 +194,7 @@
   }
 
   .dnd-searchinput:focus-within {
-    box-shadow: var(--focus-ring);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-searchinput-tagged {

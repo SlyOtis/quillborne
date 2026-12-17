@@ -10,7 +10,7 @@ import { userDetails, userProfile } from "./stores/auth.store";
 import { chatCampaignId, currentCampaignId } from "./stores/campaign.store";
 import { currentCharacterId } from "./stores/character.store";
 import { getExpressionValue } from "./rules/expression";
-import { getDateTimeText } from "./dates";
+import { getWhenText } from "./dates";
 import type { ResolvedCharacter } from "./rules/spec.types";
 import { getItemLine, getItemRoom, type Item } from "./resources";
 
@@ -2430,7 +2430,7 @@ async function aiUndoLastChange(action: AiAction) {
         query: 'Undo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
+        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
         hidden: false
       }]));
     } else {
@@ -2463,7 +2463,7 @@ async function aiRedoLastChange(action: AiAction) {
         query: 'Redo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
+        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
         hidden: false
       }]));
     } else {

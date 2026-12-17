@@ -17,7 +17,6 @@
   import { characterWriteError, deletePicture, postPictures, putNotes, putPicture } from "$lib/engine";
   import type { CharacterPicture } from "$lib/character.types";
   import { putQuery, query } from "$lib/navigation";
-  import { navigate } from "sly-svelte-location-router";
   import { aiService, getReadPicture, hasReplicateKey } from "$lib/ai";
 
   const {background, info} = getContext<CharacterContext>('character')
@@ -39,8 +38,7 @@
   const pictures = $derived(shown.map((one) => one.url))
   let galleryOpen = $state(false)
   let galleryAt = $state(0)
-  let picker = $state<HTMLInputElement>()
-  let uploading = $state(false)
+  let adding = $state(false)
   let editing = $state<CharacterPicture | null>(null)
   let draftTag = $state('')
   let describing = $state<string[]>([])
@@ -74,22 +72,11 @@
     info.update((state) => ({...state, imageUrl: url}))
   }
 
-  async function postUploads(event: Event) {
-    const input = event.currentTarget as HTMLInputElement
-    const files = [...(input.files ?? [])].filter((file) => file.type.startsWith('image/'))
-    input.value = ''
-    if (!files.length) return
-    uploading = true
-    const urls: string[] = []
-    try {
-      for (const file of files) urls.push((await postFile(file, {kind: 'user'})).url)
-    } catch (reason) {
-      characterWriteError.set(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      uploading = false
-    }
-    if (urls.length) postPictures(urls)
-    if ($hasReplicateKey) for (const url of urls) describe({url}, false)
+  function postPicked(asset: MarMediaAsset | null) {
+    adding = false
+    if (!asset) return
+    postPictures([asset.url])
+    if ($hasReplicateKey) describe({url: asset.url}, false)
   }
 
   function describe(picture: CharacterPicture, force: boolean) {
@@ -185,9 +172,6 @@
 {/snippet}
 
 {#snippet notes()}
-    <Field label="Alignment" id="character-alignment" help="Written after the class under the name">
-        <input id="character-alignment" value={$info.alignment ?? ''} placeholder="Neutral Good" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} />
-    </Field>
     <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
         <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
     </Field>
@@ -229,40 +213,46 @@
                         </span>
                     </div>
                 {/each}
-                <button type="button" class="dnd-story-picture dnd-story-picture-add" disabled={uploading} onclick={() => picker?.click()}>
+                <button type="button" class="dnd-story-picture dnd-story-picture-add" onclick={() => (adding = true)}>
                     <span class="dnd-story-picture-mark"><Glyph name="add" /></span>
-                    <span>{uploading ? 'Uploading' : 'Add image'}</span>
+                    <span>Add image</span>
                 </button>
             </div>
-            <input bind:this={picker} class="dnd-story-pick" type="file" accept="image/*" multiple aria-label="Add images" onchange={postUploads} />
+            {#if adding}
+                <MediaDialog
+                    kind="image"
+                    getAssets={(query, wanted) => getAssets(query, wanted, {kind: 'user'})}
+                    uploadFile={postMedia}
+                    onclose={postPicked}
+                />
+            {/if}
         </Section>
     </div>
     <div class="dnd-story-prose">
-        <Section title={$background.title || 'Background'} note={$background.subTitle}>
-            {#snippet actions()}
-                <IconBtn title="Edit as scribe" onclick={() => navigate('/main/scribe')}><Glyph name="edit" /></IconBtn>
-            {/snippet}
+        <Section title={$background.title || 'Background'}>
             <div class="dnd-story-text">
                 {@render prose()}
             </div>
         </Section>
     </div>
     <div class="dnd-story-side">
-        {#if $background?.additional?.length}
-            <Section title="Traits">
-                <dl class="dnd-story-traits">
-                    {#each $background.additional as additional (additional.title)}
-                        <div class="dnd-story-trait">
-                            <dt>{additional.type}</dt>
-                            <dd>
-                                <b>{additional.title}</b>
-                                {#if additional.description}<span>{additional.description}</span>{/if}
-                            </dd>
-                        </div>
-                    {/each}
-                </dl>
-            </Section>
-        {/if}
+        <Section title="Traits">
+            <dl class="dnd-story-traits">
+                <div class="dnd-story-trait">
+                    <dt><label for="character-alignment">Alignment</label></dt>
+                    <dd><input id="character-alignment" class="dnd-story-trait-value" value={$info.alignment ?? ''} placeholder="Neutral Good" title="Written after the class under the name" onchange={event => { const alignment = event.currentTarget.value.trim(); info.update(state => ({...state, alignment: alignment || undefined})) }} /></dd>
+                </div>
+                {#each $background.additional ?? [] as additional (additional.title)}
+                    <div class="dnd-story-trait">
+                        <dt>{additional.type}</dt>
+                        <dd>
+                            <b>{additional.title}</b>
+                            {#if additional.description}<span>{additional.description}</span>{/if}
+                        </dd>
+                    </div>
+                {/each}
+            </dl>
+        </Section>
         <Section title="Notes">
             <div class="dnd-story-notes">
                 {@render notes()}
@@ -328,13 +318,12 @@
         flex-direction: column;
         gap: var(--space-6);
         min-width: 0;
-        padding: var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
     }
 
     .dnd-story-text {
-        max-width: 68ch;
+        --mar-block-inset: 0;
+        --mar-block-pad-x: 0;
+        max-width: 80ch;
         font-family: var(--font-prose);
         font-size: var(--text-md);
         line-height: 1.7;
@@ -382,6 +371,29 @@
         color: var(--ink-dim);
     }
 
+    .dnd-story-trait-value {
+        inline-size: 100%;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        font: inherit;
+        font-weight: 600;
+        color: var(--ink);
+        transition: background-color var(--speed) var(--ease);
+    }
+
+    .dnd-story-trait-value::placeholder {
+        color: var(--ink-faint);
+    }
+
+    .dnd-story-trait-value:hover,
+    .dnd-story-trait-value:focus {
+        outline: none;
+        background: var(--ground-veil);
+    }
+
     .dnd-story-trait dd b {
         font-weight: 600;
         color: var(--ink);
@@ -390,9 +402,6 @@
     .dnd-story-gallery {
         grid-column: 1 / -1;
         min-width: 0;
-        padding: var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--ground-raised);
     }
 
     .dnd-story-tags {
@@ -590,10 +599,6 @@
     .dnd-story-pictures > .dnd-story-picture-add:first-child {
         grid-column: auto;
         grid-row: auto;
-    }
-
-    .dnd-story-pick {
-        display: none;
     }
 
     .dnd-story-editor {
