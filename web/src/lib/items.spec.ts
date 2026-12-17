@@ -131,7 +131,7 @@ describe('a spell read from a scroll', () => {
 describe('the trinkets from the road', () => {
   it('rolls a die as large as the list and marks the trinket it lands on', async () => {
     const store = opened()
-    putTrinkets(['A broken shackle cuff', 'A tin whistle', 'A black crow feather'])
+    putTrinkets([{ name: 'A broken shackle cuff' }, { name: 'A tin whistle' }, { name: 'A black crow feather' }])
     dice(2)
     await postTrinketRoll()
     expect(get(store.info).trinket).toBe(1)
@@ -140,10 +140,17 @@ describe('the trinkets from the road', () => {
 
   it('forgets the rolled trinket when it leaves the list', () => {
     const store = opened()
-    putTrinkets(['A', 'B', 'C'])
+    putTrinkets([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
     store.info.update((info) => ({ ...info, trinket: 2 }))
-    putTrinkets(['A', 'B'])
+    putTrinkets([{ name: 'A' }, { name: 'B' }])
     expect(get(store.info).trinket).toBeUndefined()
+  })
+
+  it('marks the rolled trinket when it is added as the rolled one', () => {
+    const store = opened()
+    putTrinkets([{ name: 'A' }, { name: 'B', note: 'Found in a gate' }], 1)
+    expect(get(store.info).trinket).toBe(1)
+    expect(get(store.info).trinkets?.[1].note).toBe('Found in a gate')
   })
 })
 

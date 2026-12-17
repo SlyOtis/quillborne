@@ -493,6 +493,13 @@ export interface SlotsInfo {
 }
 
 /** Core character information */
+/** A keepsake carried from the road, rolled for when the table wants a small story */
+export interface CharacterTrinket {
+  name: string
+  /** A short line on where it came from or what it does */
+  note?: string
+}
+
 export interface CharacterInfo {
   name: string
   description: string
@@ -516,8 +523,8 @@ export interface CharacterInfo {
   creatureType?: string
   /** Lawful Good, Neutral, Chaotic Evil and so on */
   alignment?: string
-  /** The trinkets carried from the road, one line each */
-  trinkets?: string[]
+  /** The trinkets carried from the road */
+  trinkets?: CharacterTrinket[]
   /** The index of the trinket the last roll landed on */
   trinket?: number
   proficiencyBonus: number

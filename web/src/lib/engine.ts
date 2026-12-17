@@ -3,7 +3,7 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, CharacterTrinket, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
@@ -1952,11 +1952,11 @@ export async function postScrollRead(item: InventoryItem, spell: ItemSpell, reso
   return cast
 }
 
-/** Keeps the trinkets the character carries from the road, and forgets a rolled one that is gone. */
-export function putTrinkets(trinkets: string[]) {
+/** Keeps the trinkets the character carries from the road, marks the rolled one when one is named, and forgets a rolled one that is gone. */
+export function putTrinkets(trinkets: CharacterTrinket[], rolled?: number) {
   updateCharacterWithChangeLog(
     'info',
-    info => ({ ...info, trinkets, trinket: info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined }),
+    info => ({ ...info, trinkets, trinket: rolled ?? (info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined) }),
     ChangeActions.INVENTORY_CHANGE,
     'Changed the trinkets'
   )
@@ -1967,12 +1967,12 @@ export async function postTrinketRoll() {
   const trinkets = get(getCharacterStore().info).trinkets ?? []
   if (!trinkets.length) return
   const res = await rollDie(trinkets.length, 1)
-  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1]}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
+  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1].name}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
   updateCharacterWithChangeLog(
     'info',
     info => ({ ...info, trinket: res.sum - 1 }),
     ChangeActions.INVENTORY_CHANGE,
-    `Rolled the trinket ${trinkets[res.sum - 1]}`
+    `Rolled the trinket ${trinkets[res.sum - 1].name}`
   )
 }
 

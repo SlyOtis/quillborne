@@ -35,6 +35,7 @@
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
+  import Switch from "$components/ui/Switch.svelte";
   import Pool from "$components/ui/Pool.svelte";
   import Section from "$components/ui/Section.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
@@ -90,6 +91,7 @@
   let worn = $derived($rules.system ? getWornSlots($inventory, $rules.system) : [])
   let pins = $derived(getSlotPins(slots))
   let chosen = $derived($query.get('slot') ?? '')
+  let picked = $derived(worn.find(one => one.slot.id === chosen) ?? worn.find(one => one.items.length > 0) ?? worn[0])
   let gearList = $state<HTMLElement>()
 
   function getSlot(item: InventoryItem): string {
@@ -123,8 +125,8 @@
   function getPin(id: string, at: number) {
     const pin = pins.find(one => one.id === id)
     const start = pin?.start ?? at % 2 === 0
-    const box = {x: start ? 8 : 296, y: 30 + (pin && pin.rows > 1 ? pin.row * 420 / (pin.rows - 1) : 0)}
-    return {box, lead: {x: start ? box.x + 56 : box.x, y: box.y + 28}, mark: {x: start ? box.x + 8 : box.x + 48, y: box.y + 6}}
+    const box = {x: start ? 10 : 306, y: 60 + (pin && pin.rows > 1 ? pin.row * 430 / (pin.rows - 1) : 0)}
+    return {box, lead: {x: start ? box.x + 44 : box.x, y: box.y + 22}, mark: {x: box.x + 2, y: box.y + 2}}
   }
 
   let attunement = $derived($rules.resolved?.system.items ? getAttunement($inventory, $rules.resolved) : null)
@@ -306,6 +308,8 @@
   let prompting = $state(false)
   let copied = $state(false)
   let draftTrinket = $state('')
+  let draftNote = $state('')
+  let draftRolled = $state(false)
   let trinketing = $state(false)
   let trinkets = $derived($info.trinkets ?? [])
 
@@ -336,10 +340,14 @@
 
   function postTrinket(event: SubmitEvent) {
     event.preventDefault()
-    const text = draftTrinket.trim()
+    const name = draftTrinket.trim()
+    const note = draftNote.trim()
+    const rolled = draftRolled
     draftTrinket = ''
+    draftNote = ''
+    draftRolled = false
     trinketing = false
-    if (text) putTrinkets([...trinkets, text])
+    if (name) putTrinkets([...trinkets, note ? {name, note} : {name}], rolled ? trinkets.length : undefined)
   }
 
   function openPicture(item: InventoryItem) {
@@ -532,6 +540,33 @@
                 </div>
             {/if}
             <div class="gearside">
+                {#if worn.length && picked}
+                <div class="slotpanel dnd-panel dnd-frame">
+                    <h3 class="gh"><Glyph name={(picked.slot.glyph ?? 'armor') as GlyphName} />{picked.slot.title}</h3>
+                    {#each picked.items as item (item.id)}
+                        <div class="slotpanel-item">
+                            <button type="button" class="slotpanel-name" class:slotpanel-name-attuned={Boolean(item.attunement?.attuned)} onclick={() => openDrawer(item)}>{item.title}</button>
+                            {@render marks(item)}
+                            {#if item.attunement?.required}
+                                <span class="slotpanel-bond" class:slotpanel-bond-on={item.attunement.attuned}><Glyph name="link" />{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</span>
+                            {/if}
+                            <span class="slotpanel-acts">
+                                {#if item.attunement?.required}
+                                    {#if item.attunement.attuned}
+                                        <Button variant="ghost" size="sm" onclick={() => endAttunement(item)}>End attunement</Button>
+                                    {:else}
+                                        <Button variant="secondary" size="sm" onclick={() => attune(item)}>Attune</Button>
+                                    {/if}
+                                {/if}
+                                <Button variant="ghost" size="sm" onclick={() => putEquipped(item, false, getSlot(item))}>Unequip</Button>
+                                <Button variant="plain" size="sm" onclick={() => openDrawer(item)}>Details</Button>
+                            </span>
+                        </div>
+                    {:else}
+                        <p class="slotpanel-empty">Nothing worn here.</p>
+                    {/each}
+                </div>
+                {/if}
                 {#if worn.length || gear.length}
                 <div class="worn dnd-frame">
                     <h3 class="gh"><Glyph name="character" />Equipped</h3>
@@ -720,7 +755,7 @@
                 {#each trinkets as one, at (at)}
                     <li class="row" class:row-rolled={at === $info.trinket}>
                         <span class="row-roll" title="Rolled as {at + 1} on the d{trinkets.length}">{at + 1}</span>
-                        <span class="row-name row-text">{one}</span>
+                        <span class="row-name row-text">{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
                         {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
                         <span class="row-acts">
                             <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at))} />
@@ -736,9 +771,17 @@
 
 <BaseDialog isOpen={trinketing} onClose={() => (trinketing = false)} title="Add a trinket" width="min(26rem, 94vw)">
     <form class="trinkets-add" onsubmit={postTrinket}>
+        <p class="trinkets-lede">A trinket is a small keepsake the road gave {$info.name || 'the character'}: a thing with a story, not a tool. The roll on the Trinkets divider throws one die as large as the list and marks the one it lands on, for when the table wants a story told.</p>
         <Field label="Trinket" id="trinket-new">
             <input id="trinket-new" type="text" maxlength="160" placeholder="A tin whistle that calls lost small animals" bind:value={draftTrinket} />
         </Field>
+        <Field label="Note" id="trinket-note" help="Where it came from, or what it does when it matters">
+            <input id="trinket-note" type="text" maxlength="200" placeholder="Won at knucklebones from a guard in Avernus" bind:value={draftNote} />
+        </Field>
+        <span class="trinkets-rolled">
+            <Switch label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
+            <span>Mark it as the rolled trinket</span>
+        </span>
         <div class="trinkets-acts">
             <Button variant="plain" size="sm" onclick={() => (trinketing = false)}>Cancel</Button>
             <Button variant="primary" size="sm" type="submit" disabled={!draftTrinket.trim()}>Add</Button>
@@ -920,10 +963,13 @@
 
 {#snippet figure()}
     <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
+        <path class="figure-arch" d="M52 560V176A128 128 0 0 1 308 176V560Z" />
         <g class="figure-body">
-            <ellipse cx="180" cy="66" rx="23" ry="28" />
-            <rect x="168" y="86" width="24" height="26" rx="6" />
-            <path d="M168 104 C158 106 142 112 130 124 C116 128 110 142 108 164 L101 290 Q100 304 113 304 Q125 304 126 290 L130 196 C132 240 146 262 148 292 L146 336 L156 530 L176 530 L180 366 L184 530 L204 530 L214 336 L212 292 C214 262 228 240 230 196 L234 290 Q235 304 247 304 Q260 304 259 290 L252 164 C250 142 244 128 230 124 C218 112 202 106 192 104 Z" />
+            <ellipse cx="178" cy="78" rx="25" ry="30" />
+            <path d="M166 102H190V124H166Z" />
+            <path d="M166 120C150 122 134 126 124 136C112 144 108 164 106 188L100 300Q98 322 111 324Q124 324 124 304L130 214C134 252 140 274 142 302L138 342L150 534H174L180 370L186 534H210L222 342L218 304C222 298 228 294 232 292L262 248Q276 228 266 202L250 156C246 142 238 130 222 124C210 121 200 120 190 120Z" />
+            <path d="M221 296L229 292L267 470L261 474Z" />
+            <path d="M212 302L240 290L242 295L214 307Z" />
         </g>
         {#each worn as one, at (one.slot.id)}
             {@const pin = getPin(one.slot.id, at)}
@@ -942,13 +988,14 @@
                 onkeydown={event => keyPin(event, one.slot.id)}
             >
                 <title>{one.slot.title}: {names || 'empty'}</title>
-                <path class="figure-lead" d="M{pin.lead.x} {pin.lead.y} L{one.slot.x * 360} {one.slot.y * 560}" stroke-width="1.5" />
-                <circle class="figure-dot" cx={one.slot.x * 360} cy={one.slot.y * 560} r="4" />
-                <rect class="figure-box" x={pin.box.x} y={pin.box.y} width="56" height="56" rx="14" />
-                <foreignObject class="figure-glyph" x={pin.box.x + 15} y={pin.box.y + 15} width="26" height="26"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} /></foreignObject>
+                <path class="figure-lead" d="M{pin.lead.x} {pin.lead.y} L{one.slot.x * 360} {one.slot.y * 560}" stroke-width="1.2" />
+                <circle class="figure-dot" cx={one.slot.x * 360} cy={one.slot.y * 560} r="3.5" />
+                <foreignObject x={pin.box.x} y={pin.box.y} width="44" height="44">
+                    <span class="figure-box dnd-frame dnd-frame-setting"><Glyph name={(one.slot.glyph ?? 'armor') as GlyphName} /></span>
+                </foreignObject>
                 <g class="figure-pin" transform="translate({pin.mark.x} {pin.mark.y})">
-                    <circle r="10" />
-                    <text font-size="12" text-anchor="middle" dominant-baseline="central">{at + 1}</text>
+                    <circle r="9" />
+                    <text font-size="11" text-anchor="middle" dominant-baseline="central">{at + 1}</text>
                 </g>
             </g>
         {/each}
@@ -987,11 +1034,11 @@
 {/snippet}
 
 {#snippet table(items: InventoryItem[], shared: boolean)}
-    <Table columns={COLUMNS} rows={getRows(items)} glowIds={new Set(items.filter(item => item.attunement?.attuned).map(item => item.id))} emptyMessage={shared ? 'The party inventory is empty.' : 'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
+    <Table columns={COLUMNS} rows={getRows(items)} emptyMessage={shared ? 'The party inventory is empty.' : 'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
         {#snippet cell(key, row)}
             {@const item = items.find(one => one.id === row.id)}
             {#if key === 'name' && item}
-                <span class="row-name" style:--item-ink={getRarityInk(item.rarity)}>
+                <span class="row-name" class:row-name-attuned={Boolean(item.attunement?.attuned)} style:--item-ink={getRarityInk(item.rarity)}>
                     <b>{item.title}</b>
                 </span>
             {:else}
@@ -1422,6 +1469,7 @@
         background: color-mix(in srgb, var(--metal) 14%, var(--ground-raised));
     }
 
+    .row-name-attuned,
     .card-attuned .card-name,
     .worn-row-attuned .worn-items,
     .worn-row-attuned .worn-bond,
@@ -1681,8 +1729,22 @@
     .trinkets-add {
         display: flex;
         flex-direction: column;
-        gap: var(--space-4);
+        gap: var(--space-3);
         padding: var(--space-5);
+    }
+
+    .trinkets-lede {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .trinkets-rolled {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--text-sm);
+        color: var(--ink);
     }
 
     .trinkets-acts {
@@ -1933,6 +1995,97 @@
 
 
 
+    .slotpanel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: var(--space-4) var(--space-5);
+    }
+
+    .slotpanel-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-3);
+        min-width: 0;
+        padding-block: var(--space-1);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    }
+
+    .slotpanel-item:last-child {
+        background-image: none;
+    }
+
+    .slotpanel-name {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        font-weight: 600;
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    .slotpanel-name:hover {
+        color: var(--metal-bright);
+    }
+
+    .slotpanel-name-attuned {
+        color: var(--metal-bright);
+        filter: var(--attuned-glow);
+    }
+
+    .slotpanel-bond {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .slotpanel-bond-on {
+        color: var(--metal-bright);
+    }
+
+    .slotpanel-bond-on > :global(svg) {
+        filter: var(--attuned-glow);
+    }
+
+    .slotpanel-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        flex-basis: 100%;
+    }
+
+    .slotpanel-empty {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-faint);
+    }
+
+    .geartop {
+        container-type: inline-size;
+    }
+
+    @container (min-width: 44rem) {
+        .geartop-figured .worn {
+            display: none;
+        }
+    }
+
+    @container (max-width: 44rem) {
+        .geartop-figured .gearfig,
+        .geartop-figured .slotpanel {
+            display: none;
+        }
+
+        .geartop-figured {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     .figure {
         display: block;
         inline-size: 100%;
@@ -1940,6 +2093,10 @@
         max-block-size: 78vh;
         justify-self: center;
         max-inline-size: min(100%, 26rem);
+    }
+
+    .figure-arch {
+        fill: var(--ground-deep);
     }
 
     .figure-body {
@@ -1968,22 +2125,26 @@
     }
 
     .figure-box {
-        fill: var(--ground-lift);
-        stroke: var(--stone);
-        stroke-width: 2.5;
-        transition: fill var(--speed) var(--ease), stroke var(--speed) var(--ease);
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: 100%;
+        border-radius: var(--radius-sm);
+        background: var(--ground-lift);
+        font-size: 1.25rem;
+        color: var(--ink-faint);
+        transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
     }
 
-    .figure-glyph {
-        font-size: var(--text-xl);
-        color: var(--ink-faint);
-        pointer-events: none;
+    .figure-box::after {
+        background: var(--stone-light);
     }
 
     .figure-pin circle {
         fill: var(--ground-raised);
         stroke: var(--metal);
-        stroke-width: 2.5;
+        stroke-width: 2;
     }
 
     .figure-pin text {
@@ -1994,8 +2155,13 @@
     }
 
     .figure-slot-held .figure-box {
-        fill: var(--metal-wash);
-        stroke: var(--metal);
+        background: var(--metal-wash);
+        color: var(--ink);
+    }
+
+    .figure-slot-held .figure-box::after,
+    .figure-slot:hover .figure-box::after {
+        background: var(--metal);
     }
 
     .figure-slot-held .figure-lead {
@@ -2007,22 +2173,9 @@
         fill: var(--metal);
     }
 
-    .figure-slot-held .figure-glyph {
-        color: var(--ink);
-    }
-
-    .figure-slot:hover .figure-box {
-        stroke: var(--metal);
-        stroke-width: 3;
-    }
-
     .figure-slot-on .figure-box,
     .figure-slot-on:hover .figure-box {
-        fill: var(--metal);
-        stroke: var(--metal);
-    }
-
-    .figure-slot-on .figure-glyph {
+        background: var(--metal);
         color: var(--ink-on);
     }
 
@@ -2032,7 +2185,6 @@
     }
 
     .figure-slot:focus-visible .figure-box {
-        stroke: var(--metal-bright);
-        stroke-width: 3;
+        box-shadow: var(--focus-ring);
     }
 </style>
