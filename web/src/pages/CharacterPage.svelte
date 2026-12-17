@@ -49,7 +49,6 @@
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
   import DynamicGrid from "$components/ui/DynamicGrid.svelte";
-  import Section from "$components/ui/Section.svelte";
   import PillTabs from "$components/ui/PillTabs.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
@@ -332,9 +331,7 @@
       .finally(() => (working = false))
   }
 
-  let room = $state(0)
 
-  const tight = $derived(room > 0 && room < 760)
 
   const ROW = 4
   const GAP = 8
@@ -445,16 +442,6 @@
   </section>
 {/snippet}
 
-{#snippet group(title: string, body: Snippet)}
-  {#if tight}
-    <Section {title}>
-      {@render body()}
-    </Section>
-  {:else}
-    {@render body()}
-  {/if}
-{/snippet}
-
 {#snippet hitPoints()}
   <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
     <HitPoints onrest={() => (shortResting = true)} />
@@ -563,10 +550,13 @@
 
 {#snippet marks()}
   <span class="sheet-marks" aria-label="Spell slots and limited use features">
-    {#each SLOT_LEVELS as level (level)}
-      <AdditionalSlots {level} view="dots" />
-    {/each}
-    <AdditionalSlots view="dots" />
+    <span class="sheet-marks-row">
+      {#each SLOT_LEVELS as level (level)}
+        <AdditionalSlots {level} view="dots" />
+      {/each}
+      <AdditionalSlots view="dots" />
+    </span>
+    <span class="sheet-marks-row">
     {#each limited as feat (feat.id)}
       {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
       {#if own.length}
@@ -583,6 +573,7 @@
     {#each counters as pool (pool.id)}
       <Pool title={pool.title} note={pool.description} max={pool.max} current={pool.remaining} view="dots" />
     {/each}
+    </span>
   </span>
 {/snippet}
 
@@ -789,28 +780,28 @@
           <Abilities/>
         </div>
         {#if boarded}
-        <div class="sheet-board" bind:clientWidth={room}>
+        <div class="sheet-board">
           <div class="sheet-board-left">
-            {@render group('Saving throws', saves)}
-            {@render group('Senses', senses)}
-            {@render group('Defences', defences)}
-            {@render group('Proficiencies', proficiencies)}
+            {@render saves()}
+            {@render senses()}
+            {@render defences()}
+            {@render proficiencies()}
           </div>
           <div class="sheet-board-skills">
-            {@render group('Skills', skills)}
+            {@render skills()}
           </div>
           <div class="sheet-board-under">
-            {@render group('Conditions', conditions)}
+            {@render conditions()}
             {#if rulePanels.length > 0}
-              {@render group('Rules', ruleBlocks)}
+              {@render ruleBlocks()}
             {/if}
           </div>
           <div class="sheet-board-desk sheet-tabs">
-            {@render group('Actions and inventory', tabs)}
+            {@render tabs()}
           </div>
         </div>
         {:else}
-        <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
+        <div class="sheet-grid" class:sheet-grid-arranging={arranging}>
           <DynamicGrid
             items={places}
             columns={12}
@@ -828,7 +819,7 @@
               {#if placed.id === 'actions'}
                 <div class="sheet-cell sheet-cell-fill">
                   <div class="sheet-tabs">
-                    {@render group('Actions and inventory', tabs)}
+                    {@render tabs()}
                   </div>
                 </div>
               {:else}
@@ -1057,7 +1048,7 @@
     margin: 0;
     overflow: hidden;
     font-size: var(--text-3xl);
-    line-height: 1.1;
+    line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1065,6 +1056,7 @@
   .sheet-kin {
     overflow: hidden;
     font-size: var(--text-sm);
+    line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-dim);
@@ -1390,22 +1382,31 @@
   }
 
   .sheet-marks {
-    display: flex;
+    display: grid;
     flex: 0 1 auto;
+    grid-auto-rows: 1lh;
+    row-gap: var(--space-1);
+    justify-items: end;
+    min-width: 0;
+    max-inline-size: min(62vw, 47.5rem);
+    margin-inline-end: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .sheet-marks-row {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 0 var(--space-3);
     min-width: 0;
-    max-inline-size: min(62vw, 47.5rem);
+    max-inline-size: 100%;
     block-size: 1lh;
-    margin-inline-end: var(--space-2);
     overflow: hidden;
-    font-size: var(--text-xs);
-    line-height: 1.5;
   }
 
-  .sheet-marks:empty {
+  .sheet-marks-row:empty {
     display: none;
   }
 
