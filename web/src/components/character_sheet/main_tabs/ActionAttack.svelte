@@ -262,6 +262,8 @@
                 count={`${row.save ? `DC ${row.save.dc} ${row.save.word}` : `${sign(row.toHit)} to hit`}${row.hurts.length ? ` · ${row.hurts.map(hurt => hurt.title).join(' or ')}` : ''}`}
                 {open}
                 ontoggle={() => (unfolded = {...unfolded, [row.id]: !open})}
+                folds={row.terms.length > 0 || Boolean(row.needs || row.notes || row.counts)}
+                used={row.used}
                 menu={getRowMenu(row)}
                 onact={(value) => actRow(row, value)}
             >

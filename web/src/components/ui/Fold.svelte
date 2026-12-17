@@ -11,6 +11,8 @@
     glyph,
     open: shown = false,
     empty = false,
+    folds = true,
+    used = false,
     on = false,
     variant = 'band',
     size = 'md',
@@ -30,6 +32,10 @@
     open?: boolean
     /** Holds nothing: the head is dimmed, has no caret and does not open. */
     empty?: boolean
+    /** Whether the body holds anything this time; false draws the head alone, with no caret, as a row with nothing under it. */
+    folds?: boolean
+    /** Marks the row as spent for now: its ink dims, nothing else changes. */
+    used?: boolean
     /** Marks the head as the page being read. */
     on?: boolean
     /** `band` is a header row, `row` a flush line in a list. */
@@ -49,10 +55,10 @@
   } = $props()
 
   const open = $derived(shown && !empty)
-  const leaf = $derived(!children)
+  const leaf = $derived(!children || !folds)
 </script>
 
-<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-on={on}>
+<section class="dnd-fold dnd-fold-{variant} dnd-fold-{size}" class:dnd-fold-open={open} class:dnd-fold-empty={empty} class:dnd-fold-leaf={leaf} class:dnd-fold-used={used} class:dnd-fold-on={on}>
   <div class="dnd-fold-bar">
     {#if !leaf}
       <span class="dnd-fold-chevron">
@@ -247,6 +253,11 @@
 
   .dnd-fold-row {
     gap: 0;
+  }
+
+  .dnd-fold-used .dnd-fold-head,
+  .dnd-fold-used .dnd-fold-glyph {
+    color: var(--ink-faint);
   }
 
   .dnd-fold-acts {
