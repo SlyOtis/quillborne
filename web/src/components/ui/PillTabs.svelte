@@ -84,6 +84,8 @@
 
   .dnd-pilltabs-tab {
     display: inline-flex;
+    position: relative;
+    isolation: isolate;
     align-items: center;
     justify-content: center;
     gap: calc(var(--space-1) + var(--space-0));
@@ -109,16 +111,30 @@
     flex: none;
   }
 
-  .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
+  .dnd-pilltabs-tab::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-1) var(--space-0);
+    z-index: -1;
     border-radius: var(--radius-sm);
-    background: var(--ground-veil);
+    background: transparent;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
     color: var(--ink);
   }
 
+  .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on)::before {
+    background: var(--ground-veil);
+  }
+
   .dnd-pilltabs-tab-on {
-    border-radius: var(--radius-sm);
-    background: var(--metal-wash);
     color: var(--metal-bright);
+  }
+
+  .dnd-pilltabs-tab-on::before {
+    background: var(--metal-wash);
   }
 
   .dnd-pilltabs-tab:focus-visible {

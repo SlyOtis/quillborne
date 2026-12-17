@@ -48,6 +48,11 @@
   import Sigil from "$components/ui/Sigil.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
 
+  let {view: mode = 'cards'}: {
+    /** How the tab is drawn: the full page, or the One page panel's rows with the equipped slots as their numbered list. */
+    view?: 'cards' | 'rows'
+  } = $props()
+
   const campaignList = getCampaignsQuery()
 
   type InventoryItem = Character['inventory'][number]
@@ -553,8 +558,8 @@
 
 <div class="root">
     {#if worn.length || gear.length || $rules.system}
-        <section class="geartop" class:geartop-figured={worn.length > 0} aria-label="Equipped and purse">
-            {#if worn.length}
+        <section class="geartop" class:geartop-figured={worn.length > 0 && mode === 'cards'} aria-label="Equipped and purse">
+            {#if worn.length && mode === 'cards'}
                 <div class="gearfig dnd-panel dnd-frame">
                     {@render figure()}
                     {#if armor}

@@ -64,9 +64,9 @@
   const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
 
-  let {compact = false}: {
-    /** Draws every feature as one dense row that opens under itself, for the one page layout's panel. */
-    compact?: boolean
+  let {view = 'cards'}: {
+    /** The design the tab is drawn in: cards in columns, or one row per feature that opens under itself, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
   } = $props()
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
@@ -239,7 +239,7 @@
                 <Dropdown label="Recovers" glyph="timer" values={recovers} options={[{value: '', label: 'Any recovery'}, ...RECOVERS.map((one) => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('featureRecovers', next)} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
-                <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
+                {#if table}<IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>{/if}
             {/snippet}
             <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
                 <Glyph name="list" />
@@ -285,9 +285,9 @@
     {:else}
     {#each groups as group (group.title)}
         <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`} fold>
-            <ul class={compact ? 'dnd-features-cards' : 'dnd-features-grid dnd-features-cards'}>
+            <ul class={view === 'rows' ? 'dnd-features-cards' : 'dnd-features-grid dnd-features-cards'}>
                 {#each group.feats as feat (feat.id)}
-                    <FeatureUses {feat} termKey="featureTerm" {compact} />
+                    <FeatureUses {feat} termKey="featureTerm" view={view === 'rows' ? 'row' : 'card'} />
                 {/each}
             </ul>
         </Section>
