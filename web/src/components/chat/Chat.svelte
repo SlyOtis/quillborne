@@ -10,6 +10,7 @@
   import Glyph, { ACTION_GLYPHS, type GlyphName } from "$components/ui/Glyph.svelte";
   import { collapse } from "$lib/collapse";
   import { getAll, type Resource } from "$lib/resources";
+  import { getMentionLink, getMentionTargets, getShownMaps, type MentionKind } from "$lib/blocks";
   import { MarBlockReader } from "@nimling/marblocks/svelte";
   import { navigate } from "sly-svelte-location-router";
   import Drawer from "$components/ui/Drawer.svelte";
@@ -192,16 +193,16 @@
   })
 
   const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
-  const shownMaps = $derived(isDm ? maps : maps.filter((one) => one.is_visible))
+  const shownMaps = $derived(getShownMaps(maps, isDm))
+  const MENTION_GLYPHS: Record<MentionKind, GlyphName> = { page: 'scroll', map: 'map', pin: 'mappin' }
 
   const offers = $derived.by(() => {
     if (!asking) return []
     const words = asking[3].toLowerCase()
     if (asking[2] === '@') {
       return [
-        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: `[@${one.name}](#player:${one.id})` })),
-        ...pages.filter((one) => String(one.title ?? '').toLowerCase().includes(words)).map((one) => ({ label: String(one.title || 'Untitled'), note: 'Scribe', glyph: 'scroll' as GlyphName, link: `[@${String(one.title || 'Untitled')}](#page:${one.id})` })),
-        ...shownMaps.flatMap((map) => (isDm ? map.markers : map.markers.filter((pin) => pin.is_visible)).filter((pin) => pin.title.toLowerCase().includes(words)).map((pin) => ({ label: pin.title, note: map.title, glyph: 'mappin' as GlyphName, link: `[@${pin.title}](#pin:${map.id}:${pin.id})` })))
+        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: getMentionLink({ label: one.name, href: `#player:${one.id}` }) })),
+        ...getMentionTargets(words, pages, shownMaps, ['page', 'pin']).map((one) => ({ label: one.label, note: one.note, glyph: MENTION_GLYPHS[one.kind], link: getMentionLink(one) }))
       ].slice(0, 10)
     }
     return [...chatLog].reverse().flatMap((item) => (item.type === 'roll' ? [item] : []))
@@ -227,6 +228,13 @@
 
   let detail = $state<{ kind: 'page'; page: Resource } | { kind: 'pin'; map: CampaignMap; pin: MapMarker } | null>(null)
   let detailOpen = $state(false)
+  const detailName = $derived(detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : '')
+
+  function openDetail() {
+    if (!detail) return
+    detailOpen = false
+    navigate(detail.kind === 'page' ? `/main/campaign/${$chatCampaignId}/entries/${detail.page.id}` : `/main/campaign/${$chatCampaignId}?tab=maps&map=${detail.map.id}&pin=${detail.pin.id}`)
+  }
 
   function showReference(event: MouseEvent) {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"], a[href^="#page:"], a[href^="#pin:"]')
@@ -309,8 +317,9 @@
   let typed = ''
 
   $effect(() => {
-    sent = getSentLines($user?.user_id ?? '')
-    recallAt = sent.length
+    const lines = getSentLines($user?.user_id ?? '')
+    sent = lines
+    recallAt = lines.length
   })
 
   function putTyped() {
@@ -703,28 +712,36 @@
         </div>
     </div>
     {#snippet actions()}
-        {#if isDm}
-            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
-        {/if}
-        <ToggleGroup label="Advantage or disadvantage, kept until changed">
-            {#each MODES as mode (mode.id)}
-                <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                    <Glyph name={mode.glyph} />
-                </IconBtn>
-            {/each}
-        </ToggleGroup>
-        <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        <div class="tray-foot">
+            {#if isDm}
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
+            {/if}
+            <ToggleGroup label="Advantage or disadvantage, kept until changed">
+                {#each MODES as mode (mode.id)}
+                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                        <Glyph name={mode.glyph} />
+                    </IconBtn>
+                {/each}
+            </ToggleGroup>
+            <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        </div>
     {/snippet}
 </BaseDialog>
 
-<Drawer bind:open={detailOpen} title={detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : ''}>
+<Drawer bind:open={detailOpen} title={detailName}>
+    {#snippet head()}
+        <span class="detail-head">
+            <h2 class="detail-name">{detailName}</h2>
+            {#if detail}
+                <IconBtn title={detail.kind === 'page' ? `Open ${detailName} in Scribe` : `Open ${detail.map.title} on ${detailName}`} tone="ink" onclick={openDetail}>
+                    <Glyph name="opennew" />
+                </IconBtn>
+            {/if}
+        </span>
+    {/snippet}
     {#if detail?.kind === 'page'}
-        {@const page = detail.page}
         <div class="detail">
-            <MarBlockReader value={page.content} readonlyDisplay="block" openAsset={getAssetTab} />
-            <IconBtn title="Open {page.title || 'the page'} in Scribe" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}/entries/${page.id}`) }}>
-                <Glyph name="opennew" />
-            </IconBtn>
+            <MarBlockReader value={detail.page.content} readonlyDisplay="block" openAsset={getAssetTab} />
         </div>
     {:else if detail?.kind === 'pin'}
         {@const map = detail.map}
@@ -737,9 +754,6 @@
             {#if pin.description}
                 <p class="detail-note">{pin.description}</p>
             {/if}
-            <IconBtn title="Open {map.title} on {pin.title}" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}?tab=maps&map=${map.id}&pin=${pin.id}`) }}>
-                <Glyph name="opennew" />
-            </IconBtn>
         </div>
     {/if}
 </Drawer>
@@ -831,16 +845,38 @@
         max-height: 14rem;
         overflow-y: auto;
         padding: var(--space-1);
-        border-radius: var(--radius-md);
-        background: var(--ground-raised);
-        box-shadow: var(--shadow-md);
+        border-radius: var(--radius-sm);
+        background: var(--ground-deep);
+        box-shadow: var(--shadow-float);
     }
 
     .detail {
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        padding: var(--space-4);
+    }
+
+    .detail-head {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .detail-name {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        letter-spacing: var(--tracking-tight);
+        color: var(--ink);
     }
 
     .detail-map {
@@ -868,7 +904,7 @@
 
     .detail-note {
         margin: 0;
-        font-size: var(--text-sm);
+        font-family: var(--font-prose);
         color: var(--ink-dim);
     }
 
@@ -901,8 +937,11 @@
         color: var(--ink-faint);
     }
 
-    .compose-offer[aria-selected='true'],
     .compose-offer:hover {
+        background: var(--ground-veil);
+    }
+
+    .compose-offer[aria-selected='true'] {
         background: var(--metal-wash);
     }
 
@@ -1217,6 +1256,13 @@
 
     .tray-last b.tray-fail {
         color: var(--state-bad);
+    }
+
+    .tray-foot {
+        display: grid;
+        grid-auto-flow: column;
+        justify-content: end;
+        gap: var(--space-2);
     }
 
     .tray-dice {

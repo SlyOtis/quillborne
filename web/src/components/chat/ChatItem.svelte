@@ -20,12 +20,18 @@
     import {getRollMark, type LogItem} from "../../lib/chat";
     import {getAuthor, rollView} from "$lib/engine";
     import {collapse} from "$lib/collapse";
+    import Button from "$components/ui/Button.svelte";
     let {logItem, showHidden}: {logItem: LogItem, showHidden: boolean} = $props()
 
     const own = $derived(logItem.type === 'roll' && logItem.data.author === getAuthor().author_name)
     const mark = $derived(logItem.type === 'roll' ? getRollMark(logItem.data) : '')
 
     let diceOpen = $state(false)
+    let diceCut = $state(false)
+
+    function readCut(body: HTMLElement) {
+        if (!diceOpen) diceCut = body.scrollWidth > body.clientWidth + 1
+    }
 
     const getLine = (body: HTMLElement) => parseFloat(getComputedStyle(body).lineHeight) || 0
 </script>
@@ -84,7 +90,13 @@
                             <span class="roll-formula">{logItem.data.formula}</span>
                         {/if}
                         {#if logItem.data.details}
-                            <button type="button" class="roll-dice" class:roll-dice-open={diceOpen} aria-expanded={diceOpen} title={diceOpen ? 'Fold the dice' : 'Show every die'} onclick={() => (diceOpen = !diceOpen)} use:collapse={{ open: diceOpen, closed: getLine }}>{logItem.data.details.split(',').join(', ')}</button>
+                            {@const dice = logItem.data.details.split(',').join(', ')}
+                            <span class="roll-dice-hold">
+                                <span class="roll-dice" class:roll-dice-open={diceOpen} title={dice} use:collapse={{ open: diceOpen, closed: getLine, onmeasure: readCut }}>{dice}</span>
+                                {#if diceCut || diceOpen}
+                                    <Button variant="plain" tone="ink" size="sm" expanded={diceOpen} onclick={() => (diceOpen = !diceOpen)}>{diceOpen ? 'Show fewer' : 'Show all'}</Button>
+                                {/if}
+                            </span>
                         {/if}
                     </span>
                 {/if}
@@ -207,30 +219,23 @@
         color: var(--ink-dim);
     }
 
-    .roll-dice {
+    .roll-dice-hold {
+        display: flex;
         flex: 1 1 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-0);
         min-width: 0;
-        margin: 0;
-        padding: 0;
+    }
+
+    .roll-dice {
+        display: block;
+        align-self: stretch;
         overflow: hidden;
-        border: none;
-        background: none;
-        font: inherit;
         font-family: var(--font-mono);
-        text-align: start;
         text-overflow: ellipsis;
         white-space: nowrap;
         color: var(--ink-faint);
-        cursor: pointer;
-    }
-
-    .roll-dice:hover {
-        color: var(--ink-dim);
-    }
-
-    .roll-dice:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
     }
 
     .roll-dice-open {
@@ -330,10 +335,17 @@
     .formatted-content :global(a[href^='#pin:']),
     .formatted-content :global(a[href^='#player:']) {
         padding: 0 var(--space-1);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-pill);
+        background: var(--ground-veil);
+        color: var(--ink-dim);
+        text-decoration: none;
+    }
+
+    .formatted-content :global(a[href^='#roll:']:hover),
+    .formatted-content :global(a[href^='#page:']:hover),
+    .formatted-content :global(a[href^='#pin:']:hover) {
         background: var(--metal-wash);
         color: var(--metal-bright);
-        text-decoration: none;
     }
 
     .formatted-content :global(a[href^='#player:']) {
