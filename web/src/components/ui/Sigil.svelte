@@ -109,23 +109,14 @@
     color: var(--ink-on);
   }
 
-  .dnd-sigil :global(svg) {
-    transition: filter var(--speed) var(--ease);
-  }
-
   .dnd-sigil:hover:not(:disabled) {
-    color: var(--metal-bright);
-    background: var(--ground-veil);
-  }
-
-  .dnd-sigil:hover:not(:disabled) :global(svg),
-  .dnd-sigil-active :global(svg) {
-    filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
+    background: var(--metal-wash);
   }
 
   .dnd-sigil-active,
   .dnd-sigil-active:hover:not(:disabled) {
-    color: var(--metal-bright);
+    color: var(--metal);
+    background: var(--metal-wash);
   }
 
   .dnd-sigil:active:not(:disabled) {
