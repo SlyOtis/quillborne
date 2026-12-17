@@ -424,7 +424,7 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_ASSET, assetID, want, reach)
 }
 
-// getGuards answers the guards of the campaigns named: claims bound on a campaign's organization with the read bit alone, with their holders.
+// getGuards answers the guards of a campaign: claims bound on its organization with the read bit alone, with their holders.
 func getGuards(ctx context.Context, campaignID uuid.UUID) ([]db.Guard, error) {
 	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ObjectIDs: []uuid.UUID{campaignID}})
 	if err != nil {
