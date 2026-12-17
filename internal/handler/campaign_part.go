@@ -400,6 +400,8 @@ func PutMap(ctx *echo.Context) error {
 		columns = append(columns, "grid")
 	}
 	var w *Writer
+	var held membership
+	shown := false
 	if body.IsVisible != nil {
 		if w, err = postWriter(rctx, actorID, &item.OwnerID); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
@@ -407,6 +409,28 @@ func PutMap(ctx *echo.Context) error {
 			}
 			ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 			return respond.ErrorInternal(ctx)
+		}
+		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		held = memberships[campaign.ID]
+		if held.memberClaim != nil {
+			bindings, err := sdb.Instance().GetBindings(rctx, sdb.BindingFilters{
+				ObjectType: sdb.ObjectType(db.OBJECT_TYPE_CAMPAIGN_MAP),
+				ObjectIDs:  []uuid.UUID{item.ID},
+				ClaimIDs:   []uuid.UUID{*held.memberClaim},
+			})
+			if err != nil {
+				ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+				return respond.ErrorInternal(ctx)
+			}
+			for _, binding := range bindings {
+				if binding.DeletedAt == nil && binding.Access != nil && *binding.Access&sdb.ACCESS_READ != 0 {
+					shown = true
+				}
+			}
 		}
 	}
 	item.UpdatedAt = time.Now()
@@ -417,15 +441,7 @@ func PutMap(ctx *echo.Context) error {
 		if err := sdb.Write(tctx, tx, "PutMap", "update", db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, item.OwnerID, ac.UserClaimID, item.Title); err != nil {
 			return err
 		}
-		if w == nil {
-			return nil
-		}
-		memberships, err := getMemberships(tctx, []uuid.UUID{campaign.ID})
-		if err != nil {
-			return err
-		}
-		held := memberships[campaign.ID]
-		if held.memberClaim == nil {
+		if w == nil || held.memberClaim == nil {
 			return nil
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
@@ -460,7 +476,11 @@ func PutMap(ctx *echo.Context) error {
 		parent := item.ParentID
 		item.ParentMapID = &parent
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), broker.OpUpdate)
+	op := broker.OpUpdate
+	if shown && !item.IsVisible {
+		op = broker.OpDelete
+	}
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), op)
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
