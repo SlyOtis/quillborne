@@ -3,7 +3,7 @@
   import { collapse } from '$lib/collapse'
   import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
-  import Glyph from './Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
   let {
@@ -66,10 +66,10 @@
     <span class="dnd-section-run"></span>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     {#if more}
-      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
+      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
     {/if}
     {#if fold}
-      <IconBtn title="{shut ? 'Open' : 'Close'} {title}" expanded={!shut} onclick={() => (shut = !shut)}><Glyph name={shut ? 'unfold' : 'fold'} /></IconBtn>
+      <IconBtn title="{shut ? 'Open' : 'Close'} {title}" expanded={!shut} onclick={() => (shut = !shut)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
     {/if}
     {@render actions?.()}
   </header>

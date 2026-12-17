@@ -8,7 +8,6 @@
   import PillTabs, { type PillTab } from '$components/ui/PillTabs.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Glyph, { ACTION_GLYPHS, getMimeGlyph } from '$components/ui/Glyph.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     kind,
@@ -182,9 +181,13 @@
             {/if}
             {#each shelves as shelf, index (shelf.folder?.id ?? `loose-${index}`)}
               {#if shelf.folder}
-                <Section title={shelf.folder.name} note={String(shelf.assets.length)}>
+                <section class="dnd-media-shelf">
+                  <header class="dnd-media-head">
+                    <h3 class="dnd-heading">{shelf.folder.name}</h3>
+                    <span class="dnd-media-head-note">{shelf.assets.length}</span>
+                  </header>
                   {@render grid(shelf.assets, index === shelves.length - 1)}
-                </Section>
+                </section>
               {:else}
                 {@render grid(shelf.assets, index === shelves.length - 1)}
               {/if}
@@ -306,6 +309,24 @@
     max-height: min(28rem, 52vh);
     min-height: calc(var(--space-8) * 2);
     padding-inline-end: var(--space-1);
+  }
+
+  .dnd-media-shelf {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .dnd-media-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dnd-media-head-note {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-faint);
   }
 
   .dnd-media-none {

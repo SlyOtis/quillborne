@@ -104,7 +104,7 @@
   }
 
   .dnd-iconbtn > :global(svg) {
-    transition: filter var(--speed) var(--ease);
+    transition: filter var(--speed) var(--ease), transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-iconbtn:hover:not(:disabled) {

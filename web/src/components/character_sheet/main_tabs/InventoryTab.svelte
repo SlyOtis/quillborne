@@ -1136,7 +1136,7 @@
                     <Glyph name="info" />
                 </IconBtn>
                 <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
-                    <Glyph name={open ? 'chevronup' : 'chevrondown'} />
+                    <Glyph name="chevrondown" />
                 </IconBtn>
                 {#if !shared}
                     <span class="card-more">

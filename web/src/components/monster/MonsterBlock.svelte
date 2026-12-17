@@ -7,7 +7,6 @@
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     system,
@@ -146,22 +145,23 @@
     </div>
 
     {#each sections as kind (kind.id)}
-      <Section title={kind.name}>
-        <div class="dnd-monster-part">
-          <div class="dnd-monster-lead">
-            {#if kind.legendary && stats.legendary_uses}
-              <p class="dnd-monster-feat">
-                <b>{words.legendaryUses}:</b>
-                {stats.legendary_uses}{#if stats.legendary_lair_uses}{' '}({stats.legendary_lair_uses} {words.inLair}){/if}.
-              </p>
-            {/if}
-            {@render feat(kind, stats.features[kind.id][0])}
-          </div>
-          {#each stats.features[kind.id].slice(1) as feature, index (index)}
-            {@render feat(kind, feature)}
-          {/each}
+      <div class="dnd-monster-part">
+        <div class="dnd-monster-lead">
+          <header class="dnd-monster-part-head">
+            <h3 class="dnd-heading">{kind.name}</h3>
+          </header>
+          {#if kind.legendary && stats.legendary_uses}
+            <p class="dnd-monster-feat">
+              <b>{words.legendaryUses}:</b>
+              {stats.legendary_uses}{#if stats.legendary_lair_uses}{' '}({stats.legendary_lair_uses} {words.inLair}){/if}.
+            </p>
+          {/if}
+          {@render feat(kind, stats.features[kind.id][0])}
         </div>
-      </Section>
+        {#each stats.features[kind.id].slice(1) as feature, index (index)}
+          {@render feat(kind, feature)}
+        {/each}
+      </div>
     {/each}
   </div>
 </article>
@@ -300,6 +300,13 @@
 
   .dnd-monster-part {
     min-width: 0;
+  }
+
+  .dnd-monster-part-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
   }
 
   .dnd-monster-lead {

@@ -16,7 +16,6 @@
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     ctx,
@@ -222,10 +221,16 @@
     <p class="vc-warning">{warning}</p>
   {/each}
 
-  <Section title="Details and rules">
+  <section class="vc-part">
+    <header class="vc-part-head">
+      <h3 class="dnd-heading">Details and rules</h3>
+    </header>
     <div class="vc-details">
       {#each panel.sections as section (section.title)}
-        <Section title={section.title}>
+        <section class="vc-part">
+          <header class="vc-part-head">
+            <h4 class="dnd-heading">{section.title}</h4>
+          </header>
           <div class="vc-section">
             {#if section.kind === 'stats'}
               <dl class="dnd-facts">
@@ -259,17 +264,20 @@
               {/each}
             {/if}
           </div>
-        </Section>
+        </section>
       {/each}
-      <Section title="Core rules">
+      <section class="vc-part">
+        <header class="vc-part-head">
+          <h4 class="dnd-heading">Core rules</h4>
+        </header>
         <div class="vc-section">
           {#each ctx.system.text.coreRules as rule (rule.title)}
             <p class="vc-text"><strong>{rule.title}.</strong> {rule.body}</p>
           {/each}
         </div>
-      </Section>
+      </section>
     </div>
-  </Section>
+  </section>
 </article>
 
 <style>
@@ -471,6 +479,18 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--state-warn);
+  }
+
+  .vc-part {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .vc-part-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .vc-details {
