@@ -34,13 +34,17 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Fold from "$components/ui/Fold.svelte";
 
-  let {feat, view = 'card', termKey = 'actionTerm'}: {
+  let {feat, view = 'card', termKey = 'actionTerm', open, ontoggle}: {
     /** The feature the card draws, and spends when it has uses. */
     feat: Feat
     /** The design it is drawn in: the whole card; one row whose chips, text and use stats open under it, for the one page layout's panel; or only the uses and their buttons, for a row that draws the rest itself. */
     view?: 'card' | 'row' | 'uses'
     /** The address key its chips add a filter to: `actionTerm` on the Actions tab, `featureTerm` on the Features tab. */
     termKey?: string
+    /** Whether the card or row is open, when the tab holds it; a card given `ontoggle` folds under its head. */
+    open?: boolean
+    /** Runs when the head is pressed to open or fold it; given, the tab holds whether it is open. */
+    ontoggle?: () => void
   } = $props()
 
   const {feats, info} = getContext<CharacterContext>('character')
@@ -58,6 +62,8 @@
   const sourceTitle = $derived(`From the ${feat.source === 'class' || feat.source === 'subclass' ? `${$info.class?.name || 'class'} ${feat.source}` : feat.source}${feat.level ? `, gained at level ${feat.level}` : ''}${feat.book ? `, printed in ${feat.book}` : ''}`)
   let statted = $state(false)
   let unfolded = $state(false)
+  const shown = $derived(ontoggle ? Boolean(open) : unfolded)
+  const toggle = () => (ontoggle ? ontoggle() : (unfolded = !unfolded))
   let booking = $state(false)
   let draftBook = $state('')
 
@@ -143,24 +149,11 @@
     </div>
 {:else if view === 'row'}
 <li use:counted={{part: 'feats', id: feat.id}}>
-    <Fold
-        variant="row"
-        glyph={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'}
-        title={feat.title}
-        count={uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}
-        open={unfolded}
-        ontoggle={() => (unfolded = !unfolded)}
-        menu={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]}
-        onact={pick}
-    >
-        {#snippet acts()}
-            {#if uses && !own.length}
-                <IconBtn disabled={left === 0} title={shared[0] ? `Use ${feat.title}: ${shared[0].title}` : `Use ${feat.title} and spend one`} onclick={() => postFeatureUse(feat.id, shared[0]?.id, $rules.system)}><Glyph name="bolt" /></IconBtn>
-            {/if}
-        {/snippet}
-        {@render chips()}
-        {@render tail()}
-    </Fold>
+    {@render folded('row')}
+</li>
+{:else if ontoggle}
+<li class="dnd-uses dnd-frame" use:counted={{part: 'feats', id: feat.id}}>
+    {@render folded('band')}
 </li>
 {:else}
 <li class="dnd-uses dnd-frame" use:counted={{part: 'feats', id: feat.id}}>
@@ -175,6 +168,27 @@
     {@render tail()}
 </li>
 {/if}
+
+{#snippet folded(variant: 'row' | 'band')}
+    <Fold
+        {variant}
+        glyph={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'}
+        title={feat.title}
+        count={uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}
+        open={shown}
+        ontoggle={toggle}
+        menu={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]}
+        onact={pick}
+    >
+        {#snippet acts()}
+            {#if uses && !own.length}
+                <IconBtn disabled={left === 0} title={shared[0] ? `Use ${feat.title}: ${shared[0].title}` : `Use ${feat.title} and spend one`} onclick={() => postFeatureUse(feat.id, shared[0]?.id, $rules.system)}><Glyph name="bolt" /></IconBtn>
+            {/if}
+        {/snippet}
+        {@render chips()}
+        {@render tail()}
+    </Fold>
+{/snippet}
 
 {#if view !== 'uses'}
 <BaseDialog isOpen={booking} onClose={() => (booking = false)} title="Book of {feat.title}" description="The book the feature is printed in, written after its source." width="min(26rem, 94vw)">
