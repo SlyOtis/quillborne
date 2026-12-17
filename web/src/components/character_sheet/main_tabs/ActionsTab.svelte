@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {getContext} from "svelte";
+  import {getContext, type Snippet} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
@@ -10,7 +10,6 @@
   import ActionSpecial from "./ActionSpecial.svelte";
   import FeatureUses, {getLimitedTerms} from "./FeatureUses.svelte";
   import Chip from "$components/ui/Chip.svelte";
-  import Term from "$components/ui/Term.svelte";
   import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -49,6 +48,7 @@
   const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!)) && carries(getItemTerms(item))) : [])
   const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
+  let closed = $state<Record<string, boolean>>({})
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
@@ -58,6 +58,16 @@
             <FeatureUses {feat} />
         {/each}
     </ul>
+{/snippet}
+
+{#snippet fold(id: string)}
+    <IconBtn title="{closed[id] ? 'Open' : 'Close'} {id}" expanded={!closed[id]} onclick={() => (closed = {...closed, [id]: !closed[id]})}><Glyph name="chevrondown" /></IconBtn>
+{/snippet}
+
+{#snippet folded(id: string, body: Snippet)}
+    <div class="dnd-unfold" class:dnd-unfold-open={!closed[id]} inert={closed[id]} style:--unfold-reach="calc(var(--space-8) * 60)">
+        {@render body()}
+    </div>
 {/snippet}
 
 {#snippet others()}
@@ -72,7 +82,8 @@
     {#each shaping as feat (feat.id)}
         {@const left = getFeatLeft($feats, feat)}
         {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
-        <Section title={feat.title}>
+        <div class="form">
+            <h3 class="form-head"><Glyph name="star" />{feat.title}</h3>
             <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
             {#each feat.uses?.options ?? [] as option (option.id)}
                 {@const form = formOf(option.form)}
@@ -86,7 +97,7 @@
                     onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
                 />
             {/each}
-        </Section>
+        </div>
     {/each}
 {/snippet}
 
@@ -104,7 +115,7 @@
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
                 {#if getItemTerms(item).length}
                     <span class="terms">
-                        {#each getItemTerms(item) as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+                        {#each getItemTerms(item) as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
                     </span>
                 {/if}
             </li>
@@ -145,7 +156,10 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title}>
-                    <ActionAttack actions={group.attacks} {now} />
+                    {#snippet actions()}{@render fold(group.title)}{/snippet}
+                    <div class="dnd-unfold" class:dnd-unfold-open={!closed[group.title]} inert={closed[group.title]} style:--unfold-reach="calc(var(--space-8) * 60)">
+                        <ActionAttack actions={group.attacks} {now} />
+                    </div>
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
@@ -161,23 +175,27 @@
 
     {#if limited.length}
         <Section title="Limited use features">
+            {#snippet actions()}{@render fold('Limited use features')}{/snippet}
             {@render omen()}
-            {@render uses()}
+            {@render folded('Limited use features', uses)}
         </Section>
     {/if}
     {#if specials.length}
         <Section title="Other actions">
-            {@render others()}
+            {#snippet actions()}{@render fold('Other actions')}{/snippet}
+            {@render folded('Other actions', others)}
         </Section>
     {/if}
     {#if usable.length}
         <Section title="Usable items">
-            {@render items()}
+            {#snippet actions()}{@render fold('Usable items')}{/snippet}
+            {@render folded('Usable items', items)}
         </Section>
     {/if}
     {#if combat.length}
         <Section title="Actions in combat">
-            {@render moves()}
+            {#snippet actions()}{@render fold('Actions in combat')}{/snippet}
+            {@render folded('Actions in combat', moves)}
         </Section>
     {/if}
 </div>
@@ -227,6 +245,29 @@
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+
+    .form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .form-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .form-head > :global(svg) {
+        color: var(--metal);
     }
 
     .form-note {
@@ -280,10 +321,10 @@
     }
 
     .terms {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
         min-width: 0;
-        font-size: var(--text-xs);
-        line-height: 1.6;
-        color: var(--ink-faint);
     }
 
     .chosen {

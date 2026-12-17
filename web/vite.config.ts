@@ -14,6 +14,7 @@ export default defineConfig({
   cacheDir: resolve(here, '.vite'),
   envDir: resolve(here, '..'),
   resolve: {
+    dedupe: ['svelte', 'yjs', 'y-protocols'],
     alias: {
       '$lib': resolve(here, 'src/lib'),
       '$components': resolve(here, 'src/components'),

@@ -5,7 +5,7 @@
   "description": "The core rules every character in this group builds on.",
   "attributes": [
     { "id": "str", "title": "Strength", "short": "STR", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Physical power: lifting, pushing, climbing and hitting hard in melee." },
-    { "id": "dex", "title": "Dexterity", "short": "DEX", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Agility, reflexes and balance: aim, stealth, dodging in light armour and acting first." },
+    { "id": "dex", "title": "Dexterity", "short": "DEX", "glyph": "wind", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Agility, reflexes and balance: aim, stealth, dodging in light armour and acting first." },
     { "id": "con", "title": "Constitution", "short": "CON", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Health, stamina and vital force: hit points and holding concentration." },
     { "id": "int", "title": "Intelligence", "short": "INT", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Reasoning, memory and learning: lore, investigation and the arcane." },
     { "id": "wis", "title": "Wisdom", "short": "WIS", "default": 10, "min": 1, "max": 30, "modifier": "floor((score - 10) / 2)", "description": "Awareness, intuition and insight: noticing, reading people and surviving in the wild." },
@@ -58,8 +58,8 @@
   ],
   "derived": [
     { "id": "initiative", "title": "Initiative", "value": "mod.dex + bonus.initiative" },
-    { "id": "unarmored", "title": "Unarmored Defence", "value": "10 + mod.dex", "hidden": true },
-    { "id": "armoredBonus", "title": "Armored Bonus", "value": "0", "hidden": true },
+    { "id": "unarmored", "title": "Unarmored Defence", "value": "10 + mod.dex", "hidden": true, "glyph": "character" },
+    { "id": "armoredBonus", "title": "Armored Bonus", "value": "0", "hidden": true, "glyph": "armor" },
     { "id": "armorClass", "title": "Armor Class", "value": "(armor.worn ? armor.base + armor.dex * (armor.cap > 0 ? min(mod.dex, armor.cap) : mod.dex) + derived.armoredBonus : derived.unarmored) + armor.bonus + bonus.armorClass" },
     { "id": "carryCapacity", "title": "Carry Capacity", "value": "attr.str * 15", "unit": "lb", "hidden": true },
     { "id": "speed", "title": "Speed", "value": "30 + bonus.speed - (armor.strength > attr.str ? 10 : 0)", "unit": "ft" },

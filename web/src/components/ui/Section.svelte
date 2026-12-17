@@ -5,10 +5,11 @@
   import Glyph, { ACTION_GLYPHS } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
-  const {
+  let {
     title,
     note,
     count = 0,
+    open = $bindable(false),
     seat,
     name,
     actions,
@@ -20,6 +21,8 @@
     note?: string
     /** How many things the body lists. A grid of them that runs past its first row opens on that row and a sliver of the next under a fade, with Show all under it. */
     count?: number
+    /** Whether a folded grid shows all it holds; bound by a page that opens it to reach a mark inside. */
+    open?: boolean
     /** The narrowest a card in its grid stands, a length on the space scale; the columns it gives decide whether the grid runs past its first row. */
     seat?: string
     /** Drawn as the name in place of the title text, for a name made of its own controls; the title still names the section for a reader. */
@@ -38,8 +41,6 @@
     if (seen === false && now) putHash(mark)
     seen = now
   })
-
-  let open = $state(false)
 </script>
 
 <section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title} style:--section-count={count} style:--section-seat={seat}>
@@ -102,6 +103,10 @@
     aspect-ratio: 1;
     background: var(--metal);
     transform: rotate(45deg);
+  }
+
+  .dnd-section-fold :global(.dnd-section-title) {
+    font-size: var(--text-lg);
   }
 
   .dnd-section-note {

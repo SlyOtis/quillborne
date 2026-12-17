@@ -50,14 +50,21 @@
     {key: 'actions', label: ''}
   ]
 
-  const filter = $derived($query.get('featureKind') ?? '')
+  const filter = $derived(($query.get('featureKind') ?? '').split(',').filter(Boolean))
   const asked = $derived($query.get('featureSearch') ?? '')
   const grouping = $derived($query.get('featureGroup') ?? '')
   const order = $derived($query.get('featureSort') ?? '')
-  const recovers = $derived($query.get('featureRecovers') ?? '')
+  const recovers = $derived(($query.get('featureRecovers') ?? '').split(',').filter(Boolean))
+
+  function putPicks(key: string, next: string[]) {
+    putQuery({[key]: next.includes('') || next.length === 0 ? null : next.join(',')})
+  }
+
+  const isKind = (feat: Feat, id: string) => id === PASSIVE ? !feat.action : id === LIMITED ? Boolean(feat.uses) : feat.action === id
   const table = $derived($query.get('layout') === 'table')
   const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
+  let closed = $state<Record<string, boolean>>({})
   let booking = $state('')
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
@@ -92,10 +99,8 @@
   ])
 
   const shown = $derived(orderFeats.filter((feat) => {
-    if (filter === PASSIVE && feat.action) return false
-    if (filter === LIMITED && !feat.uses) return false
-    if (filter && filter !== PASSIVE && filter !== LIMITED && feat.action !== filter) return false
-    if (recovers && getRecovery(feat) !== recovers) return false
+    if (filter.length && !filter.some((id) => isKind(feat, id))) return false
+    if (recovers.length && !recovers.includes(getRecovery(feat))) return false
     if (!chosen.every((term) => getTerms(feat).includes(term))) return false
     const wanted = asked.trim().toLowerCase()
     return !wanted || [feat.title, feat.description, feat.source, feat.book].some((text) => text?.toLowerCase().includes(wanted))
@@ -219,10 +224,14 @@
   {/if}
 {/snippet}
 
+{#snippet fold(id: string)}
+    <IconBtn title="{closed[id] ? 'Open' : 'Close'} {id}" expanded={!closed[id]} onclick={() => (closed = {...closed, [id]: !closed[id]})}><Glyph name="chevrondown" /></IconBtn>
+{/snippet}
+
 <div class="dnd-features">
     {#if recovery.length}
         <div class="dnd-features-recover dnd-frame">
-            <Section title="When things recover">
+            <h3 class="dnd-features-recover-head"><Glyph name="timer" />When things recover</h3>
                 <div class="dnd-features-recover-parts">
                     {#each recovery as one (one.id)}
                         <div class="dnd-features-recover-part">
@@ -243,7 +252,6 @@
                         </div>
                     {/each}
                 </div>
-            </Section>
         </div>
     {/if}
     <div class="dnd-features-bar">
@@ -252,6 +260,8 @@
         </span>
         <ToggleGroup label="View">
             {#snippet actions()}
+                <Dropdown label="Type" glyph="blocks" values={filter} options={[{value: '', label: 'All types'}, ...kinds.map((one) => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('featureKind', next)} />
+                <Dropdown label="Recovers" glyph="timer" values={recovers} options={[{value: '', label: 'Any recovery'}, ...RECOVERS.map((one) => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('featureRecovers', next)} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
                 <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
@@ -263,13 +273,6 @@
                 <Glyph name="table" />
             </IconBtn>
         </ToggleGroup>
-        <span class="dnd-features-kinds" role="group" aria-label="Show only">
-            <span class="dnd-label dnd-features-word">Type</span>
-            <Chip on={!filter} onclick={() => putQuery({featureKind: null})}>All</Chip>
-            {#each kinds as one (one.id)}
-                <Chip on={filter === one.id} onclick={() => putQuery({featureKind: filter === one.id ? null : one.id})}>{one.title}</Chip>
-            {/each}
-        </span>
         {#if chosen.length}
             <span class="dnd-features-kinds" role="group" aria-label="Showing only">
                 <span class="dnd-label dnd-features-word">Showing</span>
@@ -278,13 +281,6 @@
                 {/each}
             </span>
         {/if}
-        <span class="dnd-features-kinds" role="group" aria-label="Recovers">
-            <span class="dnd-label dnd-features-word">Recovers</span>
-            <Chip on={!recovers} onclick={() => putQuery({featureRecovers: null})}>All</Chip>
-            {#each RECOVERS as one (one.id)}
-                <Chip on={recovers === one.id} onclick={() => putQuery({featureRecovers: recovers === one.id ? null : one.id})}>{one.title}</Chip>
-            {/each}
-        </span>
     </div>
     {#if $special.max > 0}
         <Special/>
@@ -314,6 +310,8 @@
     {:else}
     {#each groups as group (group.title)}
         <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`}>
+            {#snippet actions()}{@render fold(group.title)}{/snippet}
+            <div class="dnd-unfold" class:dnd-unfold-open={!closed[group.title]} inert={closed[group.title]} style:--unfold-reach="calc(var(--space-8) * 60)">
             <div class="dnd-features-grid">
                 {#each group.feats as feat (feat.id)}
                     <Fold
@@ -325,6 +323,7 @@
                         {@render body(feat)}
                     </Fold>
                 {/each}
+            </div>
             </div>
         </Section>
     {:else}
@@ -431,6 +430,22 @@
         padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .dnd-features-recover-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0 0 var(--space-3);
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .dnd-features-recover-head > :global(svg) {
+        color: var(--metal);
     }
 
     .dnd-features-recover-parts {

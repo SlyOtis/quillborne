@@ -2,7 +2,7 @@
     import type {RulesState} from "$lib/rules/store";
     import type {CharacterContext} from "$lib/types";
     import {getHeld, getLeast, rollSkill} from "$lib/engine";
-    import {getAppliedItems, getRollBreakdown, getRollSentence} from "$lib/rules/sheet";
+    import {getAppliedItems, getRollBreakdown} from "$lib/rules/sheet";
     import Definition from "./Definition.svelte";
     import {getContext} from "svelte";
     import type {Readable} from "svelte/store";
@@ -22,7 +22,7 @@
             title: skill.title,
             kind: `Skill, ${state.attributes.find((one) => one.id === skill.attribute)?.title ?? skill.attribute}`,
             text: state.system.skills.find((one) => one.id === skill.id)?.description,
-            sum: breakdown ? `${skill.title}: ${getRollSentence(breakdown)}` : undefined
+            sum: breakdown ?? undefined
         }
     })
 

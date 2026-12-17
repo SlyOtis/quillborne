@@ -1,7 +1,7 @@
 <script lang="ts">
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
-  import {getAppliedItems, getRollBreakdown, getRollSentence, getSaveNotes} from "$lib/rules/sheet";
+  import {getAppliedItems, getRollBreakdown, getSaveNotes} from "$lib/rules/sheet";
   import Definition from "./Definition.svelte";
   import SavingThrow from './SavingThrow.svelte'
   import Glyph, {ACTION_GLYPHS} from "$components/ui/Glyph.svelte";
@@ -24,7 +24,7 @@
       title: `${save.title} save`,
       kind: `Saving throw, ${attribute?.title ?? save.attribute}`,
       text: attribute?.description,
-      sum: breakdown ? `${save.title} save: ${getRollSentence(breakdown)}` : undefined
+      sum: breakdown ?? undefined
     }
   })
 

@@ -6,10 +6,8 @@
   import Card from "$components/ui/Card.svelte";
 
   let {
-    loading = false,
     search = ''
   }: {
-    loading?: boolean
     search?: string
   } = $props();
 
@@ -24,9 +22,7 @@
   }
 </script>
 
-{#if loading}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-{:else if shown.length === 0}
+{#if shown.length === 0}
   <div class="dnd-empty">
     <span class="dnd-empty-mark"><Glyph name="character" /></span>
     <span>No character carries your name yet</span>
