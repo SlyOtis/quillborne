@@ -60,6 +60,7 @@
     padding: var(--space-0) var(--space-5);
     background: var(--carried-rule) top / 100% var(--border-hair) no-repeat, var(--carried-rule) bottom / 100% var(--border-hair) no-repeat;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     letter-spacing: var(--tracking-wide);
     color: var(--ink);
   }

@@ -180,6 +180,7 @@
   .dnd-stat-shield .dnd-stat-label {
     order: -1;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     color: var(--ink-faint);
   }
 
@@ -213,7 +214,7 @@
     font-size: min(2em, 30cqi);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.05;
     color: var(--ink);
     transition: color var(--speed) var(--ease);

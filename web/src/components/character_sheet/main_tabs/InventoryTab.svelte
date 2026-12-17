@@ -1230,6 +1230,7 @@
         gap: var(--space-1) var(--space-2);
         margin: 0;
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-md);
         font-weight: 600;
         color: var(--ink);
@@ -1530,6 +1531,7 @@
         min-width: 0;
         overflow: hidden;
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xl);
         font-variant-caps: small-caps;
         font-weight: 600;
@@ -1583,6 +1585,7 @@
 
     .card-facts dt {
         font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-xs);
         letter-spacing: var(--tracking-caps);
         text-transform: uppercase;

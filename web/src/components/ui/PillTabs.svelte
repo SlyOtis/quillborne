@@ -95,6 +95,7 @@
     border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
     font-weight: 500;
     line-height: 1.4;

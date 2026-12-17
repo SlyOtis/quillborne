@@ -1097,7 +1097,7 @@
         font-size: var(--text-xl);
         font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
-        letter-spacing: var(--tracking-wide);
+        letter-spacing: var(--tracking-tight);
         color: var(--ink);
     }
 

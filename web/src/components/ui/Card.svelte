@@ -381,6 +381,7 @@
   .dnd-card-initial {
     font-family: var(--font-display);
     font-style: italic;
+    font-variation-settings: var(--font-flourish-axes);
     font-weight: 600;
     color: var(--metal-bright);
   }
@@ -441,10 +442,11 @@
 
   .dnd-card-title {
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-md);
     font-weight: 600;
     line-height: 1.25;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;

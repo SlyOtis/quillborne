@@ -422,9 +422,10 @@
   .ves-title {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-2xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.15;
     color: var(--ink);
   }
@@ -442,9 +443,10 @@
   .ves-name {
     margin: 0;
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-3xl);
     font-weight: 600;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: var(--tracking-tight);
     line-height: 1.1;
     color: var(--ink);
     overflow-wrap: anywhere;

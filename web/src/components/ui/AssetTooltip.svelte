@@ -76,6 +76,7 @@
   .dnd-assettooltip-name {
     margin-bottom: var(--space-1);
     font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--ink);
