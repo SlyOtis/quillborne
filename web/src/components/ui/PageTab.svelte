@@ -89,8 +89,6 @@
           aria-selected={tab.id === active}
           class="dnd-pagetab-item"
           class:dnd-pagetab-item-on={tab.id === active}
-          class:dnd-frame={tab.id === active}
-          class:dnd-frame-bracket={tab.id === active}
           title={tab.label}
           onclick={() => onchange?.(tab.id)}
         >
@@ -199,6 +197,7 @@
 
   .dnd-pagetab-item-on,
   .dnd-pagetab-item-on:hover {
+    border-radius: var(--radius-sm);
     background: var(--metal-wash);
     color: var(--metal-bright);
   }
