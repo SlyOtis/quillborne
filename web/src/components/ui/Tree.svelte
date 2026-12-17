@@ -201,7 +201,7 @@
         {#if depth > 0 || !flat}
           <span class="dnd-tree-toggle">
             {#if expandable}
-              <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
+              <span class="dnd-tree-chevron">
                 <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
                   <Glyph name="chevrondown" />
                 </IconBtn>
@@ -422,17 +422,9 @@
     inline-size: 100%;
   }
 
-  .dnd-tree-chevron :global(svg) {
-    transition: transform var(--speed) var(--ease);
-  }
-
   .dnd-tree-chevron > :global(.dnd-iconbtn),
   .dnd-tree-more :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-faint);
-  }
-
-  .dnd-tree-chevron-closed :global(svg) {
-    transform: rotate(-90deg);
   }
 
   .dnd-tree-spacer {

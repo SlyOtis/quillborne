@@ -413,7 +413,7 @@
                 </IconBtn>
               {/if}
               <IconBtn title={open ? `Fold ${limb.group.title}` : `Unfold ${limb.group.title}`} expanded={open} onclick={() => (shut = { ...shut, [limb.group.id]: open })}>
-                <Glyph name={open ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} />
+                <Glyph name={ACTION_GLYPHS.fold} />
               </IconBtn>
             </header>
 

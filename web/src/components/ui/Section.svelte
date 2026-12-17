@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
-  import Glyph from './Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
 
   const {
@@ -49,7 +49,7 @@
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     {#if count > 0}
       <span class="dnd-section-more dnd-section-more-head" class:dnd-section-more-on={open}>
-        <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
+        <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
       </span>
     {/if}
     {@render actions?.()}

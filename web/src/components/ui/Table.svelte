@@ -216,7 +216,7 @@
             {/each}
             <span class="dnd-table-toggle" class:dnd-table-toggle-open={open}>
               {#if branch}
-                <span class="dnd-table-chevron" class:dnd-table-chevron-closed={!open}>
+                <span class="dnd-table-chevron">
                   <IconBtn
                     title={open ? `Fold ${row.title ?? ''}` : `Unfold ${row.title ?? ''}`}
                     tone="ink"
@@ -623,14 +623,6 @@
     align-self: center;
   }
 
-  .dnd-table-chevron :global(svg) {
-    transition: transform var(--speed) var(--ease);
-  }
-
-  .dnd-table-chevron-closed :global(svg) {
-    transform: rotate(-90deg);
-  }
-
   .dnd-table-stem {
     display: flex;
     flex: 1;
@@ -790,8 +782,7 @@
       animation: none;
     }
 
-    .dnd-table-unfold,
-    .dnd-table-chevron :global(svg) {
+    .dnd-table-unfold {
       transition: none;
     }
   }

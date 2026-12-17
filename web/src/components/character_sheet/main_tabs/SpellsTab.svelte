@@ -500,7 +500,7 @@
     </Section>
     <button type="button" class="setting-row" aria-expanded={setting} onclick={() => (setting = !setting)}>
         <span>Ability, casting classes and slots per level</span>
-        <Glyph name={setting ? 'fold' : 'unfold'} />
+        <Glyph name="chevrondown" />
     </button>
     <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
     <div class="setting">
@@ -910,7 +910,7 @@
 
     <Section title="Spell library">
         {#snippet actions()}
-            <IconBtn title={libraryOpen ? 'Close the spell library' : 'Open the spell library'} expanded={libraryOpen} onclick={openLibrary}><Glyph name={libraryOpen ? 'fold' : 'unfold'} /></IconBtn>
+            <IconBtn title={libraryOpen ? 'Close the spell library' : 'Open the spell library'} expanded={libraryOpen} onclick={openLibrary}><Glyph name="chevrondown" /></IconBtn>
         {/snippet}
         {#if libraryOpen}
         <div class="library">

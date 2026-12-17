@@ -790,16 +790,16 @@
         {#if boarded}
         <div class="sheet-board" bind:clientWidth={room}>
           <div class="sheet-board-left">
-            {@render group('Saving throws', saves)}
-            {@render group('Senses', senses)}
-            {@render group('Defences', defences)}
-            {@render group('Proficiencies', proficiencies)}
+            {@render saves()}
+            {@render senses()}
+            {@render defences()}
+            {@render proficiencies()}
           </div>
           <div class="sheet-board-skills">
-            {@render group('Skills', skills)}
+            {@render skills()}
           </div>
           <div class="sheet-board-under">
-            {@render group('Conditions', conditions)}
+            {@render conditions()}
             {#if rulePanels.length > 0}
               {@render group('Rules', ruleBlocks)}
             {/if}

@@ -9,7 +9,6 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
   import Menu from "$components/ui/Menu.svelte";
-  import Section from "$components/ui/Section.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
@@ -379,96 +378,101 @@
             </div>
         {:else if pane === 'rolls'}
             <div class="pane pane-rolls" role="group" aria-label="How rolls are shown">
-                <Section title="Rolls">
-                    <div class="set-part">
-                    {@render switchRow('Formula and dice', 'The formula and each die under a roll', $rollView.detail === 'full', (next) => rollView.update((view) => ({ ...view, detail: next ? 'full' : 'compact' })))}
-                    {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
-                    {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
-                    {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
-                    {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
-                    {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
-                    {@render switchRow('Hidden entries', 'Show the entries kept hidden from the table', showHidden, (next) => (showHidden = next))}
-                    </div>
-                </Section>
-                <Section title="Rolling">
-                    <div class="set-part">
+                <div class="set-part">
+                <header class="set-head">
+                    <h3 class="dnd-heading">Rolls</h3>
+                </header>
+                {@render switchRow('Formula and dice', 'The formula and each die under a roll', $rollView.detail === 'full', (next) => rollView.update((view) => ({ ...view, detail: next ? 'full' : 'compact' })))}
+                {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
+                {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
+                {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
+                {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
+                {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
+                {@render switchRow('Hidden entries', 'Show the entries kept hidden from the table', showHidden, (next) => (showHidden = next))}
+                </div>
+                <div class="set-part">
+                <header class="set-head">
+                    <h3 class="dnd-heading">Rolling</h3>
+                </header>
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
+                    <ToggleGroup label="Every d20">
+                        {#each ROLL_MODES as one (one.id)}
+                            <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
+                                <Glyph name={one.glyph} />
+                            </IconBtn>
+                        {/each}
+                    </ToggleGroup>
+                </div>
+                {#if isDm}
                     <div class="set-row">
-                        <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
-                        <ToggleGroup label="Every d20">
-                            {#each ROLL_MODES as one (one.id)}
-                                <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
-                                    <Glyph name={one.glyph} />
-                                </IconBtn>
-                            {/each}
+                        <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint">{$rollHidden ? 'Hidden: they reach only you' : 'Open: the whole table sees them'}</span></span>
+                        <ToggleGroup label="Who sees your rolls">
+                            <IconBtn title="Open to the table" active={!$rollHidden} onclick={() => rollHidden.set(false)}>
+                                <Glyph name="reveal" />
+                            </IconBtn>
+                            <IconBtn title="Hidden from the table" active={$rollHidden} onclick={() => rollHidden.set(true)}>
+                                <Glyph name="conceal" />
+                            </IconBtn>
                         </ToggleGroup>
                     </div>
-                    {#if isDm}
-                        <div class="set-row">
-                            <span class="set-words"><span class="set-label">Who sees your rolls</span><span class="set-hint">{$rollHidden ? 'Hidden: they reach only you' : 'Open: the whole table sees them'}</span></span>
-                            <ToggleGroup label="Who sees your rolls">
-                                <IconBtn title="Open to the table" active={!$rollHidden} onclick={() => rollHidden.set(false)}>
-                                    <Glyph name="reveal" />
-                                </IconBtn>
-                                <IconBtn title="Hidden from the table" active={$rollHidden} onclick={() => rollHidden.set(true)}>
-                                    <Glyph name="conceal" />
-                                </IconBtn>
-                            </ToggleGroup>
-                        </div>
-                    {/if}
-                    </div>
-                </Section>
-                <Section title="Dice">
-                    <div class="set-part">
-                    <div class="set-row">
-                        <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{DICE_STYLES.find((one) => one.id === $rollView.dice)?.title}</span></span>
-                        <ToggleGroup label="Dice style">
-                            {#each DICE_STYLES as one (one.id)}
-                                <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
-                                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-width="2" style:fill="var(--dice-{one.id}-body)" style:stroke="var(--dice-{one.id}-trim)" /></svg>
-                                </IconBtn>
-                            {/each}
-                        </ToggleGroup>
-                    </div>
-                    {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
-                    <div class="set-row">
-                        <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
-                        <ToggleGroup label="Dice throw">
-                            {#each DICE_THROWS as one (one.id)}
-                                <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
-                                    <Glyph name={one.glyph} />
-                                </IconBtn>
-                            {/each}
-                        </ToggleGroup>
-                    </div>
-                    <div class="set-row">
-                        <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
-                        <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}>
-                            <Glyph name="dice" />
-                        </IconBtn>
-                    </div>
-                    </div>
-                </Section>
-                <Section title="Table">
-                    <div class="set-part">
-                    {@render switchRow('Sound', 'Sounds on a roll and a hit', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
-                    <button type="button" class="set-row set-open" onclick={() => postUIAction('openThemeDialog')}>
-                        <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
-                        <span class="set-value">{themeName}<Glyph name="chevronright" /></span>
-                    </button>
-                    </div>
-                </Section>
-                <Section title="On this device">
-                    <div class="set-part">
-                    <div class="set-row">
-                        <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages you wrote, here and at this table</span></span>
-                        <IconBtn title="Clear your history" tone="bane" onclick={() => deleteChatLog().catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
-                    </div>
-                    <div class="set-row">
-                        <span class="set-words"><span class="set-label">These settings</span><span class="set-hint">Back to how the drawer started</span></span>
-                        <IconBtn title="Reset these settings" onclick={deleteRollView}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
-                    </div>
-                    </div>
-                </Section>
+                {/if}
+                </div>
+                <div class="set-part">
+                <header class="set-head">
+                    <h3 class="dnd-heading">Dice</h3>
+                </header>
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{DICE_STYLES.find((one) => one.id === $rollView.dice)?.title}</span></span>
+                    <ToggleGroup label="Dice style">
+                        {#each DICE_STYLES as one (one.id)}
+                            <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-width="2" style:fill="var(--dice-{one.id}-body)" style:stroke="var(--dice-{one.id}-trim)" /></svg>
+                            </IconBtn>
+                        {/each}
+                    </ToggleGroup>
+                </div>
+                {@render switchRow('Animations', 'Dice and effects move on a roll', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">Dice throw</span><span class="set-hint">{DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title}</span></span>
+                    <ToggleGroup label="Dice throw">
+                        {#each DICE_THROWS as one (one.id)}
+                            <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
+                                <Glyph name={one.glyph} />
+                            </IconBtn>
+                        {/each}
+                    </ToggleGroup>
+                </div>
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">Test die</span><span class="set-hint">Throw a d20 in your style, kept out of the log</span></span>
+                    <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}>
+                        <Glyph name="dice" />
+                    </IconBtn>
+                </div>
+                </div>
+                <div class="set-part">
+                <header class="set-head">
+                    <h3 class="dnd-heading">Table</h3>
+                </header>
+                {@render switchRow('Sound', 'Sounds on a roll and a hit', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
+                <button type="button" class="set-row set-open" onclick={() => postUIAction('openThemeDialog')}>
+                    <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
+                    <span class="set-value">{themeName}<Glyph name="chevronright" /></span>
+                </button>
+                </div>
+                <div class="set-part">
+                <header class="set-head">
+                    <h3 class="dnd-heading">On this device</h3>
+                </header>
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages you wrote, here and at this table</span></span>
+                    <IconBtn title="Clear your history" tone="bane" onclick={() => deleteChatLog().catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+                </div>
+                <div class="set-row">
+                    <span class="set-words"><span class="set-label">These settings</span><span class="set-hint">Back to how the drawer started</span></span>
+                    <IconBtn title="Reset these settings" onclick={deleteRollView}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
+                </div>
+                </div>
             </div>
         {/if}
         <div class="scroll" bind:this={scroller}>
@@ -482,7 +486,7 @@
                         <ul class="run-items">
                             {#if $rollView.grouped && group.items.length > 1}
                                 <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
-                                    <IconBtn title={open ? 'Show the latest only' : `Show ${group.items.length - 1} earlier`} tone="ink" expanded={open} count={open ? undefined : group.items.length - 1} onclick={() => putOpened(group.key)}><Glyph name={open ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} /></IconBtn>
+                                    <IconBtn title={open ? 'Show the latest only' : `Show ${group.items.length - 1} earlier`} tone="ink" expanded={open} count={open ? undefined : group.items.length - 1} onclick={() => putOpened(group.key)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
                                 </li>
                             {/if}
                             {#each open ? group.items : group.items.slice(-1) as logItem}
@@ -823,6 +827,13 @@
         flex-wrap: nowrap;
         gap: var(--space-4);
         max-height: 55%;
+    }
+
+    .set-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-2);
     }
 
     .set-part {

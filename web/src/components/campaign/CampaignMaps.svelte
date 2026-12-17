@@ -427,7 +427,7 @@
         <IconBtn title="Add a map" onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/if}
       <IconBtn title={tooling ? 'Collapse the tools' : 'Expand the tools'} expanded={tooling} onclick={() => putTools(!tooling)}>
-        <Glyph name={tooling ? 'chevronup' : 'chevrondown'} />
+        <Glyph name={ACTION_GLYPHS.fold} />
       </IconBtn>
     </header>
 

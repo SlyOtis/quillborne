@@ -86,7 +86,7 @@
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick } from '$components/ui/Picker.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -524,8 +524,8 @@
         />
         <span class="access-tools">
           {#if pickedClaims.length}<span class="access-count">{pickedClaims.length}</span>{/if}
-          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} active={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
-            <Glyph name={claimsOpen ? 'fold' : 'unfold'} />
+          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} expanded={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
+            <Glyph name={ACTION_GLYPHS.fold} />
           </IconBtn>
         </span>
       </div>
@@ -580,8 +580,8 @@
           />
           <span class="access-tools">
             {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
-            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
-              <Glyph name={peopleOpen ? 'fold' : 'unfold'} />
+            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} expanded={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
+              <Glyph name={ACTION_GLYPHS.fold} />
             </IconBtn>
           </span>
         </div>

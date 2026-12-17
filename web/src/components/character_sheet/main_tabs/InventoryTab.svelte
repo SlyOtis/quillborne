@@ -1098,7 +1098,7 @@
                     </IconBtn>
                 {/if}
                 <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
-                    <Glyph name={open ? 'chevronup' : 'chevrondown'} />
+                    <Glyph name="chevrondown" />
                 </IconBtn>
             </span>
         </div>
@@ -1178,7 +1178,7 @@
                     <IconBtn title="Show {store.title}" tone="ink" onclick={() => openDrawer(store)}><Glyph name={glyph} /></IconBtn>
                 {/if}
                 <IconBtn title="{shut ? 'Show' : 'Hide'} what is in {title}" tone="ink" expanded={!shut} onclick={() => putFolded(id)}>
-                <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
+                <Glyph name="chevrondown" />
             </IconBtn>
             {/snippet}
         <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut} style:--unfold-reach="calc(var(--space-8) * {items.length * 4 + 2})">
