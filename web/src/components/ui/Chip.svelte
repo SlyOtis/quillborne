@@ -6,6 +6,7 @@
   const {
     on = false,
     still = false,
+    variant = 'fill',
     glyph,
     rarity,
     onclick,
@@ -16,6 +17,8 @@
     on?: boolean
     /** Draws the chip as a plain mark that cannot be pressed. */
     still?: boolean
+    /** A veil fill, or a hairline outline with no fill, for a term that sits in a row of them such as an item's properties. */
+    variant?: 'fill' | 'outline'
     /** The glyph drawn at the start of the chip. */
     glyph?: GlyphName
     /** Writes the word in the tone of its rarity. */
@@ -31,7 +34,7 @@
 
 {#if still || action}
   <span
-    class="dnd-chip dnd-chip-still"
+    class="dnd-chip dnd-chip-still dnd-chip-{variant}"
     class:dnd-chip-on={on}
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
@@ -43,7 +46,7 @@
 {:else}
   <button
     type="button"
-    class="dnd-chip"
+    class="dnd-chip dnd-chip-{variant}"
     class:dnd-chip-on={on}
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
@@ -139,6 +142,23 @@
 
   .dnd-chip-rarity.dnd-chip-on {
     background: color-mix(in srgb, var(--chip-ink) 16%, transparent);
+    color: var(--chip-ink);
+  }
+
+  .dnd-chip-outline,
+  .dnd-chip-outline.dnd-chip-still,
+  .dnd-chip-outline.dnd-chip-still:hover {
+    background: none;
+    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--metal) 45%, transparent);
+    color: var(--ink);
+  }
+
+  .dnd-chip-outline:hover {
+    background: none;
+    box-shadow: inset 0 0 0 var(--border-hair) var(--metal);
+  }
+
+  .dnd-chip-outline.dnd-chip-rarity {
     color: var(--chip-ink);
   }
 

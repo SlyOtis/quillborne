@@ -308,7 +308,6 @@
   let drawerOpen = $state(false)
   let drawnId = $state('')
   let drawn = $derived($inventory.find(item => item.id === drawnId) ?? null)
-  let face = $derived(drawn ? getFace(drawn) : '')
   let pictured = $state<InventoryItem | null>(null)
   let galleryOpen = $state(false)
   let galleryAt = $state(0)
@@ -831,7 +830,7 @@
                                 {#if seenIds.includes(one.id)}
                                     {@const carried = getCarriedItem(one)}
                                     <div class="picker-open">
-                                        <ItemCard item={carried} system={$rules.system} type={carried.subtype ?? carried.type} />
+                                        <ItemCard item={carried} system={$rules.system} />
                                     </div>
                                 {/if}
                             </div>
@@ -850,36 +849,31 @@
 </BaseDialog>
 
 <Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
+    {#snippet head()}
+        {#if partyDrawn}{@render itemHead(partyDrawn, true, false, true)}{/if}
+    {/snippet}
     {#if partyDrawn}
-        <ItemCard item={partyDrawn} system={$rules.system} type={getTypeLine(partyDrawn)}>
+        <ItemCard item={partyDrawn} system={$rules.system}>
             {#snippet facts()}
                 <dt>Held by</dt><dd>The party</dd>
                 <dt>Quantity</dt><dd>{partyDrawn?.quantity}</dd>
             {/snippet}
-            {#snippet acts()}
-                {#if partyDrawn.quantity > 1}
-                    <Field label="How many" id="party-count">
-                        <input id="party-count" class="dnd-num" type="number" min="1" max={partyDrawn.quantity} bind:value={partyCount} />
-                    </Field>
-                {/if}
-                {#if isUsed(partyDrawn)}
-                    <Button variant="secondary" size="sm" disabled={moving} title="Take {partyDrawn.title} and use it" onclick={() => partyDrawn && useParty(partyDrawn)}>Use</Button>
-                {:else if partyDrawn.equippable}
-                    <Button variant="secondary" size="sm" disabled={moving} title="Take {partyDrawn.title} and equip it" onclick={() => partyDrawn && equipParty(partyDrawn)}>Equip</Button>
-                {/if}
-                <Button variant="secondary" size="sm" loading={moving} disabled={moving} title="Take {partyDrawn.title} into your inventory" onclick={() => partyDrawn && take(partyDrawn, partyCount)}>Take</Button>
-                <Button variant="danger" size="sm" disabled={moving} title="Remove {partyDrawn.title} from the party inventory, as loot lost or spent" onclick={() => partyDrawn && removeParty(partyDrawn)}>Remove</Button>
-            {/snippet}
         </ItemCard>
+        {#if partyDrawn.quantity > 1}
+            <Field label="How many to take" id="party-count">
+                <input id="party-count" class="dnd-num" type="number" min="1" max={partyDrawn.quantity} bind:value={partyCount} />
+            </Field>
+        {/if}
         {#if told}<span class="picker-note" role="status">{told}</span>{/if}
     {/if}
 </Drawer>
 
-
-
 <Drawer bind:open={drawerOpen} title={drawn?.title ?? ''}>
+    {#snippet head()}
+        {#if drawn}{@render itemHead(drawn, false, true, true)}{/if}
+    {/snippet}
     {#if drawn}
-        <ItemCard item={drawn} system={$rules.system} type={getTypeLine(drawn)} {face}>
+        <ItemCard item={drawn} system={$rules.system}>
             {#snippet charges()}
                 {#if drawn?.grants}
                     {@const max = drawn.grants.charges.max}
@@ -897,7 +891,6 @@
             {/snippet}
             {#snippet facts()}
                 {#if drawn}
-                    <dt>State</dt><dd>{drawn.equipped ? 'Equipped' : getContainer($inventory, drawn) ? `In ${getContainer($inventory, drawn)?.title}` : 'Carried loose'}</dd>
                     <dt>Quantity</dt><dd>{drawn.quantity}</dd>
                     {#if getPlaces(drawn).length > 1}
                         <dt>Stored in</dt>
@@ -910,24 +903,6 @@
                     {#if (drawn.properties?.capacity ?? 0) > 0}<dt>Holds</dt><dd>{getContainerLoad($inventory, drawn)}/{drawn.properties?.capacity} lb{drawn.properties?.weightless ? ', weighing nothing' : ''}</dd>{/if}
                     {#each getStatisticLines(drawn, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}
                 {/if}
-            {/snippet}
-            {#snippet acts()}
-                {#if isUsed(drawn)}
-                    <Button variant="secondary" size="sm" title="Use {drawn.title}" onclick={() => drawn && useItem(drawn)}>Use</Button>
-                {:else if drawn.equippable}
-                    <Button variant="secondary" size="sm" title="{drawn.equipped ? 'Unequip' : 'Equip'} {drawn.title}" onclick={() => drawn && putEquipped(drawn, !drawn.equipped, getSlot(drawn))}>{drawn.equipped ? 'Unequip' : 'Equip'}</Button>
-                {/if}
-                {#if attunement && drawn.attunement?.required}
-                    {#if drawn.attunement.attuned}
-                        <Button variant="ghost" size="sm" title="End attunement to {drawn.title}" onclick={() => drawn && endAttunement(drawn)}>End attunement</Button>
-                    {:else}
-                        <Button variant="secondary" size="sm" title="Attune to {drawn.title}" onclick={() => drawn && attune(drawn)}>Attune</Button>
-                    {/if}
-                {/if}
-                {#if drawn.origin && !drawn.unidentified}
-                    <Button variant="ghost" size="sm" title="Open the page of {drawn.title}" onclick={() => { if (drawn) openPage(drawn); drawerOpen = false }}>Open</Button>
-                {/if}
-                <Button variant="danger" size="sm" title="Remove {drawn.title}" onclick={() => { if (drawn) deleteItem(drawn.id); drawerOpen = false }}>Remove</Button>
             {/snippet}
         </ItemCard>
     {/if}
@@ -1033,116 +1008,128 @@
     </Table>
 {/snippet}
 
-{#snippet card(item: InventoryItem, shared: boolean, anchored: boolean)}
+{#snippet itemHead(item: InventoryItem, shared: boolean, anchored: boolean, detail: boolean)}
     {@const gives = getGives(item)}
     {@const thumb = shared ? '' : getFace(item)}
     {@const wornIn = !shared && item.equipped ? getSlot(item) : ''}
     {@const open = opened.includes(item.id)}
-    <li class="card dnd-frame dnd-frame-sm" class:card-attuned={Boolean(item.attunement?.attuned)} id={anchored ? anchors.get(item.id) : undefined} use:counted={{part: 'inventory', id: item.id}}>
-        <div class="card-head">
-            {#if thumb}
-                <button type="button" class="card-thumb dnd-frame dnd-frame-sm" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
-                    <StoredImage src={thumb} alt={item.title} />
-                </button>
+    <div class="card-head" class:card-head-detail={detail}>
+        {#if thumb}
+            <button type="button" class="card-thumb dnd-frame dnd-frame-sm" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
+                <StoredImage src={thumb} alt={item.title} />
+            </button>
+        {:else}
+            <span class="card-thumb dnd-frame dnd-frame-sm" aria-hidden="true"><Glyph name={getEquipIcon(item.type)} /></span>
+        {/if}
+        <div class="card-lines">
+            {#if detail}
+                <h2 class="card-name" title={item.title} style:color={getRarityInk(item.rarity)}>{item.title}</h2>
             {:else}
-                <span class="card-thumb dnd-frame dnd-frame-sm" aria-hidden="true"><Glyph name={getEquipIcon(item.type)} /></span>
-            {/if}
-            <div class="card-lines">
                 <h4 class="card-name" title={item.title}>
                     <Button variant="plain" size="sm" rarity={item.rarity} label={anchored || shared ? `Show ${item.title}` : `Go to ${item.title}`} onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : reach(anchors.get(item.id) ?? ''))}>{item.title}</Button>
                 </h4>
-                <span class="card-tags">
-                    {@render marks(item)}
-                    <button type="button" class="tag tag-quiet" title="Show only what answers to {getTypeLine(item)}" onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</button>
-                    {#if item.rarity && item.rarity !== 'common'}
-                        <button type="button" class="tag tag-rare" style:--item-ink={getRarityInk(item.rarity)} title="Show only what answers to {item.rarity}" onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</button>
-                    {/if}
-                    {#if item.attunement?.required}
-                        <span class="tag tag-quiet">Requires attunement</span>
-                    {/if}
-                    {#if gives}
-                        <span class="tag" class:tag-on={$rules.system && isItemApplied(item, $rules.system)} title={gives}>{gives}</span>
-                    {/if}
-                    {#if (item.properties?.capacity ?? 0) > 0}
-                        <span class="tag">Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</span>
-                    {/if}
-                    {#if item.value.amount > 0}
-                        <span class="tag">{item.value.amount} {item.value.currency}</span>
-                    {/if}
-                    {#if wornIn}
-                        <Chip glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
-                    {/if}
-                    {#if item.unidentified}
-                        <Chip still glyph="conceal">Unidentified</Chip>
-                    {/if}
-                </span>
-            </div>
-            <span class="card-tools">
-                {#if item.quantity > 1 || shared}
-                    <span class="card-count" title="Quantity">×{item.quantity}</span>
+            {/if}
+            <span class="card-tags">
+                {@render marks(item)}
+                <Chip variant="outline" onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</Chip>
+                {#if item.rarity && item.rarity !== 'common'}
+                    <Chip variant="outline" rarity={item.rarity} onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</Chip>
                 {/if}
-                {#if !shared && item.unidentified && isDm && item.origin}
-                    <IconBtn title="Identify {item.title} for the table" onclick={() => identify(item)}>
-                        <Glyph name="reveal" />
+                {#if item.attunement?.required}
+                    <Chip variant="outline" still>{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</Chip>
+                {/if}
+                {#if gives}
+                    <Chip variant="outline" still on={Boolean($rules.system && isItemApplied(item, $rules.system))}>{gives}</Chip>
+                {/if}
+                {#if (item.properties?.capacity ?? 0) > 0}
+                    <Chip variant="outline" still>Holds {getContainerLoad($inventory, item)}/{item.properties?.capacity} lb</Chip>
+                {/if}
+                {#if wornIn}
+                    <Chip variant="outline" glyph={(slots.find(one => one.id === wornIn)?.glyph ?? 'armor') as GlyphName} onclick={() => reach(getSlotMark(wornIn))}>{slots.find(one => one.id === wornIn)?.title}</Chip>
+                {/if}
+                {#if item.unidentified}
+                    <Chip variant="outline" still glyph="conceal">Unidentified</Chip>
+                {/if}
+            </span>
+        </div>
+        <span class="card-tools">
+            {#if item.quantity > 1 || shared}
+                <span class="card-count" title="Quantity">×{item.quantity}</span>
+            {/if}
+            {#if !shared && item.unidentified && isDm && item.origin}
+                <IconBtn title="Identify {item.title} for the table" onclick={() => identify(item)}>
+                    <Glyph name="reveal" />
+                </IconBtn>
+            {/if}
+            {#if !shared && item.type === 'scroll'}
+                {#each (item.grants?.spells ?? []).slice(1) as spell (spell.name)}
+                    <IconBtn title="Read {spell.name}: {getScrollLine(spell)}" disabled={!$rules.resolved} onclick={() => $rules.resolved && void postScrollRead(item, spell, $rules.resolved)}>
+                        <Glyph name="scroll" />
+                    </IconBtn>
+                {/each}
+            {/if}
+            {#if isUsed(item)}
+                <FrameBtn title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
+                    <Glyph name={getEquipIcon(item.type)} />
+                </FrameBtn>
+            {:else if item.equippable}
+                <IconBtn
+                    title={shared ? `Take and equip ${item.title}` : `${item.equipped ? 'Unequip' : 'Equip'} ${item.title}`}
+                    tone={item.equipped ? 'verdigris' : 'ink'}
+                    active={!shared && item.equipped}
+                    disabled={shared && moving}
+                    onclick={() => (shared ? equipParty(item) : putEquipped(item, !item.equipped, getSlot(item)))}
+                >
+                    <Glyph name="armor" />
+                </IconBtn>
+            {/if}
+            {#if !shared && attunement && item.attunement?.required}
+                {@const bound = item.attunement.attuned}
+                <IconBtn title={bound ? `End attunement to ${item.title}` : `Attune to ${item.title}`} tone={bound ? 'verdigris' : 'ink'} active={bound} onclick={() => (bound ? endAttunement(item) : attune(item))}>
+                    <Glyph name="link" />
+                </IconBtn>
+                {#if bound && waiting}
+                    <IconBtn title="End attunement to {item.title} and attune to {waiting.title}" onclick={() => replace(item)}>
+                        <Glyph name="refresh" />
                     </IconBtn>
                 {/if}
-                {#if !shared && item.type === 'scroll'}
-                    {#each (item.grants?.spells ?? []).slice(1) as spell (spell.name)}
-                        <IconBtn title="Read {spell.name}: {getScrollLine(spell)}" disabled={!$rules.resolved} onclick={() => $rules.resolved && void postScrollRead(item, spell, $rules.resolved)}>
-                            <Glyph name="scroll" />
-                        </IconBtn>
-                    {/each}
-                {/if}
-                {#if isUsed(item)}
-                    <FrameBtn title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
-                        <Glyph name={getEquipIcon(item.type)} />
-                    </FrameBtn>
-                {:else if item.equippable}
-                    <IconBtn
-                        title={shared ? `Take and equip ${item.title}` : `${item.equipped ? 'Unequip' : 'Equip'} ${item.title}`}
-                        tone={item.equipped ? 'verdigris' : 'ink'}
-                        active={!shared && item.equipped}
-                        disabled={shared && moving}
-                        onclick={() => (shared ? equipParty(item) : putEquipped(item, !item.equipped, getSlot(item)))}
-                    >
-                        <Glyph name="armor" />
+            {:else if item.attunement?.attuned}
+                <span class="card-bond" title="Attuned"><Glyph name="link" /></span>
+            {/if}
+            {#if shared}
+                <IconBtn title="Take {item.title} into your inventory" disabled={moving} onclick={() => take(item, detail ? partyCount : item.quantity)}>
+                    <Glyph name="backpack" />
+                </IconBtn>
+            {:else}
+                <IconBtn title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>
+                    <Glyph name="picture" />
+                </IconBtn>
+            {/if}
+            {#if detail}
+                {#if !shared && item.origin && !item.unidentified}
+                    <IconBtn title="Open the page of {item.title}" onclick={() => { openPage(item); drawerOpen = false }}>
+                        <Glyph name="opennew" />
                     </IconBtn>
                 {/if}
-                {#if !shared && attunement && item.attunement?.required}
-                    {@const bound = item.attunement.attuned}
-                    <IconBtn title={bound ? `End attunement to ${item.title}` : `Attune to ${item.title}`} tone={bound ? 'verdigris' : 'ink'} active={bound} onclick={() => (bound ? endAttunement(item) : attune(item))}>
-                        <Glyph name="link" />
-                    </IconBtn>
-                    {#if bound && waiting}
-                        <IconBtn title="End attunement to {item.title} and attune to {waiting.title}" onclick={() => replace(item)}>
-                            <Glyph name="refresh" />
-                        </IconBtn>
-                    {/if}
-                {:else if item.attunement?.attuned}
-                    <span class="card-bond" title="Attuned"><Glyph name="link" /></span>
-                {/if}
-                {#if shared}
-                    <IconBtn title="Take {item.title} into your inventory" disabled={moving} onclick={() => take(item, item.quantity)}>
-                        <Glyph name="backpack" />
-                    </IconBtn>
-                {:else}
-                    <IconBtn title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>
-                        <Glyph name="picture" />
-                    </IconBtn>
-                {/if}
+            {:else}
                 <IconBtn title="Show {item.title}" onclick={() => (shared ? openParty(item) : openDrawer(item))}>
                     <Glyph name="info" />
                 </IconBtn>
                 <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
                     <Glyph name={open ? 'chevronup' : 'chevrondown'} />
                 </IconBtn>
-                {#if !shared}
-                    <span class="card-more">
-                        <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => deleteItem(item.id)} />
-                    </span>
-                {/if}
+            {/if}
+            <span class="card-more" class:card-more-detail={detail}>
+                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [{value: 'remove', label: shared ? 'Remove from the party' : 'Remove'}]}]} onpick={() => { if (shared) void removeParty(item); else deleteItem(item.id); if (detail) drawerOpen = false }} />
             </span>
-        </div>
+        </span>
+    </div>
+{/snippet}
+
+{#snippet card(item: InventoryItem, shared: boolean, anchored: boolean)}
+    {@const open = opened.includes(item.id)}
+    <li class="card dnd-frame dnd-frame-sm" class:card-attuned={Boolean(item.attunement?.attuned)} id={anchored ? anchors.get(item.id) : undefined} use:counted={{part: 'inventory', id: item.id}}>
+        {@render itemHead(item, shared, anchored, false)}
         <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
             <div>
                 <div class="card-body">
@@ -1556,6 +1543,10 @@
         min-width: 0;
     }
 
+    .card-head-detail {
+        flex: 1;
+    }
+
     .card-thumb {
         display: grid;
         place-items: center;
@@ -1614,106 +1605,6 @@
         align-items: center;
         gap: var(--space-1) var(--space-3);
         min-width: 0;
-    }
-
-    .tag {
-        --tag-rule: color-mix(in srgb, var(--metal) 50%, transparent);
-        border-inline: none;
-        background: none;
-        font-family: inherit;
-        cursor: default;
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        max-inline-size: 100%;
-        min-block-size: 1.5em;
-        overflow: hidden;
-        padding: 0 var(--space-2);
-        border-block: var(--border-hair) solid var(--tag-rule);
-        font-size: var(--text-xs);
-        font-weight: 500;
-        line-height: 1.4;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--ink);
-    }
-
-    .tag::before,
-    .tag::after {
-        content: '';
-        position: absolute;
-        inset-block-start: 50%;
-        inline-size: 0.3rem;
-        block-size: 0.3rem;
-        background: var(--metal);
-        opacity: 0.6;
-        -webkit-mask: var(--mark-diamond) center / contain no-repeat;
-        mask: var(--mark-diamond) center / contain no-repeat;
-        transform: translateY(-50%);
-    }
-
-    .tag::before {
-        inset-inline-start: 0;
-    }
-
-    .tag::after {
-        inset-inline-end: 0;
-    }
-
-    button.tag {
-        cursor: pointer;
-        text-decoration: underline transparent;
-        text-underline-offset: 0.2em;
-        transition: text-decoration-color var(--speed) var(--ease);
-    }
-
-    button.tag:hover {
-        text-decoration-color: currentColor;
-    }
-
-    .card-bond {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--space-0);
-        color: var(--verdigris);
-    }
-
-    .card-bond::after {
-        content: '';
-        inline-size: 0.3rem;
-        block-size: 0.3rem;
-        background: currentColor;
-        -webkit-mask: var(--mark-diamond) center / contain no-repeat;
-        mask: var(--mark-diamond) center / contain no-repeat;
-    }
-
-    .card-count {
-        font-family: var(--font-figures);
-        font-size: var(--text-md);
-        font-weight: 600;
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink);
-    }
-
-    .tag-quiet {
-        color: var(--ink-faint);
-    }
-
-    .tag-rare {
-        text-transform: capitalize;
-        color: var(--item-ink);
-    }
-
-    .tag-on {
-        color: var(--ember-core);
-    }
-
-    .tag-count {
-        font-family: var(--font-figures);
-        font-size: var(--text-sm);
-        font-weight: 600;
-        font-variant-numeric: lining-nums tabular-nums;
     }
 
     .card-tools {
@@ -1784,6 +1675,7 @@
         transition: max-width var(--speed) var(--ease), opacity var(--speed) var(--ease);
     }
 
+    .card-more-detail,
     .card:hover .card-more,
     .card:focus-within .card-more,
     .card-more:has(:global([aria-expanded='true'])) {
