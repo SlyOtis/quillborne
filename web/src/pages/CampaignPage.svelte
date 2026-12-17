@@ -43,6 +43,7 @@
 
   let campaign = $state<Campaign | null>(null)
   let picture = $state('')
+  const campaignId = $derived(route?.params?.id ?? '')
   const characterRead = getCampaignCharactersQuery(() => campaignId)
   const mapRead = getCampaignMapsQuery(() => campaignId)
   const characters = $derived(characterRead.data.value)
@@ -74,7 +75,6 @@
     putQuery({ pin: next })
   }
 
-  const campaignId = $derived(route?.params?.id ?? '')
   const isDm = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
 
   const seated = $derived(characters.filter((entry) => !isNpc(entry)))
