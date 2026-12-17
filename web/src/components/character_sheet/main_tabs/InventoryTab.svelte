@@ -628,14 +628,13 @@
     </div>
 
     {#if side === PARTY}
-        <Section title="Party inventory" note={[partyName, `${partyWeight} lb`].filter(Boolean).join(' · ')}>
+        <Section title="Party inventory" name={whose}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
-                {#if $rules.system && stash}
-                    {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
-                {/if}
-                {@render whose()}
             {/snippet}
+            {#if $rules.system && stash}
+                {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
+            {/if}
             {#if $rules.system && stash}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
                 {#snippet acts()}
@@ -665,10 +664,9 @@
         {#if identifyError}
             <span class="picker-note" role="alert">{identifyError}</span>
         {/if}
-        <Section title="My inventory" note="{listed.length} · {getWeight(listed)} lb">
+        <Section title="Personal inventory" name={whose}>
             {#snippet actions()}
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
-                {@render whose()}
             {/snippet}
             {#if view === 'table'}
                 {@render table(listed, false)}
@@ -1008,12 +1006,20 @@
 {/snippet}
 
 {#snippet whose()}
-    {#if $currentCampaignId}
-        <ToggleGroup label="Whose inventory">
-            <IconBtn title="Personal" active={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}><Glyph name="backpack" /></IconBtn>
-            <IconBtn title="Party" active={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}><Glyph name="group" /></IconBtn>
-        </ToggleGroup>
-    {/if}
+    <span class="whose">
+        <button type="button" class="whose-word" class:whose-on={side !== PARTY} aria-pressed={side !== PARTY} onclick={() => putQuery({inventory: null}, 'push')}>Personal</button>
+        {#if $currentCampaignId}
+            <span class="whose-cut">/</span>
+            <button type="button" class="whose-word" class:whose-on={side === PARTY} aria-pressed={side === PARTY} onclick={() => putQuery({inventory: PARTY}, 'push')}>Party</button>
+        {/if}
+        <span class="whose-size">
+            <button type="button" class="whose-word" class:whose-on={side !== PARTY} title="Show the personal inventory" onclick={() => putQuery({inventory: null}, 'push')}>{$inventory.length} · {getWeight($inventory)} lb</button>
+            {#if $currentCampaignId}
+                <span class="whose-cut">/</span>
+                <button type="button" class="whose-word" class:whose-on={side === PARTY} title={partyName ? `Show the party inventory of ${partyName}` : 'Show the party inventory'} onclick={() => putQuery({inventory: PARTY}, 'push')}>{stash?.items.length ?? 0} · {partyWeight} lb</button>
+            {/if}
+        </span>
+    </span>
 {/snippet}
 
 {#snippet marks(item: InventoryItem)}
@@ -1204,6 +1210,48 @@
 {/snippet}
 
 <style>
+    .whose {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-1);
+    }
+
+    .whose-word {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        color: var(--ink-faint);
+        cursor: pointer;
+        text-decoration: underline transparent;
+        text-underline-offset: 0.2em;
+        transition: color var(--speed) var(--ease), text-decoration-color var(--speed) var(--ease);
+    }
+
+    .whose-word:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .whose-on {
+        color: var(--ink);
+    }
+
+    .whose-cut {
+        color: var(--ink-faint);
+    }
+
+    .whose-size {
+        display: inline-flex;
+        align-items: baseline;
+        gap: var(--space-1);
+        margin-inline-start: var(--space-2);
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        font-weight: 400;
+        letter-spacing: 0;
+    }
+
     .root {
         position: relative;
         display: flex;

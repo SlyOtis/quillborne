@@ -10,6 +10,7 @@
     note,
     count = 0,
     seat,
+    name,
     actions,
     children
   }: {
@@ -21,6 +22,8 @@
     count?: number
     /** The narrowest a card in its grid stands, a length on the space scale; the columns it gives decide whether the grid runs past its first row. */
     seat?: string
+    /** Drawn as the name in place of the title text, for a name made of its own controls; the title still names the section for a reader. */
+    name?: Snippet
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
     /** What the section holds. */
@@ -41,7 +44,7 @@
 
 <section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title} style:--section-count={count} style:--section-seat={seat}>
   <header class="dnd-section-divide">
-    <h2 class="dnd-section-title" id={mark}>{title}</h2>
+    <h2 class="dnd-section-title" id={mark}>{#if name}{@render name()}{:else}{title}{/if}</h2>
     <span class="dnd-section-run"></span>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     {#if count > 0}
