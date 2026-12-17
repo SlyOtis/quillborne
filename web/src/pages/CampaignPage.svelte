@@ -2,7 +2,7 @@
   import { takeGuardRow } from '$lib/guard'
   import { getCampaign, getCampaignCharactersQuery, getCampaignCharactersQueryStream, getCampaignEncounters, getCampaignMapsQuery, getCampaignMapsQueryStream, getCampaignPicture, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
   import type { Campaign, Character, Encounter } from '$lib/api/types'
-  import { onMount, setContext } from 'svelte'
+  import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -53,6 +53,7 @@
   let sessions = $state<Session[]>([])
   let items = $state<Item[]>([])
   let entries = $state<Entry[]>([])
+  let mapDock = $state<Snippet | null>(null)
   let mapActs = $state<{ title: string; items: { value: string; label: string }[]; pick: (action: string) => void } | null>(null)
   let encounters = $state<Encounter[]>([])
   let owners = $state<Record<string, string>>({})
@@ -223,6 +224,7 @@
   oncrumb={(id) => openTab(id === 'maps' ? 'maps' : 'overview', null)}
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
+  side={tab === 'maps' ? (mapDock ?? undefined) : undefined}
 >
   {#snippet nav()}
     {#if tab === 'maps' && mapActs && mapActs.items.length > 0}
@@ -390,6 +392,7 @@
           bind:selectedId={() => mapId, openMap}
           bind:editing={() => pinId, openPin}
           bind:acts={mapActs}
+          bind:dock={mapDock}
         />
       </div>
     {/if}

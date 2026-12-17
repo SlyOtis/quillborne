@@ -2,7 +2,7 @@
   import { getFileUrl } from '$lib/api'
   import type { CampaignMap, MapMarker } from '$lib/api/types'
   import { onDestroy, untrack, type Snippet } from 'svelte'
-  import { putQuery } from '$lib/navigation'
+  import { putQuery, query } from '$lib/navigation'
   import { getZoomFactor, ZOOM_STEP } from '$lib/zoom'
   import MapIcon from './MapIcon.svelte'
   import Card from '$components/ui/Card.svelte'
@@ -21,6 +21,7 @@
     onPlace,
     onEdit,
     edits = false,
+    focus = null,
     onDescend,
     lookup,
     onOpen,
@@ -42,6 +43,8 @@
     onEdit?: (marker: MapMarker) => void
     /** Pressing a pin opens its editor rather than its detail, while the tools stand open or edit mode is on. */
     edits?: boolean
+    /** A marker to bring to the middle of the view and show its card, as the legend picks it. */
+    focus?: string | null
     /** Receives a linked marker the viewer zoomed past, to open the map it stands for. */
     onDescend?: (marker: MapMarker) => void
     /** Answers what a pin stands for, drawn in the card that opens on hover. */
@@ -221,8 +224,26 @@
     map.plan?.levels.find((level) => level.reference?.calibrated && level.reference.url === image)?.reference ?? null
   )
 
+  const natural = $derived.by(() => {
+    void inked
+    return sheets.get(image)?.naturalWidth ?? 0
+  })
+
+  const scale = $derived.by(() => {
+    if (!picture.width) return null
+    if (map.unit_per_px > 0 && natural) return { per: (map.unit_per_px * natural) / picture.width, unit: map.unit || 'units' }
+    if (traced) return { per: (traced.metresPerPixel * traced.widthPx) / picture.width / 0.3048, unit: 'ft' }
+    return null
+  })
+
+  const gridOn = $derived($query.get('grid') !== 'off')
+  const measuring = $derived($query.get('ruler') === map.id)
+  let ruler = $state<{ x: number; y: number }[]>([])
+
   const grid = $derived.by(() => {
-    let cell = (traced ? (SQUARE / traced.metresPerPixel) * (picture.width / traced.widthPx) : picture.width / 24) * zoom
+    if (!gridOn) return null
+    const base = scale && map.grid > 0 ? map.grid / scale.per : scale && scale.unit === 'ft' ? 5 / scale.per : picture.width / 24
+    let cell = base * zoom
     if (!(cell > 0)) return null
     while (cell < 8) cell *= 5
     return {
@@ -230,6 +251,36 @@
       x: vw / 2 + (picture.left - vw / 2) * zoom + panX,
       y: vh / 2 + (picture.top - vh / 2) * zoom + panY
     }
+  })
+
+  function spot(point: { x: number; y: number }) {
+    return {
+      x: vw / 2 + (picture.left + point.x * picture.width - vw / 2) * zoom + panX,
+      y: vh / 2 + (picture.top + point.y * picture.height - vh / 2) * zoom + panY
+    }
+  }
+
+  const measure = $derived.by(() => {
+    if (ruler.length < 2) return null
+    const [a, b] = ruler
+    const run = Math.hypot((b.x - a.x) * picture.width, (b.y - a.y) * picture.height)
+    const cellBase = grid ? grid.cell / zoom : 0
+    const told = scale ? `${(run * scale.per).toFixed(1)} ${scale.unit}` : cellBase ? `${(run / cellBase).toFixed(1)} squares` : ''
+    return { from: spot(a), to: spot(b), told }
+  })
+
+  $effect(() => {
+    if (!measuring) ruler = []
+  })
+
+  $effect(() => {
+    const marker = map.markers.find((one) => one.id === focus)
+    if (!marker || !vw || !vh) return
+    untrack(() => {
+      panX = zoom * (vw / 2 - picture.left - marker.x * picture.width)
+      panY = zoom * (vh / 2 - picture.top - marker.y * picture.height)
+      hovered = marker.id
+    })
   })
 
   const zoomKey = navigator.userAgent.includes('Mac') ? 'Cmd' : 'Ctrl'
@@ -328,18 +379,26 @@
     held = false
   }
 
-  function onClick(event: MouseEvent) {
-    if (moved || !onPlace) return
-
+  function where(event: MouseEvent): { x: number; y: number } | null {
     const box = viewport?.getBoundingClientRect()
-    if (!box || !vw || !vh) return
-
+    if (!box || !vw || !vh) return null
     const sx = event.clientX - box.left
     const sy = event.clientY - box.top
-    onPlace(
-      hold(((sx - panX - vw / 2) / zoom + vw / 2 - picture.left) / picture.width),
-      hold(((sy - panY - vh / 2) / zoom + vh / 2 - picture.top) / picture.height)
-    )
+    return {
+      x: hold(((sx - panX - vw / 2) / zoom + vw / 2 - picture.left) / picture.width),
+      y: hold(((sy - panY - vh / 2) / zoom + vh / 2 - picture.top) / picture.height)
+    }
+  }
+
+  function onClick(event: MouseEvent) {
+    if (moved) return
+    const point = where(event)
+    if (!point) return
+    if (measuring) {
+      ruler = ruler.length === 1 ? [ruler[0], point] : [point]
+      return
+    }
+    onPlace?.(point.x, point.y)
   }
 
   function reset() {
@@ -357,6 +416,7 @@
   <div
     class="dnd-map-viewport"
     class:dnd-map-placing={canEdit && Boolean(placing)}
+    class:dnd-map-hovering={Boolean(shown)}
     bind:this={viewport}
     bind:clientWidth={vw}
     bind:clientHeight={vh}
@@ -378,6 +438,7 @@
         type="button"
         class="dnd-map-pin dnd-map-pin-{marker.kind}"
         class:dnd-map-pin-hidden={!marker.is_visible}
+        class:dnd-map-pin-lit={marker.id === hovered}
         style="left: {screen(marker).x}px; top: {screen(marker).y}px"
         onclick={(event) => { event.stopPropagation(); if (edits && onEdit) onEdit(marker); else openDetail(marker) }}
         onpointerenter={() => (hovered = marker.id)}
@@ -415,11 +476,18 @@
       </div>
     {/if}
 
-    {#if canEdit && placing}
+    {#if measure}
+      <svg class="dnd-map-ruler" aria-hidden="true">
+        <line x1={measure.from.x} y1={measure.from.y} x2={measure.to.x} y2={measure.to.y} />
+      </svg>
+      <span class="dnd-map-ruler-told" role="status" style:left="{(measure.from.x + measure.to.x) / 2}px" style:top="{(measure.from.y + measure.to.y) / 2}px">{measure.told}</span>
+    {/if}
+
+    {#if (canEdit && placing) || measuring}
       <button
         type="button"
         class="dnd-map-catcher"
-        aria-label="Place a {placing} pin"
+        aria-label={measuring ? 'Press a point to measure from or to' : `Place a ${placing} pin`}
         onclick={onClick}
       ></button>
     {/if}
@@ -535,6 +603,19 @@
     height: 100%;
     user-select: none;
     pointer-events: none;
+  }
+
+  .dnd-map-sheet,
+  .dnd-map-pin {
+    transition: filter var(--speed) var(--ease), opacity var(--speed) var(--ease);
+  }
+
+  .dnd-map-hovering .dnd-map-sheet {
+    filter: brightness(0.8);
+  }
+
+  .dnd-map-hovering .dnd-map-pin:not(.dnd-map-pin-lit) {
+    opacity: 0.55;
   }
 
   .dnd-map-pin {
@@ -845,5 +926,36 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .dnd-map-ruler {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .dnd-map-ruler line {
+    stroke: var(--metal-bright);
+    stroke-width: var(--border-width);
+    stroke-dasharray: 6 4;
+  }
+
+  .dnd-map-ruler-told {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, calc(-100% - var(--space-1)));
+    padding: var(--space-0) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--ground-raised);
+    box-shadow: var(--shadow-md);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    pointer-events: none;
+    white-space: nowrap;
   }
 </style>
