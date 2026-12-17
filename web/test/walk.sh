@@ -449,18 +449,20 @@ else
   wait_for "document.querySelector('.sheet-nav [role=tab]') !== null" "George's tabbed sheet"
   nim click 'css=.sheet-nav >> role=tab[name="Items"][exact]' >/dev/null
   pins=".sheet-page .figure .figure-slot"
-  if wait_for "document.querySelectorAll('$pins').length > 0 && document.querySelector('.sheet-page .item h4') !== null" "the gear figure beside the equipped items"; then
+  if wait_for "document.querySelectorAll('$pins').length > 0 && document.querySelector('.sheet-page .worn') !== null" "the gear figure beside the equipped items"; then
     check_page plain
     slots="$(js "fetch('/sources/systems/dnd5e.json').then((r) => r.json()).then((s) => String(s.items.slots.length))")"
     drawn="$(js "String(document.querySelectorAll('$pins').length)")"
     [ "$drawn" = "$slots" ] || fail "the gear figure draws $drawn pins for the $slots body slots of the system"
     [ "$(js "document.querySelector('.figure-slot[data-slot=\"mainhand\"]')?.classList.contains('figure-slot-held') && !document.querySelector('.figure-slot[data-slot=\"head\"]')?.classList.contains('figure-slot-held')")" = "true" ] || fail "the gear figure does not fill the main hand pin for Old Smoulder and leave the head empty"
-    beside="$(js "document.querySelector('.sheet-page .figure').getBoundingClientRect().right <= document.querySelector('.sheet-page .gear > ul').getBoundingClientRect().left")"
+    beside="$(js "document.querySelector('.sheet-page .figure').getBoundingClientRect().right <= document.querySelector('.sheet-page .worn').getBoundingClientRect().left")"
     [ "$beside" = "true" ] || fail "the gear figure does not stand beside the equipped items at 1600"
     nim click 'css=.figure-slot[data-slot="offhand"] rect' >/dev/null
-    wait_for "new URLSearchParams(location.search).get('slot') === 'offhand' && [...document.querySelectorAll('.sheet-page .item-on h4')].map((e) => e.textContent.trim()).join() === 'Warded Wooden Shield'" "the off hand pin to choose the shield in the list"
-    js "[...document.querySelectorAll('.sheet-page .item .dnd-chip')].find((e) => e.textContent.trim() === 'Main hand').click() ?? null" >/dev/null
-    wait_for "document.querySelector('.figure-slot-on')?.dataset.slot === 'mainhand' && new URLSearchParams(location.search).get('slot') === 'mainhand'" "the main hand chip of Old Smoulder to light its pin"
+    wait_for "location.hash === '#off-hand' && document.querySelector('.sheet-page .worn #off-hand')?.textContent.includes('Warded Wooden Shield') && document.querySelector('.figure-slot-on') === null" "the off hand pin to reach the shield's row in the Equipped card, choosing nothing"
+    js "[...document.querySelectorAll('.sheet-page .card .dnd-chip')].find((e) => e.textContent.trim() === 'Main hand').click() ?? null" >/dev/null
+    wait_for "location.hash === '#main-hand'" "the main hand chip of Old Smoulder to reach its row by its hash"
+    nim click 'css=.sheet-nav >> role=tab[name="Story"][exact]' >/dev/null
+    wait_for "document.querySelector('.sheet-page #character-notes')?.textContent.includes('Ledger: the imp at the gate')" "George's notes in their block editor on the Story tab"
   fi
 
   page="George's statistics under Grove"

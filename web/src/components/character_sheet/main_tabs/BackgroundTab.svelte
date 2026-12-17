@@ -172,9 +172,18 @@
 {/snippet}
 
 {#snippet notes()}
-    <Field label="Notes" id="character-notes" help="What you write down at the table, kept on the character">
-        <textarea id="character-notes" rows="6" value={$info.notes ?? ''} onchange={event => putNotes(event.currentTarget.value)}></textarea>
-    </Field>
+    <MarBlockEditor
+        value={$info.notes ?? ''}
+        placeholder="What you write down at the table, or press slash for a block"
+        {slashCommands}
+        {createPoll}
+        readonlyDisplay="block"
+        onchange={putNotes}
+        searchMentions={seek}
+        requestMedia={getMedia}
+        uploadFile={postMedia}
+        openAsset={getAssetTab}
+    />
 {/snippet}
 
 <div class="dnd-story">
@@ -254,7 +263,7 @@
             </dl>
         </Section>
         <Section title="Notes">
-            <div class="dnd-story-notes">
+            <div class="dnd-story-notes" id="character-notes">
                 {@render notes()}
             </div>
         </Section>
@@ -646,8 +655,10 @@
     }
 
 
-    .dnd-story-notes :global(textarea) {
-        font-family: var(--font-prose);
+    .dnd-story-notes {
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--ground-veil);
     }
 
     @container page (max-width: 900px) {
