@@ -587,6 +587,10 @@ a:hover {
   color: var(--mar-text-color);
 }
 
+.mar-block-editor .mar-block-surface {
+  padding-inline-end: calc(var(--mar-guard-offset) + var(--mar-guard-size));
+}
+
 .mar-overlay {
   border-color: transparent;
   border-radius: var(--radius-sm);
