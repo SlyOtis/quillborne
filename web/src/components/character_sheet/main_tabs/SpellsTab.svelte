@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenText, getWhenTitle } from "$lib/dates";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
@@ -451,7 +452,7 @@
         <span>Ability, casting classes and slots per level</span>
         <Glyph name={setting ? 'fold' : 'unfold'} />
     </button>
-    <div class="dnd-unfold" class:dnd-unfold-open={setting} inert={!setting} style:--unfold-reach="calc(var(--space-8) * 14)">
+    <div inert={!setting} use:collapse={{ open: setting }}>
     <div class="setting">
     <Field label="Spellcasting ability" id="spell-ability">
             <Dropdown

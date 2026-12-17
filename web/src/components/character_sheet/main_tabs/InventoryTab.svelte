@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
   import type {Readable} from "svelte/store";
@@ -824,7 +825,7 @@
                                 {/if}
                             {/snippet}
                         </ItemRow>
-                        <div class="picker-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 8)">
+                        <div class="picker-fold" inert={!open} use:collapse={{ open }}>
                             <div>
                                 {#if seenIds.includes(one.id)}
                                     {@const carried = getCarriedItem(one)}
@@ -1102,7 +1103,7 @@
                 </IconBtn>
             </span>
         </div>
-        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
+        <div class="card-fold" inert={!open} use:collapse={{ open }}>
             <div>
                 <div class="card-body">
                     {#if item.description}<p class="card-text">{item.description}</p>{/if}
@@ -1181,7 +1182,7 @@
                 <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
             </IconBtn>
             {/snippet}
-        <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut} style:--unfold-reach="calc(var(--space-8) * {items.length * 4 + 2})">
+        <div inert={shut} use:collapse={{ open: !shut }}>
             <div>
                 <ul class="cards">
                     {#each items as item (item.id)}
@@ -2002,10 +2003,6 @@
     .picker-item {
         display: grid;
         gap: var(--space-2);
-    }
-
-    .picker-fold {
-        --unfold-time: 0.28s;
     }
 
     .picker-foot {

@@ -82,6 +82,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import { ACCESS_READ } from '$lib/api/generated_auth'
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
@@ -533,7 +534,7 @@
         </span>
       </div>
 
-      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen} style:--unfold-reach="calc(var(--space-8) * 5.5)">
+      <div inert={!claimsOpen} use:collapse={{ open: claimsOpen }}>
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
@@ -589,7 +590,7 @@
           </span>
         </div>
 
-        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen} style:--unfold-reach="calc(var(--space-8) * 4 + var(--space-2))">
+        <div inert={!peopleOpen} use:collapse={{ open: peopleOpen }}>
           <div class="access-fold">
             <div class="access-list dnd-scroll">
               <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />

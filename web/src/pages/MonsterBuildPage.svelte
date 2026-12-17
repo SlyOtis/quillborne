@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { deleteTagObject, getAssets, getAssetTab, getCampaignId, getMonster, getObjectTags, postFile, postMonster, postTag, postTagObject, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Monster, type Tag } from '$lib/api/types'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
@@ -573,7 +574,7 @@
                       </Field>
                     {/if}
                   </div>
-                  <div class="forge-shape-fold dnd-unfold" class:dnd-unfold-open={feature.attacks} inert={!feature.attacks}>
+                  <div class="forge-shape-fold" inert={!feature.attacks} use:collapse={{ open: feature.attacks }}>
                     <div class="forge-shape-part">
                       <div class="forge-fields">
                         <Field id="{at}-attack-ability" label="Attack ability">
@@ -595,7 +596,7 @@
                       {@render damages(`${at}-attack`, feature.attack.damage, (next) => (feature.attack.damage = next))}
                     </div>
                   </div>
-                  <div class="forge-shape-fold dnd-unfold" class:dnd-unfold-open={feature.saves} inert={!feature.saves}>
+                  <div class="forge-shape-fold" inert={!feature.saves} use:collapse={{ open: feature.saves }}>
                     <div class="forge-shape-part">
                       <div class="forge-fields">
                         <Field id="{at}-save-ability" label="Saving throw of">
