@@ -1481,14 +1481,9 @@
         background: color-mix(in srgb, var(--metal) 14%, var(--ground-raised));
     }
 
-    .row-name-attuned,
-    .card-attuned .card-name > :global(.dnd-button),
-    .worn-item-attuned,
     .worn-row-attuned .worn-bond,
-    .row-attuned .row-name > :global(.dnd-button),
     .row-attuned .row-state {
         color: var(--metal-bright);
-        filter: var(--attuned-glow);
     }
 
     .cards-grid {
@@ -2069,11 +2064,6 @@
         color: var(--metal-bright);
     }
 
-    .slotpanel-name-attuned {
-        color: var(--metal-bright);
-        filter: var(--attuned-glow);
-    }
-
     .slotpanel-bond {
         display: inline-flex;
         align-items: center;
@@ -2084,10 +2074,6 @@
 
     .slotpanel-bond-on {
         color: var(--metal-bright);
-    }
-
-    .slotpanel-bond-on > :global(svg) {
-        filter: var(--attuned-glow);
     }
 
     .slotpanel-acts {
