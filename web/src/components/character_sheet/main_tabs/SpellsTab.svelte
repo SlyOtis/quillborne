@@ -20,6 +20,7 @@
   import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
+  import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Picker, {type Pick} from "$components/ui/Picker.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
@@ -393,6 +394,7 @@
         {/each}
         <AdditionalSlots />
     </div>
+        <p class="hint">Press a pip to spend a slot, press it again to get it back. Slots return on a long rest; cantrips are unlimited, and a ritual costs no slot but takes ten minutes longer.</p>
     </Section>
     </div>
 
@@ -659,7 +661,7 @@
                         </Sigil>
                         <span class="spell-name" title={spell.description}>
                             <span class="spell-title">
-                                <Button variant="plain" size="sm" label="{opened[spell.id] ? 'Hide' : 'Show'} {spell.title}" onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>{spell.title}</Button>
+                                <b class="spell-label">{spell.title}</b>
                                 {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
                                 {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
                                 {#if isRitual(spell)}<Chip still glyph="scroll">Ritual</Chip>{/if}
@@ -678,6 +680,9 @@
                             {/if}
                         </span>
                         <span class="spell-acts">
+                            <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
+                                <Glyph name="info" />
+                            </IconBtn>
                             {#if spell.attack}
                                 <IconBtn title="Attack only: roll to hit for {spell.title}, no slot spent" onclick={() => rollSpellAttack(spell)}>
                                     <Glyph name="bullseye" />
@@ -707,13 +712,13 @@
                                     onpick={value => { picked = {...picked, [spell.id]: value}; cast(spell) }}
                                 />
                             {:else}
-                                <IconBtn
+                                <FrameBtn
                                     title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"
                                     disabled={spell.level > 0 && !open.length}
                                     onclick={() => cast(spell)}
                                 >
                                     <Glyph name="sparkles" />
-                                </IconBtn>
+                                </FrameBtn>
                             {/if}
                             <Menu
                                 label="More for {spell.title}"
@@ -875,6 +880,17 @@
         margin: 0 0 var(--space-3);
         font-size: var(--text-sm);
         color: var(--ink-dim);
+    }
+
+    .hint {
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: 1.5;
+        color: var(--ink-dim);
+    }
+
+    .spell-label {
+        font-size: var(--text-md);
     }
 
     .list-acts {
