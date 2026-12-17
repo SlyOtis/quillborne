@@ -11,7 +11,6 @@
   import Button from '$components/ui/Button.svelte';
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte';
   import IconBtn from '$components/ui/IconBtn.svelte';
-  import Section from '$components/ui/Section.svelte';
   import Stat from '$components/ui/Stat.svelte';
 
   let { isOpen = $bindable(false), levelUpData = $bindable(), onComplete }: {
@@ -137,7 +136,10 @@
       </section>
 
       {#if levelUpData.spellSlotChanges}
-        <Section title="Spell slots at level {levelUpData.level}">
+        <section class="part">
+          <header class="head">
+            <h3 class="dnd-heading">Spell slots at level {levelUpData.level}</h3>
+          </header>
           <div class="slots">
             {#each Object.entries(levelUpData.spellSlotChanges) as [level, slots]}
               <div class="slot">
@@ -146,11 +148,14 @@
               </div>
             {/each}
           </div>
-        </Section>
+        </section>
       {/if}
 
       {#if levelUpData.newFeatures.length > 0}
-        <Section title="New features">
+        <section class="part">
+          <header class="head">
+            <h3 class="dnd-heading">New features</h3>
+          </header>
           <ul class="boons">
             {#each levelUpData.newFeatures as feature}
               <li class="boon">
@@ -159,11 +164,14 @@
               </li>
             {/each}
           </ul>
-        </Section>
+        </section>
       {/if}
 
       {#if levelUpData.choices.length > 0}
-        <Section title="Choices">
+        <section class="part">
+          <header class="head">
+            <h3 class="dnd-heading">Choices</h3>
+          </header>
           <div class="ward">
             {#each levelUpData.choices as choice, index}
               <div class="choice">
@@ -189,7 +197,7 @@
               </div>
             {/each}
           </div>
-        </Section>
+        </section>
       {/if}
 
       {#if errors.length > 0}
@@ -214,6 +222,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .gains {

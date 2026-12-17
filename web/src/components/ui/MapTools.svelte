@@ -86,7 +86,7 @@
     <span class="dnd-maptools-title">Map tools</span>
     {@render actions?.()}
     <IconBtn title={open ? 'Collapse the tools' : 'Expand the tools'} expanded={open} onclick={toggle}>
-      <Glyph name={open ? 'chevronup' : 'chevrondown'} />
+      <Glyph name="chevrondown" />
     </IconBtn>
   </header>
 

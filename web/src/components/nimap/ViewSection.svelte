@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { LayerId } from '$lib/nimap'
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
-  import Section from '$components/ui/Section.svelte'
 
   const {
     editor
@@ -20,12 +19,15 @@
 </script>
 
 {#if other}
-  <Section title="View">
+  <section class="dnd-view-section-part">
+    <header class="dnd-view-section-head">
+      <h3 class="dnd-heading">View</h3>
+    </header>
     <label class="dnd-view-section">
       <input type="checkbox" checked={!editor.layers[other.id].hidden} onchange={e => editor.setLayer(other.id, { hidden: !e.currentTarget.checked })} />
       <span>{other.label}</span>
     </label>
-  </Section>
+  </section>
 {/if}
 
 <style>
@@ -35,5 +37,17 @@
     gap: var(--space-2);
     font-size: var(--text-sm);
     color: var(--ink-dim);
+  }
+
+  .dnd-view-section-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dnd-view-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 </style>

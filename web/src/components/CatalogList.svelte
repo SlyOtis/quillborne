@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { navigate } from 'sly-svelte-location-router'
   import { getCatalogFacts, type CatalogEntry, type CatalogKind } from '$lib/catalog'
   import { SOURCE_ACCEPT } from '$lib/sources'
@@ -135,7 +136,7 @@
       {/if}
 
       {#if reading}
-        <span class="dnd-catalog-reading"><span class="dnd-spinner dnd-catalog-mark"></span>{reading}…</span>
+        <Loader />
       {/if}
 
       {#if waiting.length > 0}
@@ -437,17 +438,4 @@
     cursor: pointer;
   }
 
-  .dnd-catalog-reading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--text-xs);
-    color: var(--ink-dim);
-  }
-
-  .dnd-catalog-mark {
-    width: 1rem;
-    height: 1rem;
-    flex: none;
-  }
 </style>

@@ -773,14 +773,6 @@ a:hover {
   animation: dnd-spin 0.9s linear infinite;
 }
 
-.dnd-loading {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-}
-
 @keyframes dnd-spin {
   to {
     transform: rotate(360deg);
@@ -1087,4 +1079,18 @@ textarea {
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-faint);
+}
+
+svg[data-glyph='chevrondown'] {
+  transition: transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[aria-expanded='true'] svg[data-glyph='chevrondown'] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg[data-glyph='chevrondown'] {
+    transition: none;
+  }
 }

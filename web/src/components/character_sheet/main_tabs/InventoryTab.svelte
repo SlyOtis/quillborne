@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from "$components/ui/Loader.svelte"
   import { collapse } from "$lib/collapse";
   import { clock, getWhenTitle } from "$lib/dates";
   import {getContext, tick} from "svelte";
@@ -650,7 +651,7 @@
             {/if}
             {#if told}<span class="picker-note" role="status">{told}</span>{/if}
             {#if !stash}
-                <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+                <Loader />
             {:else if view === 'table'}
                 {@render table(partyItems, true)}
             {:else}
@@ -811,7 +812,7 @@
         {#if roomError}
             <span class="picker-note" role="alert">{roomError}</span>
         {:else if !room}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+            <Loader />
         {:else}
             <span class="picker-count">{found.length} of {reached.length}</span>
             <div class="picker-list">
@@ -1135,7 +1136,7 @@
                     <Glyph name="info" />
                 </IconBtn>
                 <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
-                    <Glyph name={open ? 'chevronup' : 'chevrondown'} />
+                    <Glyph name="chevrondown" />
                 </IconBtn>
                 {#if !shared}
                     <span class="card-more">

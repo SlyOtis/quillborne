@@ -103,6 +103,10 @@
     margin: 0;
   }
 
+  .dnd-iconbtn > :global(svg) {
+    transition: transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
   .dnd-iconbtn:hover:not(:disabled) {
     background: var(--metal-wash);
   }
