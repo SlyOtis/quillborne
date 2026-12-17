@@ -700,3 +700,68 @@ func firstOf(list []any) any {
 	}
 	return list[0]
 }
+
+func TestAMapMarkImportsByKeyAndKeepsItsGuardByName(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-mark-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Marked","description":"","is_active":true,"player_ids":["` + player.String() + `"],"guards":[{"name":"Elders","description":"","user_ids":[]}]}}`
+	chart := `{"group":"campaign_map","key":"` + key + `-map","data":{"user_id":"` + dungeonMaster.String() + `","title":"The vale","image_url":"","is_visible":true,"min_zoom":1,"max_zoom":8,"markers":[]},"refs":{"owner_id":"` + key + `"}}`
+	pin := `{"group":"map_mark","key":"` + key + `-pin","data":{"user_id":"` + dungeonMaster.String() + `","kind":"pin","title":"The watchtower","guard":"Elders","fields":{"x":0.5,"y":0.5,"kind":"camp"}},"refs":{"owner_id":"` + key + `","parent_id":"` + key + `-map"}}`
+	area := `{"group":"map_mark","key":"` + key + `-area","data":{"user_id":"` + dungeonMaster.String() + `","kind":"area","title":"The mire","fields":{"shape":"rect","points":[[0.1,0.1],[0.4,0.4]]}},"refs":{"owner_id":"` + key + `","parent_id":"` + key + `-map"}}`
+	first := server.importLines(campaign, chart, pin, area)
+	if first.Counts[nstate.OutcomeCreated] != 4 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, chart, pin, area)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+
+	marks := map[string]nstate.Line{}
+	for _, line := range server.export(state.GroupMapMark) {
+		if strings.HasPrefix(line.Key, key) {
+			marks[line.Key] = line
+		}
+	}
+	if len(marks) != 2 {
+		t.Fatalf("the export carries %d marks of %s, not 2", len(marks), key)
+	}
+	for markKey, guard := range map[string]any{key + "-pin": "Elders", key + "-area": nil} {
+		line := marks[markKey]
+		if line.Refs["owner_id"] != key || line.Refs["parent_id"] != key+"-map" || line.Data["guard"] != guard {
+			t.Fatalf("%s does not name its campaign and map by key and its guard %v by name: %v %v", markKey, guard, line.Refs, line.Data["guard"])
+		}
+	}
+	for _, line := range server.export(state.GroupCampaignMap) {
+		if line.Key == key+"-pin" || line.Key == key+"-area" {
+			t.Fatalf("a mark travels as a map: %s", line.Key)
+		}
+	}
+
+	asPlayer := requireStateServer(t, player)
+	exported := func() map[string]bool {
+		keys := map[string]bool{}
+		for _, line := range asPlayer.export(state.GroupMapMark) {
+			keys[line.Key] = true
+		}
+		return keys
+	}
+	if keys := exported(); !keys[key+"-area"] || keys[key+"-pin"] {
+		t.Fatalf("a seated player without the guard exports %v, not the open area alone", keys)
+	}
+	var campaignID string
+	for _, line := range server.export(state.GroupCampaign) {
+		if line.Key == key {
+			campaignID = line.ID
+		}
+	}
+	_, listed := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetCampaignGuards)
+	guards := make([]db.Guard, 0)
+	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 {
+		t.Fatalf("the imported campaign does not list its one guard: %s", string(listed.Data))
+	}
+	grantGuard(t, guards[0].ID.String(), player)
+	if keys := exported(); !keys[key+"-pin"] {
+		t.Fatalf("a holder of the guard does not export the pin: %v", keys)
+	}
+}

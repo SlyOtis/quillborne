@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"testing"
@@ -574,5 +575,320 @@ func TestUnseatingAPlayerTakesBackTheGuardsTheyHeldAtThatTable(t *testing.T) {
 	guards := make([]db.Guard, 0)
 	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 || len(guards[0].UserIDs) != 0 {
 		t.Fatalf("the unseated player still holds the guard: %s", string(listed.Data))
+	}
+}
+
+const (
+	openArea = `{"kind":"area","title":"The mire","fields":{"shape":"rect","points":[[0.1,0.1],[0.4,0.4]]}}`
+	pinField = `{"x":0.5,"y":0.5,"kind":"camp"}`
+)
+
+func postMap(t *testing.T, campaignID, body string) string {
+	t.Helper()
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", body, map[string]string{"id": campaignID}, handler.PostMap)
+	if status != http.StatusCreated {
+		t.Fatalf("PostMap: %d %+v", status, made.Error)
+	}
+	return id(t, made)
+}
+
+func postMapMark(t testing.TB, campaignID, mapID, body string) string {
+	t.Helper()
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", body, map[string]string{"id": campaignID, "map_id": mapID}, handler.PostCampaignMapMark)
+	if status != http.StatusCreated {
+		t.Fatalf("PostCampaignMapMark: %d %+v", status, made.Error)
+	}
+	return id(t, made)
+}
+
+func getMapMark(t *testing.T, actor uuid.UUID, campaignID, mapID, markID string) (int, envelope) {
+	t.Helper()
+	return call(t, actor, http.MethodGet, "/", "", map[string]string{"id": campaignID, "map_id": mapID, "mark_id": markID}, handler.GetCampaignMapMark)
+}
+
+func getMapMarks(t *testing.T, actor uuid.UUID, campaignID, mapID string) (int, envelope) {
+	t.Helper()
+	return call(t, actor, http.MethodGet, "/", "", map[string]string{"id": campaignID, "map_id": mapID}, handler.GetCampaignMapMarks)
+}
+
+func putMapMark(t *testing.T, actor uuid.UUID, campaignID, mapID, markID, body string) (int, envelope) {
+	t.Helper()
+	return call(t, actor, http.MethodPut, "/", body, map[string]string{"id": campaignID, "map_id": mapID, "mark_id": markID}, handler.PutCampaignMapMark)
+}
+
+func refused(status int) bool {
+	return status == http.StatusForbidden || status == http.StatusNotFound
+}
+
+func getMarkRead(t *testing.T, actor uuid.UUID, markID string) bool {
+	t.Helper()
+	_, err := sdb.Instance().MutationAccess(context.Background(), actor, uuid.MustParse(markID), db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ)
+	if err != nil && !errors.Is(err, sdb.ErrNoAccess) && !errors.Is(err, sdb.ErrNotFound) {
+		t.Fatalf("read access on %s: %v", markID, err)
+	}
+	return err == nil
+}
+
+func TestOnlyTheDungeonMasterMarksAMapAndTheTableReadsItsOpenAreas(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	stranger := uuid.New()
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+
+	if status, _ := call(t, player, http.MethodPost, "/", openArea, mapParams, handler.PostCampaignMapMark); status != http.StatusForbidden {
+		t.Fatalf("a seated player marked the map: %d", status)
+	}
+	if status, _ := call(t, stranger, http.MethodPost, "/", openArea, mapParams, handler.PostCampaignMapMark); !refused(status) {
+		t.Fatalf("a stranger marked the map: %d", status)
+	}
+	areaID := postMapMark(t, campaignID, mapID, openArea)
+
+	for who, actor := range map[string]uuid.UUID{"the dungeon master": dungeonMaster, "a seated player": player} {
+		if status, answer := getMapMarks(t, actor, campaignID, mapID); status != http.StatusOK || !listed(t, answer, areaID) {
+			t.Fatalf("%s does not list the open area of a shown map: %d", who, status)
+		}
+		if status, _ := getMapMark(t, actor, campaignID, mapID, areaID); status != http.StatusOK {
+			t.Fatalf("%s was refused the open area of a shown map: %d", who, status)
+		}
+	}
+	if status, _ := getMapMarks(t, stranger, campaignID, mapID); !refused(status) {
+		t.Fatalf("a stranger listed the marks: %d", status)
+	}
+	if status, _ := getMapMark(t, stranger, campaignID, mapID, areaID); !refused(status) {
+		t.Fatalf("a stranger read a mark: %d", status)
+	}
+
+	renamed := `{"title":"The black mire"}`
+	if status, _ := putMapMark(t, player, campaignID, mapID, areaID, renamed); status != http.StatusForbidden {
+		t.Fatalf("a seated player who reads the area changed it: %d", status)
+	}
+	if status, _ := putMapMark(t, stranger, campaignID, mapID, areaID, renamed); status != http.StatusNotFound {
+		t.Fatalf("a stranger was answered %d, not 404, changing a mark", status)
+	}
+	if status, answer := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, renamed); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not change the area: %d %+v", status, answer.Error)
+	}
+	if _, answer := getMapMark(t, player, campaignID, mapID, areaID); getRow(t, answer)["title"] != "The black mire" {
+		t.Fatalf("the next read does not answer the change: %s", string(answer.Data))
+	}
+
+	markParams := map[string]string{"id": campaignID, "map_id": mapID, "mark_id": areaID}
+	if status, _ := call(t, player, http.MethodDelete, "/", "", markParams, handler.DeleteCampaignMapMark); status != http.StatusForbidden {
+		t.Fatalf("a seated player deleted the area: %d", status)
+	}
+	if status, _ := call(t, stranger, http.MethodDelete, "/", "", markParams, handler.DeleteCampaignMapMark); status != http.StatusNotFound {
+		t.Fatalf("a stranger was answered %d, not 404, deleting a mark", status)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", markParams, handler.DeleteCampaignMapMark); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not delete the area: %d", status)
+	}
+	if status, _ := getMapMark(t, dungeonMaster, campaignID, mapID, areaID); status != http.StatusNotFound {
+		t.Fatalf("a deleted area is still read: %d", status)
+	}
+	if _, answer := getMapMarks(t, dungeonMaster, campaignID, mapID); listed(t, answer, areaID) {
+		t.Fatalf("a deleted area is still listed")
+	}
+}
+
+func TestAGuardedPinIsReadByItsGuardAlone(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+
+	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"kind":"pin","title":"Bare","fields":`+pinField+`}`, mapParams, handler.PostCampaignMapMark); status != http.StatusBadRequest {
+		t.Fatalf("a pin without a guard answered %d", status)
+	}
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The watchtower","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+
+	if status, _ := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusNotFound {
+		t.Fatalf("a seated player without the guard was answered %d, not 404", status)
+	}
+	if _, answer := getMapMarks(t, player, campaignID, mapID); listed(t, answer, pinID) {
+		t.Fatalf("a seated player without the guard lists the pin")
+	}
+	status, owned := getMapMark(t, dungeonMaster, campaignID, mapID, pinID)
+	if guard, _ := getRow(t, owned)["guard"].(map[string]any); status != http.StatusOK || guard["name"] != "Scouts" {
+		t.Fatalf("the dungeon master does not read the pin behind its guard: %d %s", status, string(owned.Data))
+	}
+
+	grantGuard(t, guardID, player)
+	if status, _ := getMapMark(t, player, campaignID, mapID, pinID); status != http.StatusOK {
+		t.Fatalf("a holder of the guard was refused the pin: %d", status)
+	}
+	if _, answer := getMapMarks(t, player, campaignID, mapID); !listed(t, answer, pinID) {
+		t.Fatalf("a holder of the guard does not list the pin")
+	}
+	if status, _ := putMapMark(t, player, campaignID, mapID, pinID, `{"title":"Mine"}`); status != http.StatusForbidden {
+		t.Fatalf("a holder of the guard changed the pin: %d", status)
+	}
+	if status, _ := putMapMark(t, dungeonMaster, campaignID, mapID, pinID, `{"guard_id":null}`); status != http.StatusBadRequest {
+		t.Fatalf("a pin was opened from its guard: %d", status)
+	}
+	if status, _ := putMapMark(t, dungeonMaster, campaignID, mapID, pinID, `{"kind":"area"}`); status != http.StatusBadRequest {
+		t.Fatalf("a pin was turned into an area: %d", status)
+	}
+}
+
+func TestAMarkMovesBehindAnotherGuardAndAnOpenedAreaReachesTheTable(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	elders := postCampaignGuard(t, campaignID, "Elders")
+	scouts := postCampaignGuard(t, campaignID, "Scouts")
+	grantGuard(t, scouts, player)
+	foreign := postCampaignGuard(t, postCampaign(t), "Elders")
+	areaID := postMapMark(t, campaignID, mapID, `{"kind":"area","title":"The barrow","fields":{"shape":"circle","points":[[0.5,0.5],[0.6,0.6]]},"guard_id":"`+elders+`"}`)
+
+	if status, _ := getMapMark(t, player, campaignID, mapID, areaID); status != http.StatusNotFound {
+		t.Fatalf("a seated player without the guard was answered %d, not 404", status)
+	}
+	if status, _ := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, `{"guard_id":"`+foreign+`"}`); status != http.StatusBadRequest {
+		t.Fatalf("an area moved behind another campaign's guard: %d", status)
+	}
+	if status, answer := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, `{"guard_id":"`+scouts+`"}`); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not move the area to another guard: %d %+v", status, answer.Error)
+	}
+	if status, _ := getMapMark(t, player, campaignID, mapID, areaID); status != http.StatusOK {
+		t.Fatalf("a holder of the new guard was refused the area: %d", status)
+	}
+	if status, _ := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, `{"guard_id":"`+elders+`"}`); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not move the area back: %d", status)
+	}
+	if status, _ := getMapMark(t, player, campaignID, mapID, areaID); status != http.StatusNotFound {
+		t.Fatalf("a holder of the guard the area left still reads it: %d", status)
+	}
+
+	status, opened := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, `{"guard_id":null}`)
+	if status != http.StatusOK || getRow(t, opened)["guard"] != nil {
+		t.Fatalf("the dungeon master could not open the area: %d %s", status, string(opened.Data))
+	}
+	if status, _ := getMapMark(t, player, campaignID, mapID, areaID); status != http.StatusOK {
+		t.Fatalf("a seated player was refused an opened area of a shown map: %d", status)
+	}
+	if status, _ := putMapMark(t, dungeonMaster, campaignID, mapID, areaID, `{"guard_id":"`+elders+`"}`); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not guard the area again: %d", status)
+	}
+	if status, _ := getMapMark(t, player, campaignID, mapID, areaID); status != http.StatusNotFound {
+		t.Fatalf("a seated player still reads an area put behind a guard: %d", status)
+	}
+}
+
+func TestHidingAMapTakesItAndItsOpenAreasFromTheTableAndShowingGivesThemBack(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	mapID := postMap(t, campaignID, `{"title":"The undercroft"}`)
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+	elders := postCampaignGuard(t, campaignID, "Elders")
+	openID := postMapMark(t, campaignID, mapID, openArea)
+	guardedID := postMapMark(t, campaignID, mapID, `{"kind":"area","title":"The ossuary","fields":{"shape":"rect","points":[[0.5,0.5],[0.9,0.9]]},"guard_id":"`+elders+`"}`)
+
+	hidden := func(when string) {
+		t.Helper()
+		if _, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps); listed(t, seen, mapID) {
+			t.Fatalf("%s: a seated player lists a hidden map", when)
+		}
+		if status, _ := getMapMarks(t, player, campaignID, mapID); !refused(status) {
+			t.Fatalf("%s: a seated player listed the marks of a hidden map: %d", when, status)
+		}
+		if getMarkRead(t, player, openID) {
+			t.Fatalf("%s: a seated player holds read on an open area of a hidden map", when)
+		}
+		if _, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps); !listed(t, all, mapID) {
+			t.Fatalf("%s: the dungeon master does not list the hidden map", when)
+		}
+	}
+	shown := func(when string) {
+		t.Helper()
+		if _, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps); !listed(t, seen, mapID) {
+			t.Fatalf("%s: a seated player does not list a shown map", when)
+		}
+		status, marks := getMapMarks(t, player, campaignID, mapID)
+		if status != http.StatusOK || !listed(t, marks, openID) {
+			t.Fatalf("%s: a seated player does not list the open area of a shown map: %d", when, status)
+		}
+		if listed(t, marks, guardedID) {
+			t.Fatalf("%s: showing the map opened a guarded area to the table", when)
+		}
+	}
+
+	hidden("made hidden")
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"is_visible":true}`, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("PutMap show: %d %+v", status, answer.Error)
+	}
+	shown("shown")
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"is_visible":false}`, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("PutMap hide: %d", status)
+	}
+	hidden("hidden again")
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"is_visible":true}`, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("PutMap show again: %d", status)
+	}
+	shown("shown again")
+}
+
+func TestOnlyTheDungeonMasterSetsAMapsScale(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	mapParams := map[string]string{"id": campaignID, "map_id": mapID}
+
+	for _, body := range []string{`{"unit":"ft"}`, `{"unit_per_px":0.5}`, `{"grid":5}`} {
+		if status, _ := call(t, player, http.MethodPut, "/", body, mapParams, handler.PutMap); status != http.StatusForbidden {
+			t.Fatalf("a seated player set the scale %s: %d", body, status)
+		}
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"unit":"ft","unit_per_px":0.5,"grid":5}`, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not set the scale: %d %+v", status, answer.Error)
+	}
+	_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+	row := found(t, seen, mapID)
+	if row == nil || row["unit"] != "ft" || row["unit_per_px"] != 0.5 || row["grid"] != 5.0 {
+		t.Fatalf("the next read does not answer the scale: %v", row)
+	}
+}
+
+func TestTheMapRoutesNeverAnswerAPinOrAnArea(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	params := map[string]string{"id": campaignID}
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	childID := postMap(t, campaignID, `{"title":"The keep","parent_map_id":"`+mapID+`"}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The watchtower","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+	areaID := postMapMark(t, campaignID, mapID, openArea)
+
+	_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps)
+	if !listed(t, all, mapID) || !listed(t, all, childID) {
+		t.Fatalf("the dungeon master misses a map or its child")
+	}
+	if listed(t, all, pinID) || listed(t, all, areaID) {
+		t.Fatalf("the map list carries a pin or an area")
+	}
+	rows := make([]map[string]any, 0)
+	if err := json.Unmarshal(all.Data, &rows); err != nil {
+		t.Fatalf("maps: %v", err)
+	}
+	for _, row := range rows {
+		if row["kind"] != "map" {
+			t.Fatalf("the map list carries a %v row", row["kind"])
+		}
+	}
+	for _, markID := range []string{pinID, areaID} {
+		if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"title":"Taken"}`, map[string]string{"id": campaignID, "map_id": markID}, handler.PutMap); status != http.StatusNotFound {
+			t.Fatalf("a mark was changed as a map: %d", status)
+		}
+		if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"Under a mark","parent_map_id":"`+markID+`"}`, params, handler.PostMap); status != http.StatusBadRequest {
+			t.Fatalf("a map was drawn under a mark: %d", status)
+		}
 	}
 }

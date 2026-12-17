@@ -618,3 +618,35 @@ func drain(lines <-chan string) {
 		}
 	}
 }
+
+func TestTheMapStreamCarriesAGuardedMarkToItsGuardAlone(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	guardID := postCampaignGuard(t, campaignID, "Scouts")
+	server := streamServer(t)
+	dm := openStream(t, server, dungeonMaster, "/api/campaign/"+campaignID+"/stream")
+	pip := openStream(t, server, player, "/api/campaign/"+campaignID+"/stream")
+
+	pinID := postMapMark(t, campaignID, mapID, `{"kind":"pin","title":"The watchtower","fields":`+pinField+`,"guard_id":"`+guardID+`"}`)
+	if line, ok := nextFrom(dm, broker.KindMap, uuid.MustParse(pinID), wait); !ok {
+		t.Fatalf("the dungeon master did not hear the guarded pin: %q", line)
+	}
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(pinID), time.Second); ok {
+		t.Fatalf("a seated player without the guard heard the pin: %q", line)
+	}
+
+	areaID := postMapMark(t, campaignID, mapID, openArea)
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(areaID), wait); !ok {
+		t.Fatalf("a seated player did not hear the open area of a shown map: %q", line)
+	}
+
+	grantGuard(t, guardID, player)
+	if status, answer := putMapMark(t, dungeonMaster, campaignID, mapID, pinID, `{"title":"The burnt watchtower"}`); status != http.StatusOK {
+		t.Fatalf("PutCampaignMapMark: %d %+v", status, answer.Error)
+	}
+	if line, ok := nextFrom(pip, broker.KindMap, uuid.MustParse(pinID), wait); !ok {
+		t.Fatalf("a holder of the guard did not hear the pin change: %q", line)
+	}
+}
