@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersStream, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
-  import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
+  import { getAssetTab, getCampaign, getCampaignEncountersStream, getCampaignMaps, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
+  import type { CampaignMap, Encounter, EncounterCombatant, MapMarker, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
   import {type ChatLog, type InputEdits, type LogItem, deleteChatLog, detectAction, getChatLog, getInputEdit, getRecallAt, getRollGroups, getRollMark, getRollStats, getSentLines, isOwnRoll, postChatMessage, postUIAction, putInputEdit, putSentLine, rollFormula} from "$lib/chat";
@@ -9,6 +9,11 @@
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Glyph, { ACTION_GLYPHS, type GlyphName } from "$components/ui/Glyph.svelte";
   import { collapse } from "$lib/collapse";
+  import { getAll, type Resource } from "$lib/resources";
+  import { MarBlockReader } from "@nimling/marblocks/svelte";
+  import { navigate } from "sly-svelte-location-router";
+  import Drawer from "$components/ui/Drawer.svelte";
+  import StoredImage from "$components/ui/StoredImage.svelte";
   import Menu from "$components/ui/Menu.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
@@ -171,16 +176,39 @@
 
   const asking = $derived(/(^|\s)([@#])([^@#\n]{0,30})$/.exec(chatInput.slice(0, caret)))
 
+  let pages = $state<Resource[]>([])
+  let maps = $state<CampaignMap[]>([])
+
+  $effect(() => {
+    const campaignId = $chatCampaignId
+    pages = []
+    maps = []
+    if (!campaignId) return
+    getAll({ at: 'campaign', id: campaignId }, 'entries').then((found) => {
+      if ($chatCampaignId === campaignId) pages = found
+    }, () => {})
+    getCampaignMaps(campaignId).then((found) => {
+      if ($chatCampaignId === campaignId) maps = found
+    }, () => {})
+  })
+
+  const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
+  const shownMaps = $derived(isDm ? maps : maps.filter((one) => one.is_visible))
+
   const offers = $derived.by(() => {
     if (!asking) return []
     const words = asking[3].toLowerCase()
     if (asking[2] === '@') {
-      return members.filter((one) => one.name.toLowerCase().includes(words)).slice(0, 8).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', link: `[@${one.name}](#player:${one.id})` }))
+      return [
+        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: `[@${one.name}](#player:${one.id})` })),
+        ...pages.filter((one) => String(one.title ?? '').toLowerCase().includes(words)).map((one) => ({ label: String(one.title || 'Untitled'), note: 'Scribe', glyph: 'scroll' as GlyphName, link: `[@${String(one.title || 'Untitled')}](#page:${one.id})` })),
+        ...shownMaps.flatMap((map) => (isDm ? map.markers : map.markers.filter((pin) => pin.is_visible)).filter((pin) => pin.title.toLowerCase().includes(words)).map((pin) => ({ label: pin.title, note: map.title, glyph: 'mappin' as GlyphName, link: `[@${pin.title}](#pin:${map.id}:${pin.id})` })))
+      ].slice(0, 10)
     }
     return [...chatLog].reverse().flatMap((item) => (item.type === 'roll' ? [item] : []))
       .filter((item) => item.data.text.toLowerCase().includes(words))
       .slice(0, 8)
-      .map((item) => ({ label: item.data.text, note: `${item.data.author ?? ''} ${item.data.total}`.trim(), link: `[#${item.data.text}](#roll:${item.createdAt.getTime()})` }))
+      .map((item) => ({ label: item.data.text, note: `${item.data.author ?? ''} ${item.data.total}`.trim(), glyph: 'dice' as GlyphName, link: `[#${item.data.text}](#roll:${item.createdAt.getTime()})` }))
   })
 
   function readCaret() {
@@ -198,13 +226,31 @@
     requestAnimationFrame(() => composer?.setSelectionRange(caret, caret))
   }
 
+  let detail = $state<{ kind: 'page'; page: Resource } | { kind: 'pin'; map: CampaignMap; pin: MapMarker } | null>(null)
+  let detailOpen = $state(false)
+
   function showReference(event: MouseEvent) {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"]')
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"], a[href^="#page:"], a[href^="#pin:"]')
     if (!link) return
     event.preventDefault()
-    const at = link.getAttribute('href')?.slice('#roll:'.length)
-    if (!link.getAttribute('href')?.startsWith('#roll:') || !at) return
-    const found = scroller?.querySelector<HTMLElement>(`[data-at="${at}"]`)
+    const [kind, ...ids] = (link.getAttribute('href') ?? '').slice(1).split(':')
+    if (kind === 'page') {
+      const page = pages.find((one) => one.id === ids[0])
+      if (!page) return
+      detail = { kind: 'page', page }
+      detailOpen = true
+      return
+    }
+    if (kind === 'pin') {
+      const map = shownMaps.find((one) => one.id === ids[0])
+      const pin = map?.markers.find((one) => one.id === ids[1])
+      if (!map || !pin) return
+      detail = { kind: 'pin', map, pin }
+      detailOpen = true
+      return
+    }
+    if (kind !== 'roll' || !ids[0]) return
+    const found = scroller?.querySelector<HTMLElement>(`[data-at="${ids[0]}"]`)
     if (!found) return
     found.scrollIntoView({ block: 'center', behavior: 'smooth' })
     found.classList.remove('dnd-flash')
@@ -218,7 +264,6 @@
     return () => held?.removeEventListener('click', showReference)
   })
 
-  const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
   let scroller = $state<HTMLElement | null>(null)
   
 
@@ -581,7 +626,7 @@
                 <div class="compose-offers" role="listbox" aria-label={asking?.[2] === '@' ? 'Players to mention' : 'Rolls to point at'}>
                     {#each offers as one, at (one.link)}
                         <button type="button" role="option" class="compose-offer" aria-selected={at === picking} onmousedown={(event) => { event.preventDefault(); putOffer(one.link) }}>
-                            <span>{one.label}</span><small>{one.note}</small>
+                            <Glyph name={one.glyph} /><span>{one.label}</span><small>{one.note}</small>
                         </button>
                     {/each}
                 </div>
@@ -656,6 +701,33 @@
         <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
     {/snippet}
 </BaseDialog>
+
+<Drawer bind:open={detailOpen} title={detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : ''}>
+    {#if detail?.kind === 'page'}
+        {@const page = detail.page}
+        <div class="detail">
+            <MarBlockReader value={page.content} readonlyDisplay="block" openAsset={getAssetTab} />
+            <IconBtn title="Open {page.title || 'the page'} in Scribe" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}/entries/${page.id}`) }}>
+                <Glyph name="opennew" />
+            </IconBtn>
+        </div>
+    {:else if detail?.kind === 'pin'}
+        {@const map = detail.map}
+        {@const pin = detail.pin}
+        <div class="detail">
+            <figure class="detail-map">
+                <StoredImage src={map.image_url} alt={map.title} />
+                <span class="detail-pin" style:left="{pin.x * 100}%" style:top="{pin.y * 100}%" aria-hidden="true"></span>
+            </figure>
+            {#if pin.description}
+                <p class="detail-note">{pin.description}</p>
+            {/if}
+            <IconBtn title="Open {map.title} on {pin.title}" tone="ink" onclick={() => { detailOpen = false; navigate(`/main/campaign/${$chatCampaignId}?tab=maps&map=${map.id}&pin=${pin.id}`) }}>
+                <Glyph name="opennew" />
+            </IconBtn>
+        </div>
+    {/if}
+</Drawer>
 
 <style>
     .root {
@@ -747,6 +819,42 @@
         border-radius: var(--radius-md);
         background: var(--ground-raised);
         box-shadow: var(--shadow-md);
+    }
+
+    .detail {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding: var(--space-4);
+    }
+
+    .detail-map {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        border-radius: var(--radius-sm);
+    }
+
+    .detail-map :global(img) {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+    }
+
+    .detail-pin {
+        position: absolute;
+        inline-size: 1em;
+        aspect-ratio: 1;
+        border-radius: var(--radius-pill);
+        background: var(--metal);
+        box-shadow: 0 0 0 var(--border-width) var(--ground-raised);
+        translate: -50% -50%;
+    }
+
+    .detail-note {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
     }
 
     .compose-offer {

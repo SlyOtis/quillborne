@@ -326,6 +326,8 @@
     }
 
     .formatted-content :global(a[href^='#roll:']),
+    .formatted-content :global(a[href^='#page:']),
+    .formatted-content :global(a[href^='#pin:']),
     .formatted-content :global(a[href^='#player:']) {
         padding: 0 var(--space-1);
         border-radius: var(--radius-sm);
