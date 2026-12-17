@@ -164,6 +164,11 @@
   --rarity-very-rare: #b48ad6;
   --rarity-legendary: #e0b25a;
   --rarity-artifact: #e0735c;
+  --coin-pp: #dde5ea;
+  --coin-gp: #e0b25a;
+  --coin-ep: #c7c389;
+  --coin-sp: #a3acb3;
+  --coin-cp: #c8784a;
 
   --backdrop:
     radial-gradient(ellipse 70% 40% at 50% -8%, color-mix(in srgb, var(--metal) 9%, transparent) 0%, transparent 70%),
@@ -291,6 +296,11 @@
   --rarity-very-rare: #6a4c93;
   --rarity-legendary: #9a6212;
   --rarity-artifact: #9c2a2a;
+  --coin-pp: #3f5260;
+  --coin-gp: #9a6212;
+  --coin-ep: #6f6a24;
+  --coin-sp: #7c8389;
+  --coin-cp: #9a4a26;
   --shade-soft: rgba(43, 34, 23, 0.08);
   --shade: rgba(43, 34, 23, 0.16);
   --shade-hard: rgba(43, 34, 23, 0.36);
