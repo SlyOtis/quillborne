@@ -37,7 +37,7 @@
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
   import Shell, { type Crumb } from '$components/ui/Shell.svelte'
@@ -681,16 +681,16 @@
 {#snippet actions()}
   {#if writing}
     <IconBtn title="Back" disabled={past.length === 0} onclick={stepBack}>
-      <Glyph name="back" />
+      <Glyph name={ACTION_GLYPHS.back} />
     </IconBtn>
     <IconBtn title="Forward" disabled={ahead.length === 0} onclick={stepForward}>
       <Glyph name="forward" />
     </IconBtn>
     <IconBtn title="Revert" disabled={!changed} onclick={revert}>
-      <Glyph name="revert" />
+      <Glyph name={ACTION_GLYPHS.revert} />
     </IconBtn>
     <IconBtn title="Save" tone="verdigris" disabled={busy || !named} onclick={save}>
-      <Glyph name="save" />
+      <Glyph name={ACTION_GLYPHS.save} />
     </IconBtn>
     {#if fresh}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={busy} onclick={() => picker?.click()}>
@@ -711,18 +711,18 @@
         <Glyph name="picture" />
       </IconBtn>
       <IconBtn title={canWrite ? 'Edit' : 'Only the owner may edit this'} disabled={!canWrite} onclick={openWriting}>
-        <Glyph name="edit" />
+        <Glyph name={ACTION_GLYPHS.edit} />
       </IconBtn>
       <IconBtn title="Choose the frame" disabled={!canWrite || !one.image} onclick={openFrame}>
         <Glyph name="gear" />
       </IconBtn>
       <IconBtn title={canWrite ? `Delete this ${shape.word}` : 'Only the owner may delete this'} disabled={!canWrite || busy} onclick={() => (dropOpen = true)}>
-        <Glyph name="remove" />
+        <Glyph name={ACTION_GLYPHS.remove} />
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
     <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? 'fold' : 'unfold'} />
+      <Glyph name={tabsOpen ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -819,13 +819,13 @@
                     <dd class="page-fact-line">
                       <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
                       <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
-                        <Glyph name="remove" />
+                        <Glyph name={ACTION_GLYPHS.remove} />
                       </IconBtn>
                     </dd>
                   {/each}
                 </dl>
                 <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
-                  <Glyph name="add" />
+                  <Glyph name={ACTION_GLYPHS.add} />
                 </IconBtn>
               {:else}
                 <dl class="dnd-facts">
@@ -916,7 +916,7 @@
         <Button variant="primary" loading={busy} disabled={!named} onclick={save}>
           Create the {shape.word}
         </Button>
-        <Button variant="ghost" onclick={() => navigate(under)}>Cancel</Button>
+        <IconBtn title="Leave without creating" onclick={() => navigate(under)}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
       </div>
     {/if}
 
@@ -963,11 +963,11 @@
       <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}">
         <div class="page-drop">
           <p class="page-drop-lede">{one.title} goes for good, with its pictures and every edit written into it. Its sub pages stay on the roll.</p>
-          <div class="page-drop-acts">
-            <Button variant="ghost" disabled={busy} onclick={() => (dropOpen = false)}>Keep it</Button>
-            <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
-          </div>
         </div>
+
+        {#snippet actions()}
+          <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
+        {/snippet}
       </BaseDialog>
     {/if}
 
@@ -1290,12 +1290,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
-  }
-
-  .page-drop-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .page-alarm {

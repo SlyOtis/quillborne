@@ -34,6 +34,7 @@
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
+  import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Switch from "$components/ui/Switch.svelte";
@@ -339,7 +340,7 @@
     if (asset && imaged) putItem({...imaged, image: asset.url})
   }
 
-  function postTrinket(event: SubmitEvent) {
+  function postTrinket(event: Event) {
     event.preventDefault()
     const name = draftTrinket.trim()
     const note = draftNote.trim()
@@ -552,7 +553,7 @@
                                 <span class="slotpanel-bond" class:slotpanel-bond-on={item.attunement.attuned}><Glyph name="link" />{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</span>
                             {/if}
                             <span class="slotpanel-acts">
-                                <Menu label="More" glyph="more" title="Act on {item.title}" groups={[{title: item.title, items: [...(item.attunement?.required ? [item.attunement.attuned ? {value: 'end', label: 'End attunement'} : {value: 'attune', label: 'Attune'}] : []), {value: 'unequip', label: 'Unequip'}]}]} onpick={(value) => value === 'attune' ? attune(item) : value === 'end' ? endAttunement(item) : putEquipped(item, false, getSlot(item))} />
+                                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [...(item.attunement?.required ? [item.attunement.attuned ? {value: 'end', label: 'End attunement'} : {value: 'attune', label: 'Attune'}] : []), {value: 'unequip', label: 'Unequip'}]}]} onpick={(value) => value === 'attune' ? attune(item) : value === 'end' ? endAttunement(item) : putEquipped(item, false, getSlot(item))} />
                             </span>
                         </div>
                     {:else}
@@ -595,9 +596,9 @@
                 {#if $rules.system}
                     <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
                         {#snippet acts()}
-                            <Button type="submit" variant={side === PARTY ? 'ghost' : 'primary'} size="sm" disabled={!adjusting}>Add</Button>
-                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
                             <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
+                            <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
+                            <Button variant={side === PARTY ? 'ghost' : 'primary'} size="sm" type="submit" form="coin-adjust" disabled={!adjusting}>Add</Button>
                         {/snippet}
                     </Purse>
                 {/if}
@@ -638,10 +639,10 @@
             {#if $rules.system && stash}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
                 {#snippet acts()}
-                    <Button type="submit" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse">Take</Button>
                     <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
                     <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
                     <Button variant="danger" size="sm" disabled={!partyAdjusting || moving} title="Take this coin out of the party, as coin spent" onclick={() => putPartyCoin(-1)}>Remove</Button>
+                    <Button size="sm" disabled={!partyAdjusting || moving} title="Move this coin from the party into your purse" type="submit" form="party-coin-adjust">Take</Button>
                 {/snippet}
                 </Purse>
             {/if}
@@ -708,28 +709,11 @@
                             <Button variant="ghost" size="sm" onclick={() => (waitingId = '')}>Cancel</Button>
                         </div>
                     {/if}
-                    <ul class="rows">
+                    <ul class="cards">
                         {#each attunable as item (item.id)}
-                            {@const attuned = Boolean(item.attunement?.attuned)}
-                            <li class="row" class:row-attuned={attuned} class:row-waiting={item.id === waiting?.id}>
-                                <span class="row-name">
-                                    <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => openDrawer(item)}>{item.title}</Button>
-                                    {@render marks(item)}
-                                </span>
-                                <span class="row-note">{getTypeLine(item)}</span>
-                                <span class="row-state">{attuned ? 'Attuned' : item.id === waiting?.id ? 'Needs a slot' : 'Not attuned'}</span>
-                                <span class="row-acts">
-                                    <Menu
-                                        label="More"
-                                        glyph="more"
-                                        title="Act on {item.title}"
-                                        groups={[{title: item.title, items: attuned && waiting ? [{value: 'replace', label: `Replace with ${waiting.title}`}, {value: 'end', label: 'End attunement'}] : attuned ? [{value: 'end', label: 'End attunement'}] : item.id === waiting?.id ? [] : [{value: 'attune', label: 'Attune'}]}]}
-                                        onpick={value => (value === 'replace' ? replace(item) : value === 'end' ? endAttunement(item) : attune(item))}
-                                    />
-                                </span>
-                            </li>
+                            {@render card(item, false)}
                         {:else}
-                            <li class="row row-none">Nothing in the inventory requires attunement.</li>
+                            <li class="cards-empty">Nothing in the inventory requires attunement.</li>
                         {/each}
                     </ul>
                 </div>
@@ -751,7 +735,7 @@
                         <span class="row-name row-text" title={one.note ? `${one.name} · ${one.note}` : one.name}>{one.name}{#if one.note}<span class="row-note"> · {one.note}</span>{/if}</span>
                         {#if at === $info.trinket}<Chip still>Rolled</Chip>{/if}
                         <span class="row-acts">
-                            <Menu label="More" glyph="more" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
+                            <Menu label="More" glyph="morevert" title="Act on the trinket" groups={[{title: 'Trinket', items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => putTrinkets(trinkets.filter((_, index) => index !== at), $info.trinket === undefined || $info.trinket === at ? null : $info.trinket > at ? $info.trinket - 1 : $info.trinket)} />
                         </span>
                     </li>
                 {:else}
@@ -763,7 +747,7 @@
 </div>
 
 <BaseDialog isOpen={trinketing} onClose={() => (trinketing = false)} title="Add a trinket" description="A keepsake with a story; the roll throws a die as large as the list and marks the one it lands on." width="min(26rem, 94vw)">
-    <form class="trinkets-add" onsubmit={postTrinket}>
+    <form id="trinket-add" class="trinkets-add" onsubmit={postTrinket}>
         <Field label="Trinket" id="trinket-new">
             <input id="trinket-new" type="text" maxlength="160" placeholder="A tin whistle that calls lost small animals" bind:value={draftTrinket} />
         </Field>
@@ -773,11 +757,10 @@
         <Field label="Mark it as the rolled trinket" id="trinket-rolled" inline>
             <Switch id="trinket-rolled" label="Mark it as the rolled trinket" on={draftRolled} onchange={(on) => (draftRolled = on)} />
         </Field>
-        <div class="trinkets-acts">
-            <Button variant="plain" size="sm" onclick={() => (trinketing = false)}>Cancel</Button>
-            <Button variant="primary" size="sm" type="submit" disabled={!draftTrinket.trim()}>Add</Button>
-        </div>
     </form>
+    {#snippet actions()}
+        <Button variant="primary" size="sm" type="submit" form="trinket-add" disabled={!draftTrinket.trim()}>Add</Button>
+    {/snippet}
 </BaseDialog>
 
 
@@ -797,14 +780,16 @@
                     <textarea id="item-prompt" rows="5" readonly value={getPrompt(imaged)}></textarea>
                 </Field>
             {/if}
-            <div class="imaging-acts">
-                <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
-                {#if imaged.image}
-                    <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
-                {/if}
-            </div>
         </div>
     {/if}
+    {#snippet actions()}
+        {#if imaged}
+            <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
+            {#if imaged.image}
+                <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
+            {/if}
+        {/if}
+    {/snippet}
 </BaseDialog>
 
 {#if choosing && imaged}
@@ -856,12 +841,11 @@
                 {/each}
             </div>
         {/if}
-        <div class="picker-foot">
-            <span class="picker-note" role="status">{added}</span>
-            <Button variant="ghost" size="sm" title="Write an item of your own" onclick={writeOwn}>Write your own</Button>
-            <Button variant="secondary" size="sm" onclick={() => (adding = false)}>Done</Button>
-        </div>
+        <span class="picker-note" role="status">{added}</span>
     </div>
+    {#snippet actions()}
+        <Button variant="ghost" size="sm" title="Write an item of your own" onclick={writeOwn}>Write your own</Button>
+    {/snippet}
 </BaseDialog>
 
 <Drawer bind:open={partyOpen} title={partyDrawn?.title ?? ''}>
@@ -1057,25 +1041,24 @@
     <li class="card dnd-frame dnd-frame-sm" class:card-on={!shared && isChosen(item)} class:card-attuned={Boolean(item.attunement?.attuned)} aria-current={(!shared && isChosen(item)) || undefined} use:counted={{part: 'inventory', id: item.id}}>
         <div class="card-head">
             {#if thumb}
-                <button type="button" class="card-thumb" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
+                <button type="button" class="card-thumb dnd-frame dnd-frame-sm" title="Show the picture of {item.title}" onclick={() => openPicture(item)}>
                     <StoredImage src={thumb} alt={item.title} />
                 </button>
             {:else}
-                <span class="card-thumb" aria-hidden="true"><Glyph name={getEquipIcon(item.type)} /></span>
+                <span class="card-thumb dnd-frame dnd-frame-sm" aria-hidden="true"><Glyph name={getEquipIcon(item.type)} /></span>
             {/if}
             <div class="card-lines">
                 <h4 class="card-name" title={item.title}>
                     <Button variant="plain" size="sm" rarity={item.rarity} label="Show {item.title}" onclick={() => (shared ? openParty(item) : openDrawer(item))}>{item.title}</Button>
-                    {#if item.attunement?.attuned}<span class="card-bond" title="Attuned"><Glyph name="link" /></span>{/if}
                 </h4>
                 <span class="card-tags">
                     {@render marks(item)}
-                    <span class="tag tag-quiet">{getTypeLine(item)}</span>
+                    <button type="button" class="tag tag-quiet" title="Show only what answers to {getTypeLine(item)}" onclick={() => putSearch(getTypeLine(item))}>{getTypeLine(item)}</button>
                     {#if item.rarity && item.rarity !== 'common'}
-                        <span class="tag tag-rare" style:--item-ink={getRarityInk(item.rarity)}>{item.rarity}</span>
+                        <button type="button" class="tag tag-rare" style:--item-ink={getRarityInk(item.rarity)} title="Show only what answers to {item.rarity}" onclick={() => putSearch(item.rarity ?? '')}>{item.rarity}</button>
                     {/if}
                     {#if item.attunement?.required}
-                        <span class="tag tag-quiet">{item.attunement.attuned ? 'Attuned' : 'Requires attunement'}</span>
+                        <span class="tag tag-quiet">Requires attunement</span>
                     {/if}
                     {#if gives}
                         <span class="tag" class:tag-on={$rules.system && isItemApplied(item, $rules.system)} title={gives}>{gives}</span>
@@ -1095,13 +1078,14 @@
                 </span>
             </div>
             <span class="card-tools">
+                {#if item.attunement?.attuned}<span class="card-bond" title="Attuned"><Glyph name="link" /></span>{/if}
                 {#if item.quantity > 1 || shared}
-                    <span class="tag tag-count" title="Quantity">×{item.quantity}</span>
+                    <span class="card-count" title="Quantity">×{item.quantity}</span>
                 {/if}
                 {#if isUsed(item)}
-                    <Sigil tone="verdigris" title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
+                    <FrameBtn title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
                         <Glyph name={getEquipIcon(item.type)} />
-                    </Sigil>
+                    </FrameBtn>
                 {:else if item.equippable}
                     <IconBtn
                         title={shared ? `Take and equip ${item.title}` : `${item.equipped ? 'Unequip' : 'Equip'} ${item.title}`}
@@ -1113,12 +1097,12 @@
                         <Glyph name="armor" />
                     </IconBtn>
                 {/if}
-                <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" tone="ink" expanded={open} onclick={() => putOpened(item.id)}>
+                <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
                     <Glyph name={open ? 'chevronup' : 'chevrondown'} />
                 </IconBtn>
             </span>
         </div>
-        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open}>
+        <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
             <div>
                 <div class="card-body">
                     {#if item.description}<p class="card-text">{item.description}</p>{/if}
@@ -1163,6 +1147,7 @@
                             {/if}
                             {#if attunement && item.attunement?.required}
                                 {#if item.attunement.attuned}
+                                    {#if waiting}<Button variant="primary" size="sm" title="End attunement to {item.title} and attune to {waiting.title}" onclick={() => replace(item)}>Replace</Button>{/if}
                                     <Button variant="ghost" size="sm" title="End attunement to {item.title}" onclick={() => endAttunement(item)}>End attunement</Button>
                                 {:else}
                                     <Button variant="secondary" size="sm" title="Attune to {item.title}" onclick={() => attune(item)}>Attune</Button>
@@ -1196,7 +1181,7 @@
                 <Glyph name={shut ? 'chevrondown' : 'chevronup'} />
             </IconBtn>
             {/snippet}
-        <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut}>
+        <div class="dnd-unfold" class:dnd-unfold-open={!shut} inert={shut} style:--unfold-reach="calc(var(--space-8) * {items.length * 4 + 2})">
             <div>
                 <ul class="cards">
                     {#each items as item (item.id)}
@@ -1496,15 +1481,9 @@
         background: color-mix(in srgb, var(--metal) 14%, var(--ground-raised));
     }
 
-    .row-name-attuned,
-    .card-attuned .card-name > :global(.dnd-button),
-    .card-bond,
-    .worn-item-attuned,
     .worn-row-attuned .worn-bond,
-    .row-attuned .row-name > :global(.dnd-button),
     .row-attuned .row-state {
         color: var(--metal-bright);
-        filter: var(--attuned-glow);
     }
 
     .cards-grid {
@@ -1596,7 +1575,8 @@
         overflow: hidden;
         font-family: var(--font-display);
         font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-lg);
+        font-size: var(--text-xl);
+        font-variant-caps: small-caps;
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1612,6 +1592,10 @@
 
     .tag {
         --tag-rule: color-mix(in srgb, var(--metal) 50%, transparent);
+        border-inline: none;
+        background: none;
+        font-family: inherit;
+        cursor: default;
         position: relative;
         display: inline-flex;
         align-items: center;
@@ -1648,6 +1632,42 @@
 
     .tag::after {
         inset-inline-end: 0;
+    }
+
+    button.tag {
+        cursor: pointer;
+        text-decoration: underline transparent;
+        text-underline-offset: 0.2em;
+        transition: text-decoration-color var(--speed) var(--ease);
+    }
+
+    button.tag:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .card-bond {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-0);
+        color: var(--verdigris);
+    }
+
+    .card-bond::after {
+        content: '';
+        inline-size: 0.3rem;
+        block-size: 0.3rem;
+        background: currentColor;
+        -webkit-mask: var(--mark-diamond) center / contain no-repeat;
+        mask: var(--mark-diamond) center / contain no-repeat;
+    }
+
+    .card-count {
+        font-family: var(--font-figures);
+        font-size: var(--text-md);
+        font-weight: 600;
+        font-variant-numeric: lining-nums tabular-nums;
+        color: var(--ink);
     }
 
     .tag-quiet {
@@ -1760,12 +1780,6 @@
         gap: var(--space-3);
     }
 
-    .trinkets-acts {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--space-2);
-    }
-
     .imaging {
         display: flex;
         flex-direction: column;
@@ -1804,12 +1818,6 @@
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
-    }
-
-    .imaging-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
     }
 
     .bonds-ask {
@@ -1988,19 +1996,6 @@
         --unfold-time: 0.28s;
     }
 
-    .picker-foot {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--space-2);
-    }
-
-    .picker-foot > .picker-note {
-        flex: 1;
-        min-width: 0;
-    }
-
     .picker-note {
         font-size: var(--text-xs);
         color: var(--ink-dim);
@@ -2044,11 +2039,6 @@
         color: var(--metal-bright);
     }
 
-    .slotpanel-name-attuned {
-        color: var(--metal-bright);
-        filter: var(--attuned-glow);
-    }
-
     .slotpanel-bond {
         display: inline-flex;
         align-items: center;
@@ -2059,10 +2049,6 @@
 
     .slotpanel-bond-on {
         color: var(--metal-bright);
-    }
-
-    .slotpanel-bond-on > :global(svg) {
-        filter: var(--attuned-glow);
     }
 
     .slotpanel-acts {

@@ -6,7 +6,7 @@
   import type {RulesState} from "$lib/rules/store";
   import type {CharacterSpell, Damage, SpellcastingClass} from "$lib/character.types";
   import {getAppliedItems, getChargesLeft} from "$lib/rules/sheet";
-  import {putQuery, query} from "$lib/navigation";
+  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
@@ -20,11 +20,11 @@
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Picker, {type Pick} from "$components/ui/Picker.svelte";
-  import Sigil from "$components/ui/Sigil.svelte";
+  import Term from "$components/ui/Term.svelte";
   import Marked from "$components/Marked.svelte";
   import Menu from "$components/ui/Menu.svelte";
   import Section from "$components/ui/Section.svelte";
@@ -75,7 +75,49 @@
   const order = $derived($query.get('spellSort') ?? '')
   const falling = $derived($query.get('spellOrder') === 'desc')
   const table = $derived($query.get('layout') === 'table')
+  const chosenTerms = $derived(getQueryTerms($query, 'spellTerm'))
   let opened = $state<Record<string, boolean>>({})
+  let statted = $state<Record<string, boolean>>({})
+
+  const SCHOOL_GLYPHS: Record<string, GlyphName> = {
+    abjuration: 'shield',
+    conjuration: 'sparkles',
+    divination: 'eye',
+    enchantment: 'heart',
+    evocation: 'bolt',
+    illusion: 'mooncloud',
+    necromancy: 'skull',
+    transmutation: 'leaf'
+  }
+
+  type SpellTerm = {key: string, label: string, tone: 'metal' | 'ink'}
+
+  const getSchoolGlyph = (school?: string): GlyphName => SCHOOL_GLYPHS[(school ?? '').trim().toLowerCase()] ?? 'sparkles'
+
+  const getTermKey = (label: string) => label.replace(/,\s*/g, ' ').trim()
+
+  const getTermLine = (labels: string[], metal = '') =>
+    labels.filter(Boolean).map((label): SpellTerm => ({key: getTermKey(label), label, tone: label === metal ? 'metal' : 'ink'}))
+
+  function getTerms(spell: CharacterSpell): SpellTerm[][] {
+    const row = rows.get(spell.spell_id ?? '')
+    const cast = getCasting(spell)
+    const owner = lines.find(line => line.id === spell.class)
+    return [
+      getTermLine([row?.casting_time ?? '', row?.range_area ?? '', row?.duration ?? '', row?.components.join(', ') ?? '', spell.concentration ? 'Concentration' : '', isRitual(spell) ? 'Ritual' : ''], row?.casting_time ?? ''),
+      getTermLine([
+        spell.school ?? '',
+        owner?.title ?? '',
+        spell.attack ? `${sign(cast.attack)} to hit` : '',
+        spell.save ? `${spell.save.toUpperCase()} save DC ${cast.saveDc}` : '',
+        spell.damage?.[0] ? renderDamage(spell.damage[0]) : '',
+        spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : '',
+        spell.alwaysPrepared ? 'Always prepared' : ''
+      ])
+    ].filter(line => line.length)
+  }
+
+  const putTerm = (key: string) => putQueryTerm('spellTerm', key)
 
   const isKind = (spell: CharacterSpell, id: string) =>
     id === 'prepared' ? spell.prepared || Boolean(spell.alwaysPrepared)
@@ -156,7 +198,6 @@
   })
 
   const attributes = $derived($rules.system?.attributes ?? [])
-  const ability = $derived(attributes.find((one) => one.id === ($info.spells?.modifier ?? '')))
   const saveDc = $derived($rules.resolved?.scope['derived.spellSaveDc'])
   const attack = $derived($rules.resolved?.scope['derived.spellAttack'] ?? 0)
   const spellcasting = $derived($info.spells ?? {modifier: '', slots: {}})
@@ -171,6 +212,7 @@
   const shown = $derived(($spells ?? [])
     .filter(spell => (level === '' || String(spell.level ?? 0) === level) && (!kind || isKind(spell, kind)) && (!castTime || isKind(spell, castTime)) && (!caster || spell.class === caster))
     .filter(spell => !asked || [spell.title, spell.school, spell.description].some(text => text?.toLowerCase().includes(asked)))
+    .filter(spell => chosenTerms.length === 0 || chosenTerms.every(key => getTerms(spell).flat().some(term => term.key === key)))
     .sort((a, b) => {
       const by = order === 'name' ? a.title.localeCompare(b.title) : order === 'used' ? (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '') : 0
       return falling ? -by : by
@@ -417,9 +459,18 @@
     <div class="casting dnd-frame">
     <Section title="Spellcasting">
     <dl class="figures">
-            {#if ability}
-                <div class="figure"><dt>Ability</dt><dd>{ability.short} {sign($rules.resolved?.scope[`mod.${ability.id}`] ?? 0)}</dd></div>
-            {/if}
+            <div class="figure figure-pick">
+                <dt><label for="spell-ability-tile">Ability</label></dt>
+                <dd>
+                    <Dropdown
+                        id="spell-ability-tile"
+                        label="Spellcasting ability"
+                        value={spellcasting.modifier}
+                        options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: `${attribute.short} ${sign($rules.resolved?.scope[`mod.${attribute.id}`] ?? 0)}`}))]}
+                        onchange={putModifier}
+                    />
+                </dd>
+            </div>
             {#each lines as line (line.id)}
                 <div class="figure">
                     <dt>{line.title}</dt>
@@ -545,6 +596,18 @@
             <IconBtn title="Cards" active={!table} onclick={() => putQuery({layout: null}, 'push')}><Glyph name="list" /></IconBtn>
             <IconBtn title="Table" active={table} onclick={() => putQuery({layout: 'table'}, 'push')}><Glyph name="table" /></IconBtn>
         </ToggleGroup>
+        {#if chosenTerms.length}
+            <span class="bar-terms" role="group" aria-label="Showing">
+                {#each chosenTerms as key (key)}
+                    <Chip on>
+                        {key}
+                        {#snippet action()}
+                            <IconBtn title="Stop showing only {key}" onclick={() => putTerm(key)}><Glyph name="close" /></IconBtn>
+                        {/snippet}
+                    </Chip>
+                {/each}
+            </span>
+        {/if}
     </div>
 
     <BaseDialog isOpen={Boolean(draft)} onClose={() => (draft = null)} title={draft?.id ? `Edit ${draft.title || 'the spell'}` : 'Add a spell'} width="56rem">
@@ -562,7 +625,7 @@
     {/if}
 
     {#if draft}
-        <form class="draft" onsubmit={event => { event.preventDefault(); saveDraft() }}>
+        <form id="spell-draft" class="draft" onsubmit={event => { event.preventDefault(); saveDraft() }}>
             <Field label="Name" id="spell-title" required>
                 <input id="spell-title" bind:value={draft.title} />
             </Field>
@@ -686,12 +749,13 @@
             <Field label="Description" id="spell-description">
                 <textarea id="spell-description" rows="3" bind:value={draft.description}></textarea>
             </Field>
-            <span class="draft-acts">
-                <Button type="submit" size="sm" disabled={!draft.title.trim()}>Save spell</Button>
-                <Button variant="ghost" size="sm" onclick={() => (draft = null)}>Cancel</Button>
-            </span>
         </form>
     {/if}
+    {#snippet actions()}
+        {#if draft}
+            <Button size="sm" type="submit" form="spell-draft" disabled={!draft.title.trim()}>Save spell</Button>
+        {/if}
+    {/snippet}
     </BaseDialog>
 
     {#if note}
@@ -712,36 +776,20 @@
                     {@const line = getCastLine(spell)}
                     {@const row = rows.get(spell.spell_id ?? '')}
                     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
-                        <Sigil
-                            tone="arcane"
-                            active={spell.prepared || spell.alwaysPrepared}
-                            disabled={spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell))}
-                            title={spell.alwaysPrepared ? `${spell.title} is always prepared` : !spell.prepared && !hasRoom(spell) ? `No room to prepare ${spell.title}: unprepare a spell of its class first` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
-                            onclick={() => putPrepared(spell)}
-                        >
-                            <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} />
-                        </Sigil>
-                        <span class="spell-name" title={spell.description}>
-                            <span class="spell-title">
-                                <b class="spell-label">{spell.title}</b>
-                                {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
-                                {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
-                                {#if isRitual(spell)}<Chip still glyph="scroll">Ritual</Chip>{/if}
-                            </span>
-                            <span class="spell-sub">
-                                {[spell.school, line, spell.damage?.[0] ? renderDamage(spell.damage[0]) : '', spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : ''].filter(Boolean).join(' · ')}
-                            </span>
-                            {#if row}
-                                <span class="spell-sub">{[row.casting_time, row.range_area, row.duration, row.components.join(', ')].filter(Boolean).join(' · ')}</span>
-                            {/if}
-                            {#if spell.last_used_at}
-                                <span class="spell-stamp dnd-when" title={getWhenTitle(spell.last_used_at ?? '', $clock)}>{getUseLine(spell, $clock)}</span>
-                            {/if}
-                            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
-                                <span class="spell-stamp dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
-                            {/if}
+                        <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
+                        <span class="spell-name">
+                            <b class="spell-label" title={spell.title}>{spell.title}</b>
                         </span>
                         <span class="spell-acts">
+                            {#if !spell.alwaysPrepared}
+                                <IconBtn
+                                    title={!spell.prepared && !hasRoom(spell) ? `No room to prepare ${spell.title}: unprepare a spell of its class first` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
+                                    disabled={!spell.prepared && !hasRoom(spell)}
+                                    onclick={() => putPrepared(spell)}
+                                >
+                                    <Glyph name={spell.prepared ? 'close' : 'add'} />
+                                </IconBtn>
+                            {/if}
                             <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
                                 <Glyph name="info" />
                             </IconBtn>
@@ -789,6 +837,20 @@
                                 onpick={value => value === 'edit' ? openSpell(spell) : deleteSpell(spell.id)}
                             />
                         </span>
+                        <span class="spell-foot">
+                            {#each getTerms(spell) as terms, at (at)}
+                                <span class="spell-terms">
+                                    {#each terms as term, index (term.key)}{#if index > 0}<span class="spell-dot" aria-hidden="true"> · </span>{/if}<Term label={term.label} tone={term.tone} on={chosenTerms.includes(term.key)} title={chosenTerms.includes(term.key) ? `Stop showing only ${term.label}` : `Show only spells with ${term.label}`} onclick={() => putTerm(term.key)} />{/each}
+                                </span>
+                            {/each}
+                            <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
+                            <div class="dnd-unfold" class:dnd-unfold-open={statted[spell.id] === true} inert={statted[spell.id] !== true}>
+                                <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
+                            </div>
+                            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
+                                <span class="spell-prepared dnd-when" title={getWhenTitle(spell.prepared_at ?? '', $clock)}>{getPreparedLine(spell, $clock)}</span>
+                            {/if}
+                        </span>
                         {#if opened[spell.id]}
                             <div class="spell-detail">
                                 <dl class="dnd-facts">
@@ -805,7 +867,6 @@
                                     {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
                                     {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
                                     {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
-                                    {#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}
                                 </dl>
                                 {#if spell.description}<Marked content={spell.description} />{/if}
                             </div>
@@ -885,14 +946,9 @@
                         {@const owner = getPreparingClass(counts, one.classes, one.level)}
                         <li class="spell">
                             <span class="spell-name">
-                                <span class="spell-title">
-                                    <b>{one.name}</b>
-                                    {#if one.is_concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
-                                    {#if one.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
-                                    {#if locked}<Chip still glyph="lock">Needs a level {one.level} slot</Chip>{/if}
-                                </span>
-                                <span class="spell-sub">{[one.classes.join(' or '), one.school].filter(Boolean).join(' · ')}</span>
-                                <span class="spell-sub">{[one.casting_time, one.range_area, one.duration].filter(Boolean).join(' · ')}</span>
+                                <b title={one.name}>{one.name}</b>
+                                <span class="spell-sub">{[one.classes.join(' or '), one.school, locked ? `Needs a level ${one.level} slot` : ''].filter(Boolean).join(' · ')}</span>
+                                <span class="spell-sub">{[one.casting_time, one.range_area, one.duration, one.is_concentration ? 'Concentration' : '', one.is_ritual ? 'Ritual' : ''].filter(Boolean).join(' · ')}</span>
                             </span>
                             <IconBtn title={locked ? `${one.name} needs a level ${one.level} slot` : owner === null ? `No class that casts ${one.name} has room. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first` : `Prepare ${one.name}`} disabled={locked || owner === null} onclick={() => postPrepared(one)}>
                                 <Glyph name="add" />
@@ -1160,12 +1216,6 @@
         background: var(--ground-raised);
     }
 
-    .draft-acts {
-        display: flex;
-        gap: var(--space-2);
-        grid-column: 1 / -1;
-    }
-
     .note {
         font-size: var(--text-sm);
         color: var(--ink-faint);
@@ -1218,11 +1268,49 @@
         white-space: nowrap;
     }
 
-    .spell-title {
+    .spell-school {
+        display: flex;
+        flex: none;
+        font-size: var(--text-lg);
+        color: var(--ink-faint);
+    }
+
+    .spell-foot {
+        display: flex;
+        flex: 1 1 100%;
+        flex-direction: column;
+        gap: var(--space-0);
+        min-width: 0;
+    }
+
+    .spell-terms {
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
+    }
+
+    .spell-dot {
+        color: var(--ink-faint);
+    }
+
+    .spell-prepared {
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .bar-terms {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-1);
+        min-width: 0;
+    }
+
+    .figure-pick :global(.dnd-dropdown) {
+        justify-self: center;
+    }
+
+    .figure-pick label {
+        cursor: pointer;
     }
 
     .spell-sub {
@@ -1232,8 +1320,25 @@
     }
 
     .spell-stamp {
+        align-self: flex-start;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
         font-size: var(--text-xs);
         color: var(--ink-faint);
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .spell-stamp:hover {
+        color: var(--ink);
+    }
+
+    .spell-stamp:focus-visible {
+        outline: none;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--focus-ring);
     }
 
     .spell-detail {

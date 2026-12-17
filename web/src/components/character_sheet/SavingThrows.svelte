@@ -4,7 +4,7 @@
   import {getAppliedItems, getRollBreakdown, getRollSentence, getSaveNotes} from "$lib/rules/sheet";
   import Definition from "./Definition.svelte";
   import SavingThrow from './SavingThrow.svelte'
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, {ACTION_GLYPHS} from "$components/ui/Glyph.svelte";
   import Section from "$components/ui/Section.svelte";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
@@ -64,7 +64,7 @@
                         <Glyph name="arrowup" />
                         <span>{note.title} saves {note.note}</span>
                     {:else}
-                        <Glyph name="plus" />
+                        <Glyph name={ACTION_GLYPHS.add} />
                         <span>{note.value < 0 ? note.value : `+${note.value}`} {note.title}</span>
                     {/if}
                 </li>

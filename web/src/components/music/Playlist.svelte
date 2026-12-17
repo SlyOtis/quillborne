@@ -4,6 +4,7 @@
   import FrameBtn from '$components/ui/FrameBtn.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
   import { userCampaigns } from '$lib/stores/campaign.store'
   import {
     cycleRepeat,
@@ -84,15 +85,12 @@
               <span class="dnd-playlist-name">{song.title}</span>
               <span class="dnd-playlist-time">{getClock(song.duration)}</span>
               <span class="dnd-playlist-acts">
-                <IconBtn title="Move up" disabled={index === 0} onclick={() => moveSong(index, -1)}>
-                  <Glyph name="unfold" />
-                </IconBtn>
-                <IconBtn title="Move down" disabled={index === $queue.length - 1} onclick={() => moveSong(index, 1)}>
-                  <Glyph name="fold" />
-                </IconBtn>
-                <IconBtn title="Remove from the queue" tone="ink" onclick={() => dequeueSong(index)}>
-                  <Glyph name="close" />
-                </IconBtn>
+                <Menu
+                  label="Actions for {song.title}"
+                  glyph="morevert"
+                  groups={[{ title: song.title, items: [...(index === 0 ? [] : [{ value: 'up', label: 'Move up' }]), ...(index === $queue.length - 1 ? [] : [{ value: 'down', label: 'Move down' }]), { value: 'remove', label: 'Remove from the queue' }] }]}
+                  onpick={(value) => (value === 'up' ? moveSong(index, -1) : value === 'down' ? moveSong(index, 1) : dequeueSong(index))}
+                />
               </span>
             </li>
           {/each}
@@ -148,9 +146,7 @@
                   <span class="dnd-playlist-name">{song.title}</span>
                   <span class="dnd-playlist-time">{getClock(song.duration)}</span>
                   <span class="dnd-playlist-acts">
-                    <IconBtn title="Add to the queue" onclick={() => enqueueSong(song)}>
-                      <Glyph name="add" />
-                    </IconBtn>
+                    <Menu label="Actions for {song.title}" glyph="morevert" groups={[{ title: song.title, items: [{ value: 'queue', label: 'Add to the queue' }] }]} onpick={() => enqueueSong(song)} />
                   </span>
                 </li>
               {/each}

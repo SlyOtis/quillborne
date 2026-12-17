@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import Chip from './Chip.svelte'
-  import Glyph, { type GlyphName } from './Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Presence, { type PresenceUser } from './Presence.svelte'
   import StoredImage from './StoredImage.svelte'
@@ -250,7 +250,7 @@
         onmore?.(event)
       }}
     >
-      <Glyph name="morevert" />
+      <Glyph name={ACTION_GLYPHS.more} />
     </IconBtn>
   </span>
 

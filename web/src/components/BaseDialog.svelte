@@ -17,6 +17,7 @@
     closeOnEscape = true,
     place = 'center',
     padded = true,
+    actions,
     children
   }: {
     isOpen: boolean;
@@ -34,6 +35,8 @@
     place?: 'center' | 'top';
     /** Keeps the body inset with the head; false lets a body of full width bands pad itself. */
     padded?: boolean;
+    /** The dialog's actions, drawn in the one foot under the body, aligned right with the confirming action last. */
+    actions?: Snippet;
     children?: Snippet;
   } = $props();
 
@@ -128,6 +131,10 @@
     <div class="dialog-content dnd-scroll" class:dialog-padded={padded}>
       {@render children?.()}
     </div>
+
+    {#if actions}
+      <footer class="dialog-foot">{@render actions()}</footer>
+    {/if}
   </div>
 {/if}
 
@@ -219,13 +226,23 @@
     padding: var(--space-2) var(--space-5) var(--space-4);
   }
 
+  .dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-5) var(--space-4);
+  }
+
   @media (max-width: 40rem) {
     .dialog-header {
       padding-inline-start: var(--space-4);
     }
 
     .dialog-description,
-    .dialog-padded {
+    .dialog-padded,
+    .dialog-foot {
       padding-inline: var(--space-4);
     }
   }
