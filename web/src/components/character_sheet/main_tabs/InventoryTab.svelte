@@ -149,7 +149,7 @@
   function getPin(id: string, at: number) {
     const pin = pins.find(one => one.id === id)
     const start = pin?.start ?? at % 2 === 0
-    const box = {x: start ? 4 : 312, y: 60 + (pin && pin.rows > 1 ? pin.row * 430 / (pin.rows - 1) : 0)}
+    const box = {x: start ? 12 : 304, y: 60 + (pin && pin.rows > 1 ? pin.row * 430 / (pin.rows - 1) : 0)}
     return {box, lead: {x: start ? box.x + 44 : box.x, y: box.y + 22}, mark: {x: box.x + 2, y: box.y + 2}}
   }
 
@@ -566,7 +566,7 @@
             <div class="gearside">
                 {#if worn.length || gear.length}
                 <div class="worn dnd-frame">
-                    <Section title="Equipped">
+                    <h3 class="worn-head"><Glyph name="character" />Equipped</h3>
                     {#if worn.length}
                         {#each worn as one, at (one.slot.id)}
                             <div class="worn-row" class:worn-row-attuned={one.items.some(item => item.attunement?.attuned)} id={getSlotMark(one.slot.id)}>
@@ -591,7 +591,6 @@
                             </button>
                         {/each}
                     {/if}
-                    </Section>
                 </div>
                 {/if}
                 {#if $rules.system}
@@ -941,12 +940,14 @@
     <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
         <path class="figure-arch" d="M52 560V156A128 128 0 0 1 308 156V560Z" />
         <g class="figure-body">
-            <ellipse cx="178" cy="78" rx="25" ry="30" />
-            <path d="M166 102H190V124H166Z" />
-            <path d="M166 120C150 122 134 126 124 136C112 144 108 164 106 188L100 300Q98 322 111 324Q124 324 124 304L130 214C134 252 140 274 142 302L138 342L150 534H174L180 370L186 534H210L222 342L218 304C220 270 224 232 228 196L234 150C232 136 222 126 206 122C198 120 194 120 190 120Z" />
-            <path d="M234 134L250 140L276 212Q282 226 270 234L240 294L226 290L254 224L238 162Z" />
-            <path d="M221 296L229 292L267 470L261 474Z" />
-            <path d="M212 302L240 290L242 295L214 307Z" />
+            <path d="M174 36C187 36 197 47 197 62C197 74 192 84 184 89C180 92 168 92 164 89C155 83 151 73 151 62C151 47 161 36 174 36Z"/>
+            <path d="M165 86C166 96 165 104 161 114H189C186 104 185 96 186 86Z"/>
+            <path d="M158 112C143 114 134 120 131 132C129 150 133 176 138 200C142 222 146 244 147 264C145 284 143 304 144 326L128 524Q126 532 120 538Q118 545 128 545H152Q158 542 157 532L178 358Q180 352 183 358L190 532Q190 543 199 545H228Q236 543 231 535Q226 530 226 522L216 326C217 304 215 284 213 264C214 244 218 222 222 200C227 176 231 150 229 132C226 120 217 114 202 112C196 115 186 117 176 117C167 117 161 115 158 112Z"/>
+            <path d="M130 124C118 128 112 140 111 158L103 290Q100 314 111 322Q123 324 124 304L132 196L135 150Z"/>
+            <path d="M226 122C240 126 249 136 254 150L276 212Q282 228 272 238L233 284Q224 291 216 284L218 274L253 226L236 178L230 150Z"/>
+            <path d="M231 270L239 268L243 286L235 288Z"/>
+            <path d="M223 288L250 281L252 288L225 295Z"/>
+            <path d="M236 292L245 290L272 474L267 483L262 476Z"/>
         </g>
         {#each worn as one, at (one.slot.id)}
             {@const pin = getPin(one.slot.id, at)}
@@ -1298,6 +1299,22 @@
         padding: var(--space-4) var(--space-5);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .worn-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .worn-head > :global(svg) {
+        color: var(--metal);
     }
 
     .gearfig-note {
@@ -2047,7 +2064,7 @@
         inline-size: 100%;
         block-size: auto;
         max-block-size: 78vh;
-        justify-self: center;
+        align-self: center;
         max-inline-size: min(100%, 26rem);
     }
 
