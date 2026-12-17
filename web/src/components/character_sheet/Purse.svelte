@@ -136,7 +136,7 @@
   .dnd-purse-figure {
     font-family: var(--font-figures);
     font-size: var(--text-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--ink);
   }

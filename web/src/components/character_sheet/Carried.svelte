@@ -118,7 +118,7 @@
   .dnd-carried-figure {
     font-family: var(--font-figures);
     font-size: var(--text-md);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     white-space: nowrap;
     color: var(--ink);
@@ -136,7 +136,7 @@
   }
 
   .dnd-carried-word {
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);

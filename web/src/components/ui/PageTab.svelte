@@ -174,7 +174,7 @@
     border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.5;
     letter-spacing: var(--tracking-caps);

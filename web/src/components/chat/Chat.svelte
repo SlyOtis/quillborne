@@ -1032,7 +1032,7 @@
     .tray-last b {
         font-family: var(--font-figures);
         font-size: var(--text-2xl);
-        font-weight: 600;
+        font-weight: 700;
         line-height: 1;
         color: var(--ink);
     }

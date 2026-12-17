@@ -137,15 +137,15 @@
   .dnd-spell-prose {
     min-width: 0;
     max-width: var(--size-read-max);
-    font-family: var(--font-prose);
-    line-height: 1.65;
+    font-family: var(--font-body);
+    line-height: 1.6;
   }
 
   .dnd-spell-line {
     margin: 0;
     max-width: var(--size-read-max);
-    font-family: var(--font-prose);
-    line-height: 1.65;
+    font-family: var(--font-body);
+    line-height: 1.6;
   }
 
   .dnd-spell-line b {

@@ -233,6 +233,7 @@
   }
 
   .gain-label {
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -243,7 +244,7 @@
   .gain-value {
     font-family: var(--font-figures);
     font-size: var(--text-2xl);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1.1;
     color: var(--ink);
@@ -298,7 +299,7 @@
 
   .slot-count {
     font-family: var(--font-figures);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
   }
@@ -331,8 +332,8 @@
 
   .boon-note {
     margin: 0;
-    font-family: var(--font-prose);
-    font-size: var(--text-sm);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
     line-height: 1.6;
     color: var(--ink-dim);
   }
@@ -364,7 +365,7 @@
   .choice-count {
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--metal-bright);
   }

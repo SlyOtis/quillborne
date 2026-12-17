@@ -1252,7 +1252,7 @@
     border: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--ground-deep) 75%, transparent);
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-weight: 600;
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-caps);

@@ -174,7 +174,7 @@
 
   .item-card-prose {
     margin: 0;
-    font-family: var(--font-prose);
+    font-family: var(--font-body);
     color: var(--ink);
   }
 

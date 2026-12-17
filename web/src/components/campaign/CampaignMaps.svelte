@@ -777,7 +777,7 @@
 
   .dnd-maps-title {
     margin: 0;
-    font-family: var(--font-body);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: var(--tracking-caps);

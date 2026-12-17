@@ -1430,7 +1430,7 @@
     .purse-coin b {
         font-family: var(--font-figures);
         font-size: var(--text-md);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--ink);
     }
@@ -1663,7 +1663,7 @@
     .card-count {
         font-family: var(--font-figures);
         font-size: var(--text-md);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
         color: var(--ink);
     }
@@ -1684,7 +1684,7 @@
     .tag-count {
         font-family: var(--font-figures);
         font-size: var(--text-sm);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
     }
 
@@ -1741,7 +1741,7 @@
 
     .card-facts b {
         font-family: var(--font-figures);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
     }
 
@@ -1915,7 +1915,7 @@
         flex: none;
         min-inline-size: 1.75em;
         font-family: var(--font-figures);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: tabular-nums lining-nums;
         text-align: center;
         color: var(--metal);

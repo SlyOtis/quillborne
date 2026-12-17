@@ -1071,7 +1071,7 @@
     }
 
     .figure dt {
-        font-family: var(--font-body);
+        font-family: var(--font-display);
         font-size: var(--text-xs);
         font-weight: 600;
         letter-spacing: var(--tracking-caps);
@@ -1083,7 +1083,7 @@
         margin: 0;
         font-family: var(--font-figures);
         font-size: var(--text-lg);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
         letter-spacing: var(--tracking-wide);
         color: var(--ink);
@@ -1152,7 +1152,7 @@
 
     .counts b {
         font-family: var(--font-figures);
-        font-weight: 600;
+        font-weight: 700;
         font-variant-numeric: tabular-nums lining-nums;
         color: var(--metal-bright);
     }
@@ -1348,9 +1348,9 @@
         gap: var(--space-3);
         min-width: 0;
         padding: 0;
-        font-family: var(--font-prose);
-        font-size: var(--text-sm);
-        line-height: 1.65;
+        font-family: var(--font-body);
+        font-size: var(--text-md);
+        line-height: 1.6;
         color: var(--ink-dim);
     }
 
