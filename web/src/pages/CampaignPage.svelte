@@ -20,6 +20,7 @@
   import CampaignMembers from '$components/campaign/CampaignMembers.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
   import Button from '$components/ui/Button.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
@@ -52,6 +53,7 @@
   let sessions = $state<Session[]>([])
   let items = $state<Item[]>([])
   let entries = $state<Entry[]>([])
+  let mapActs = $state<{ title: string; items: { value: string; label: string }[]; pick: (action: string) => void } | null>(null)
   let encounters = $state<Encounter[]>([])
   let owners = $state<Record<string, string>>({})
   let loading = $state(true)
@@ -222,6 +224,12 @@
   width={tab === 'maps' ? 'full' : 'wide'}
   flush={tab === 'maps'}
 >
+  {#snippet nav()}
+    {#if tab === 'maps' && mapActs && mapActs.items.length > 0}
+      <Menu label="More for {mapActs.title}" glyph="morevert" groups={[{ title: mapActs.title, items: mapActs.items }]} onpick={mapActs.pick} />
+    {/if}
+  {/snippet}
+
   {#snippet band()}
     <CampaignBar stop={tab} onopen={openRoll} />
   {/snippet}
@@ -381,6 +389,7 @@
           {entries}
           bind:selectedId={() => mapId, openMap}
           bind:editing={() => pinId, openPin}
+          bind:acts={mapActs}
         />
       </div>
     {/if}

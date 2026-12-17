@@ -40,7 +40,8 @@
     items = [],
     entries = [],
     selectedId = $bindable(null),
-    editing = $bindable(null)
+    editing = $bindable(null),
+    acts = $bindable(null)
   }: {
     /** Campaign the maps belong to. */
     campaignId: string
@@ -62,6 +63,8 @@
     selectedId?: string | null
     /** The marker the editor is open on, bound to the address. */
     editing?: string | null
+    /** The open map's own acts the reader may do, for the page to draw in one menu beside its crumbs. */
+    acts?: { title: string; items: { value: string; label: string }[]; pick: (action: string) => void } | null
   } = $props()
 
   let error = $state<string | null>(null)
@@ -71,7 +74,7 @@
   let title = $state('')
   let adding = $state(false)
   let layerPicker = $state<HTMLInputElement>()
-  let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false, chart: false })
+  let shown = $state<Record<string, boolean>>({ pins: true, sources: false, layers: false })
 
   type Source = { key: string; title: string; word: string; glyph: GlyphName; kind: MapMarkerKind; record_kind?: CampaignRecordKind; record_id?: string; link_map_id?: string }
 
@@ -348,9 +351,46 @@
     if (action === 'remove') void deleteLayer(layerId)
   }
 
+  let picture = $state<HTMLInputElement>()
+
   function pickMap(action: string) {
-    if (action === 'remove' && selected) deleteCampaignMap(campaignId, selected.id).catch(report)
+    if (!selected) return
+    if (action === 'plan') drawing = true
+    else if (action === 'share') sharing = true
+    else if (action === 'picture') picture?.click()
+    else if (action === 'remove') deleteCampaignMap(campaignId, selected.id).catch(report)
   }
+
+  async function putPicture(event: Event) {
+    const input = event.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file || !selected) return
+    busy = true
+    try {
+      const { url } = await postFile(file, { kind: 'campaignMap', campaignId })
+      await putCampaignMap(campaignId, selected.id, { image_url: url })
+    } catch (reason) {
+      report(reason)
+    } finally {
+      busy = false
+      input.value = ''
+    }
+  }
+
+  $effect(() => {
+    acts = selected
+      ? {
+          title: selected.title,
+          items: [
+            ...(may.plan ? [{ value: 'plan', label: 'Draw the plan' }] : []),
+            ...(may.plan ? [{ value: 'picture', label: 'Replace the picture' }] : []),
+            ...(may.reveal ? [{ value: 'share', label: 'Share this map' }] : []),
+            ...(may.drop ? [{ value: 'remove', label: 'Delete the map' }] : [])
+          ],
+          pick: pickMap
+        }
+      : null
+  })
 
   function pickPin(action: string, markerId: string) {
     if (action === 'remove') void deleteMarker(markerId)
@@ -458,24 +498,6 @@
       {#if !selected}
         <p class="dnd-maps-note">No map yet. Add one to start placing pins.</p>
       {:else}
-        {#if may.plan || may.reveal || may.drop}
-          <Fold title="This map" glyph="map" variant="row" count={selected.is_visible ? 'shared' : 'hidden'} open={shown.chart} ontoggle={() => toggle('chart')}>
-            <div class="dnd-maps-acts">
-              {#if may.plan}
-                <IconBtn title="Draw the plan" onclick={() => (drawing = true)}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
-              {/if}
-              {#if may.reveal}
-                <IconBtn title="Share this map" onclick={() => (sharing = true)}><Glyph name={ACTION_GLYPHS.share} /></IconBtn>
-              {/if}
-              {#if may.drop}
-                <span class="dnd-maps-acts-end">
-                  <Menu label="More for {selected.title}" glyph="morevert" groups={[{ title: selected.title, items: [{ value: 'remove', label: 'Delete the map' }] }]} onpick={pickMap} />
-                </span>
-              {/if}
-            </div>
-          </Fold>
-        {/if}
-
         {#if may.pins}
           <Fold title="Pin from the campaign" glyph="link" variant="row" count={sources.length} open={shown.sources} ontoggle={() => toggle('sources')}>
             <SearchInput value={hunt} placeholder="Search pages, places, NPCs, items, sessions and maps..." label="Search the campaign" onsearch={(next) => putQuery({ pinSearch: next || null })} />
@@ -517,6 +539,8 @@
       {/if}
     </MapTools>
   {/if}
+
+  <input bind:this={picture} type="file" accept="image/*" aria-label="Replace the picture" hidden disabled={busy} onchange={putPicture} />
 
   {#if adding}
     <BaseDialog bind:isOpen={adding} title="Add a map" description="Name the map and choose its image; it is uploaded and added to the campaign as soon as you pick the file." width="420px">
@@ -627,10 +651,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-  }
-
-  .dnd-maps-acts-end {
-    margin-inline-start: auto;
   }
 
   .dnd-maps-layer {
