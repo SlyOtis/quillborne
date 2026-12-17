@@ -39,7 +39,7 @@
   import VehiclePage from "./VehiclePage.svelte";
   import Portrait, { PORTRAIT_FRAMES } from "$components/ui/Portrait.svelte";
   import Stat from "$components/ui/Stat.svelte";
-  import Drawer from "$components/ui/Drawer.svelte";
+  import Definition from "$components/character_sheet/Definition.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Field from "$components/ui/Field.svelte";
@@ -881,19 +881,7 @@
   />
 {/if}
 
-<Drawer bind:open={armorOpen} title="Armor class">
-  {#if armor}
-    <div class="sheet-armor">
-      <dl class="dnd-facts">
-        {#each armor.lines as line, index (index)}<dt>{line.title}</dt><dd>{line.value}</dd>{/each}
-        <dt>Total</dt><dd>{armor.total}</dd>
-      </dl>
-      {#each armor.categories as category (category.id)}
-        {#if category.description}<p class="sheet-armor-note"><b>{category.title}.</b> {category.description}</p>{/if}
-      {/each}
-    </div>
-  {/if}
-</Drawer>
+<Definition bind:open={armorOpen} title="Armor class" kind="Defence" glyph="shield" score sum={armor ?? undefined} notes={(armor?.categories ?? []).filter(category => category.description).map(category => ({term: category.title, text: category.description ?? ''}))} />
 
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
   <div class="sheet-doom">
@@ -927,17 +915,6 @@
 
   .sheet-dock {
     min-width: 0;
-  }
-
-  .sheet-armor {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .sheet-armor-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .sheet-tool {

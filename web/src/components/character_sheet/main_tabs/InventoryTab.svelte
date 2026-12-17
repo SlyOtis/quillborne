@@ -41,6 +41,7 @@
   import Pool from "$components/ui/Pool.svelte";
   import Section from "$components/ui/Section.svelte";
   import Table, {type TableColumn, type TableRow} from "$components/ui/Table.svelte";
+  import Tally from "$components/ui/Tally.svelte";
   import SearchInput from "$components/ui/SearchInput.svelte";
   import Sigil from "$components/ui/Sigil.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
@@ -559,7 +560,7 @@
                 <div class="gearfig dnd-panel dnd-frame">
                     {@render figure()}
                     {#if armor}
-                        <p class="gearfig-note">AC {armor.total} = {armor.lines.map(line => `${line.title.toLowerCase()} ${line.value}`).join(', ')}.</p>
+                        <Tally name="AC" score lines={armor.lines} total={armor.total} />
                     {/if}
                 </div>
             {/if}
@@ -1315,13 +1316,6 @@
 
     .worn-head > :global(svg) {
         color: var(--metal);
-    }
-
-    .gearfig-note {
-        margin: 0;
-        font-size: var(--text-sm);
-        text-align: center;
-        color: var(--ink-dim);
     }
 
     .worn-row {
