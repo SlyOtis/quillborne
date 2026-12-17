@@ -15,6 +15,8 @@
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
   import Fold from "$components/ui/Fold.svelte";
+  import Glyph from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
 
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -88,8 +90,7 @@
     {#each shaping as feat (feat.id)}
         {@const left = getFeatLeft($feats, feat)}
         {@const pool = $feats.find(one => one.id === feat.uses?.pool)}
-        <section class="form-group" aria-label={feat.title}>
-            <h3 class="dnd-heading form-title">{feat.title}</h3>
+        <Section title={feat.title}>
             <p class="form-note">Costs one {pool?.title ?? feat.title} use, {left} left. Pick one.</p>
             {#each feat.uses?.options ?? [] as option (option.id)}
                 {@const form = formOf(option.form)}
@@ -103,7 +104,7 @@
                     onclick={() => { if (!on && left > 0) postFeatureUse(feat.id, option.id, $rules.system) }}
                 />
             {/each}
-        </section>
+        </Section>
     {/each}
 {/snippet}
 
@@ -112,16 +113,19 @@
         {#each usable as item (item.id)}
             <li class="usable-card dnd-frame dnd-frame-bracket">
                 <span class="usable-head">
-                    <span class="usable-name">{item.title}</span>
+                    <span class="usable-name" title={item.title}>{item.title}</span>
                     <span class="usable-count">x{item.quantity}</span>
+                    <IconBtn title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
+                        <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
+                    </IconBtn>
                 </span>
-                <span class="usable-note">{[item.rarity, item.properties?.use?.roll].filter(Boolean).join(' · ')}</span>
+                {#if item.rarity || item.properties?.use?.roll}
+                    <span class="usable-tags">
+                        {#if item.rarity}<Chip still rarity={item.rarity}>{item.rarity}</Chip>{/if}
+                        {#if item.properties?.use?.roll}<Chip still>{item.properties.use.roll}</Chip>{/if}
+                    </span>
+                {/if}
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
-                <span class="usable-acts">
-                    <Button variant="secondary" size="sm" title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
-                        {item.properties?.use?.roll ? `Use and roll ${item.properties.use.roll}` : 'Use'}
-                    </Button>
-                </span>
             </li>
         {/each}
     </ul>
@@ -132,7 +136,7 @@
         {@const reading = held.find(entry => entry.kind === 'omen' && entry.id === one.id)}
         <div class="omen">
             <span class="omen-word" class:omen-good={reading?.tone === 'good'} class:omen-bad={reading?.tone === 'bad'}>{reading?.title ?? `${one.title}: not rolled`}</span>
-            <Button variant="ghost" size="sm" title="{one.title} rolls by itself after a {one.rest} rest. Roll it now if you forgot." onclick={() => { if ($rules.system) void postOmens($rules.system, one.rest) }}>Roll omen</Button>
+            <IconBtn title="{one.title} rolls by itself after a {one.rest} rest. Roll it now if you forgot." onclick={() => { if ($rules.system) void postOmens($rules.system, one.rest) }}><Glyph name="dice" /></IconBtn>
         </div>
     {/each}
 {/snippet}
@@ -169,40 +173,41 @@
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{filter ? 'Nothing of this kind.' : 'No actions yet.'}</p>{/if}
             {/each}
-            {#if specials.length}
-                <Section title="Other actions">
-                    {@render others()}
-                </Section>
-            {/if}
-            {#if usable.length}
-                <Section title="Usable items">
-                    {@render items()}
-                </Section>
-            {/if}
-            {#if combat.length}
-                <Section title="Actions in combat">
-                    {@render moves()}
-                </Section>
-            {/if}
         </div>
 
-        {#if shaping.length || limited.length}
+        {#if shaping.length}
             <aside class="forms">
                 {@render forms()}
-                {#if limited.length}
-                    <Section title="Limited use features">
-                        {@render omen()}
-                        {@render uses()}
-                    </Section>
-                {/if}
             </aside>
         {/if}
     </div>
+
+    {#if limited.length}
+        <Section title="Limited use features">
+            {@render omen()}
+            {@render uses()}
+        </Section>
+    {/if}
+    {#if specials.length}
+        <Section title="Other actions">
+            {@render others()}
+        </Section>
+    {/if}
+    {#if usable.length}
+        <Section title="Usable items">
+            {@render items()}
+        </Section>
+    {/if}
+    {#if combat.length}
+        <Section title="Actions in combat">
+            {@render moves()}
+        </Section>
+    {/if}
 </div>
 
 <style>
     .root {
-        position: relative;
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         gap: var(--space-5);
@@ -216,18 +221,21 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--space-2);
+        min-width: 0;
     }
 
     .casting {
+        min-width: 0;
         font-size: var(--text-sm);
         color: var(--ink-dim);
     }
 
     .main {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(min(18rem, 100%), 32%);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
         align-items: start;
-        gap: var(--space-6);
+        gap: var(--space-5);
+        min-width: 0;
     }
 
     .main:not(:has(.forms)) {
@@ -238,44 +246,25 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2);
-    }
-
-    .groups {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-6);
         min-width: 0;
     }
 
-    .uses, .special {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: var(--space-3);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .uses {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
+    .groups,
     .forms {
         display: flex;
         flex-direction: column;
-        gap: var(--space-6);
+        gap: var(--space-5);
         min-width: 0;
     }
 
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
-    }
-
-    .form-title {
+    .uses, .special, .usable {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+        gap: var(--space-3);
+        min-width: 0;
         margin: 0;
-        font-size: var(--text-lg);
+        padding: 0;
+        list-style: none;
     }
 
     .form-note {
@@ -290,38 +279,28 @@
         color: var(--ink-faint);
     }
 
-    .usable {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: var(--space-3);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
     .usable-card {
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-4);
+        padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
     }
 
     .usable-head {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
+        align-items: center;
         gap: var(--space-2);
         min-width: 0;
+        min-block-size: 2.25rem;
     }
 
     .usable-name {
+        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-size: var(--text-md);
         font-weight: 600;
         text-overflow: ellipsis;
@@ -338,26 +317,19 @@
         color: var(--metal);
     }
 
-    .usable-note {
-        font-size: var(--text-xs);
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--ink-faint);
+    .usable-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        min-width: 0;
     }
 
     .usable-text {
         margin: 0;
-        font-family: var(--font-prose);
         font-size: var(--text-sm);
         line-height: 1.6;
         color: var(--ink-dim);
-    }
-
-    .usable-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        margin-block-start: auto;
+        overflow-wrap: anywhere;
     }
 
     .omen {
@@ -365,10 +337,11 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--space-2);
-        margin-block-end: var(--space-3);
+        min-width: 0;
     }
 
     .omen-word {
+        min-width: 0;
         font-size: var(--text-sm);
         font-weight: 600;
         color: var(--ink-dim);
@@ -386,24 +359,21 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
         gap: 0 var(--space-4);
+        min-width: 0;
     }
 
     .move-text {
         margin: 0;
-        padding-block: var(--space-1) var(--space-3);
+        padding-block: var(--space-1) var(--space-2);
         font-family: var(--font-prose);
         font-size: var(--text-sm);
         line-height: 1.6;
         color: var(--ink-dim);
     }
 
-    @container page (max-width: 900px) {
+    @container (max-width: 48rem) {
         .main {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .uses {
-            grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
         }
     }
 </style>

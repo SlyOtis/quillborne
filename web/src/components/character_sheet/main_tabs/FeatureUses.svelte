@@ -1,12 +1,14 @@
 <script lang="ts">
-  import type {Feat} from "$lib/character.types";
+  import type {Feat, FeatOption} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {counted, getFeatLeft, getUseLine, postFeatureUse, putFeatureSpent} from "$lib/engine";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import Marked from "$components/Marked.svelte";
-  import Button from "$components/ui/Button.svelte";
+  import Chip from "$components/ui/Chip.svelte";
+  import Glyph from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
   let {feat, view = 'card'}: {
@@ -23,36 +25,36 @@
 
   const uses = $derived(feat.uses!)
   const recharge = $derived($rules.system?.recharges?.find(one => one.id === uses.recharge)?.title ?? uses.recharge)
-  const note = $derived([feat.action ? TYPES[feat.action] : '', recharge].filter(Boolean).join(' · '))
   const shared = $derived((uses.options ?? []).filter(one => one.max === undefined))
   const own = $derived((uses.options ?? []).filter(one => one.max !== undefined))
   const left = $derived(getFeatLeft($feats, feat))
 </script>
 
+{#snippet use(option?: FeatOption)}
+    {@const free = option?.max !== undefined ? getFeatLeft($feats, feat, option) : left}
+    <IconBtn disabled={free === 0} title={option ? `Use ${feat.title}: ${option.title}` : 'Use it and spend one'} onclick={() => postFeatureUse(feat.id, option?.id, $rules.system)}>
+        <Glyph name="bolt" />
+    </IconBtn>
+{/snippet}
+
 {#snippet spend()}
     {#if own.length}
-        {#if view === 'card'}
-            <span class="dnd-uses-head">
-                <span class="dnd-label">{feat.title}</span>
-                <span class="dnd-uses-note">{note}</span>
-            </span>
-        {/if}
         {#each own as option (option.id)}
             {@const optionLeft = getFeatLeft($feats, feat, option)}
             <div class="dnd-uses-row">
                 <Pool title={option.title} max={option.max ?? 0} current={optionLeft} view="pips" onput={current => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
-                <Button variant="secondary" size="sm" disabled={optionLeft === 0} title="Use {option.title}" onclick={() => postFeatureUse(feat.id, option.id, $rules.system)}>Use</Button>
+                {@render use(option)}
             </div>
         {/each}
     {:else}
-        <Pool title={view === 'card' ? feat.title : 'Uses'} note={view === 'card' ? note : undefined} max={uses.max} current={left} view="pips" onput={current => putFeatureSpent(feat.id, uses.max - current)} />
-        <div class="dnd-uses-acts">
-            {#if shared.length}
-                {#each shared as option (option.id)}
-                    <Button variant="secondary" size="sm" disabled={left === 0} title="Use {feat.title}: {option.title}" onclick={() => postFeatureUse(feat.id, option.id, $rules.system)}>{option.title}</Button>
-                {/each}
-            {:else}
-                <Button variant="secondary" size="sm" disabled={left === 0} title="Use {feat.title}" onclick={() => postFeatureUse(feat.id, undefined, $rules.system)}>Use</Button>
+        <div class="dnd-uses-row">
+            <Pool title={view === 'card' ? 'Uses' : feat.title} max={uses.max} current={left} view="pips" onput={current => putFeatureSpent(feat.id, uses.max - current)} />
+            {#if view === 'uses'}
+                <span class="dnd-uses-acts">
+                    {#each shared.length ? shared : [undefined] as option (option?.id ?? '')}
+                        {@render use(option)}
+                    {/each}
+                </span>
             {/if}
         </div>
     {/if}
@@ -64,6 +66,20 @@
     </div>
 {:else}
 <li class="dnd-uses dnd-frame dnd-frame-bracket" use:counted={{part: 'feats', id: feat.id}}>
+    <span class="dnd-uses-head">
+        <span class="dnd-uses-title" title={feat.title}>{feat.title}</span>
+        {#if !own.length}
+            <span class="dnd-uses-acts">
+                {#each shared.length ? shared : [undefined] as option (option?.id ?? '')}
+                    {@render use(option)}
+                {/each}
+            </span>
+        {/if}
+    </span>
+    <span class="dnd-uses-tags">
+        {#if feat.action}<Chip still on>{TYPES[feat.action]}</Chip>{/if}
+        {#if recharge}<Chip still>{recharge}</Chip>{/if}
+    </span>
     {@render spend()}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
@@ -78,7 +94,7 @@
         flex-direction: column;
         gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-4);
+        padding: var(--space-3) var(--space-4);
         list-style: none;
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
@@ -93,41 +109,63 @@
 
     .dnd-uses-head {
         display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
+        align-items: center;
         gap: var(--space-2);
+        min-width: 0;
+        min-block-size: 2.25rem;
     }
 
-    .dnd-uses-note {
-        font-size: var(--text-xs);
-        color: var(--ink-dim);
+    .dnd-uses-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        letter-spacing: var(--tracking-caps);
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+
+    .dnd-uses-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        min-width: 0;
     }
 
     .dnd-uses-row {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
+        align-items: center;
         justify-content: space-between;
         gap: var(--space-2);
+        min-width: 0;
     }
 
     .dnd-uses-acts {
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
+        flex: none;
+        align-items: center;
+        block-size: 2.25rem;
     }
 
     .dnd-uses-stamp {
+        margin-block-start: auto;
         font-size: var(--text-xs);
         color: var(--ink-faint);
         text-align: end;
     }
 
     .dnd-uses-text {
+        min-width: 0;
         font-family: var(--font-prose);
         font-size: var(--text-sm);
         line-height: 1.6;
         color: var(--ink-dim);
+        overflow-wrap: anywhere;
     }
 </style>
