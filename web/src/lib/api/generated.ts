@@ -221,18 +221,12 @@ export interface Resource extends Share {
   access?: AccessClaim;
 }
 export const RESOURCE_KIND_HIDDEN = "hidden";
-/**
- * Guard is a claim of a campaign's organization made to hide and not to share, found by the read bit alone on the organization.
- */
 export interface Guard {
   id: string;
   name: string;
   description: string;
   user_ids: string[];
 }
-/**
- * Hidden is a guarded part of a page, a resource row of kind hidden under the page, read by its block id.
- */
 export interface Hidden {
   id: string;
   page_id: string;

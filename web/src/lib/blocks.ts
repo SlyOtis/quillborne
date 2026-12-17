@@ -1,6 +1,6 @@
 import { marDocumentFromJson, type MarBlockGuard, type MarDocument, type MarGuardedBlock } from '@nimling/marblocks/core'
 import type { SlashMenu } from '@nimling/marblocks/svelte'
-import { ApiError, deleteResourceHidden, getResourceHidden, postResourceHidden, putResourceHidden } from '$lib/api'
+import { deleteResourceHidden, getResourceHidden, postResourceHidden, putResourceHidden } from '$lib/api'
 import type { Guard } from '$lib/api/types'
 
 export interface Marks {
@@ -229,14 +229,10 @@ export async function getGuardedBlock(pageId: string, block: string): Promise<Ma
   return { guard: getGuardOptions([hidden.guard])[0], content: hidden.content as MarDocument }
 }
 
-/** Keeps blocks hidden behind a guard under the page by the id of the guarded block that takes their place, or moves a guarded block behind another guard. */
-export async function putGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
-  try {
-    await postResourceHidden(pageId, { block, guard_id: guard.id, content })
-  } catch (reason) {
-    if (!(reason instanceof ApiError) || reason.status !== 409) throw reason
-    await putResourceHidden(pageId, block, { guard_id: guard.id, content })
-  }
+/** Keeps blocks hidden behind a guard under the page by the id of the guarded block that takes their place, or moves a guarded block the page already keeps behind another guard. */
+export async function putGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument, kept: boolean): Promise<boolean> {
+  if (kept) await putResourceHidden(pageId, block, { guard_id: guard.id, content })
+  else await postResourceHidden(pageId, { block, guard_id: guard.id, content })
   return true
 }
 

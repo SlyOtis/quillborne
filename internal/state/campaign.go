@@ -198,7 +198,6 @@ func deleteCampaign(ctx *nstate.Context, id string) error {
 	return err
 }
 
-// getCampaignGuards answers a campaign's guards through its route, and none to a caller who does not own its organization.
 func getCampaignGuards(ctx *nstate.Context, actor uuid.UUID, campaignID string) ([]db.Guard, error) {
 	data, err := call(ctx, actor, http.MethodGet, "/api/campaign/"+campaignID+"/guard", nil)
 	if err != nil {
@@ -212,7 +211,6 @@ func getCampaignGuards(ctx *nstate.Context, actor uuid.UUID, campaignID string) 
 	return guards, json.Unmarshal(data, &guards)
 }
 
-// putCampaignGuards makes every guard the record names that the campaign lacks, found by its name, and grants it to the players the record names.
 func putCampaignGuards(ctx *nstate.Context, actor uuid.UUID, campaignID string, wanted []GuardData) error {
 	if len(wanted) == 0 {
 		return nil

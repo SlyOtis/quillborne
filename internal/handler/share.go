@@ -470,7 +470,6 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_ASSET, assetID, want, reach)
 }
 
-// postGuard makes a guard on a campaign's organization: a claim the organization owns, bound on it with the read bit alone and granted to nobody.
 func postGuard(ctx context.Context, tx bun.Tx, w *Writer, campaignID uuid.UUID, name, description string) (uuid.UUID, error) {
 	claimID, err := postClaim(ctx, tx, w, name, description, sdb.ACCESS_READ)
 	if err != nil {

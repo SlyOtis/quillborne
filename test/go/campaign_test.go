@@ -510,6 +510,9 @@ func TestAGuardIsMadeByTheCampaignOwnerAlone(t *testing.T) {
 		t.Fatalf("a nameless guard answered %d", status)
 	}
 	guardID := postCampaignGuard(t, campaignID, "Elders")
+	if status, _ := call(t, dungeonMaster, http.MethodPost, "/", `{"name":"Elders"}`, params, handler.PostCampaignGuard); status != http.StatusConflict {
+		t.Fatalf("a second guard of the same name answered %d", status)
+	}
 	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ObjectIDs: []uuid.UUID{uuid.MustParse(campaignID)}, ClaimIDs: []uuid.UUID{uuid.MustParse(guardID)}})
 	if err != nil {
 		t.Fatalf("bindings: %v", err)

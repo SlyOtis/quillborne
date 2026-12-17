@@ -20,6 +20,7 @@ import (
 	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 var resourceKinds = map[string]bool{
@@ -267,6 +268,12 @@ func GetResource(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResource: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
 	withAccess, err := getWithAccess(ctx)
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
@@ -291,7 +298,7 @@ func GetResource(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if resource.ParentID == resource.ID || resource.Kind == db.RESOURCE_KIND_HIDDEN {
+	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	if withAccess {
@@ -355,7 +362,7 @@ func PostResource(ctx *echo.Context) error {
 			return respond.ErrorInternal(ctx)
 		}
 		parent := db.Resource{ID: parentID}
-		if err := db.Instance().NewSelect().Model(&parent).WherePK().Scan(rctx); err != nil {
+		if err := db.Instance().NewSelect().Model(&parent).WherePK().Scan(rctx); err != nil || parent.Kind == db.RESOURCE_KIND_HIDDEN {
 			return respond.Error(ctx, http.StatusBadRequest, "parent_id is not a resource you read")
 		}
 		resource.ParentID = parent.ID
@@ -425,6 +432,12 @@ func PutResource(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
 	body := map[string]any{}
 	if err := ctx.Bind(&body); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
@@ -449,7 +462,7 @@ func PutResource(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if resource.ParentID == resource.ID || resource.Kind == db.RESOURCE_KIND_HIDDEN {
+	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	shared, err := putResourceRecord(&resource, body)
@@ -508,6 +521,9 @@ func PutResource(ctx *echo.Context) error {
 				}
 				ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
 				return respond.ErrorInternal(ctx)
+			}
+			if parent.Kind == db.RESOURCE_KIND_HIDDEN {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}
 			ancestors, err := getResourceAncestors(rctx, parent.ID)
 			if err != nil {
@@ -570,6 +586,12 @@ func DeleteResource(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
 	rctx := ctx.Request().Context()
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_OWNER)
 	if err != nil || ac == nil {
@@ -590,7 +612,7 @@ func DeleteResource(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteResource: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if resource.ParentID == resource.ID || resource.Kind == db.RESOURCE_KIND_HIDDEN {
+	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -600,8 +622,14 @@ func DeleteResource(ctx *echo.Context) error {
 		if _, err := tx.NewDelete().Model((*db.ResourceUpdate)(nil)).Where("resource_id = ?", resourceID).Exec(tctx); err != nil {
 			return err
 		}
-		if _, err := tx.NewUpdate().Model((*db.Resource)(nil)).Set("sa_deleted_at = NOW()").Where("kind = ?", db.RESOURCE_KIND_HIDDEN).Where("sa_parent_id = ?", resourceID).Exec(tctx); err != nil {
+		hidden := make([]uuid.UUID, 0)
+		if err := tx.NewUpdate().Model((*db.Resource)(nil)).Set("sa_deleted_at = NOW()").Where("kind = ?", db.RESOURCE_KIND_HIDDEN).Where("sa_parent_id = ?", resourceID).Returning("id").Scan(tctx, &hidden); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
+		}
+		for _, hiddenID := range hidden {
+			if err := sdb.Write(tctx, tx, "DeleteResource", "delete", db.OBJECT_TYPE_RESOURCE, hiddenID, resource.OwnerID, ac.UserClaimID, resource.Name); err != nil {
+				return err
+			}
 		}
 		return sdb.Write(tctx, tx, "DeleteResource", "delete", db.OBJECT_TYPE_RESOURCE, resource.ID, resource.OwnerID, ac.UserClaimID, resource.Name)
 	}); err != nil {
@@ -619,6 +647,12 @@ func GetResourceUpdates(ctx *echo.Context) error {
 	resourceID, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResourceUpdates: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	rctx := ctx.Request().Context()
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
@@ -656,6 +690,12 @@ func PostResourceUpdate(ctx *echo.Context) error {
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostResourceUpdate: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
 	var body BodyUpdate
 	if err := ctx.Bind(&body); err != nil || body.Body == "" {
 		return respond.Error(ctx, http.StatusBadRequest, "body required")
@@ -688,6 +728,12 @@ func PutResourceUpdates(ctx *echo.Context) error {
 	resourceID, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutResourceUpdates: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	var body BodyUpdate
 	if err := ctx.Bind(&body); err != nil || body.Body == "" {
@@ -727,6 +773,12 @@ func DeleteResourceUpdates(ctx *echo.Context) error {
 	resourceID, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	if kind, err := getResourceKind(ctx.Request().Context(), resourceID); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceUpdates: %v", err))
+		return respond.ErrorInternal(ctx)
+	} else if kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
 	rctx := ctx.Request().Context()
 	if _, err := sdb.Instance().MutationAccess(rctx, actorID, resourceID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_WRITE); err != nil {
@@ -785,9 +837,9 @@ func getResourceAncestors(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error
 }
 
 type BodyHidden struct {
-	Block   string          `json:"block"`
-	GuardID *uuid.UUID      `json:"guard_id"`
-	Content json.RawMessage `json:"content"`
+	Block   *string          `json:"block"`
+	GuardID *uuid.UUID       `json:"guard_id"`
+	Content *json.RawMessage `json:"content"`
 }
 
 var errNoCampaign = errors.New("only a campaign's page hides a block, behind one of its guards")
@@ -802,7 +854,6 @@ func getHiddenRow(ctx context.Context, pageID uuid.UUID, block string) (db.Resou
 	return row, err
 }
 
-// getHiddenMembership answers the claims of the campaign that owns a page; a player's own page has no campaign and no guard.
 func getHiddenMembership(ctx context.Context, ownerID uuid.UUID) (membership, error) {
 	home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID"))
 	if err != nil {
@@ -820,10 +871,10 @@ func getHiddenMembership(ctx context.Context, ownerID uuid.UUID) (membership, er
 
 func getHiddenGuard(ctx context.Context, row db.Resource) (*db.Guard, error) {
 	held, err := getHiddenMembership(ctx, row.OwnerID)
+	if errors.Is(err, errNoCampaign) {
+		return nil, nil
+	}
 	if err != nil || len(held.guards) == 0 {
-		if errors.Is(err, errNoCampaign) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: db.OBJECT_TYPE_RESOURCE, ObjectIDs: []uuid.UUID{row.ID}})
@@ -835,7 +886,7 @@ func getHiddenGuard(ctx context.Context, row db.Resource) (*db.Guard, error) {
 			continue
 		}
 		if guard := getGuard(held.guards, binding.ClaimID); guard != nil {
-			return guard, nil
+			return &db.Guard{ID: guard.ID, Name: guard.Name, Description: guard.Description, UserIDs: []uuid.UUID{}}, nil
 		}
 	}
 	return nil, nil
@@ -854,25 +905,10 @@ func getHiddenFields(block string, content json.RawMessage) (json.RawMessage, er
 	return json.Marshal(map[string]any{"block": block, "content": content})
 }
 
-func isHiddenContent(content json.RawMessage) bool {
-	return json.Valid(content) && strings.HasPrefix(strings.TrimSpace(string(content)), "{")
+func isHiddenContent(content *json.RawMessage) bool {
+	return content != nil && json.Valid(*content) && strings.HasPrefix(strings.TrimSpace(string(*content)), "{")
 }
 
-// getGuardWriter answers whether the actor may bind the guard, which is write on the guard claim, as a claim is bound by one who holds it.
-func getGuardWriter(ctx *echo.Context, actorID, guardID uuid.UUID, name string) bool {
-	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, guardID, sdb.OBJECT_TYPE_CLAIM, sdb.ACCESS_WRITE); err != nil {
-		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
-			_ = respond.Error(ctx, http.StatusForbidden, "Forbidden")
-		} else {
-			ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
-			_ = respond.ErrorInternal(ctx)
-		}
-		return false
-	}
-	return true
-}
-
-// putHiddenBindings binds a hidden row to its guard with read and to the campaign's Owner claim in full, and never to the Player claim.
 func putHiddenBindings(ctx context.Context, tx bun.Tx, w *Writer, rowID, guardID uuid.UUID, held membership) error {
 	want := map[uuid.UUID]sdb.ClaimAccess{guardID: sdb.ACCESS_READ}
 	managed := make([]uuid.UUID, 0, len(held.guards)+1)
@@ -886,41 +922,9 @@ func putHiddenBindings(ctx context.Context, tx bun.Tx, w *Writer, rowID, guardID
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_RESOURCE, rowID, want, managed)
 }
 
-// getHiddenAccess finds the hidden row of a page's block and answers it when the actor holds the access asked; a row the actor does not read is answered 404, as one that is not there, and one they read without the access asked 403.
-func getHiddenAccess(ctx *echo.Context, actorID uuid.UUID, access sdb.ClaimAccess, name string) (db.Resource, *sdb.AccessClaim, bool) {
-	pageID, err := uuid.Parse(ctx.Param("id"))
-	if err != nil {
-		_ = respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
-		return db.Resource{}, nil, false
-	}
-	rctx := ctx.Request().Context()
-	row, err := getHiddenRow(rctx, pageID, ctx.Param("block"))
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			_ = respond.Error(ctx, http.StatusNotFound, "Not found")
-		} else {
-			ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
-			_ = respond.ErrorInternal(ctx)
-		}
-		return db.Resource{}, nil, false
-	}
-	ac, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ)
-	if err == nil && access != sdb.ACCESS_READ {
-		if ac, err = sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, access); errors.Is(err, sdb.ErrNoAccess) {
-			_ = respond.Error(ctx, http.StatusForbidden, "Forbidden")
-			return db.Resource{}, nil, false
-		}
-	}
-	if err != nil {
-		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
-			_ = respond.Error(ctx, http.StatusNotFound, "Not found")
-		} else {
-			ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
-			_ = respond.ErrorInternal(ctx)
-		}
-		return db.Resource{}, nil, false
-	}
-	return row, ac, true
+func isHiddenTwice(err error) bool {
+	var pgErr pgdriver.Error
+	return errors.As(err, &pgErr) && pgErr.Field('C') == "23505" && pgErr.Field('n') == "idx_resource_parent_block"
 }
 
 func GetResourceHidden(ctx *echo.Context) error {
@@ -928,11 +932,27 @@ func GetResourceHidden(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
-	row, _, ok := getHiddenAccess(ctx, actorID, sdb.ACCESS_READ, "GetResourceHidden")
-	if !ok {
-		return nil
+	pageID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
-	guard, err := getHiddenGuard(ctx.Request().Context(), row)
+	rctx := ctx.Request().Context()
+	row, err := getHiddenRow(rctx, pageID, ctx.Param("block"))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	guard, err := getHiddenGuard(rctx, row)
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -953,7 +973,7 @@ func PostResourceHidden(ctx *echo.Context) error {
 	if err := ctx.Bind(&body); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
 	}
-	if strings.TrimSpace(body.Block) == "" || body.GuardID == nil {
+	if body.Block == nil || strings.TrimSpace(*body.Block) == "" || body.GuardID == nil {
 		return respond.Error(ctx, http.StatusBadRequest, "block and guard_id required")
 	}
 	if !isHiddenContent(body.Content) {
@@ -970,19 +990,32 @@ func PostResourceHidden(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.GuardID, sdb.OBJECT_TYPE_CLAIM, sdb.ACCESS_WRITE); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	page := db.Resource{ID: pageID}
-	if err := db.Instance().NewSelect().Model(&page).WherePK().Scan(rctx); err != nil || page.ParentID == page.ID || page.Kind == db.RESOURCE_KIND_HIDDEN {
-		if err == nil || errors.Is(err, sql.ErrNoRows) {
+	if err := db.Instance().NewSelect().Model(&page).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	if page.ParentID == page.ID || page.Kind == db.RESOURCE_KIND_HIDDEN {
+		return respond.Error(ctx, http.StatusNotFound, "Not found")
+	}
 	held, err := getHiddenMembership(rctx, page.OwnerID)
+	if errors.Is(err, errNoCampaign) {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
 	if err != nil {
-		if errors.Is(err, errNoCampaign) {
-			return respond.Error(ctx, http.StatusBadRequest, err.Error())
-		}
 		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
@@ -990,28 +1023,18 @@ func PostResourceHidden(ctx *echo.Context) error {
 	if guard == nil {
 		return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the page's campaign")
 	}
-	if !getGuardWriter(ctx, actorID, guard.ID, "PostResourceHidden") {
-		return nil
-	}
-	if _, err := getHiddenRow(rctx, pageID, body.Block); err == nil {
-		return respond.Error(ctx, http.StatusConflict, "the block is already hidden")
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
-		return respond.ErrorInternal(ctx)
-	}
 	w, err := postWriter(rctx, actorID, &page.OwnerID)
 	if err != nil {
-		if errors.Is(err, errNoOwner) {
-			ctx.Logger().Error(err.Error())
-			return respond.ErrorInternal(ctx)
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
 		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	fields, err := getHiddenFields(body.Block, body.Content)
+	fields, err := getHiddenFields(*body.Block, *body.Content)
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
@@ -1024,7 +1047,7 @@ func PostResourceHidden(ctx *echo.Context) error {
 		if _, err := tx.NewInsert().Model(&row).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at", "reader_claim_id").Returning("*").Exec(tctx); err != nil {
 			return err
 		}
-		if err := sdb.Write(tctx, tx, "PostResourceHidden", "create", db.OBJECT_TYPE_RESOURCE, row.ID, row.OwnerID, w.Access.UserClaimID, body.Block); err != nil {
+		if err := sdb.Write(tctx, tx, "PostResourceHidden", "create", db.OBJECT_TYPE_RESOURCE, row.ID, row.OwnerID, w.Access.UserClaimID, *body.Block); err != nil {
 			return err
 		}
 		if err := postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_RESOURCE, row.ID, sdb.ACCESS_MEMBER); err != nil {
@@ -1036,10 +1059,14 @@ func PostResourceHidden(ctx *echo.Context) error {
 		_, err := tx.NewDelete().Model((*db.ResourceUpdate)(nil)).Where("resource_id = ?", pageID).Exec(tctx)
 		return err
 	}); err != nil {
+		if isHiddenTwice(err) {
+			return respond.Error(ctx, http.StatusConflict, "the block is already hidden")
+		}
 		ctx.Logger().Error(fmt.Sprintf("PostResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	return respond.JSON(ctx, http.StatusCreated, getHiddenRecord(row, guard), 1)
+	broker.Post(rctx, broker.ResourceTopic(pageID), broker.KindUpdate, pageID.String(), broker.OpDelete)
+	return respond.JSON(ctx, http.StatusCreated, getHiddenRecord(row, &db.Guard{ID: guard.ID, Name: guard.Name, Description: guard.Description, UserIDs: []uuid.UUID{}}), 1)
 }
 
 func PutResourceHidden(ctx *echo.Context) error {
@@ -1047,18 +1074,56 @@ func PutResourceHidden(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
+	pageID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
 	var body BodyHidden
 	if err := ctx.Bind(&body); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
 	}
-	if len(body.Content) > 0 && !isHiddenContent(body.Content) {
+	if body.Content != nil && !isHiddenContent(body.Content) {
 		return respond.Error(ctx, http.StatusBadRequest, "content must be a block document")
 	}
-	row, ac, ok := getHiddenAccess(ctx, actorID, sdb.ACCESS_WRITE, "PutResourceHidden")
-	if !ok {
-		return nil
-	}
 	rctx := ctx.Request().Context()
+	row, err := getHiddenRow(rctx, pageID, ctx.Param("block"))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_WRITE)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if body.GuardID != nil {
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.GuardID, sdb.OBJECT_TYPE_CLAIM, sdb.ACCESS_WRITE); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			if errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+	}
 	held, err := getHiddenMembership(rctx, row.OwnerID)
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
@@ -1069,20 +1134,20 @@ func PutResourceHidden(ctx *echo.Context) error {
 		if guard = getGuard(held.guards, *body.GuardID); guard == nil {
 			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the page's campaign")
 		}
-		if !getGuardWriter(ctx, actorID, guard.ID, "PutResourceHidden") {
-			return nil
-		}
 	}
 	record := getHiddenRecord(row, nil)
-	if len(body.Content) > 0 {
-		record.Content = body.Content
+	if body.Content != nil {
+		record.Content = *body.Content
 	}
 	if row.Fields, err = getHiddenFields(record.Block, record.Content); err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	w, err := postWriter(rctx, actorID, &row.OwnerID)
 	if err != nil {
-		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
 		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
@@ -1103,13 +1168,12 @@ func PutResourceHidden(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	if guard == nil {
-		if guard, err = getHiddenGuard(rctx, row); err != nil {
-			ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
-			return respond.ErrorInternal(ctx)
-		}
+	answered, err := getHiddenGuard(rctx, row)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
 	}
-	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, guard), 1)
+	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, answered), 1)
 }
 
 func DeleteResourceHidden(ctx *echo.Context) error {
@@ -1117,11 +1181,37 @@ func DeleteResourceHidden(ctx *echo.Context) error {
 	if !ok {
 		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
 	}
-	row, ac, ok := getHiddenAccess(ctx, actorID, sdb.ACCESS_OWNER, "DeleteResourceHidden")
-	if !ok {
-		return nil
+	pageID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
 	rctx := ctx.Request().Context()
+	row, err := getHiddenRow(rctx, pageID, ctx.Param("block"))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, row.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_OWNER)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteResourceHidden: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model(&row).Set("sa_deleted_at = NOW()").WherePK().Exec(tctx); err != nil {
 			return err
@@ -1141,4 +1231,13 @@ func getGuard(guards []db.Guard, id uuid.UUID) *db.Guard {
 		}
 	}
 	return nil
+}
+
+func getResourceKind(ctx context.Context, id uuid.UUID) (string, error) {
+	var kind string
+	err := db.Instance().NewSelect().Model((*db.Resource)(nil)).Column("kind").Where("id = ?", id).Scan(ctx, &kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return kind, err
 }

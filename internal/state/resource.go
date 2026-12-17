@@ -255,7 +255,6 @@ func deleteHidden(ctx *nstate.Context, id string) error {
 	return err
 }
 
-// getHiddenGuardID finds, among the guards of the page's campaign, the guard a record names by its name.
 func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, pageID, name string) (string, error) {
 	data, err := call(ctx, actor, http.MethodGet, "/api/resource/"+pageID, nil)
 	if err != nil {

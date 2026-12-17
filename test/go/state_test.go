@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/db"
+	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/SlyOtis/quillborne/internal/qubo"
 	"github.com/SlyOtis/quillborne/internal/state"
 	"github.com/google/uuid"
@@ -483,7 +485,7 @@ func TestAPinThatStandsForAPageImportsWithThePage(t *testing.T) {
 	t.Fatalf("the map %s-map is not in the export", key)
 }
 
-func TestAnImportedGuardedBlockFindsItsPageAndItsGuardByKey(t *testing.T) {
+func TestAnImportedGuardedBlockFindsItsPageByKeyAndItsGuardByName(t *testing.T) {
 	server := requireStateServer(t, dungeonMaster)
 	key := "state-guard-" + uuid.NewString()[:8]
 	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Guarded","description":"","is_active":true,"player_ids":["` + player.String() + `"],"guards":[{"name":"Elders","description":"","user_ids":[]}]}}`
@@ -516,10 +518,12 @@ func TestAnImportedGuardedBlockFindsItsPageAndItsGuardByKey(t *testing.T) {
 		}
 	}
 	carried := false
+	campaignID := ""
 	for _, line := range server.export(state.GroupCampaign) {
 		if line.Key != key {
 			continue
 		}
+		campaignID = line.ID
 		guards, _ := line.Data["guards"].([]any)
 		if first, _ := firstOf(guards).(map[string]any); first["name"] == "Elders" {
 			carried = true
@@ -532,6 +536,26 @@ func TestAnImportedGuardedBlockFindsItsPageAndItsGuardByKey(t *testing.T) {
 	for _, line := range asPlayer.export(state.GroupHidden) {
 		if line.Key == key+"-g1" {
 			t.Fatalf("a seated player without the guard exports the guarded block")
+		}
+	}
+	_, listed := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetCampaignGuards)
+	guards := make([]db.Guard, 0)
+	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 {
+		t.Fatalf("the imported campaign does not list its one guard: %s", string(listed.Data))
+	}
+	grantGuard(t, guards[0].ID.String(), player)
+	exported := false
+	for _, line := range asPlayer.export(state.GroupHidden) {
+		if line.Key == key+"-g1" {
+			exported = true
+		}
+	}
+	if !exported {
+		t.Fatalf("a holder of the guard does not export the guarded block")
+	}
+	for _, line := range asPlayer.export(state.GroupCampaign) {
+		if guards, _ := line.Data["guards"].([]any); line.Key == key && len(guards) > 0 {
+			t.Fatalf("a player's export of the campaign carries its guards")
 		}
 	}
 }

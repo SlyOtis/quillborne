@@ -594,16 +594,21 @@
     }
   }
 
-  function loadGuarded(block: string) {
-    return getGuardedBlock(recordId, block)
+  const kept = new Set<string>()
+
+  async function loadGuarded(block: string) {
+    const found = await getGuardedBlock(recordId, block)
+    if (found) kept.add(block)
+    return found
   }
 
   async function hideBlocks(block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
-    const stored = await putGuardedBlock(recordId, block, guard, content).catch((reason) => {
+    const stored = await putGuardedBlock(recordId, block, guard, content, kept.has(block)).catch((reason) => {
       fail(reason)
       return false
     })
     if (!stored) return false
+    kept.add(block)
     const guarded = { ...makeBlock('guarded'), id: block }
     const ids = Object.keys(content.blocks)
     setTimeout(() => {
@@ -623,6 +628,7 @@
       fail(reason)
       return null
     })
+    if (content) kept.delete(block)
     if (content) setTimeout(() => putSnapshots((doc) => takeGuarded(doc, block, content)), 0)
     return content
   }
