@@ -53,7 +53,7 @@
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+    background: none;
     cursor: pointer;
     --sigil-d: var(--size-sigil);
     --sigil-tone: var(--metal);
@@ -115,6 +115,7 @@
 
   .dnd-sigil:hover:not(:disabled) {
     color: var(--metal-bright);
+    background: var(--ground-veil);
   }
 
   .dnd-sigil:hover:not(:disabled) :global(svg),
@@ -138,6 +139,7 @@
 
   .dnd-sigil:focus-visible {
     outline: none;
+    background: var(--ground-veil);
     box-shadow: var(--focus-ring);
   }
 </style>

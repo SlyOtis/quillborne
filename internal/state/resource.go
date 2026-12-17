@@ -3,6 +3,7 @@ package state
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 
@@ -12,7 +13,10 @@ import (
 	nstate "github.com/nimling/nimbody/v2/state"
 )
 
-const GroupResource = "resource"
+const (
+	GroupResource = "resource"
+	GroupHidden   = "hidden"
+)
 
 type ResourceData struct {
 	Kind           string          `json:"kind"`
@@ -54,7 +58,7 @@ func exportResources(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[R
 	if err := getRows(ctx, query, db.OBJECT_TYPE_RESOURCE, "resource", &rows, "resource.sa_created_at ASC, resource.id ASC"); err != nil {
 		return nil, err
 	}
-	rows = slices.DeleteFunc(rows, func(row db.Resource) bool { return row.ParentID == row.ID })
+	rows = slices.DeleteFunc(rows, func(row db.Resource) bool { return row.ParentID == row.ID || row.Kind == db.RESOURCE_KIND_HIDDEN })
 	return getRecords(ctx, GroupResource, query, rows, func(row db.Resource) uuid.UUID { return row.ID }, func(row db.Resource) ResourceData {
 		data := ResourceData{
 			Kind:           row.Kind,
@@ -134,4 +138,142 @@ func deleteResource(ctx *nstate.Context, id string) error {
 	}
 	_, err = call(ctx, actor, http.MethodDelete, "/api/resource/"+id, nil)
 	return err
+}
+
+type HiddenData struct {
+	ParentID string          `json:"parent_id"`
+	UserID   string          `json:"user_id"`
+	Block    string          `json:"block"`
+	Guard    string          `json:"guard"`
+	Content  json.RawMessage `json:"content,omitempty"`
+}
+
+func getHiddenGroup() nstate.Group[HiddenData] {
+	return nstate.Group[HiddenData]{
+		Name: GroupHidden,
+		Schema: getSchema(map[string]any{
+			"parent_id": getRef(GroupResource),
+			"user_id":   getOwner("The player who hid it."),
+			"block":     getProperty("string", "The id of the guarded block in its page's document."),
+			"guard":     getProperty("string", "The name of the guard it hides behind, one of the guards of the page's campaign."),
+			"content":   getJSON("The hidden block document."),
+		}, "parent_id", "user_id", "block", "guard"),
+		DependsOn: []string{GroupResource, GroupCampaign},
+		Refs:      map[string]string{"parent_id": GroupResource},
+		Filters:   []string{"owner_id", "user_id"},
+		Export:    exportHidden,
+		Import:    importHidden,
+		Delete:    deleteHidden,
+	}
+}
+
+func exportHidden(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[HiddenData], error) {
+	rows := make([]db.Resource, 0)
+	if err := getRows(ctx, query, db.OBJECT_TYPE_RESOURCE, "resource", &rows, "resource.sa_created_at ASC, resource.id ASC"); err != nil {
+		return nil, err
+	}
+	rows = slices.DeleteFunc(rows, func(row db.Resource) bool { return row.Kind != db.RESOURCE_KIND_HIDDEN })
+	caller, err := getCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	held := make(map[uuid.UUID]db.Hidden, len(rows))
+	for _, row := range rows {
+		fields := struct {
+			Block string `json:"block"`
+		}{}
+		_ = json.Unmarshal(row.Fields, &fields)
+		data, err := call(ctx, caller, http.MethodGet, "/api/resource/"+row.ParentID.String()+"/hidden/"+url.PathEscape(fields.Block), nil)
+		if err != nil {
+			return nil, err
+		}
+		hidden := db.Hidden{}
+		if err := json.Unmarshal(data, &hidden); err != nil {
+			return nil, err
+		}
+		held[row.ID] = hidden
+	}
+	return getRecords(ctx, GroupHidden, query, rows, func(row db.Resource) uuid.UUID { return row.ID }, func(row db.Resource) HiddenData {
+		hidden := held[row.ID]
+		data := HiddenData{ParentID: row.ParentID.String(), UserID: row.UserID.String(), Block: hidden.Block, Content: getRaw(hidden.Content)}
+		if hidden.Guard != nil {
+			data.Guard = hidden.Guard.Name
+		}
+		return data
+	})
+}
+
+func importHidden(ctx *nstate.Context, record nstate.Record[HiddenData]) (string, error) {
+	owner, err := getOptionalID(&record.Data.UserID, "user_id")
+	if err != nil {
+		return "", err
+	}
+	actor, err := getActor(ctx, owner)
+	if err != nil {
+		return "", err
+	}
+	guardID, err := getHiddenGuardID(ctx, actor, record.Data.ParentID, record.Data.Guard)
+	if err != nil {
+		return "", err
+	}
+	body := map[string]any{"guard_id": guardID, "content": record.Data.Content}
+	target, method := "/api/resource/"+record.Data.ParentID+"/hidden", http.MethodPost
+	if record.ID != "" {
+		target, method = target+"/"+url.PathEscape(record.Data.Block), http.MethodPut
+	} else {
+		body["block"] = record.Data.Block
+	}
+	data, err := call(ctx, actor, method, target, body)
+	if err != nil {
+		return "", err
+	}
+	id, err := getID(data)
+	if err != nil {
+		return "", err
+	}
+	return id.String(), putKey(ctx.Request().Context(), GroupHidden, record.Key, id)
+}
+
+func deleteHidden(ctx *nstate.Context, id string) error {
+	actor, err := getCaller(ctx)
+	if err != nil {
+		return err
+	}
+	rowID, err := uuid.Parse(id)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "id invalid")
+	}
+	row := db.Resource{ID: rowID}
+	if err := db.Instance().NewSelect().Model(&row).WherePK().Where("kind = ?", db.RESOURCE_KIND_HIDDEN).Scan(ctx.Request().Context()); err != nil {
+		return echo.NewHTTPError(http.StatusNotFound, "Not found")
+	}
+	fields := struct {
+		Block string `json:"block"`
+	}{}
+	_ = json.Unmarshal(row.Fields, &fields)
+	_, err = call(ctx, actor, http.MethodDelete, "/api/resource/"+row.ParentID.String()+"/hidden/"+url.PathEscape(fields.Block), nil)
+	return err
+}
+
+func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, pageID, name string) (string, error) {
+	data, err := call(ctx, actor, http.MethodGet, "/api/resource/"+pageID, nil)
+	if err != nil {
+		return "", err
+	}
+	page := struct {
+		OwnerID string `json:"owner_id"`
+	}{}
+	if err := json.Unmarshal(data, &page); err != nil {
+		return "", err
+	}
+	guards, err := getCampaignGuards(ctx, actor, page.OwnerID)
+	if err != nil {
+		return "", err
+	}
+	for _, guard := range guards {
+		if guard.Name == name {
+			return guard.ID.String(), nil
+		}
+	}
+	return "", echo.NewHTTPError(http.StatusUnprocessableEntity, "the page's campaign has no guard named "+name)
 }
