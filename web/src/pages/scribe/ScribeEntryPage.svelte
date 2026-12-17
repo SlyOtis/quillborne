@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { getAssets, getAssetTab, postFile } from '$lib/api'
+  import { getAssets, getAssetTab, getResources, postFile } from '$lib/api'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import { holds } from '$lib/access'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader } from '@nimling/marblocks/svelte'
-  import { createPoll, getGuardedBlock, slashCommands } from '$lib/blocks'
+  import { createPoll, getGuardedBlock, setBlockHost, slashCommands } from '$lib/blocks'
   import { putOne, type Resource } from '$lib/resources'
   import { postNotice } from '$lib/stores/ui.store'
   import MediaDialog from '$components/MediaDialog.svelte'
@@ -40,6 +42,27 @@
       scribe.table.saving = false
     }
   }
+
+  let writable = $state(false)
+  const openId = $derived(scribe.open?.id ?? '')
+
+  $effect(() => {
+    const id = openId
+    const owner = scribe.owner
+    writable = false
+    if (!id || !owner) return
+    getResources<{ id: string; access?: AccessClaim }>(owner, 'entries', true).then(
+      (rows) => (writable = holds(rows.find((row) => row.id === id)?.access, 'write')),
+      (reason) => postNotice(reason instanceof Error ? reason.message : String(reason))
+    )
+  })
+
+  setBlockHost({
+    get writable() {
+      return writable
+    },
+    write
+  })
 
   function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))

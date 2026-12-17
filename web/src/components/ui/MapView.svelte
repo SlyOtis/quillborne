@@ -2,7 +2,7 @@
   import type { MarBlock } from '@nimling/marblocks/core'
   import { readerContext, type BlockReaderContext } from '@nimling/marblocks/svelte'
   import type { CampaignMap, MapMarker, MapMarkerKind } from '$lib/api/types'
-  import { putQuery } from '$lib/navigation'
+  import { getBlockHost } from '$lib/blocks'
   import MapCanvas from '$components/campaign/MapCanvas.svelte'
   import Field from './Field.svelte'
   import MapTools from './MapTools.svelte'
@@ -48,13 +48,17 @@
     updated_at: ''
   })
 
-  const writable = $derived(Boolean(updateAttributes))
+  const host = getBlockHost()
+  const writable = $derived(Boolean(updateAttributes) || Boolean(reader && host?.writable))
   let placing = $state<MapMarkerKind | null>(null)
   let editing = $state<string | null>(null)
   const marker = $derived(chart.markers.find((one) => one.id === editing) ?? null)
 
   function putMarkers(markers: MapMarker[]) {
-    updateAttributes?.({ markers })
+    if (updateAttributes) return updateAttributes({ markers })
+    if (!reader || !host) return
+    reader.update(id, { markers })
+    host.write(JSON.stringify(reader.doc))
   }
 
   function place(x: number, y: number) {
@@ -66,13 +70,13 @@
   }
 
   function follow(marker: MapMarker) {
-    if (writable) {
-      editing = marker.id
-      putQuery({ tools: id })
-      return
-    }
     const name = marker.title.replace(/\s+/g, '')
     reader?.openMention({ id: name, type: '', href: name })
+  }
+
+  function select(marker: MapMarker) {
+    if (!writable) return follow(marker)
+    editing = marker.id
   }
 
   function commit(event: Event) {
@@ -89,7 +93,7 @@
         canEdit={writable}
         {placing}
         onPlace={place}
-        onSelect={follow}
+        onSelect={select}
         onOpen={follow}
         inline
       />
@@ -97,7 +101,7 @@
         <MapTools
           {id}
           pins
-          count={chart.markers.length}
+          markers={chart.markers}
           {placing}
           {marker}
           onkind={(kind) => (placing = placing === kind ? null : kind)}
@@ -108,6 +112,7 @@
             editing = null
           }}
           onclose={() => (editing = null)}
+          onpin={(pinId) => (editing = pinId)}
         />
       {/if}
       {#if label}<figcaption>{label}</figcaption>{/if}
