@@ -927,10 +927,9 @@ describe('the statistics an entry keeps', () => {
     expect(getCountedEntry(once, { roll: 1, healing: 5, click: 2 }, later)).toEqual({ ...once, roll_count: 2, healing_total: 5, click_count: 2 })
   })
 
-  it('writes the quiet line as the last use and the count, or that it is not used yet', () => {
+  it('writes the quiet line as the last use alone, the count kept for the detail, or that it is not used yet', () => {
     expect(getUseLine(bless)).toBe('Not used yet')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11.12.2026 14:30 · 3 uses')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 1 })).toBe('Last used 11.12.2026 14:30 · 1 use')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11.12.2026 14:30')
   })
 
   it('lists only the statistics an entry holds in its detail', () => {

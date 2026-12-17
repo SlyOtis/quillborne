@@ -7,6 +7,7 @@
     getFeatLeft,
     getHeld,
     getSpellCasting,
+    getStatisticLines,
     getUseLine,
     isActionReady,
     postCast,
@@ -68,6 +69,7 @@
   const sign = (value: number) => `${value >= 0 ? '+' : ''}${value}`
   const renderDice = (damage: Damage) => `${damage.amount}d${damage.dice}${damage.bonus ? `${damage.bonus > 0 ? '+' : ''}${damage.bonus}` : ''}`
 
+  let statted = $state<Record<string, boolean>>({})
   const held = $derived(getHeld($info, now))
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
 
@@ -204,7 +206,12 @@
             {/if}
             {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
             {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
-            {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
+            {#if row.counts}
+                <button type="button" class="dnd-attack-stamp" aria-expanded={statted[row.id] === true} title="Show every count kept for {row.action.name}" onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts)}</button>
+                <div class="dnd-unfold" class:dnd-unfold-open={statted[row.id] === true} inert={statted[row.id] !== true}>
+                    <dl class="dnd-facts">{#each getStatisticLines(row.counts) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+                </div>
+            {/if}
         </li>
     {/each}
 </ul>
@@ -336,9 +343,19 @@
     }
 
     .dnd-attack-stamp {
+        align-self: flex-end;
         margin-block-start: auto;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
         font-size: var(--text-xs);
         color: var(--ink-faint);
-        text-align: end;
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .dnd-attack-stamp:hover {
+        color: var(--ink);
     }
 </style>

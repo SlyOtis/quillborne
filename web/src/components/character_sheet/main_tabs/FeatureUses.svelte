@@ -1,7 +1,7 @@
 <script lang="ts">
   import type {Feat, FeatOption} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {counted, getFeatLeft, getUseLine, postFeatureUse, putFeatureSpent} from "$lib/engine";
+  import {counted, getFeatLeft, getStatisticLines, getUseLine, postFeatureUse, putFeatureSpent} from "$lib/engine";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
@@ -28,6 +28,7 @@
   const shared = $derived((uses.options ?? []).filter(one => one.max === undefined))
   const own = $derived((uses.options ?? []).filter(one => one.max !== undefined))
   const left = $derived(getFeatLeft($feats, feat))
+  let statted = $state(false)
 </script>
 
 {#snippet use(option?: FeatOption)}
@@ -84,7 +85,10 @@
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
-    <span class="dnd-uses-stamp">{getUseLine(feat)}</span>
+    <button type="button" class="dnd-uses-stamp" aria-expanded={statted} title="Show every count kept for {feat.title}" onclick={() => (statted = !statted)}>{getUseLine(feat)}</button>
+    <div class="dnd-unfold" class:dnd-unfold-open={statted} inert={!statted}>
+        <dl class="dnd-facts">{#each getStatisticLines(feat) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+    </div>
 </li>
 {/if}
 
@@ -154,10 +158,20 @@
     }
 
     .dnd-uses-stamp {
+        align-self: flex-end;
         margin-block-start: auto;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
         font-size: var(--text-xs);
         color: var(--ink-faint);
-        text-align: end;
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .dnd-uses-stamp:hover {
+        color: var(--ink);
     }
 
     .dnd-uses-text {

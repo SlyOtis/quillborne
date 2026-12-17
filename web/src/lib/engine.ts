@@ -772,8 +772,7 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
 /** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
 export function getUseLine(entry: Statistics): string {
   if (!entry.last_used_at) return 'Not used yet';
-  const uses = entry.use_count ?? 0;
-  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return `Last used ${getDateTimeText(entry.last_used_at)}`;
 }
 
 /** The statistics of an entry as the lines of its detail, each one it holds. */
