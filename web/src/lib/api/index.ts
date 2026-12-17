@@ -512,8 +512,8 @@ function getOwnerQuery(owner: Owner, kind: string): Record<string, string> {
   return owner.at === 'campaign' ? { kind, owner_id: owner.id } : { kind, user_id: owner.id }
 }
 
-export async function getResources<T extends Row>(owner: Owner, kind: string): Promise<T[]> {
-  const entries = await apiGet<T[]>(path('resource', getOwnerQuery(owner, kind)))
+export async function getResources<T extends Row>(owner: Owner, kind: string, access = false): Promise<T[]> {
+  const entries = await apiGet<T[]>(path('resource', { ...getOwnerQuery(owner, kind), with: access ? 'access' : undefined }))
   return entries.sort((a, b) =>
     String((a as Record<string, unknown>).title ?? (a as Record<string, unknown>).name ?? '').localeCompare(
       String((b as Record<string, unknown>).title ?? (b as Record<string, unknown>).name ?? '')
