@@ -33,6 +33,7 @@
     getSpellCasting,
     getStatisticLines,
     getUseLine,
+    getUseTitle,
     isActionReady,
     postCast,
     postSaveCall,
@@ -242,7 +243,7 @@
 
 {#snippet stamp(row: Attack)}
     {#if row.counts}
-        <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
+        <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getUseTitle(row.counts)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
         <div inert={statted[row.id] !== true} use:collapse={{ open: statted[row.id] === true }}>
             <dl class="dnd-facts">{#each getStatisticLines(row.counts, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
         </div>

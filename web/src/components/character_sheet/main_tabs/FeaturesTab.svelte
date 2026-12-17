@@ -181,7 +181,7 @@
 {#snippet body(feat: Feat)}
   <div class="dnd-features-text">
     <Marked content={feat.description} />
-    <span class="dnd-features-book">Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
+    <span class="dnd-features-book" title="From the {getTitled(feat.source).toLowerCase()}{feat.level ? `, gained at level ${feat.level}` : ''}{feat.book ? `, printed in ${feat.book}` : ''}">Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
     {#if feat.uses && feat.uses.max > 0}
       <FeatureUses {feat} view="uses" />
     {/if}

@@ -11,7 +11,7 @@
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSlots, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, getUseTitle, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSlots, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -508,7 +508,7 @@
         <span class="spell-quiet">{getQuiet(row.casting_time, row.range_area, row.duration)}</span>
     {/if}
     <span class="spell-foot">
-        <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
+        <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={getUseTitle(spell)} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
         <div inert={statted[spell.id] !== true} use:collapse={{ open: statted[spell.id] === true }}>
             <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
         </div>
