@@ -1,6 +1,6 @@
-import { createClient, type Client } from '@nimling/nimquery/svelte'
+import { createClient, createQueryClient, type Client } from '@nimling/nimquery/svelte'
 import { configureEdge, csrfHeader, EDGE_MODE_BFF, guardedFetch, handleUnauthenticated } from '@nimling/samna-auth-middleware'
-import { operations, type Paths } from './paths.gen'
+import { entities, operations, type EntityTypes, type Paths } from './paths.gen'
 import type { SamnaUser, StreamEvent } from './types'
 
 export class ApiError extends Error {
@@ -34,9 +34,10 @@ export function getSessionId(): string {
 
 let client: Client<Paths> | null = null
 
-/** The client nimquery generates from the service's spec: every call carries the session cookie, a write carries the middleware's CSRF header, and only a 401 starts the middleware's login. */
+/** The client nimquery generates from the service's spec: every call carries the session cookie, a write carries the middleware's CSRF header, and only a 401 starts the middleware's login; a write that succeeds refetches every read the query cache holds on screen. */
 export function getApi(): Client<Paths> {
-  client ??= createClient<Paths>({
+  if (client) return client
+  const held = createClient<Paths>({
     baseURL: location.origin,
     credentials: 'include',
     operations,
@@ -46,7 +47,25 @@ export function getApi(): Client<Paths> {
       if (response.status === 401) handleUnauthenticated(location.pathname + location.search)
     }
   })
+  client = { ...held, post: getRefetching(held.post), put: getRefetching(held.put), patch: getRefetching(held.patch), delete: getRefetching(held.delete) }
   return client
+}
+
+/** A write that refetches the reads on screen once it succeeds, as a mutation of the query runtime does. */
+function getRefetching<F extends (...args: never[]) => Promise<{ error: unknown }>>(write: F): F {
+  return (async (...args: Parameters<F>) => {
+    const answer = await write(...args)
+    if (!answer.error) queries?.invalidate()
+    return answer
+  }) as F
+}
+
+let queries: ReturnType<typeof createQueryClient<Paths, EntityTypes>> | null = null
+
+/** The query cache over the client: a read is shared by every component that asks for it, refetched when it goes stale, after a write the app makes, and when the stream says its rows changed. */
+export function getQueries() {
+  queries ??= createQueryClient<Paths, EntityTypes>(getApi(), operations, { entities })
+  return queries
 }
 
 type Answer = { data: unknown; error: null } | { data: null; error: { status: number | null; message: string } }
@@ -130,6 +149,28 @@ function deleteTopic(held: Stream, topic: string): void {
   putTopicFollow(held.id, topic, 'DELETE').catch((error: unknown) => console.error(`${topic} was not left:`, error))
 }
 
+/** Puts a watcher on a topic of the one stream, following the topic when it is the first, and answers what takes it off again, leaving the topic and closing the stream with the last. */
+function putWatcher(topic: string, watcher: Watcher): { heard: Map<string, StreamEvent[]>; stop: () => void } {
+  const held = getSource()
+  const watched = held.topics.get(topic) ?? { watchers: new Set<Watcher>(), heard: new Map<string, StreamEvent[]>() }
+  if (!held.topics.has(topic)) {
+    held.topics.set(topic, watched)
+    if (held.id) putTopic(held, topic)
+  }
+  watched.watchers.add(watcher)
+
+  const stop = () => {
+    watched.watchers.delete(watcher)
+    if (watched.watchers.size > 0) return
+    held.topics.delete(topic)
+    deleteTopic(held, topic)
+    if (held.topics.size > 0) return
+    held.source.close()
+    if (stream === held) stream = null
+  }
+  return { heard: watched.heard, stop }
+}
+
 export function getStream<T>(
   topic: string,
   kind: string,
@@ -141,9 +182,7 @@ export function getStream<T>(
   let last = ''
   let running = false
   let again = false
-
-  const held = getSource()
-  const watched = held.topics.get(topic) ?? { watchers: new Set<Watcher>(), heard: new Map<string, StreamEvent[]>() }
+  let heard = new Map<string, StreamEvent[]>()
 
   const refresh = async () => {
     if (closed) return
@@ -153,7 +192,7 @@ export function getStream<T>(
     }
     running = true
     try {
-      const value = await load(watched.heard.get(kind) ?? [])
+      const value = await load(heard.get(kind) ?? [])
       const seen = JSON.stringify(value)
       if (!closed && seen !== last) {
         last = seen
@@ -169,22 +208,23 @@ export function getStream<T>(
     }
   }
 
-  const watcher: Watcher = { kind, refresh: () => void refresh(), fail: (error) => !closed && onError?.(error) }
-  if (!held.topics.has(topic)) {
-    held.topics.set(topic, watched)
-    if (held.id) putTopic(held, topic)
-  }
-  watched.watchers.add(watcher)
+  const watching = putWatcher(topic, { kind, refresh: () => void refresh(), fail: (error) => !closed && onError?.(error) })
+  heard = watching.heard
   void refresh()
 
   return () => {
     closed = true
-    watched.watchers.delete(watcher)
-    if (watched.watchers.size > 0) return
-    held.topics.delete(topic)
-    deleteTopic(held, topic)
-    if (held.topics.size > 0) return
-    held.source.close()
-    if (stream === held) stream = null
+    watching.stop()
   }
+}
+
+/** Follows a topic on the one stream and refetches every cached read of the path, for these path params, on each event of its kind and when the topic is answered. */
+export function getQueryStream(topic: string, kind: string, path: keyof Paths, params: Record<string, string> = {}): () => void {
+  const named = Object.keys(params).length > 0 ? ` ${JSON.stringify(Object.fromEntries(Object.entries(params).sort()))}` : ''
+  const read = `get ${path}${named}`
+  const refresh = () => {
+    const queries = getQueries()
+    for (const { key } of queries.inspect().queries) if (key === read || key.startsWith(`${read} `)) queries.invalidate(key)
+  }
+  return putWatcher(topic, { kind, refresh, fail: (error) => console.error(`${topic} is not followed:`, error) }).stop
 }
