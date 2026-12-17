@@ -1261,6 +1261,7 @@
 
     .tray-foot {
         display: grid;
+        flex: 1 1 100%;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
         gap: var(--space-2);
     }
