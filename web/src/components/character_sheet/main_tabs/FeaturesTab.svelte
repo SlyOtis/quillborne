@@ -6,12 +6,13 @@
   import type {Feat} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {getSkillId} from "$lib/rules/sheet";
-  import {putQuery, query} from "$lib/navigation";
+  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
   import FeatureUses from "./FeatureUses.svelte";
   import {getFeatLeft, getStatisticLines, postFeatureUse, putFeatureBook} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
+  import Term from "$components/ui/Term.svelte";
   import Dropdown, {type DropdownOption} from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
@@ -55,6 +56,7 @@
   const order = $derived($query.get('featureSort') ?? '')
   const recovers = $derived($query.get('featureRecovers') ?? '')
   const table = $derived($query.get('layout') === 'table')
+  const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
   let booking = $state('')
 
@@ -69,6 +71,9 @@
   }
   const getKind = (feat: Feat) => feat.action ? TYPES[feat.action] : 'Passive'
   const getUsed = (feat: Feat) => feat.last_used_at ? Date.parse(feat.last_used_at) : 0
+  const getTerms = (feat: Feat) => [getKind(feat), feat.uses ? getRecharge(feat.uses.recharge) : ''].filter(Boolean)
+
+  const putTerm = (term: string) => putQueryTerm('featureTerm', term)
 
   const orderFeats = $derived([...$feats].sort((a, b) => {
     if (order === 'name') return a.title.localeCompare(b.title)
@@ -91,6 +96,7 @@
     if (filter === LIMITED && !feat.uses) return false
     if (filter && filter !== PASSIVE && filter !== LIMITED && feat.action !== filter) return false
     if (recovers && getRecovery(feat) !== recovers) return false
+    if (!chosen.every((term) => getTerms(feat).includes(term))) return false
     const wanted = asked.trim().toLowerCase()
     return !wanted || [feat.title, feat.description, feat.source, feat.book].some((text) => text?.toLowerCase().includes(wanted))
   }))
@@ -181,11 +187,6 @@
 
 {#snippet body(feat: Feat)}
   <div class="dnd-features-text">
-    <span class="dnd-features-tags">
-      <Chip still>{getKind(feat)}</Chip>
-      {#if feat.uses}<Chip still>{getRecharge(feat.uses.recharge)}</Chip>{/if}
-      <Chip still>Level {feat.level}</Chip>
-    </span>
     <Marked content={feat.description} />
     <span class="dnd-features-book">
       {#if booking === feat.id}
@@ -200,6 +201,9 @@
     {#if feat.uses && feat.uses.max > 0}
       <FeatureUses {feat} view="uses" />
     {/if}
+    <span class="dnd-features-terms">
+      {#each getTerms(feat) as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} tone={at === 0 && feat.action ? 'metal' : 'ink'} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+    </span>
     {#if getStatisticLines(feat).length}
       <dl class="dnd-facts dnd-features-counts">
         {#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd class="dnd-when" title={getWhenTitle(line.at ?? '', $clock)}>{line.value}</dd>{/each}
@@ -266,6 +270,14 @@
                 <Chip on={filter === one.id} onclick={() => putQuery({featureKind: filter === one.id ? null : one.id})}>{one.title}</Chip>
             {/each}
         </span>
+        {#if chosen.length}
+            <span class="dnd-features-kinds" role="group" aria-label="Showing only">
+                <span class="dnd-label dnd-features-word">Showing</span>
+                {#each chosen as term (term)}
+                    <Chip on>{term}{#snippet action()}<IconBtn title="Stop showing only {term}" onclick={() => putTerm(term)}><Glyph name="close" /></IconBtn>{/snippet}</Chip>
+                {/each}
+            </span>
+        {/if}
         <span class="dnd-features-kinds" role="group" aria-label="Recovers">
             <span class="dnd-label dnd-features-word">Recovers</span>
             <Chip on={!recovers} onclick={() => putQuery({featureRecovers: null})}>All</Chip>
@@ -396,10 +408,11 @@
         color: var(--ink-dim);
     }
 
-    .dnd-features-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
+    .dnd-features-terms {
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
     }
 
     .dnd-features-counts {

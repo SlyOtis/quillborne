@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  import type {Feat as Feature} from "$lib/character.types";
+  import type {RuleSystem} from "$lib/rules/spec.types";
+  import {ACTION_TYPES} from "./ActionAttack.svelte";
+
+  /** The short-hand terms a limited use is told by at its card's foot: its action type, then when it recovers. */
+  export function getLimitedTerms(feat: Feature, system: RuleSystem | null | undefined): string[] {
+    return [feat.action ? ACTION_TYPES[feat.action] : '', system?.recharges?.find(one => one.id === feat.uses?.recharge)?.title ?? feat.uses?.recharge ?? ''].filter(Boolean)
+  }
+</script>
+
 <script lang="ts">
   import { clock, getWhenTitle } from "$lib/dates";
   import type {Feat, FeatOption} from "$lib/character.types";
@@ -7,7 +18,8 @@
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import Marked from "$components/Marked.svelte";
-  import Chip from "$components/ui/Chip.svelte";
+  import Term from "$components/ui/Term.svelte";
+  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Pool from "$components/ui/Pool.svelte";
@@ -22,14 +34,15 @@
   const {feats} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  const TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
-
   const uses = $derived(feat.uses!)
-  const recharge = $derived($rules.system?.recharges?.find(one => one.id === uses.recharge)?.title ?? uses.recharge)
+  const terms = $derived(getLimitedTerms(feat, $rules.system))
+  const chosen = $derived(getQueryTerms($query, 'actionTerm'))
   const shared = $derived((uses.options ?? []).filter(one => one.max === undefined))
   const own = $derived((uses.options ?? []).filter(one => one.max !== undefined))
   const left = $derived(getFeatLeft($feats, feat))
   let statted = $state(false)
+
+  const putTerm = (term: string) => putQueryTerm('actionTerm', term)
 </script>
 
 {#snippet use(option?: FeatOption)}
@@ -78,13 +91,14 @@
             </span>
         {/if}
     </span>
-    <span class="dnd-uses-tags">
-        {#if feat.action}<Chip still on>{TYPES[feat.action]}</Chip>{/if}
-        {#if recharge}<Chip still>{recharge}</Chip>{/if}
-    </span>
     {@render spend()}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
+    {/if}
+    {#if terms.length}
+        <span class="dnd-uses-terms">
+            {#each terms as term, at (term)}{#if at > 0}<span aria-hidden="true"> · </span>{/if}<Term label={term} tone={at === 0 && feat.action ? 'metal' : 'ink'} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+        </span>
     {/if}
     <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={getWhenTitle(feat.last_used_at ?? '', $clock)} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
     <div class="dnd-unfold" class:dnd-unfold-open={statted} inert={!statted}>
@@ -135,11 +149,11 @@
         color: var(--ink);
     }
 
-    .dnd-uses-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
+    .dnd-uses-terms {
         min-width: 0;
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
     }
 
     .dnd-uses-row {

@@ -1,3 +1,25 @@
+<script lang="ts" module>
+  import type {CharacterAction as Act, CharacterSpell} from "$lib/character.types";
+  import type {RuleSystem} from "$lib/rules/spec.types";
+
+  export const ACTION_TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
+
+  /** The short-hand terms an attack is told by at its card's foot, the action type first: its type, at will, its range, its damage types, and to hit or the save. */
+  export function getAttackTerms(action: Act, spells: CharacterSpell[], system: RuleSystem | null | undefined): string[] {
+    const spell = action.spellId ? spells.find(one => one.id === action.spellId) : undefined
+    const save = action.save?.type ?? spell?.save
+    const far = Boolean(action.range && action.range.max > action.range.normal)
+    const reach = action.range ? (far ? `${action.range.normal}/${action.range.max} ft` : `${action.range.normal} ft`) : ''
+    return [
+      ACTION_TYPES[action.type],
+      action.atWill ? 'At will' : '',
+      reach,
+      ...new Set([...(action.damage ?? []), ...(action.alternate?.damage ?? [])].map(damage => damage.type).filter(Boolean)),
+      save ? `${system?.attributes.find(one => one.id === save)?.short ?? save.toUpperCase()} save` : 'To hit'
+    ].filter(Boolean)
+  }
+</script>
+
 <script lang="ts">
   import { clock, getWhenTitle } from "$lib/dates";
   import type {CharacterAction, Damage} from "$lib/character.types";
@@ -28,7 +50,8 @@
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
-  import Chip from "$components/ui/Chip.svelte";
+  import Term from "$components/ui/Term.svelte";
+  import {getQueryTerms, putQuery, putQueryTerm, query} from "$lib/navigation";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -43,8 +66,6 @@
   const {inventory, info, spells, feats} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  const TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
-
   type Hurt = {damage: Damage, name: string, label: string, title: string}
 
   type Attack = {
@@ -52,8 +73,7 @@
     action: CharacterAction
     kind: string
     glyph: GlyphName
-    range: string
-    kinds: string[]
+    terms: string[]
     notes: string
     toHit: number
     save?: {dc: number, word: string}
@@ -71,6 +91,7 @@
   const sign = (value: number) => `${value >= 0 ? '+' : ''}${value}`
   const renderDice = (damage: Damage) => `${damage.amount}d${damage.dice}${damage.bonus ? `${damage.bonus > 0 ? '+' : ''}${damage.bonus}` : ''}`
 
+  const chosen = $derived(getQueryTerms($query, 'actionTerm'))
   let statted = $state<Record<string, boolean>>({})
   const held = $derived(getHeld($info, now))
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
@@ -85,8 +106,6 @@
     const spent = (system?.items?.categories?.find(one => one.id === spends)?.title ?? spends).toLowerCase()
     const ready = isActionReady(action, held)
     const save = action.save ?? (spell?.save ? {dc: casting?.saveDc ?? 0, type: spell.save} : undefined)
-    const far = Boolean(action.range && action.range.max > action.range.normal)
-    const reach = action.range ? (far ? `${action.range.normal}/${action.range.max} ft` : `${action.range.normal} ft`) : ''
     const category = weapon && system?.items?.weaponCategories?.find(one => one.id === weapon.properties?.weapon)?.title
     const leveled = spell && spell.level > 0 ? spell : undefined
     const feat = leveled?.feature ? $feats.find(one => one.id === leveled.feature) : undefined
@@ -96,8 +115,7 @@
       action,
       kind: weapon ? `${action.description === 'Ranged attack' ? 'Ranged' : 'Melee'} Weapon` : spell ? 'Spell' : action.description ?? '',
       glyph: weapon ? 'weapon' : spell ? 'sparkles' : 'bolt',
-      range: reach,
-      kinds: [...new Set((action.damage ?? []).map(damage => damage.type).filter(Boolean))],
+      terms: getAttackTerms(action, $spells, system),
       notes: [...(action.properties ?? []), category ?? ''].filter(Boolean).join(', '),
       toHit: casting && spell?.attack ? casting.attack : action.toHit ?? 0,
       save: save ? {dc: save.dc, word: system?.attributes.find(one => one.id === save.type)?.short ?? save.type.toUpperCase()} : undefined,
@@ -119,7 +137,9 @@
         free: feat ? {title: feat.title, left: getFeatLeft($feats, feat)} : undefined
       }
     }
-  }).sort((a, b) => (b.counts?.last_used_at ?? '').localeCompare(a.counts?.last_used_at ?? '')))
+  }).filter(row => chosen.every(term => row.terms.includes(term))).sort((a, b) => (b.counts?.last_used_at ?? '').localeCompare(a.counts?.last_used_at ?? '')))
+
+  const putTerm = (term: string) => putQueryTerm('actionTerm', term)
 
   async function rollToHit(row: Attack) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
@@ -190,24 +210,22 @@
                     {@render used(row)}
                 </span>
             </span>
-            <span class="dnd-attack-tags">
-                <Chip still on>{TYPES[row.action.type]}{row.action.atWill ? ' · At will' : ''}</Chip>
-                {#if row.range}<Chip still>{row.range}</Chip>{/if}
-                {#each row.kinds as kind (kind)}<Chip still>{kind}</Chip>{/each}
-                {#if $superCrits.includes(row.action.name)}<Chip still on glyph="bolt">Super crit</Chip>{/if}
-            </span>
             <span class="dnd-attack-figure" class:dry={row.dry}>
                 {#if row.save}
                     <b>{row.save.dc}</b><small>DC, {row.save.word} save</small>
                 {:else}
                     <b>{sign(row.toHit)}</b><small>to hit</small>
                 {/if}
+                {#if $superCrits.includes(row.action.name)}<small class="dnd-attack-crit"><Glyph name="bolt" />Super crit</small>{/if}
             </span>
             {#if row.hurts.length}
                 <span class="dnd-attack-damage" class:dry={row.dry}>{row.hurts.map(hurt => hurt.title).join(' or ')}</span>
             {/if}
             {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
             {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
+            <span class="dnd-attack-terms">
+                {#each row.terms as term, at (term)}{#if at > 0}<span class="dnd-attack-dot" aria-hidden="true"> · </span>{/if}<Term label={term} tone={at === 0 ? 'metal' : 'ink'} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
+            </span>
             {#if row.counts}
                 <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
                 <div class="dnd-unfold" class:dnd-unfold-open={statted[row.id] === true} inert={statted[row.id] !== true}>
@@ -308,11 +326,18 @@
         block-size: 2.25rem;
     }
 
-    .dnd-attack-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
+    .dnd-attack-terms {
         min-width: 0;
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
+    }
+
+    .dnd-attack-crit {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        color: var(--metal-bright);
     }
 
     .dnd-attack-figure {
