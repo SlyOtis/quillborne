@@ -575,7 +575,12 @@ const SENT_MAX = 100;
 
 /** The lines a player has sent from the composer on this device, oldest first. */
 export function getSentLines(userId: string): string[] {
-  const held = JSON.parse(localStorage.getItem(`chat_sent:${userId}`) || '[]');
+  let held: unknown;
+  try {
+    held = JSON.parse(localStorage.getItem(`chat_sent:${userId}`) || '[]');
+  } catch {
+    return [];
+  }
   return Array.isArray(held) ? held.filter((line): line is string => typeof line === 'string') : [];
 }
 

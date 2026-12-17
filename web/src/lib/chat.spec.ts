@@ -809,11 +809,35 @@ describe('the lines a player sent from the composer', () => {
     expect(getSentLines('history-b')).toEqual(['Elsewhere'])
   })
 
+  it('keeps no blank line in a player\'s history', () => {
+    putSentLine('history-blank', 'Ready')
+    putSentLine('history-blank', '  ')
+
+    expect(getSentLines('history-blank')).toEqual(['Ready'])
+  })
+
+  it('keeps only a player\'s last hundred sent lines', () => {
+    for (let at = 0; at < 101; at++) putSentLine('history-full', `line ${at}`)
+
+    const held = getSentLines('history-full')
+    expect(held).toHaveLength(100)
+    expect(held[0]).toBe('line 1')
+  })
+
+  it('reads a stored history that is not a list of lines as no history', () => {
+    localStorage.setItem('chat_sent:history-odd', '{"line":1}')
+    localStorage.setItem('chat_sent:history-torn', 'not json')
+
+    expect(getSentLines('history-odd')).toEqual([])
+    expect(getSentLines('history-torn')).toEqual([])
+  })
+
   it('walks up to the oldest line and down back to the draft, never past either end', () => {
     expect(getRecallAt(2, 2, -1)).toBe(1)
     expect(getRecallAt(2, 0, -1)).toBe(0)
     expect(getRecallAt(2, 1, 1)).toBe(2)
     expect(getRecallAt(2, 2, 1)).toBe(2)
+    expect(getRecallAt(0, 0, -1)).toBe(0)
   })
 })
 
@@ -836,5 +860,15 @@ describe('the edits of the composer input', () => {
   it('clears what could be redone once a new edit is made', () => {
     const back = getInputEdit(putInputEdit({ past: [], future: [] }, 'one'), 'two', true)
     expect(putInputEdit(back!.edits, 'one').future).toEqual([])
+  })
+
+  it('records an unchanged text as one edit, not two', () => {
+    const edits = putInputEdit(putInputEdit({ past: [], future: [] }, 'same'), 'same')
+
+    expect(edits.past).toEqual(['same'])
+  })
+
+  it('redoes nothing when nothing was undone', () => {
+    expect(getInputEdit({ past: ['a'], future: [] }, 'b', false)).toBeNull()
   })
 })
