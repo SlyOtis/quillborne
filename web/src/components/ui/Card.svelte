@@ -256,8 +256,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'medallion body';
     align-items: center;
-    column-gap: var(--space-4);
-    padding: var(--space-4);
+    column-gap: var(--space-2);
+    padding: var(--space-3);
   }
 
   .dnd-card-tile {
