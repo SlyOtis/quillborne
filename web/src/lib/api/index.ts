@@ -148,6 +148,18 @@ export function getCampaignId(row: { owner_id?: string }, profile: Profile | nul
   return profile && row.owner_id && row.owner_id !== profile.owner_id ? row.owner_id : null
 }
 
+/** The campaign a reader reaches a page through, of the campaigns the reader's own list answers: the page's own campaign for its members, else a campaign it is shared into that the reader sits at; null when neither, and the page opens outside any campaign. */
+export function getReachedCampaignId(row: { owner_id?: string; share_campaigns?: string[] }, campaigns: readonly { id: string }[]): string | null {
+  const held = new Set(campaigns.map((one) => one.id))
+  if (row.owner_id && held.has(row.owner_id)) return row.owner_id
+  return row.share_campaigns?.find((id) => held.has(id)) ?? null
+}
+
+/** Whether the campaign a path names holds the page: it owns it or the page is shared into it. Who may read either is the api's answer to the two reads, never this. */
+export function isCampaignPage(row: { owner_id?: string; share_campaigns?: string[] }, campaignId: string): boolean {
+  return row.owner_id === campaignId || Boolean(row.share_campaigns?.includes(campaignId))
+}
+
 export type DerivedMetadata = Pick<CharacterMetadata, 'name' | 'level' | 'class' | 'race' | 'status'>
 
 export function getCharacterMetadata(sheet: CharacterSheet): DerivedMetadata {

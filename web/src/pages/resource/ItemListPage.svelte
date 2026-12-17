@@ -12,7 +12,7 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
-  import { getCampaignCharacters, getCampaignId, isNpc, getCampaignsQuery } from '$lib/api'
+  import { getCampaignCharacters, getReachedCampaignId, isCampaignPage, isNpc, getCampaignsQuery } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import type { CharacterCurrency } from '$lib/character.types'
   import { postCoinShares, postGift } from '$lib/engine'
@@ -111,8 +111,8 @@
   function address(one: Resource): string | null {
     const it = one as Item
     if (it.locked) return null
-    const campaignId = getCampaignId(it, $userProfile)
-    return campaignId ? `/main/campaign/${campaignId}/items/${it.id}` : `/main/items/${it.id}`
+    const reached = campaignId && isCampaignPage(it, campaignId) ? campaignId : getReachedCampaignId(it, campaignList.data.value)
+    return reached ? `/main/campaign/${reached}/items/${it.id}` : `/main/items/${it.id}`
   }
 </script>
 

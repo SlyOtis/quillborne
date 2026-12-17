@@ -89,6 +89,8 @@ import {
   getCampaignChatStream,
   getCampaignPresenceStream,
   getCampaignId,
+  getReachedCampaignId,
+  isCampaignPage,
   getCharacter,
   getCharacterMetadata,
   getCharacters,
@@ -651,5 +653,36 @@ describe('the campaign a row belongs to', () => {
     expect(getCampaignId({ owner_id: 'camp' }, null)).toBeNull()
     expect(getCampaignId({ owner_id: 'own' }, profile)).toBeNull()
     expect(getCampaignId({}, profile)).toBeNull()
+  })
+})
+
+describe('the campaign a reader reaches a shared page through', () => {
+  const page = { owner_id: 'home', share_campaigns: ['guest', 'other'] }
+
+  it('is the page own campaign for a member of it, even when also seated where it is shared', () => {
+    expect(getReachedCampaignId(page, [{ id: 'guest' }, { id: 'home' }])).toBe('home')
+  })
+
+  it('is the campaign it is shared into for a member of that campaign only', () => {
+    expect(getReachedCampaignId(page, [{ id: 'other' }])).toBe('other')
+  })
+
+  it('is none for a reader seated at neither, so the page opens outside any campaign', () => {
+    expect(getReachedCampaignId(page, [{ id: 'elsewhere' }])).toBeNull()
+    expect(getReachedCampaignId({ owner_id: 'home' }, [])).toBeNull()
+  })
+})
+
+describe('whether the campaign in a path holds a page', () => {
+  const page = { owner_id: 'home', share_campaigns: ['guest'] }
+
+  it('holds it when it owns it or the page is shared into it', () => {
+    expect(isCampaignPage(page, 'home')).toBe(true)
+    expect(isCampaignPage(page, 'guest')).toBe(true)
+  })
+
+  it('does not hold it otherwise', () => {
+    expect(isCampaignPage(page, 'elsewhere')).toBe(false)
+    expect(isCampaignPage({ owner_id: 'home' }, 'guest')).toBe(false)
   })
 })
