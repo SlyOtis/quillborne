@@ -10,6 +10,7 @@
     tone,
     glyph,
     rarity,
+    title,
     onclick,
     action,
     children
@@ -26,6 +27,8 @@
     glyph?: GlyphName
     /** Writes the word in the tone of its rarity. */
     rarity?: Rarity
+    /** The words of the one tooltip, saying what pressing the chip does or what the mark means. */
+    title?: string
     /** Runs when the chip is pressed. */
     onclick?: (event: MouseEvent) => void
     /** An `IconBtn` set at the end of the chip, filling the chip's height; given, the chip is a mark and the button is what is pressed. */
@@ -37,6 +40,7 @@
 
 {#if still || action}
   <span
+    {title}
     class="dnd-chip dnd-chip-still"
     class:dnd-chip-on={on}
     class:dnd-chip-outline={outline}
@@ -51,6 +55,7 @@
 {:else}
   <button
     type="button"
+    {title}
     class="dnd-chip"
     class:dnd-chip-on={on}
     class:dnd-chip-outline={outline}

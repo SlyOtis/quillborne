@@ -131,6 +131,8 @@ describe('the detail view a reader wears', () => {
     expect(get(detailView)).toBe('dialog')
     wear('panel')
     expect(get(detailView)).toBe('panel')
+    wear('scroll')
+    expect(get(detailView)).toBe('scroll')
   })
 
   it('falls to the panel when the profile holds none, one not listed, or no profile', () => {
