@@ -1,6 +1,5 @@
 <script lang="ts">
   import {getContext} from "svelte";
-  import { collapse } from "$lib/collapse";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
@@ -18,9 +17,9 @@
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
-  let {compact = false}: {
-    /** Draws every attack, use and item as one dense row that opens under itself, for the one page layout's panel. */
-    compact?: boolean
+  let {view = 'cards'}: {
+    /** The design the tab is drawn in: cards, or one row for every attack, use and item that opens under itself, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
   } = $props()
 
   const {actions, info, feats, inventory, proficients, spells} = getContext<CharacterContext>('character')
@@ -59,9 +58,9 @@
 </script>
 
 {#snippet uses()}
-    <ul class={compact ? 'rows' : 'uses dnd-cards dnd-cards-wide'}>
+    <ul class={view === 'rows' ? 'rows' : 'uses dnd-cards dnd-cards-wide'}>
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} {compact} />
+            <FeatureUses {feat} view={view === 'rows' ? 'row' : 'card'} />
         {/each}
     </ul>
 {/snippet}
@@ -104,26 +103,27 @@
 {/snippet}
 
 {#snippet items()}
-    {#if compact}
+    {#if view === 'rows'}
     <ul class="rows">
         {#each usable as item (item.id)}
             {@const open = unfolded[item.id] === true}
-            <li class="row" class:row-open={open}>
-                <span class="row-line">
-                    <button type="button" class="row-fold" aria-expanded={open} title={item.title} onclick={() => (unfolded = {...unfolded, [item.id]: !open})}>
-                        <span class="row-name">{item.title}</span>
-                        <span class="row-key">x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}</span>
-                    </button>
-                    {@render itemUse(item)}
-                </span>
-                <div class="row-more" inert={!open} use:collapse={{ open }}>
-                    {#if item.description}<p class="usable-text">{item.description}</p>{/if}
-                    {#if getItemTerms(item).length}
-                        <span class="terms">
-                            {#each getItemTerms(item) as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
-                        </span>
-                    {/if}
-                </div>
+            {@const terms = getItemTerms(item)}
+            <li>
+                {#if item.description || terms.length}
+                    <Fold variant="row" glyph="backpack" title={item.title} count="x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}" {open} ontoggle={() => (unfolded = {...unfolded, [item.id]: !open})}>
+                        {#snippet acts()}{@render itemUse(item)}{/snippet}
+                        {#if item.description}<p class="usable-text">{item.description}</p>{/if}
+                        {#if terms.length}
+                            <span class="terms">
+                                {#each terms as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
+                            </span>
+                        {/if}
+                    </Fold>
+                {:else}
+                    <Fold variant="row" glyph="backpack" title={item.title} count="x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}">
+                        {#snippet acts()}{@render itemUse(item)}{/snippet}
+                    </Fold>
+                {/if}
             </li>
         {/each}
     </ul>
@@ -181,7 +181,7 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title} fold>
-                    <ActionAttack actions={group.attacks} {now} {compact} />
+                    <ActionAttack actions={group.attacks} {now} {view} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
@@ -408,80 +408,5 @@
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    .row {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
-    }
-
-    .row:last-child {
-        background-image: none;
-    }
-
-    .row-line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-width: 0;
-        min-block-size: 1.75em;
-        padding: var(--space-1);
-    }
-
-    .row-fold {
-        display: flex;
-        flex: 1 1 auto;
-        align-items: baseline;
-        gap: var(--space-2);
-        min-width: 0;
-        padding: 0;
-        border: none;
-        background: none;
-        font: inherit;
-        text-align: start;
-        color: inherit;
-        cursor: pointer;
-    }
-
-    .row-name {
-        min-width: 0;
-        overflow: hidden;
-        font-size: var(--text-sm);
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--ink);
-    }
-
-    .row-fold:hover .row-name,
-    .row-open .row-name {
-        color: var(--metal-bright);
-    }
-
-    .row-fold:focus-visible {
-        outline: none;
-        border-radius: var(--radius-sm);
-        box-shadow: var(--focus-ring);
-    }
-
-    .row-key {
-        flex: none;
-        font-size: var(--text-xs);
-        white-space: nowrap;
-        color: var(--ink-dim);
-    }
-
-    .row-more {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        min-width: 0;
-        padding-inline: var(--space-1);
-    }
-
-    .row-open .row-more {
-        padding-block-end: var(--space-2);
     }
 </style>

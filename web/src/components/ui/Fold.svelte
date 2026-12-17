@@ -15,6 +15,7 @@
     variant = 'band',
     size = 'md',
     ontoggle,
+    menu,
     acts,
     onact,
     children
@@ -38,7 +39,9 @@
     /** Runs when the header is pressed. A fold with no body is a head alone: its glyph stands where the caret would. */
     ontoggle?: () => void
     /** What the head offers, kept behind three dots that show beside it on hover and focus. */
-    acts?: MenuGroup[]
+    menu?: MenuGroup[]
+    /** The one act that stands at the end of the head, a bare icon button, the rest kept in `menu`. */
+    acts?: Snippet
     /** Runs with the value of the action picked. */
     onact?: (value: string, step?: number) => void
     /** What the fold holds. */
@@ -63,8 +66,11 @@
         <span class="dnd-fold-count">{count}</span>
       {/if}
     </button>
-    {#if acts && acts.length > 0}
-      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={acts} onpick={(value, step) => onact?.(value, step)} /></span>
+    {#if menu && menu.length > 0}
+      <span class="dnd-fold-more"><Menu label="Actions for {title}" glyph="morevert" groups={menu} onpick={(value, step) => onact?.(value, step)} /></span>
+    {/if}
+    {#if acts}
+      <span class="dnd-fold-acts">{@render acts()}</span>
     {/if}
   </div>
 
@@ -241,6 +247,25 @@
 
   .dnd-fold-row {
     gap: 0;
+  }
+
+  .dnd-fold-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .dnd-fold-row .dnd-fold-bar {
+    border-radius: var(--radius-sm);
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-fold-row .dnd-fold-bar:hover {
+    background: var(--ground-veil);
+  }
+
+  .dnd-fold-row .dnd-fold-head:hover:not(:disabled) {
+    background: none;
   }
 
   .dnd-fold-row .dnd-fold-inner {

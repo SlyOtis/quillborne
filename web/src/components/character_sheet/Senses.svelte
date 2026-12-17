@@ -41,15 +41,10 @@
     window.dispatchEvent(new CustomEvent('playButtonClick'))
     await rollPassive(title, Number(score))
   }
-
-  const {compact = false}: {
-    /** Draws the card slimmer, as the One page layout's column wants it. */
-    compact?: boolean
-  } = $props()
 </script>
 
 
-<div class="root dnd-frame" class:compact={compact}>
+<div class="root dnd-frame">
     <header class="head">
         <h3 class="dnd-heading">Senses</h3>
     </header>
@@ -86,7 +81,7 @@
 <style>
     .root {
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
     }
@@ -186,20 +181,6 @@
         color: var(--ink-dim);
     }
 
-    .compact {
-        padding: var(--space-3);
-    }
 
-    .compact .head {
-        margin-block-end: var(--space-2);
-    }
 
-    .compact .head h3 {
-        font-size: var(--text-md);
-    }
-
-    .compact .sense-roll {
-        min-block-size: 1.75em;
-        padding-block: 0;
-    }
 </style>

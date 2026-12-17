@@ -446,7 +446,7 @@
     empty={count === 0 || hidden.includes(id)}
     open={open.includes(id)}
     ontoggle={() => toggle(id)}
-    acts={TUNED.includes(id) ? getSectionActs(id) : undefined}
+    menu={TUNED.includes(id) ? getSectionActs(id) : undefined}
     onact={(value, step) => pickSectionAct(id, value, step)}
   >
     {@render body()}

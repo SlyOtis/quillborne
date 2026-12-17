@@ -13,9 +13,9 @@ describe('opening and folding every feature is one button, as it was', () => {
     expect(tab.content(toggles[0])).toBe('<Glyph name={unfolded ? "fold" : "unfold"} />')
   })
 
-  it('reads every feature open the way each view opens one: the list unless shut, the table only once opened', () => {
+  it('reads every feature open the way the table opens one, only once opened; the list draws every card whole', () => {
     expect(tab.source).toContain('$feats.every((feat) => table ? shut[feat.id] === false : shut[feat.id] !== true)')
-    expect(tab.source).toContain('open={shut[feat.id] !== true}')
+    expect(tab.source).not.toContain('open={shut[feat.id] !== true}')
     expect(tab.source).toContain('shown.filter((feat) => shut[feat.id] === false)')
   })
 })

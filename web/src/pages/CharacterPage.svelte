@@ -33,7 +33,7 @@
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
   import { putQuery, query, sidebarStore } from "$lib/navigation";
-  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
+  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
@@ -93,12 +93,6 @@
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
   const view = $derived(tail[0] === 'dock' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
-  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || Boolean(fleet)));
-
-  $effect(() => {
-    sheetViews.set({ characterId, views: views.length > 1 ? [...views] : [] });
-  });
-
   function openView(next: string) {
     if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
@@ -140,6 +134,7 @@
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
+  const paged = $derived(loaded && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
   const opened = $derived(view === 'sheet' ? (carved || leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
@@ -242,7 +237,6 @@
   onDestroy(() => {
     currentCharacterId.set(null);
     soundBoard.set(null);
-    sheetViews.set(null);
     unsubscribe();
     unsubscribeSidebar();
   });
@@ -432,13 +426,13 @@
 
 <Overlay />
 
-{#snippet saves()}<SavingThrows compact={carved} />{/snippet}
+{#snippet saves()}<SavingThrows />{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
-{#snippet skills()}<Skills compact={carved} />{/snippet}
-{#snippet defences()}<DefensesNConditions part="defences" compact={carved} />{/snippet}
-{#snippet conditions()}<DefensesNConditions part="conditions" compact={carved} />{/snippet}
-{#snippet senses()}<Senses compact={carved} />{/snippet}
-{#snippet proficiencies()}<Proficiencies compact={carved} />{/snippet}
+{#snippet skills()}<Skills />{/snippet}
+{#snippet defences()}<DefensesNConditions part="defences" />{/snippet}
+{#snippet conditions()}<DefensesNConditions part="conditions" />{/snippet}
+{#snippet senses()}<Senses />{/snippet}
+{#snippet proficiencies()}<Proficiencies />{/snippet}
 {#snippet tabs()}
   <section class="sheet-desk" aria-label="Actions and inventory">
     {#key desk}
@@ -487,11 +481,11 @@
     <DefensesNConditions part="conditions" />
     {@render ruleBlocks()}
   {:else if id === 'actions'}
-    <ActionsTab compact={carved} />
+    <ActionsTab view={carved ? 'rows' : 'cards'} />
   {:else if id === 'spells'}
-    <SpellsTab compact={carved} />
+    <SpellsTab view={carved ? 'rows' : 'cards'} />
   {:else if id === 'features'}
-    <FeaturesTab compact={carved} />
+    <FeaturesTab view={carved ? 'rows' : 'cards'} />
   {:else if id === 'items'}
     {#if !carved}<Carried />{/if}
     <InventoryTab/>
@@ -634,7 +628,7 @@
   drawers
   crumbs={opened ? [{ id: sheetPath, title: $info.name || 'Character' }] : []}
   oncrumb={(id) => navigate(id)}
-  band={loaded && !missing ? nav : undefined}
+  band={paged ? nav : undefined}
 >
   {#snippet tools()}
     {#if owned}
@@ -1176,6 +1170,7 @@
     gap: var(--space-4);
     min-width: 0;
     container-type: inline-size;
+    font-size: var(--text-sm);
   }
 
   .sheet-desk-pane {
