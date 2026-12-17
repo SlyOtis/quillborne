@@ -16,6 +16,7 @@
     closeOnBackdropClick = true,
     closeOnEscape = true,
     place = 'center',
+    padded = true,
     children
   }: {
     isOpen: boolean;
@@ -31,6 +32,8 @@
     closeOnBackdropClick?: boolean;
     closeOnEscape?: boolean;
     place?: 'center' | 'top';
+    /** Keeps the body inset with the head; false lets a body of full width bands pad itself. */
+    padded?: boolean;
     children?: Snippet;
   } = $props();
 
@@ -122,7 +125,7 @@
       <p id="dialog-description" class="dialog-description">{description}</p>
     {/if}
 
-    <div class="dialog-content dnd-scroll">
+    <div class="dialog-content dnd-scroll" class:dialog-padded={padded}>
       {@render children?.()}
     </div>
   </div>
@@ -174,7 +177,7 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-4) var(--space-1) var(--space-6);
+    padding: var(--space-4) var(--space-3) var(--space-1) var(--space-5);
   }
 
   .dialog-title {
@@ -192,7 +195,7 @@
 
   .dialog-description {
     margin: 0;
-    padding: 0 var(--space-4) var(--space-2) var(--space-6);
+    padding: 0 var(--space-5) var(--space-2);
     font-size: var(--text-sm);
     line-height: 1.45;
     color: var(--ink-dim);
@@ -210,6 +213,21 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  .dialog-padded {
+    padding: var(--space-2) var(--space-5) var(--space-4);
+  }
+
+  @media (max-width: 40rem) {
+    .dialog-header {
+      padding-inline-start: var(--space-4);
+    }
+
+    .dialog-description,
+    .dialog-padded {
+      padding-inline: var(--space-4);
+    }
   }
 
   @keyframes dialog-veil {

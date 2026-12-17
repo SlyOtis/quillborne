@@ -326,8 +326,11 @@ import Toast from '$components/ui/Toast.svelte'
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
-          <span class="dnd-shell-chip-name">{character?.metadata.name ?? 'No character chosen'}</span>
-          <span class="dnd-shell-chip-mail">{character ? `Lvl ${character.metadata.level} ${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
+          <span class="dnd-shell-chip-head">
+            <span class="dnd-shell-chip-name">{character?.metadata.name ?? 'No character chosen'}</span>
+            {#if character}<span class="dnd-shell-chip-level">Lvl {character.metadata.level}</span>{/if}
+          </span>
+          <span class="dnd-shell-chip-mail">{character ? `${character.metadata.race} ${character.metadata.class}` : 'Character'}</span>
         </span>
       </button>
       <button type="button" class="dnd-shell-chip" title={campaign ? `Open ${campaign.name}` : 'Raise a campaign'} onclick={() => navigate(campaign ? `/main/campaign/${campaign.id}` : '/main/create/campaign')}>
@@ -862,6 +865,22 @@ import Toast from '$components/ui/Toast.svelte'
     flex-direction: column;
     min-width: 0;
     line-height: 1.2;
+  }
+
+  .dnd-shell-chip-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .dnd-shell-chip-level {
+    flex: none;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-faint);
+    white-space: nowrap;
   }
 
   .dnd-shell-chip-name {

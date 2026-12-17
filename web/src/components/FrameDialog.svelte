@@ -50,7 +50,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-5);
   }
 
   .description {

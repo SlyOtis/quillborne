@@ -635,10 +635,6 @@
       <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
     {/if}
     <span class="sheet-pills" aria-label="Hit points and armor class">
-      {#if !crowned}
-        <span class="sheet-pill sheet-pill-name">{$info.name || 'Unnamed Character'}</span>
-        <span class="sheet-pill-sep" aria-hidden="true"></span>
-      {/if}
       <span class="sheet-pill sheet-pill-life" title="Hit points">
         <Glyph name="heart" />
         <span>{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</span>
@@ -1047,7 +1043,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-5);
   }
 
   .sheet-doom-note {
@@ -1319,14 +1314,9 @@
     box-shadow: var(--focus-ring);
   }
 
-  .sheet-pill-name,
   .sheet-pill-focus > span {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .sheet-pill-name {
-    max-inline-size: 16rem;
   }
 
   .sheet-pill-focus {
