@@ -1,7 +1,8 @@
 import { marDocumentFromJson, type MarBlockGuard, type MarDocument, type MarGuardedBlock } from '@nimling/marblocks/core'
 import type { SlashMenu } from '@nimling/marblocks/svelte'
 import { deleteResourceHidden, getResourceHidden, postResourceHidden, putResourceHidden } from '$lib/api'
-import type { Guard } from '$lib/api/types'
+import type { CampaignMap, Guard } from '$lib/api/types'
+import type { Resource } from '$lib/resources'
 import { getContext, setContext } from 'svelte'
 
 export interface Marks {
@@ -272,4 +273,38 @@ export function setBlockHost(host: BlockHost) {
 
 export function getBlockHost(): BlockHost | undefined {
   return getContext<BlockHost | undefined>(BLOCK_HOST)
+}
+
+/** The maps a player may see, each holding only its visible pins; the dungeon master sees all. */
+export function getShownMaps(maps: CampaignMap[], dm: boolean): CampaignMap[] {
+  return dm ? maps : maps.filter((map) => map.is_visible).map((map) => ({ ...map, markers: map.markers.filter((pin) => pin.is_visible) }))
+}
+
+export type MentionKind = 'page' | 'map' | 'pin'
+
+/** A thing a mention can point at: a page, a map or a pin on one, with the link fragment it is written with. */
+export interface MentionTarget {
+  kind: MentionKind
+  id: string
+  label: string
+  /** Where it lives: Scribe, Map, or the map a pin is on. */
+  note: string
+  href: string
+}
+
+/** The pages, maps and pins of the kinds asked for whose name holds the words, pages first. */
+export function getMentionTargets(words: string, pages: Resource[], maps: CampaignMap[], kinds: MentionKind[]): MentionTarget[] {
+  const wanted = words.toLowerCase()
+  const named = (label: string) => label.toLowerCase().includes(wanted)
+  const all: MentionTarget[] = [
+    ...pages.map((page) => ({ kind: 'page' as const, id: page.id, label: page.title || 'Untitled', note: 'Scribe', href: `#page:${page.id}` })),
+    ...maps.map((map) => ({ kind: 'map' as const, id: map.id, label: map.title, note: 'Map', href: `#map:${map.id}` })),
+    ...maps.flatMap((map) => map.markers.map((pin) => ({ kind: 'pin' as const, id: pin.id, label: pin.title, note: map.title, href: `#pin:${map.id}:${pin.id}` })))
+  ]
+  return all.filter((one) => kinds.includes(one.kind) && named(one.label))
+}
+
+/** The markdown a mention of the target is written as. */
+export function getMentionLink(target: Pick<MentionTarget, 'label' | 'href'>): string {
+  return `[@${target.label}](${target.href})`
 }

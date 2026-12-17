@@ -10,6 +10,7 @@
   import Glyph, { ACTION_GLYPHS, type GlyphName } from "$components/ui/Glyph.svelte";
   import { collapse } from "$lib/collapse";
   import { getAll, type Resource } from "$lib/resources";
+  import { getMentionLink, getMentionTargets, getShownMaps, type MentionKind } from "$lib/blocks";
   import { MarBlockReader } from "@nimling/marblocks/svelte";
   import { navigate } from "sly-svelte-location-router";
   import Drawer from "$components/ui/Drawer.svelte";
@@ -192,16 +193,16 @@
   })
 
   const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
-  const shownMaps = $derived(isDm ? maps : maps.filter((one) => one.is_visible))
+  const shownMaps = $derived(getShownMaps(maps, isDm))
+  const MENTION_GLYPHS: Record<MentionKind, GlyphName> = { page: 'scroll', map: 'map', pin: 'mappin' }
 
   const offers = $derived.by(() => {
     if (!asking) return []
     const words = asking[3].toLowerCase()
     if (asking[2] === '@') {
       return [
-        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: `[@${one.name}](#player:${one.id})` })),
-        ...pages.filter((one) => String(one.title ?? '').toLowerCase().includes(words)).map((one) => ({ label: String(one.title || 'Untitled'), note: 'Scribe', glyph: 'scroll' as GlyphName, link: `[@${String(one.title || 'Untitled')}](#page:${one.id})` })),
-        ...shownMaps.flatMap((map) => (isDm ? map.markers : map.markers.filter((pin) => pin.is_visible)).filter((pin) => pin.title.toLowerCase().includes(words)).map((pin) => ({ label: pin.title, note: map.title, glyph: 'mappin' as GlyphName, link: `[@${pin.title}](#pin:${map.id}:${pin.id})` })))
+        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: getMentionLink({ label: one.name, href: `#player:${one.id}` }) })),
+        ...getMentionTargets(words, pages, shownMaps, ['page', 'pin']).map((one) => ({ label: one.label, note: one.note, glyph: MENTION_GLYPHS[one.kind], link: getMentionLink(one) }))
       ].slice(0, 10)
     }
     return [...chatLog].reverse().flatMap((item) => (item.type === 'roll' ? [item] : []))
