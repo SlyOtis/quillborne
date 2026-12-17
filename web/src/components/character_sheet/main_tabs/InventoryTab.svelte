@@ -1076,9 +1076,20 @@
                 </span>
             </div>
             <span class="card-tools">
-                {#if item.attunement?.attuned}<span class="card-bond" title="Attuned"><Glyph name="link" /></span>{/if}
                 {#if item.quantity > 1 || shared}
                     <span class="card-count" title="Quantity">×{item.quantity}</span>
+                {/if}
+                {#if !shared && item.unidentified && isDm && item.origin}
+                    <IconBtn title="Identify {item.title} for the table" onclick={() => identify(item)}>
+                        <Glyph name="reveal" />
+                    </IconBtn>
+                {/if}
+                {#if !shared && item.type === 'scroll'}
+                    {#each (item.grants?.spells ?? []).slice(1) as spell (spell.name)}
+                        <IconBtn title="Read {spell.name}: {getScrollLine(spell)}" disabled={!$rules.resolved} onclick={() => $rules.resolved && void postScrollRead(item, spell, $rules.resolved)}>
+                            <Glyph name="scroll" />
+                        </IconBtn>
+                    {/each}
                 {/if}
                 {#if isUsed(item)}
                     <FrameBtn title={shared ? `Take ${item.title} and use it` : getScrollSpell(item) ? `Read ${getScrollSpell(item)?.name}: ${getScrollLine(getScrollSpell(item)!)}` : `Use ${item.title}`} disabled={shared && moving} onclick={() => (shared ? useParty(item) : useItem(item))}>
@@ -1095,9 +1106,39 @@
                         <Glyph name="armor" />
                     </IconBtn>
                 {/if}
+                {#if !shared && attunement && item.attunement?.required}
+                    {@const bound = item.attunement.attuned}
+                    <IconBtn title={bound ? `End attunement to ${item.title}` : `Attune to ${item.title}`} tone={bound ? 'verdigris' : 'ink'} active={bound} onclick={() => (bound ? endAttunement(item) : attune(item))}>
+                        <Glyph name="link" />
+                    </IconBtn>
+                    {#if bound && waiting}
+                        <IconBtn title="End attunement to {item.title} and attune to {waiting.title}" onclick={() => replace(item)}>
+                            <Glyph name="refresh" />
+                        </IconBtn>
+                    {/if}
+                {:else if item.attunement?.attuned}
+                    <span class="card-bond" title="Attuned"><Glyph name="link" /></span>
+                {/if}
+                {#if shared}
+                    <IconBtn title="Take {item.title} into your inventory" disabled={moving} onclick={() => take(item, item.quantity)}>
+                        <Glyph name="backpack" />
+                    </IconBtn>
+                {:else}
+                    <IconBtn title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>
+                        <Glyph name="picture" />
+                    </IconBtn>
+                {/if}
+                <IconBtn title="Show {item.title}" onclick={() => (shared ? openParty(item) : openDrawer(item))}>
+                    <Glyph name="info" />
+                </IconBtn>
                 <IconBtn title="{open ? 'Hide' : 'Show'} the details of {item.title}" expanded={open} onclick={() => putOpened(item.id)}>
                     <Glyph name={open ? 'chevronup' : 'chevrondown'} />
                 </IconBtn>
+                {#if !shared}
+                    <span class="card-more">
+                        <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [{value: 'remove', label: 'Remove'}]}]} onpick={() => deleteItem(item.id)} />
+                    </span>
+                {/if}
             </span>
         </div>
         <div class="card-fold dnd-unfold" class:dnd-unfold-open={open} inert={!open} style:--unfold-reach="calc(var(--space-8) * 12)">
@@ -1135,32 +1176,6 @@
                     {#if !shared && item.grants && item.grants.charges.max > 0}
                         <Pool title="Charges" max={item.grants.charges.max} current={getChargesLeft(item)} view="pips" onput={current => putCharges(item, (item.grants?.charges.max ?? 0) - current)} />
                     {/if}
-                    <div class="card-acts">
-                        {#if shared}
-                            <Button variant="secondary" size="sm" disabled={moving} title="Take {item.title} into your inventory" onclick={() => take(item, item.quantity)}>Take</Button>
-                            <Button variant="ghost" size="sm" title="Show {item.title}" onclick={() => openParty(item)}>Details</Button>
-                        {:else}
-                            {#if item.unidentified && isDm && item.origin}
-                                <Button variant="secondary" size="sm" title="Identify {item.title} for the table" onclick={() => identify(item)}>Identify</Button>
-                            {/if}
-                            {#if attunement && item.attunement?.required}
-                                {#if item.attunement.attuned}
-                                    {#if waiting}<Button variant="primary" size="sm" title="End attunement to {item.title} and attune to {waiting.title}" onclick={() => replace(item)}>Replace</Button>{/if}
-                                    <Button variant="ghost" size="sm" title="End attunement to {item.title}" onclick={() => endAttunement(item)}>End attunement</Button>
-                                {:else}
-                                    <Button variant="secondary" size="sm" title="Attune to {item.title}" onclick={() => attune(item)}>Attune</Button>
-                                {/if}
-                            {/if}
-                            {#if item.type === 'scroll'}
-                                {#each item.grants?.spells ?? [] as spell (spell.name)}
-                                    <Button variant="secondary" size="sm" title="Read {spell.name}: {getScrollLine(spell)}" disabled={!$rules.resolved} onclick={() => $rules.resolved && void postScrollRead(item, spell, $rules.resolved)}>Read {spell.name}</Button>
-                                {/each}
-                            {/if}
-                            <Button variant="ghost" size="sm" title="Upload, remove or prompt a picture of {item.title}" onclick={() => openImaging(item)}>Picture</Button>
-                            <Button variant="ghost" size="sm" title="Show {item.title}" onclick={() => openDrawer(item)}>Details</Button>
-                            <Button variant="danger" size="sm" title="Remove {item.title}" onclick={() => deleteItem(item.id)}>Remove</Button>
-                        {/if}
-                    </div>
                 </div>
             </div>
         </div>
@@ -1748,10 +1763,20 @@
         font-variant-numeric: lining-nums tabular-nums;
     }
 
-    .card-acts {
+    .card-more {
+        --more-open: 0;
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
+        flex: none;
+        max-width: calc(var(--more-open) * 1.5em);
+        overflow: hidden;
+        opacity: var(--more-open);
+        transition: max-width var(--speed) var(--ease), opacity var(--speed) var(--ease);
+    }
+
+    .card:hover .card-more,
+    .card:focus-within .card-more,
+    .card-more:has(:global([aria-expanded='true'])) {
+        --more-open: 1;
     }
 
     .stepper {
