@@ -12,6 +12,8 @@
   import { getStartingCharacter } from "$lib/dialogs/levelUp";
   import { getStartingInventory, getWorldItems } from "$lib/resources";
   import Button from "$components/ui/Button.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
   import Shell from "$components/ui/Shell.svelte";
 
@@ -185,11 +187,11 @@
       <p class="dnd-label pick-settled-eyebrow">Read from your source material</p>
       <p class="pick-settled-name">{selectedRace}</p>
       <p class="pick-settled-note">Nothing to choose. Change it if the reading got it wrong.</p>
-      <Button variant="ghost" size="sm" onclick={onpicking}>Choose a different race</Button>
+      <IconBtn title="Choose a different race" onclick={onpicking}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
     </div>
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={onback}>Back</Button>
+      <IconBtn title="Go back to the class" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" onclick={continueToNext}>Continue as {selectedRace}</Button>
     </div>
   {:else}
@@ -203,7 +205,7 @@
     />
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={onback}>Back</Button>
+      <IconBtn title="Go back to the class" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" disabled={!selectedRace} onclick={continueToNext}>
         {selectedRace ? `Continue as ${selectedRace}` : 'Choose a race'}
       </Button>
@@ -359,6 +361,7 @@
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
     padding-block: var(--space-4);

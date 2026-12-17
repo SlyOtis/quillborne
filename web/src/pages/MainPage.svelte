@@ -18,8 +18,8 @@
   import Portrait from "$components/ui/Portrait.svelte";
   import Section from "$components/ui/Section.svelte";
   import Shell from "$components/ui/Shell.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
-  import Button from "$components/ui/Button.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
 
   const {unsubscribe, ...chStore} = getCharacterStore('local')
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -116,7 +116,13 @@
         </a>
         <div class="hall-feature-body">
           <p class="dnd-label">{heroCharacter ? 'Where you left off' : 'Your campaign'}</p>
-          <h2 class="hall-feature-name"><a href="/main/campaign/{heroCampaign.id}">{heroCampaign.name}</a></h2>
+          <div class="hall-feature-head">
+            <h2 class="hall-feature-name"><a href="/main/campaign/{heroCampaign.id}">{heroCampaign.name}</a></h2>
+            <IconBtn title="Open the campaign" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+            {#if heroCharacter}
+              <IconBtn title="Continue as {heroCharacter.metadata.name}" onclick={() => navigate(`/main/character/${heroCharacter.id}`)}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+            {/if}
+          </div>
           {#if heroCampaign.description}
             <p class="hall-feature-lede">{heroCampaign.description}</p>
           {/if}
@@ -124,33 +130,27 @@
             <span>{heroCampaign.player_ids.length} {heroCampaign.player_ids.length === 1 ? 'player' : 'players'}</span>
             <span>{heroCampaign.character_ids.length} {heroCampaign.character_ids.length === 1 ? 'character' : 'characters'}</span>
           </p>
-          <div class="hall-feature-acts">
-            <Button variant="primary" size="sm" onclick={() => navigate(`/main/campaign/${heroCampaign.id}`)}>Open campaign</Button>
-            {#if heroCharacter}
-              <Button variant="secondary" size="sm" image={heroCharacter.character.info?.imageUrl ?? ''} onclick={() => navigate(`/main/character/${heroCharacter.id}`)}>Continue as {heroCharacter.metadata.name}</Button>
-            {/if}
-          </div>
         </div>
       </section>
     {/if}
 
     <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length} seat="calc(var(--space-8) * 4)">
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" /> New campaign</Button>
+        <IconBtn title="Raise a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
       <CampaignsPanel search={campaignSearch} {profiles} />
     </Section>
 
     <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length} seat="calc(var(--space-8) * 2 + var(--space-5))">
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Forge a new character" onclick={createCharacter}><Glyph name="character" /> New character</Button>
+        <IconBtn title="Forge a new character" onclick={createCharacter}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
       <CharactersPanel search={characterSearch} />
     </Section>
 
     <Section title="Friends" note={String(friends.length)}>
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name="add" /> Add friend</Button>
+        <IconBtn title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/snippet}
       <FriendsPanel bind:friends />
     </Section>
@@ -249,7 +249,16 @@
     margin: 0;
   }
 
+  .hall-feature-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
   .hall-feature-name {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
@@ -280,14 +289,6 @@
     gap: var(--space-4);
     font-size: var(--text-sm);
     color: var(--ink-faint);
-  }
-
-  .hall-feature-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    margin-block-start: var(--space-3);
   }
 
   @container page (max-width: 640px) {

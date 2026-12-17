@@ -3,7 +3,7 @@
   import type { Campaign, Vehicle } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
-  import { getSlug, putQuery, query } from '$lib/navigation'
+  import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import {
     getContext as getVehicleContext,
@@ -25,7 +25,9 @@
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
-  import Fold from '$components/ui/Fold.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stops from '$components/ui/Stops.svelte'
   import CampaignBar, { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
@@ -65,7 +67,6 @@
   let plan = $state('')
   let harbour = $state('')
   const systemOn = $derived($query.get('system') ?? '')
-  let openTrees = $state<string[]>([])
   let file = $state<HTMLInputElement | null>(null)
 
   onMount(() => setTheme(getTheme()))
@@ -215,10 +216,6 @@
   function openTab(next: string) {
     putQuery({ tab: next === 'vessels' ? null : next }, 'push')
   }
-
-  function toggleTree(key: string) {
-    openTrees = openTrees.includes(key) ? openTrees.filter((entry) => entry !== key) : [...openTrees, key]
-  }
 </script>
 
 {#if dock}
@@ -247,7 +244,14 @@
   <div class="dock">
     <header class="dock-crown">
       <p class="dnd-label dock-eyebrow">{campaign ? campaign.name : 'Every vessel you sail with'}</p>
-      <h1 class="dock-name">{STOPS.find((entry) => entry.id === stop)?.label ?? 'Vessels'}</h1>
+      <div class="dock-line">
+        <h1 class="dock-name">{STOPS.find((entry) => entry.id === stop)?.label ?? 'Vessels'}</h1>
+        {#if stop === 'vessels'}
+          <IconBtn title="Build a vessel" disabled={plans.length === 0} onclick={startBuild}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+          <IconBtn title="Import a vessel" disabled={busy} onclick={() => file?.click()}><Glyph name={ACTION_GLYPHS.upload} /></IconBtn>
+          <input bind:this={file} class="dock-file" type="file" accept="application/json,.json" aria-label="Vessel file" tabindex="-1" onchange={importFile} />
+        {/if}
+      </div>
       {#if campaignId}
         <div class="dock-tabs">
           <Stops stops={STOPS} {stop} onopen={openTab} />
@@ -260,21 +264,11 @@
     {/if}
 
     {#if stop === 'vessels'}
-      <div class="dock-acts">
-        <Button variant="primary" size="md" disabled={plans.length === 0} onclick={startBuild}>Build a vessel</Button>
-        <Button variant="secondary" size="md" loading={busy} onclick={() => file?.click()}>Import a vessel</Button>
-        <input bind:this={file} class="dock-file" type="file" accept="application/json,.json" aria-label="Vessel file" tabindex="-1" onchange={importFile} />
-      </div>
-
-            {#if vehicles.length === 0}
+      {#if vehicles.length === 0}
         <p class="dnd-empty">No vessel is moored here yet. Build one from a template, or lay a bare keel.</p>
       {:else}
         {#each groups as group (group.id)}
-          <section class="dock-part" aria-label={group.title}>
-            <header class="dock-divide">
-              <h2 class="dock-divide-name" id={getSlug(group.title)}>{group.title}</h2>
-              <span class="dock-divide-note">{group.vehicles.length} moored</span>
-            </header>
+          <Section title={group.title} note="{group.vehicles.length} moored">
             <div class="dock-grid">
               {#each group.vehicles as entry (entry.id)}
                 <Card
@@ -286,7 +280,7 @@
                 />
               {/each}
             </div>
-          </section>
+          </Section>
         {/each}
       {/if}
     {:else if stop === 'components' && system && browseCtx}
@@ -305,22 +299,24 @@
     {:else if stop === 'perks' && system}
       {#each system.perkTrees as tree (tree.key)}
         {@const perks = system.perks.filter((perk) => perk.tree === tree.key)}
-        <Fold title={tree.name} count={perks.length} open={openTrees.includes(tree.key)} ontoggle={() => toggleTree(tree.key)}>
-          <p class="dock-note">{tree.blurb} {tree.abilities}.</p>
-          <ul class="dock-perks">
-            {#each perks as perk (perk.id)}
-              <li class="dock-perk">
-                <div class="dock-perk-line">
-                  <span class="dock-perk-name">{perk.name}</span>
-                  <span class="dock-perk-meta">{system.crew.level} {getPerkLevel(system, perk, {})} · {getRepeatLabel(perk)} · {perk.actionType}</span>
-                </div>
-                <p class="dock-text">{perk.description}</p>
-                {#if perk.additional}<p class="dock-note">{perk.additional}</p>{/if}
-                {#if perk.prerequisiteText}<p class="dock-note">Needs {perk.prerequisiteText}</p>{/if}
-              </li>
-            {/each}
-          </ul>
-        </Fold>
+        <Section title={tree.name} note={String(perks.length)}>
+          <div class="dock-tree">
+            <p class="dock-note">{tree.blurb} {tree.abilities}.</p>
+            <ul class="dock-perks">
+              {#each perks as perk (perk.id)}
+                <li class="dock-perk">
+                  <div class="dock-perk-line">
+                    <span class="dock-perk-name">{perk.name}</span>
+                    <span class="dock-perk-meta">{system.crew.level} {getPerkLevel(system, perk, {})} · {getRepeatLabel(perk)} · {perk.actionType}</span>
+                  </div>
+                  <p class="dock-text">{perk.description}</p>
+                  {#if perk.additional}<p class="dock-note">{perk.additional}</p>{/if}
+                  {#if perk.prerequisiteText}<p class="dock-note">Needs {perk.prerequisiteText}</p>{/if}
+                </li>
+              {/each}
+            </ul>
+          </div>
+        </Section>
       {/each}
     {:else if stop === 'rulings' && system}
       <VehicleRulings {system} rulings={{}} />
@@ -346,11 +342,11 @@
           options={[{ value: '', label: 'Your own waters' }, ...campaigns.map((entry) => ({ value: entry.id, label: entry.name }))]}
         />
       </Field>
-      <div class="dock-acts dock-acts-end">
-        <Button variant="ghost" disabled={busy} onclick={() => (building = false)}>Not yet</Button>
-        <Button variant="primary" loading={busy} disabled={!name.trim() || !plan} onclick={build}>Build</Button>
-      </div>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" loading={busy} disabled={!name.trim() || !plan} onclick={build}>Build</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -381,6 +377,23 @@
     color: var(--ink);
   }
 
+  .dock-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .dock-line > .dock-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dock-tree {
+    display: grid;
+    gap: var(--space-3);
+  }
+
   .dock-tabs {
     display: flex;
     min-width: 0;
@@ -396,46 +409,8 @@
     color: var(--ink);
   }
 
-  .dock-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .dock-acts-end {
-    justify-content: flex-end;
-  }
-
   .dock-file {
     display: none;
-  }
-
-  .dock-part {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .dock-divide {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .dock-divide-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
-  }
-
-  .dock-divide-note {
-    font-size: var(--text-sm);
-    color: var(--ink-faint);
   }
 
   .dock-grid {

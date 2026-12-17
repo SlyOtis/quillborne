@@ -3,10 +3,11 @@
   import { navigate } from 'sly-svelte-location-router'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { getCatalogEntry, getCatalogFacts, type CatalogEntry, type CatalogKind } from '$lib/catalog'
-  import Button from '$components/ui/Button.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
-  import Panel from '$components/ui/Panel.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
+  import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
 
   const { route }: { route?: { params?: Record<string, string> } } = $props()
@@ -50,7 +51,7 @@
     {#if error || !entry}
     <div class="source-alarm" role="alert">
       <p class="source-alarm-text">{error ?? 'That is not on the shelf.'}</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>
+      <IconBtn title="Back to the table" onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
   {:else}
     <header class="source-crown">
@@ -77,23 +78,25 @@
     </header>
 
     {#if (entry.full as string[] | undefined)?.length}
-      <Panel title="About the {one}">
-        {#each entry.full as string[] as paragraph, index (index)}
-          <p class="source-prose">{paragraph}</p>
-        {/each}
-      </Panel>
+      <Section title="About the {one}">
+        <div class="source-about">
+          {#each entry.full as string[] as paragraph, index (index)}
+            <p class="source-prose">{paragraph}</p>
+          {/each}
+        </div>
+      </Section>
     {/if}
 
     {#if traits.length === 0}
-      <Panel title={kind === 'classes' ? 'Features' : 'Traits'}>
+      <Section title={kind === 'classes' ? 'Features' : 'Traits'}>
         <p class="source-note">
           Nothing is written down for this {one} yet. Upload a source for it on the {one} step and the reading fills
           this page.
         </p>
-      </Panel>
+      </Section>
     {:else if kind === 'classes'}
       {#each levels as level (level)}
-        <Panel title={level ? `Level ${level}` : 'Always'}>
+        <Section title={level ? `Level ${level}` : 'Always'}>
           <ul class="source-list">
             {#each traits.filter((trait) => (trait.level ?? 0) === level) as trait (trait.id)}
               <li class="source-trait">
@@ -102,10 +105,10 @@
               </li>
             {/each}
           </ul>
-        </Panel>
+        </Section>
       {/each}
     {:else}
-      <Panel title="Traits">
+      <Section title="Traits">
         <ul class="source-list">
           {#each traits as trait (trait.id)}
             <li class="source-trait">
@@ -114,7 +117,7 @@
             </li>
           {/each}
         </ul>
-      </Panel>
+      </Section>
     {/if}
   {/if}
 </Shell>
@@ -251,6 +254,13 @@
     line-height: 1.65;
     color: var(--ink-dim);
     overflow-wrap: anywhere;
+  }
+
+  .source-about {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .source-prose {

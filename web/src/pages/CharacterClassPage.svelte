@@ -5,6 +5,8 @@
   import { getSource } from "$lib/sources";
   import CatalogList from "$components/CatalogList.svelte";
   import Button from "$components/ui/Button.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
   import Shell from "$components/ui/Shell.svelte";
 
@@ -179,11 +181,11 @@
       <p class="dnd-label pick-settled-eyebrow">Read from your source material</p>
       <p class="pick-settled-name">{selectedClass}</p>
       <p class="pick-settled-note">Nothing to choose. Change it if the reading got it wrong.</p>
-      <Button variant="ghost" size="sm" onclick={onpicking}>Choose a different class</Button>
+      <IconBtn title="Choose a different class" onclick={onpicking}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
     </div>
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={onback}>Back</Button>
+      <IconBtn title="Go back to the character" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" onclick={continueToNext}>Continue as {selectedClass}</Button>
     </div>
   {:else}
@@ -197,7 +199,7 @@
     />
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={onback}>Back</Button>
+      <IconBtn title="Go back to the character" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" disabled={!selectedClass} onclick={continueToNext}>
         {selectedClass ? `Continue as ${selectedClass}` : 'Choose a class'}
       </Button>
@@ -353,6 +355,7 @@
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
     padding-block: var(--space-4);

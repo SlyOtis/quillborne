@@ -19,9 +19,8 @@
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
-  import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -281,18 +280,18 @@
       {#snippet actions()}
         {#if arranging}
           <IconBtn title="New group" disabled={busy} onclick={() => (naming = true)}>
-            <Glyph name="group" />
+            <Glyph name={ACTION_GLYPHS.add} />
           </IconBtn>
           <IconBtn title="Done arranging" tone="verdigris" active onclick={() => (arranging = false)}>
-            <Glyph name="save" />
+            <Glyph name={ACTION_GLYPHS.save} />
           </IconBtn>
         {:else}
           <IconBtn title="Add {shape.word}" onclick={() => navigate(`${under}/create`)}>
-            <Glyph name="add" />
+            <Glyph name={ACTION_GLYPHS.add} />
           </IconBtn>
           {#if canArrange}
             <IconBtn title="Arrange into groups" onclick={() => (arranging = true)}>
-              <Glyph name="edit" />
+              <Glyph name={ACTION_GLYPHS.edit} />
             </IconBtn>
           {/if}
         {/if}
@@ -323,8 +322,8 @@
           }}
         >
           <input class="dnd-search" placeholder="Name the group" aria-label="Group name" bind:value={groupName} />
-          <Button variant="primary" size="sm" disabled={!groupName.trim()}>Make it</Button>
-          <Button variant="ghost" size="sm" onclick={() => (naming = false)}>Cancel</Button>
+          <IconBtn title="Make the group" disabled={!groupName.trim()} onclick={addGroup}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
+          <IconBtn title="Stop naming the group" onclick={() => (naming = false)}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
         </form>
       {/if}
 
@@ -343,11 +342,11 @@
           <span class="roll-peek-run"></span>
           {#if opening}
             <IconBtn title="Open" onclick={() => opening && navigate(opening)}>
-              <Glyph name="forward" />
+              <Glyph name={ACTION_GLYPHS.open} />
             </IconBtn>
           {/if}
           <IconBtn title="Close" onclick={() => (peeked = null)}>
-            <Glyph name="close" />
+            <Glyph name={ACTION_GLYPHS.close} />
           </IconBtn>
         </header>
 
@@ -405,14 +404,14 @@
 
               {#if arranging}
                 <IconBtn title="Rename the group" disabled={busy} onclick={() => (renaming = limb.group.id)}>
-                  <Glyph name="edit" />
+                  <Glyph name={ACTION_GLYPHS.edit} />
                 </IconBtn>
                 <IconBtn title="Dissolve the group" tone="ember" disabled={busy} onclick={() => dropGroup(limb.group)}>
-                  <Glyph name="remove" />
+                  <Glyph name={ACTION_GLYPHS.remove} />
                 </IconBtn>
               {/if}
               <IconBtn title={open ? `Fold ${limb.group.title}` : `Unfold ${limb.group.title}`} expanded={open} onclick={() => (shut = { ...shut, [limb.group.id]: open })}>
-                <Glyph name={open ? 'fold' : 'unfold'} />
+                <Glyph name={open ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} />
               </IconBtn>
             </header>
 

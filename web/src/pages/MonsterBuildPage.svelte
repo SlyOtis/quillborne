@@ -18,7 +18,7 @@
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
@@ -333,18 +333,18 @@
         </IconBtn>
       </div>
     {/each}
-    <Button variant="plain" size="sm" onclick={() => put([...lines, getDamage()])}>
-      <Glyph name="add" />Add damage
-    </Button>
+    <IconBtn title="Add damage" onclick={() => put([...lines, getDamage()])}>
+      <Glyph name={ACTION_GLYPHS.add} />
+    </IconBtn>
   </div>
 {/snippet}
 
 {#snippet acts()}
-  <Button variant="ghost" size="sm" disabled={busy} onclick={cancel}>Cancel</Button>
+  <IconBtn title="Leave without saving" disabled={busy} onclick={cancel}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
-<Shell loading={!error && !missing && (!draft || !shown || !system || !block)} drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full">
+<Shell loading={!error && !missing && (!draft || !shown || !system || !block)} drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full" onshare={draft && (!monster || !getCampaignId(monster, $userProfile)) ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="forge-alarm" role="alert">{missing}</p>
   {:else if !draft || !shown || !system || !block}
@@ -511,13 +511,12 @@
         {#each system.features as kind (kind.id)}
           <Section title={kind.name}>
             {#snippet actions()}
-              <Button
-                variant="ghost"
-                size="sm"
+              <IconBtn
+                title="Add {kind.one.toLowerCase()}"
                 onclick={() => draft && (draft.stats.features[kind.id] = [...(draft.stats.features[kind.id] ?? []), getDraftFeature({ name: '', text: '' })])}
               >
-                Add {kind.one.toLowerCase()}
-              </Button>
+                <Glyph name={ACTION_GLYPHS.add} />
+              </IconBtn>
             {/snippet}
             <div class="forge-group">
               {#if kind.legendary}
@@ -659,16 +658,16 @@
           </div>
         </Section>
 
-        <Section title="Portrait and sharing">
+        <Section title="Portrait">
           <div class="forge-group">
             <div class="forge-face">
               {#if draft.image}
                 <Portrait src={draft.image} alt={draft.name} size="md" />
               {/if}
               <span class="forge-face-acts">
-                <Button variant="secondary" size="sm" onclick={() => (picking = true)}>
-                  {draft.image ? 'Change the portrait' : 'Choose a portrait'}
-                </Button>
+                <IconBtn title={draft.image ? 'Change the portrait' : 'Choose a portrait'} onclick={() => (picking = true)}>
+                  <Glyph name={draft.image ? ACTION_GLYPHS.edit : ACTION_GLYPHS.add} />
+                </IconBtn>
                 {#if draft.image}
                   <IconBtn title="Remove the portrait" onclick={() => draft && (draft.image = '')}>
                     <Glyph name="remove" />
@@ -676,12 +675,6 @@
                 {/if}
               </span>
             </div>
-            {#if !monster || !getCampaignId(monster, $userProfile)}
-              <Button variant="secondary" size="sm" onclick={() => (sharing = true)}>
-                <Glyph name={draft.is_public ? 'reveal' : 'conceal'} />
-                {draft.is_public ? 'Every player reads it' : 'Only you read it'}
-              </Button>
-            {/if}
           </div>
         </Section>
 
@@ -902,6 +895,7 @@
 
   .forge-foot {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
   }

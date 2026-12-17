@@ -1,8 +1,8 @@
 <script lang="ts">
   import { deleteProfileFriend } from '$lib/api'
   import type { Profile } from '$lib/api/types'
-  import Glyph from "$components/ui/Glyph.svelte";
-  import Button from "$components/ui/Button.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Card from "$components/ui/Card.svelte";
 
   let {
@@ -43,7 +43,9 @@
           image={entry.photo_url}
           tone="metal"
         >
-          <Button variant="ghost" size="sm" disabled={busy} onclick={() => drop(entry.user_id)}>Remove</Button>
+          {#snippet acts()}
+            <IconBtn title="Remove this friend" disabled={busy} onclick={() => drop(entry.user_id)}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+          {/snippet}
         </Card>
       {/each}
     </div>

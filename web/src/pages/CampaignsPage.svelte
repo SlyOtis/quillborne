@@ -6,7 +6,8 @@
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { userCampaigns } from '$lib/stores/campaign.store'
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
-  import Button from '$components/ui/Button.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import CampaignsPanel from './main/CampaignsPanel.svelte'
 
@@ -44,7 +45,7 @@
         <h1 class="camps-name">Campaigns</h1>
         <p class="camps-lede">{$userCampaigns.length} under way</p>
       </div>
-      <Button variant="primary" onclick={createCampaign}>New campaign</Button>
+      <IconBtn title="Start a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
     </header>
 
     <section class="camps-part" aria-label="Campaigns">

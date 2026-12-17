@@ -12,13 +12,12 @@
   import { getSystemStack } from '$lib/rules/system'
   import { user } from '$lib/stores/auth.store'
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
-  import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import CampaignBar from '$components/campaign/CampaignBar.svelte'
   import CampaignEncounter from '$components/campaign/CampaignEncounter.svelte'
   import CampaignMaps from '$components/campaign/CampaignMaps.svelte'
   import CampaignMembers from '$components/campaign/CampaignMembers.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
@@ -194,7 +193,7 @@
 
 {#snippet more(where: string, many: number, shown: number)}
   {#if many > shown}
-    <Button variant="ghost" size="sm" onclick={() => openRoll(where)}>See all {many}</Button>
+    <IconBtn title="See all {many} {where}" onclick={() => openRoll(where)}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
   {/if}
 {/snippet}
 
@@ -208,12 +207,12 @@
         <p class="camp-hero-lede">{campaign.description}</p>
       {/if}
       <div class="camp-hero-acts">
-        <Button variant="primary" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="character" /> New character</Button>
+        <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
         {#if isDm}
-          <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
+          <IconBtn title="Run an encounter" onclick={() => openTab('encounter')}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
         {/if}
-        <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" /> Open the maps</Button>
-        <Button variant={tab === 'players' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'players' ? 'overview' : 'players')}><Glyph name="character" /> Players</Button>
+        <IconBtn title="Open the maps" onclick={() => openTab('maps')}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+        <IconBtn title={tab === 'players' ? 'Back to the overview' : 'Players'} active={tab === 'players'} onclick={() => openTab(tab === 'players' ? 'overview' : 'players')}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
       </div>
     </div>
   </header>
@@ -235,7 +234,7 @@
   {#if error}
     <div class="camp-alarm" role="alert">
       <p class="camp-alarm-text">{error}</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>
+      <IconBtn title="Back to the table" onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
   {:else if campaign}
     {#if tab !== 'maps'}
@@ -246,7 +245,7 @@
       <div class="camp-grid">
         <Section title="Party" note="{seated.length} at the table, {yours} yours" count={party.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
-            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name="add" /></IconBtn>
+            <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           {/snippet}
           {#if party.length === 0}
             <p class="camp-note">No character sits at the table yet.</p>
@@ -261,7 +260,7 @@
 
         <Section title="NPCs" note="{npcs.length} met" count={npcs.length} seat="calc(var(--space-8) * 2)">
           {#snippet actions()}
-            <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name="add" /></IconBtn>
+            <IconBtn title="Add an NPC" onclick={addNpc}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           {/snippet}
           {#if npcs.length === 0}
             <p class="camp-note">Nobody has been met yet.</p>
@@ -276,8 +275,8 @@
 
         <Section title="Places" note="{places.length} known" count={places.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
+            <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
             {@render more('places', places.length, 6)}
-            <IconBtn title="Add a place" onclick={() => navigate(`/main/campaign/${campaignId}/places/create`)}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if places.length === 0}
             <p class="camp-note">No place has been written down yet.</p>
@@ -292,8 +291,8 @@
 
         <Section title="Sessions" note="{sessions.length} played" count={sessions.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
+            <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
             {@render more('sessions', sessions.length, 4)}
-            <IconBtn title="Write a session" onclick={() => navigate(`/main/campaign/${campaignId}/sessions/create`)}><Glyph name="add" /></IconBtn>
           {/snippet}
           {#if sessions.length === 0}
             <p class="camp-note">No session has been written up yet.</p>
@@ -310,7 +309,7 @@
 
         <Section title="Maps" note="{visibleMaps.length} charted, {pins} pins" count={visibleMaps.length} seat="calc(var(--space-8) * 4)">
           {#snippet actions()}
-            <Button variant="ghost" size="sm" onclick={() => openTab('maps')}>Open the maps</Button>
+            <IconBtn title="Open the maps" onclick={() => openTab('maps')}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
           {/snippet}
           {#if visibleMaps.length === 0}
             <p class="camp-note">No map has been charted.</p>
@@ -334,7 +333,7 @@
         {#if isDm}
           <Section title="Encounters" note="{encounters.length} prepared" count={encounters.length} seat="calc(var(--space-8) * 4)">
             {#snippet actions()}
-              <Button variant="ghost" size="sm" onclick={() => openTab('encounter')}>Run one</Button>
+              <IconBtn title="Run an encounter" onclick={() => openTab('encounter')}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
             {/snippet}
             {#if encounters.length === 0}
               <p class="camp-note">No encounter has been prepared.</p>

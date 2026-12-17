@@ -3,7 +3,9 @@
   import { rollFormula } from '$lib/chat'
   import { getAttacks, getFacing, getPerkSummary, getShipSteps, getTopSpeed } from '$lib/rules/vehicle'
   import type { Crewman, VehicleContext } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     ctx,
@@ -29,78 +31,80 @@
 
   {#each phase.steps as { step, working, blocked, perks } (step.key)}
     {@const armed = attacks.filter((entry) => entry.component.def.category === step.needs)}
-    <section class="da-step" class:da-step-off={Boolean(blocked)} aria-label={step.name}>
-      <h3 class="dnd-label da-head">{step.name}</h3>
-      <p class="da-note">{step.text}</p>
-      {#if blocked}
-        <p class="da-blocked">{blocked}</p>
-      {/if}
+    <Section title={step.name}>
+      <div class="da-step" class:da-step-off={Boolean(blocked)}>
+        <p class="da-note">{step.text}</p>
+        {#if blocked}
+          <p class="da-blocked">{blocked}</p>
+        {/if}
 
-      {#if step.key === 'helm'}
-        <p class="da-facts">Top Speed <strong>{speed.value} ft</strong> · Changes of Facing <strong>{facing.value ?? '—'}</strong></p>
-      {/if}
+        {#if step.key === 'helm'}
+          <p class="da-facts">Top Speed <strong>{speed.value} ft</strong> · Changes of Facing <strong>{facing.value ?? '—'}</strong></p>
+        {/if}
 
-      {#if step.actions.length}
-        <ul class="da-actions">
-          {#each step.actions as action (action.name)}
-            <li><strong>{action.name}.</strong> {action.text}</li>
-          {/each}
-        </ul>
-      {/if}
+        {#if step.actions.length}
+          <ul class="da-actions">
+            {#each step.actions as action (action.name)}
+              <li><strong>{action.name}.</strong> {action.text}</li>
+            {/each}
+          </ul>
+        {/if}
 
-      {#each armed as { component, cond, modes } (component.id)}
-        <div class="da-weapon" class:da-weapon-off={cond === 'broken'}>
-          <button type="button" class="da-name" title="Read {component.label ?? component.def.name} in full" onclick={() => onselect?.(component.id)}>
-            <span>{component.label ?? component.def.name}</span>
-            <small class="da-cond-{cond}">{component.slot ?? ''}{cond !== 'functional' ? ` · ${cond}` : ''}</small>
-          </button>
-          {#each modes as mode (mode.key)}
-            <div class="da-mode">
-              <span class="da-mode-name">{mode.name}</span>
-              <span class="da-mode-hit">{mode.unavailable ? '—' : (mode.toHit ?? '')}</span>
-              <span class="da-mode-damage">{mode.damageShort}{mode.ranges.some((range) => range.value !== '—') ? ` · ${mode.ranges.map((range) => range.value).join('/')} ft` : ''}</span>
-              {#if !mode.unavailable}
-                <span class="da-mode-acts">
-                  {#if mode.bonus != null}
-                    <Button variant="ghost" size="sm" title="Roll {mode.name} to hit" onclick={() => void rollAttack(`${component.label ?? component.def.name} ${mode.name}`, mode.bonus ?? 0)}>Hit</Button>
-                  {/if}
-                  {#if mode.damageDice}
-                    <Button variant="ghost" size="sm" title="Roll {mode.name} damage" onclick={() => void rollFormula(mode.damageDice ?? '')}>Dmg</Button>
-                  {/if}
-                </span>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      {/each}
+        {#each armed as { component, cond, modes } (component.id)}
+          <div class="da-weapon" class:da-weapon-off={cond === 'broken'}>
+            <button type="button" class="da-name" title="Read {component.label ?? component.def.name} in full" onclick={() => onselect?.(component.id)}>
+              <span>{component.label ?? component.def.name}</span>
+              <small class="da-cond-{cond}">{component.slot ?? ''}{cond !== 'functional' ? ` · ${cond}` : ''}</small>
+            </button>
+            {#each modes as mode (mode.key)}
+              <div class="da-mode">
+                <span class="da-mode-name">{mode.name}</span>
+                <span class="da-mode-hit">{mode.unavailable ? '—' : (mode.toHit ?? '')}</span>
+                <span class="da-mode-damage">{mode.damageShort}{mode.ranges.some((range) => range.value !== '—') ? ` · ${mode.ranges.map((range) => range.value).join('/')} ft` : ''}</span>
+                {#if !mode.unavailable}
+                  <span class="da-mode-acts">
+                    {#if mode.bonus != null}
+                      <IconBtn title="Roll {mode.name} to hit" onclick={() => void rollAttack(`${component.label ?? component.def.name} ${mode.name}`, mode.bonus ?? 0)}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
+                    {/if}
+                    {#if mode.damageDice}
+                      <IconBtn title="Roll {mode.name} damage" onclick={() => void rollFormula(mode.damageDice ?? '')}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
+                    {/if}
+                  </span>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {/each}
 
-      {#if step.needs && step.needs !== 'artillery' && armed.length === 0 && working.length}
-        <p class="da-facts">
-          {#each working as component, index (component.id)}
-            {index ? ', ' : ''}<button type="button" class="da-link" onclick={() => onselect?.(component.id)}>{component.label ?? component.def.name}</button>
-          {/each}
-        </p>
-      {/if}
+        {#if step.needs && step.needs !== 'artillery' && armed.length === 0 && working.length}
+          <p class="da-facts">
+            {#each working as component, index (component.id)}
+              {index ? ', ' : ''}<button type="button" class="da-link" onclick={() => onselect?.(component.id)}>{component.label ?? component.def.name}</button>
+            {/each}
+          </p>
+        {/if}
 
-      {#each perks as { perk, count } (perk.id)}
-        <div class="da-perk">
-          <p class="da-perk-line"><span class="da-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span><small>{perk.actionType}</small></p>
-          <p class="da-text">{getPerkSummary(perk, count, crewman)}</p>
-        </div>
-      {/each}
-    </section>
+        {#each perks as { perk, count } (perk.id)}
+          <div class="da-perk">
+            <p class="da-perk-line"><span class="da-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span><small>{perk.actionType}</small></p>
+            <p class="da-text">{getPerkSummary(perk, count, crewman)}</p>
+          </div>
+        {/each}
+      </div>
+    </Section>
   {/each}
 
   {#if phase.others.length}
-    <section class="da-step" aria-label="Reactions and other perk actions">
-      <h3 class="dnd-label da-head">Reactions and other actions</h3>
-      {#each phase.others as { perk, count } (perk.id)}
-        <div class="da-perk">
-          <p class="da-perk-line"><span class="da-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span><small>{perk.actionType}</small></p>
-          <p class="da-text">{getPerkSummary(perk, count, crewman)}</p>
-        </div>
-      {/each}
-    </section>
+    <Section title="Reactions and other actions">
+      <div class="da-step">
+        {#each phase.others as { perk, count } (perk.id)}
+          <div class="da-perk">
+            <p class="da-perk-line"><span class="da-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span><small>{perk.actionType}</small></p>
+            <p class="da-text">{getPerkSummary(perk, count, crewman)}</p>
+          </div>
+        {/each}
+      </div>
+    </Section>
   {/if}
 </div>
 
@@ -123,16 +127,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding-block-end: var(--space-3);
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .da-step-off {
     opacity: 0.7;
-  }
-
-  .da-head {
-    margin: 0;
   }
 
   .da-blocked {

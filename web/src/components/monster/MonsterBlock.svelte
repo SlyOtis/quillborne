@@ -4,8 +4,10 @@
   import { rollAttack, rollDamage } from '$lib/engine'
   import { getDamageDice, getFeatureRuns, getHitDice, getMonsterAction, getMonsterBlock, getMonsterStats, getSigned } from '$lib/rules/monster'
   import type { MonsterFeature, MonsterFeatureKind, MonsterSystem } from '$lib/rules/monster.types'
-  import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     system,
@@ -63,7 +65,7 @@
 {/snippet}
 
 {#snippet roll(title: string, word: string, onclick: () => void)}
-  <Button variant="secondary" size="sm" {title} label={title} {onclick}>{word}</Button>
+  <IconBtn title="{title}, {word}" {onclick}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
 {/snippet}
 
 {#snippet feat(kind: MonsterFeatureKind, feature: MonsterFeature)}
@@ -144,21 +146,22 @@
     </div>
 
     {#each sections as kind (kind.id)}
-      <section class="dnd-monster-part" aria-label={kind.name}>
-        <div class="dnd-monster-lead">
-          <h3 class="dnd-monster-part-name">{kind.name}</h3>
-          {#if kind.legendary && stats.legendary_uses}
-            <p class="dnd-monster-feat">
-              <b>{words.legendaryUses}:</b>
-              {stats.legendary_uses}{#if stats.legendary_lair_uses}{' '}({stats.legendary_lair_uses} {words.inLair}){/if}.
-            </p>
-          {/if}
-          {@render feat(kind, stats.features[kind.id][0])}
+      <Section title={kind.name}>
+        <div class="dnd-monster-part">
+          <div class="dnd-monster-lead">
+            {#if kind.legendary && stats.legendary_uses}
+              <p class="dnd-monster-feat">
+                <b>{words.legendaryUses}:</b>
+                {stats.legendary_uses}{#if stats.legendary_lair_uses}{' '}({stats.legendary_lair_uses} {words.inLair}){/if}.
+              </p>
+            {/if}
+            {@render feat(kind, stats.features[kind.id][0])}
+          </div>
+          {#each stats.features[kind.id].slice(1) as feature, index (index)}
+            {@render feat(kind, feature)}
+          {/each}
         </div>
-        {#each stats.features[kind.id].slice(1) as feature, index (index)}
-          {@render feat(kind, feature)}
-        {/each}
-      </section>
+      </Section>
     {/each}
   </div>
 </article>
@@ -301,17 +304,6 @@
 
   .dnd-monster-lead {
     break-inside: avoid;
-  }
-
-  .dnd-monster-part-name {
-    margin: var(--space-5) 0 var(--space-2);
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.2;
-    color: var(--ink);
   }
 
   .dnd-monster-feat {

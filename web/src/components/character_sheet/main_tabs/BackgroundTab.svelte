@@ -291,16 +291,18 @@
                     {/each}
                     <IconBtn title="Add the tag" disabled={!getTag(draftTag)} onclick={postTag}><Glyph name="add" /></IconBtn>
                 </div>
-                <div class="dnd-story-editor-acts">
-                    <IconBtn title={$hasReplicateKey ? (describing.includes(editing.url) ? 'Describing the picture' : 'Describe it again with AI, on your Replicate key') : 'Add a Replicate key on your profile to describe pictures with AI'} disabled={!$hasReplicateKey || describing.includes(editing.url)} onclick={() => { if (editing) describe(editing, true) }}><Glyph name="sparkles" /></IconBtn>
-                    <IconBtn title="Use as portrait" active={editing.url === $info.imageUrl} onclick={() => { if (editing) putPortrait(editing.url); editing = null }}><Glyph name="user" /></IconBtn>
-                    {#if isRemovable(editing)}
-                        <IconBtn title="Delete the picture" tone="bane" onclick={deleteEditing}><Glyph name="trash" /></IconBtn>
-                    {/if}
-                </div>
             </div>
         </div>
     {/if}
+    {#snippet actions()}
+        {#if editing}
+            <IconBtn title={$hasReplicateKey ? (describing.includes(editing.url) ? 'Describing the picture' : 'Describe it again with AI, on your Replicate key') : 'Add a Replicate key on your profile to describe pictures with AI'} disabled={!$hasReplicateKey || describing.includes(editing.url)} onclick={() => { if (editing) describe(editing, true) }}><Glyph name="sparkles" /></IconBtn>
+            <IconBtn title="Use as portrait" active={editing.url === $info.imageUrl} onclick={() => { if (editing) putPortrait(editing.url); editing = null }}><Glyph name="user" /></IconBtn>
+            {#if isRemovable(editing)}
+                <IconBtn title="Delete the picture" tone="bane" onclick={deleteEditing}><Glyph name="trash" /></IconBtn>
+            {/if}
+        {/if}
+    {/snippet}
 </BaseDialog>
 
 <style>
@@ -641,14 +643,6 @@
     .dnd-story-editor-none {
         font-size: var(--text-xs);
         color: var(--ink-faint);
-    }
-
-    .dnd-story-editor-acts {
-        display: flex;
-        align-items: center;
-        gap: var(--space-1);
-        margin-block-start: auto;
-        padding-block-start: var(--space-3);
     }
 
 

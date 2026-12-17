@@ -20,10 +20,11 @@
   import type { ResolvedCharacter } from '$lib/rules/spec.types'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
   import Stops from '$components/ui/Stops.svelte'
@@ -269,7 +270,7 @@
 
 {#if dock}
   <div class="ves-stops">
-    <Button variant="ghost" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+    <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     <Stops stops={STOPS} {stop} onopen={open} />
   </div>
   {@render body()}
@@ -288,12 +289,12 @@
   {#if !loading && !vehicle}
     <div class="ves-void">
       <p class="dnd-empty">That vehicle does not exist, or you do not sail with it.</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+      <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
   {:else if vehicle && (problem || (error && !system))}
     <div class="ves-void">
       <p class="ves-alarm" role="alert">{problem ?? error}</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+      <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
   {:else if vehicle && system && layout && ctx}
     <div class="ves">
@@ -370,7 +371,7 @@
             {#if chosen}
               <ComponentPanel {ctx} component={chosen} {crewman} editable onstate={putState}>
                 {#snippet actions()}
-                  <Button variant="ghost" size="sm" onclick={() => open('design')}>Design</Button>
+                  <IconBtn title="Edit the design" onclick={() => open('design')}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
                 {/snippet}
               </ComponentPanel>
             {:else}
