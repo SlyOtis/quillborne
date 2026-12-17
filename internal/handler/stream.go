@@ -201,7 +201,7 @@ func GetVerdicts(ctx context.Context, ev broker.Event, actors []uuid.UUID) map[u
 	if !known || err != nil {
 		return verdicts
 	}
-	whole := kind != "campaign" || ev.Kind == broker.KindPresence || ev.Op == broker.OpDelete
+	whole := kind != "campaign" || ev.Kind == broker.KindPresence || ev.ID == topicID.String()
 	partType, partID := "", uuid.Nil
 	if !whole {
 		partType = campaignPartTypes[ev.Kind]

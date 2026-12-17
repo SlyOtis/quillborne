@@ -230,6 +230,35 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 	return held, nil
 }
 
+func GetVisibleMaps(ctx context.Context, campaignID uuid.UUID, mapIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	visible := make(map[uuid.UUID]bool, len(mapIDs))
+	if len(mapIDs) == 0 {
+		return visible, nil
+	}
+	memberships, err := getMemberships(ctx, []uuid.UUID{campaignID})
+	if err != nil {
+		return nil, err
+	}
+	memberClaim := memberships[campaignID].memberClaim
+	if memberClaim == nil {
+		return visible, nil
+	}
+	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{
+		ObjectType: sdb.ObjectType(db.OBJECT_TYPE_CAMPAIGN_MAP),
+		ObjectIDs:  mapIDs,
+		ClaimIDs:   []uuid.UUID{*memberClaim},
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, binding := range bindings {
+		if binding.DeletedAt == nil && binding.ObjectID != nil && binding.Access != nil && *binding.Access&sdb.ACCESS_READ != 0 {
+			visible[*binding.ObjectID] = true
+		}
+	}
+	return visible, nil
+}
+
 func putGrants(ctx context.Context, tx bun.Tx, w *Writer, claimID uuid.UUID, users []uuid.UUID) error {
 	grants, err := sdb.Instance().GetGrants(ctx, sdb.GrantFilters{ClaimIDs: []uuid.UUID{claimID}, NoClients: true})
 	if err != nil {

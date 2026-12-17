@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/SlyOtis/quillborne/internal/db"
+	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	nstate "github.com/nimling/nimbody/v2/state"
@@ -200,6 +201,20 @@ func exportCampaignMaps(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 		return nil, err
 	}
 	rows = slices.DeleteFunc(rows, func(row db.CampaignMap) bool { return row.Kind != db.CAMPAIGN_MAP_KIND_MAP })
+	campaigns := map[uuid.UUID][]uuid.UUID{}
+	for _, row := range rows {
+		campaigns[row.OwnerID] = append(campaigns[row.OwnerID], row.ID)
+	}
+	visible := make(map[uuid.UUID]bool, len(rows))
+	for campaignID, mapIDs := range campaigns {
+		shown, err := handler.GetVisibleMaps(ctx.Request().Context(), campaignID, mapIDs)
+		if err != nil {
+			return nil, err
+		}
+		for mapID := range shown {
+			visible[mapID] = true
+		}
+	}
 	return getRecords(ctx, GroupCampaignMap, query, rows, func(row db.CampaignMap) uuid.UUID { return row.ID }, func(row db.CampaignMap) CampaignMapData {
 		data := CampaignMapData{
 			OwnerID:   row.OwnerID.String(),
@@ -208,7 +223,7 @@ func exportCampaignMaps(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 			ImageURL:  row.ImageURL,
 			Layers:    getRaw(row.Layers),
 			Markers:   getRaw(row.Markers),
-			IsVisible: row.IsVisible,
+			IsVisible: visible[row.ID],
 			MinZoom:   row.MinZoom,
 			MaxZoom:   row.MaxZoom,
 			Plan:      getRaw(row.Plan),

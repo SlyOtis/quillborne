@@ -165,7 +165,17 @@ func GetMaps(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(maps))
+	for _, item := range maps {
+		ids = append(ids, item.ID)
+	}
+	visible, err := GetVisibleMaps(ctx.Request().Context(), campaign.ID, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	for i := range maps {
+		maps[i].IsVisible = visible[maps[i].ID]
 		if maps[i].ParentID != maps[i].ID {
 			parent := maps[i].ParentID
 			maps[i].ParentMapID = &parent
@@ -371,10 +381,6 @@ func PutMap(ctx *echo.Context) error {
 		item.Markers = *body.Markers
 		columns = append(columns, "markers")
 	}
-	if body.IsVisible != nil {
-		item.IsVisible = *body.IsVisible
-		columns = append(columns, "is_visible")
-	}
 	if body.MinZoom != nil {
 		item.MinZoom = *body.MinZoom
 		columns = append(columns, "min_zoom")
@@ -401,7 +407,6 @@ func PutMap(ctx *echo.Context) error {
 	}
 	var w *Writer
 	var held membership
-	shown := false
 	if body.IsVisible != nil {
 		if w, err = postWriter(rctx, actorID, &item.OwnerID); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
@@ -416,22 +421,16 @@ func PutMap(ctx *echo.Context) error {
 			return respond.ErrorInternal(ctx)
 		}
 		held = memberships[campaign.ID]
-		if held.memberClaim != nil {
-			bindings, err := sdb.Instance().GetBindings(rctx, sdb.BindingFilters{
-				ObjectType: sdb.ObjectType(db.OBJECT_TYPE_CAMPAIGN_MAP),
-				ObjectIDs:  []uuid.UUID{item.ID},
-				ClaimIDs:   []uuid.UUID{*held.memberClaim},
-			})
-			if err != nil {
-				ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
-				return respond.ErrorInternal(ctx)
-			}
-			for _, binding := range bindings {
-				if binding.DeletedAt == nil && binding.Access != nil && *binding.Access&sdb.ACCESS_READ != 0 {
-					shown = true
-				}
-			}
-		}
+	}
+	visible, err := GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	shown := visible[item.ID]
+	item.IsVisible = shown
+	if w != nil && held.memberClaim != nil {
+		item.IsVisible = *body.IsVisible
 	}
 	item.UpdatedAt = time.Now()
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
@@ -445,7 +444,7 @@ func PutMap(ctx *echo.Context) error {
 			return nil
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
-		if item.IsVisible {
+		if *body.IsVisible {
 			want[*held.memberClaim] = sdb.ACCESS_READ
 		}
 		if err := putBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, want, []uuid.UUID{*held.memberClaim}); err != nil {
@@ -463,7 +462,7 @@ func PutMap(ctx *echo.Context) error {
 			if guards[area] != nil {
 				continue
 			}
-			if err := putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, area, nil, item.IsVisible, held); err != nil {
+			if err := putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, area, nil, *body.IsVisible, held); err != nil {
 				return err
 			}
 		}
@@ -476,11 +475,11 @@ func PutMap(ctx *echo.Context) error {
 		parent := item.ParentID
 		item.ParentMapID = &parent
 	}
-	op := broker.OpUpdate
+	eventID := item.ID.String()
 	if shown && !item.IsVisible {
-		op = broker.OpDelete
+		eventID = campaign.ID.String()
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), op)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, eventID, broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
@@ -543,7 +542,7 @@ func DeleteMap(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, campaign.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
@@ -771,6 +770,11 @@ func PostCampaignMapMark(ctx *echo.Context) error {
 			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
 		}
 	}
+	visible, err := GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	w, err := postWriter(rctx, actorID, &campaign.ID)
 	if err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
@@ -793,7 +797,7 @@ func PostCampaignMapMark(ctx *echo.Context) error {
 		mark.Title = *body.Title
 	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewInsert().Model(&mark).ExcludeColumn("image_url", "layers", "markers", "is_visible", "min_zoom", "max_zoom", "plan", "unit", "unit_per_px", "grid", "sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
+		if _, err := tx.NewInsert().Model(&mark).ExcludeColumn("image_url", "layers", "markers", "min_zoom", "max_zoom", "plan", "unit", "unit_per_px", "grid", "sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
 			return err
 		}
 		if err := sdb.Write(tctx, tx, "PostCampaignMapMark", "create", db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, mark.OwnerID, w.Access.UserClaimID, mark.Title); err != nil {
@@ -802,7 +806,7 @@ func PostCampaignMapMark(ctx *echo.Context) error {
 		if err := postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, sdb.ACCESS_MEMBER); err != nil {
 			return err
 		}
-		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, item.IsVisible, held)
+		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, visible[item.ID], held)
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -904,6 +908,7 @@ func PutCampaignMapMark(ctx *echo.Context) error {
 	}
 	var held membership
 	var w *Writer
+	visible := map[uuid.UUID]bool{}
 	if rebound {
 		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
 		if err != nil {
@@ -913,6 +918,10 @@ func PutCampaignMapMark(ctx *echo.Context) error {
 		held = memberships[campaign.ID]
 		if body.GuardID != nil && getGuard(held.guards, *body.GuardID) == nil {
 			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
+		}
+		if visible, err = GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID}); err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
 		}
 		if w, err = postWriter(rctx, actorID, &mark.OwnerID); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
@@ -933,7 +942,7 @@ func PutCampaignMapMark(ctx *echo.Context) error {
 		if w == nil {
 			return nil
 		}
-		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, item.IsVisible, held)
+		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, visible[item.ID], held)
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -1317,7 +1326,7 @@ func DeleteEncounter(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, item.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, campaign.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
@@ -1566,7 +1575,7 @@ func DeleteSong(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
-		broker.Post(rctx, broker.CampaignTopic(item.OwnerID), broker.KindSong, item.ID.String(), broker.OpDelete)
+		broker.Post(rctx, broker.CampaignTopic(item.OwnerID), broker.KindSong, item.OwnerID.String(), broker.OpDelete)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
@@ -1855,7 +1864,7 @@ func DeleteChatEntry(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, campaign.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 

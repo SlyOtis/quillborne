@@ -137,7 +137,11 @@ func putSheet(ctx context.Context, character *db.Character, name, message string
 func postCharacterEvents(ctx context.Context, character *db.Character, op string) {
 	broker.Post(ctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), op)
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
-		broker.Post(ctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, character.ID.String(), op)
+		eventID := character.ID.String()
+		if op == broker.OpDelete {
+			eventID = character.OwnerID.String()
+		}
+		broker.Post(ctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, eventID, op)
 	}
 }
 

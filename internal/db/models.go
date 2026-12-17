@@ -98,7 +98,7 @@ type CampaignMap struct {
 	ImageURL    string           `bun:"image_url" json:"image_url"`
 	Layers      json.RawMessage  `bun:"layers,type:jsonb" json:"layers"`
 	Markers     json.RawMessage  `bun:"markers,type:jsonb" json:"markers"`
-	IsVisible   bool             `bun:"is_visible" json:"is_visible"`
+	IsVisible   bool             `bun:"-" json:"is_visible"`
 	MinZoom     float64          `bun:"min_zoom" json:"min_zoom"`
 	MaxZoom     float64          `bun:"max_zoom" json:"max_zoom"`
 	Plan        json.RawMessage  `bun:"plan,type:jsonb,nullzero" json:"plan"`

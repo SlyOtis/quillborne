@@ -143,7 +143,11 @@ func getCrew(ctx context.Context, raw json.RawMessage) (json.RawMessage, []uuid.
 func postVehicleEvents(ctx context.Context, item *db.Vehicle, op string) {
 	broker.Post(ctx, broker.VehicleTopic(item.ID), broker.KindVehicle, item.ID.String(), op)
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
-		broker.Post(ctx, broker.CampaignTopic(item.OwnerID), broker.KindVehicle, item.ID.String(), op)
+		eventID := item.ID.String()
+		if op == broker.OpDelete {
+			eventID = item.OwnerID.String()
+		}
+		broker.Post(ctx, broker.CampaignTopic(item.OwnerID), broker.KindVehicle, eventID, op)
 	}
 }
 
