@@ -8,19 +8,19 @@ if ! docker image inspect "$DB_NAME" > /dev/null 2>&1; then
     exit 1
 fi
 
-echo "Removing existing database container and volume..."
+echo "Removing existing database container..."
+docker stop -t 30 "$DB_NAME" > /dev/null 2>&1 || true
 docker rm -f "$DB_NAME" > /dev/null 2>&1 || true
-docker volume rm "$DB_NAME-data" > /dev/null 2>&1 || true
 
-echo "Creating fresh volume..."
-docker volume create "$DB_NAME-data"
+echo "Keeping volume $DB_NAME-data, 'just clean' resets it..."
+docker volume create "$DB_NAME-data" > /dev/null
 
 cleanup() {
     echo ""
     echo "Stopping $DB_NAME..."
+    docker stop -t 30 "$DB_NAME" > /dev/null 2>&1 || true
     docker rm -f "$DB_NAME" > /dev/null 2>&1 || true
-    docker volume rm "$DB_NAME-data" > /dev/null 2>&1 || true
-    echo "Database stopped and volume removed."
+    echo "Database stopped, volume $DB_NAME-data kept."
 }
 trap cleanup EXIT
 
