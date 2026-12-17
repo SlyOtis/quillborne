@@ -2,8 +2,9 @@
   import { untrack } from 'svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
   import { postSong } from '$lib/music'
   import { userCampaigns } from '$lib/stores/campaign.store'
 
@@ -94,7 +95,7 @@
       ondrop={drop}
     >
       <h3 class="dnd-songimport-drop-title">Drop audio files here</h3>
-      <Button variant="secondary" size="sm" disabled={busy} onclick={() => picker?.click()}>Choose files</Button>
+      <IconBtn title="Choose files" disabled={busy} onclick={() => picker?.click()}><Glyph name={ACTION_GLYPHS.upload} /></IconBtn>
       <input
         bind:this={picker}
         class="dnd-songimport-pick"
@@ -131,9 +132,9 @@
             </span>
             <span class="dnd-songimport-size">{getSize(lot.file.size)}</span>
             <span class="dnd-songimport-acts">
-              <IconBtn title="Remove" tone="ink" disabled={busy || lot.state === 'done'} onclick={() => lots.splice(index, 1)}>
-                <Glyph name="close" />
-              </IconBtn>
+              {#if !busy && lot.state !== 'done'}
+                <Menu label="Actions for {lot.file.name}" glyph="morevert" groups={[{ title: lot.file.name, items: [{ value: 'remove', label: 'Remove from the list' }] }]} onpick={() => lots.splice(index, 1)} />
+              {/if}
             </span>
           </li>
         {/each}
@@ -141,7 +142,6 @@
     {/if}
 
     <footer class="dnd-songimport-foot">
-      <Button variant="ghost" disabled={busy} onclick={() => (isOpen = false)}>Cancel</Button>
       <Button variant="primary" loading={busy} disabled={left === 0} onclick={send}>
         Import {left} {left === 1 ? 'song' : 'songs'}
       </Button>

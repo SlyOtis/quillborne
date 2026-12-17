@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { CharacterSourceData } from '../lib/character.types';
   import BaseDialog from './BaseDialog.svelte';
-  import Button from '$components/ui/Button.svelte';
   import Field from '$components/ui/Field.svelte';
-  import Glyph from '$components/ui/Glyph.svelte';
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte';
+  import IconBtn from '$components/ui/IconBtn.svelte';
+  import Menu from '$components/ui/Menu.svelte';
+  import Section from '$components/ui/Section.svelte';
   import { aiService } from '$lib/ai';
   import { getDateText } from '$lib/dates';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
@@ -729,52 +731,44 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     <div class="content">
       <p class="description">Manage character progression sources for level-up capabilities</p>
 
-      <div class="actions">
-        <Button variant="primary" onclick={openImportDialog}>
-          <Glyph name="sources" />
-          Import a source
-        </Button>
-        <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild the database</Button>
-        <Button variant="secondary" onclick={exportStructuredData}>
-          <Glyph name="export" />
-          Export the database
-        </Button>
-      </div>
+      <Section title="Sources">
+        {#snippet actions()}
+          <IconBtn title="Import a source" onclick={openImportDialog}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+          <IconBtn title="Rebuild the database" onclick={buildAndSaveStructuredData}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+          <IconBtn title="Export the database" onclick={exportStructuredData}><Glyph name={ACTION_GLYPHS.export} /></IconBtn>
+        {/snippet}
+        {#if sources.length === 0}
+          <div class="niche">
+            <h3 class="niche-title">No sources yet</h3>
+            <p class="niche-note">Import D&D sourcebooks, class descriptions, or character sheets to unlock level-up capabilities.</p>
+          </div>
+        {:else}
+          <ul class="sources">
+            {#each sources as source, index}
+              <li class="source" class:source-dim={!source.enabled}>
+                <input
+                  class="source-toggle"
+                  type="checkbox"
+                  id="source-{index}"
+                  checked={source.enabled}
+                  aria-label="Use {getFileName(source)}"
+                  onchange={() => toggleSource(index)}
+                />
 
-      {#if sources.length === 0}
-        <div class="niche">
-          <h3 class="niche-title">No sources yet</h3>
-          <p class="niche-note">Import D&D sourcebooks, class descriptions, or character sheets to unlock level-up capabilities.</p>
-          <Button variant="primary" onclick={openImportDialog}>Import the first source</Button>
-        </div>
-      {:else}
-        <ul class="sources">
-          {#each sources as source, index}
-            <li class="source" class:source-dim={!source.enabled}>
-              <input
-                class="source-toggle"
-                type="checkbox"
-                id="source-{index}"
-                checked={source.enabled}
-                aria-label="Use {getFileName(source)}"
-                onchange={() => toggleSource(index)}
-              />
+                <div class="source-info">
+                  <h4 class="source-name">{getFileName(source)}</h4>
+                  <p class="source-note">{getSourceDescription(source)}</p>
+                  {#if source.extractedData?.levels}
+                    <span class="source-levels">{source.extractedData.levels.length} levels available</span>
+                  {/if}
+                </div>
 
-              <div class="source-info">
-                <h4 class="source-name">{getFileName(source)}</h4>
-                <p class="source-note">{getSourceDescription(source)}</p>
-                {#if source.extractedData?.levels}
-                  <span class="source-levels">{source.extractedData.levels.length} levels available</span>
-                {/if}
-              </div>
-
-              <Button variant="danger" size="sm" title="Remove source" onclick={() => removeSource(index)}>
-                <Glyph name="close" />
-              </Button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+                <Menu label="Actions for {getFileName(source)}" glyph="morevert" groups={[{ title: getFileName(source), items: [{ value: 'remove', label: 'Remove' }] }]} onpick={() => removeSource(index)} />
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </Section>
 
       <p class="tally">
         <strong>Enabled</strong> {sources.filter(s => s.enabled).length} / {sources.length}
@@ -823,26 +817,26 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
         <div class="message message-good" role="status">
           <span class="message-mark"><Glyph name="check" /></span>
           <p class="message-text">{successMessage}</p>
-          <Button variant="secondary" size="sm" onclick={closeImportDialog}>Done</Button>
         </div>
       {/if}
 
-      <div class="formats">
-        <h4 class="formats-title">Supported formats</h4>
-        <ul class="formats-list">
-          <li><strong>JSON:</strong> Structured character class data (recommended)</li>
-          <li><strong>Text:</strong> Plain text class descriptions with level info</li>
-          <li><strong>PDF:</strong> Extract text and process with Claude 4 Sonnet</li>
-          <li><strong>Images:</strong> Analyze character sheets with Claude 4 Sonnet</li>
-        </ul>
-        <div class="formats-note formats-note-schema">
-          <h5 class="formats-note-title">JSON shape</h5>
-          <small>Your JSON should include: <code>className</code>, <code>hitDie</code>, and <code>levels[]</code> array with level progression data.</small>
-        </div>
-        <div class="formats-note formats-note-tip">
-          <small><strong>Tip:</strong> For best results, use the JSON format with structured level progression data.</small>
-        </div>
-      </div>
+      <Section title="Supported formats">
+        <div class="formats">
+          <ul class="formats-list">
+            <li><strong>JSON:</strong> Structured character class data (recommended)</li>
+            <li><strong>Text:</strong> Plain text class descriptions with level info</li>
+            <li><strong>PDF:</strong> Extract text and process with Claude 4 Sonnet</li>
+            <li><strong>Images:</strong> Analyze character sheets with Claude 4 Sonnet</li>
+          </ul>
+          <div class="formats-note formats-note-schema">
+            <h5 class="formats-note-title">JSON shape</h5>
+            <small>Your JSON should include: <code>className</code>, <code>hitDie</code>, and <code>levels[]</code> array with level progression data.</small>
+          </div>
+          <div class="formats-note formats-note-tip">
+            <small><strong>Tip:</strong> For best results, use the JSON format with structured level progression data.</small>
+          </div>
+          </div>
+      </Section>
     </div>
   </BaseDialog>
 {/if}
@@ -858,12 +852,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
   }
 
   .niche {
@@ -1063,16 +1051,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-  }
-
-  .formats-title {
-    margin: 0;
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink);
   }
 
   .formats-list {

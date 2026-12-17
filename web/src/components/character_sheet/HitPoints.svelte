@@ -162,7 +162,6 @@
       <Button variant="secondary" fill onclick={heal}>Heal</Button>
       <Button variant="secondary" fill onclick={temp}>Temp HP</Button>
     </div>
-    <Button variant="plain" fill onclick={close}>Close</Button>
   </form>
 </BaseDialog>
 

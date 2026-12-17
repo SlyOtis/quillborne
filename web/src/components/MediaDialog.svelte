@@ -6,7 +6,8 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import PillTabs, { type PillTab } from '$components/ui/PillTabs.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
-  import Glyph, { getMimeGlyph } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, getMimeGlyph } from '$components/ui/Glyph.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     kind,
@@ -179,37 +180,13 @@
               <p class="dnd-media-none">{query.trim() ? `No ${names.many} match ${query.trim()}.` : `No ${names.many} to pick yet.`}</p>
             {/if}
             {#each shelves as shelf, index (shelf.folder?.id ?? `loose-${index}`)}
-              <section class="dnd-media-shelf">
-                {#if shelf.folder}
-                  <h3 class="dnd-media-shelf-name">{shelf.folder.name} <span>{shelf.assets.length}</span></h3>
-                {/if}
-                <div class="dnd-media-grid">
-                  {#each shelf.assets as asset (asset.id)}
-                    <button
-                      type="button"
-                      class="dnd-media-tile"
-                      class:dnd-media-tile-on={picked?.id === asset.id}
-                      aria-pressed={picked?.id === asset.id}
-                      title={asset.name}
-                      onclick={() => (picked = asset)}
-                      ondblclick={() => onclose(asset)}
-                    >
-                      {#if asset.mimeType.startsWith('image/')}
-                        <img class="dnd-media-tile-image" src={asset.url} alt="" loading="lazy" />
-                      {:else}
-                        <span class="dnd-media-tile-mark"><Glyph name={getMimeGlyph(asset.mimeType)} /></span>
-                      {/if}
-                      <span class="dnd-media-tile-name">{asset.name}</span>
-                      {#if picked?.id === asset.id}
-                        <span class="dnd-media-tile-check" aria-hidden="true"><Glyph name="check" /></span>
-                      {/if}
-                    </button>
-                  {/each}
-                  {#if index === shelves.length - 1}
-                    {@render add()}
-                  {/if}
-                </div>
-              </section>
+              {#if shelf.folder}
+                <Section title={shelf.folder.name} note={String(shelf.assets.length)}>
+                  {@render grid(shelf.assets, index === shelves.length - 1)}
+                </Section>
+              {:else}
+                {@render grid(shelf.assets, index === shelves.length - 1)}
+              {/if}
             {/each}
             {#if shelves.length === 0}
               <div class="dnd-media-grid">{@render add()}</div>
@@ -266,7 +243,6 @@
       <span class="dnd-media-foot-note">
         {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{uploading ? 'Uploading' : `It is stored as soon as it lands`}{/if}
       </span>
-      <Button variant="ghost" size="sm" disabled={uploading} onclick={() => onclose(null)}>Cancel</Button>
       {#if tab === 'pick'}
         <Button variant="primary" size="sm" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
       {/if}
@@ -276,9 +252,38 @@
 
 {#snippet add()}
   <button type="button" class="dnd-media-tile dnd-media-add" onclick={() => input?.click()}>
-    <span class="dnd-media-add-mark"><Glyph name="plus" /></span>
+    <span class="dnd-media-add-mark"><Glyph name={ACTION_GLYPHS.add} /></span>
     <span>Upload</span>
   </button>
+{/snippet}
+
+{#snippet grid(assets: MarMediaAsset[], last: boolean)}
+  <div class="dnd-media-grid">
+    {#each assets as asset (asset.id)}
+      <button
+        type="button"
+        class="dnd-media-tile"
+        class:dnd-media-tile-on={picked?.id === asset.id}
+        aria-pressed={picked?.id === asset.id}
+        title={asset.name}
+        onclick={() => (picked = asset)}
+        ondblclick={() => onclose(asset)}
+      >
+        {#if asset.mimeType.startsWith('image/')}
+          <img class="dnd-media-tile-image" src={asset.url} alt="" loading="lazy" />
+        {:else}
+          <span class="dnd-media-tile-mark"><Glyph name={getMimeGlyph(asset.mimeType)} /></span>
+        {/if}
+        <span class="dnd-media-tile-name">{asset.name}</span>
+        {#if picked?.id === asset.id}
+          <span class="dnd-media-tile-check" aria-hidden="true"><Glyph name="check" /></span>
+        {/if}
+      </button>
+    {/each}
+    {#if last}
+      {@render add()}
+    {/if}
+  </div>
 {/snippet}
 
 <style>
@@ -300,27 +305,6 @@
     max-height: min(28rem, 52vh);
     min-height: calc(var(--space-8) * 2);
     padding-inline-end: var(--space-1);
-  }
-
-  .dnd-media-shelf {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .dnd-media-shelf-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-
-  .dnd-media-shelf-name span {
-    color: var(--ink-faint);
-    opacity: 0.7;
   }
 
   .dnd-media-none {

@@ -157,7 +157,6 @@
   <div class="rune-doom">
     <p class="rune-note">The spell is gone for good, for everyone who could read it. Sheets that carry it keep their own copy.</p>
     <div class="rune-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
       <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
     </div>
   </div>

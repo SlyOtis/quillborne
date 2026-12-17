@@ -8,11 +8,12 @@
   import { availableThemes, getDisplay, getTheme, setDisplay, setTheme, sheetLayout, SHEET_LAYOUTS, TEXT_SIZES, type Display } from '$lib/dialogs/theme'
   import { DICE_STYLES, DICE_THROWS, postTestThrow, putRollMode, ROLL_MODES, rollView } from '$lib/engine'
   import FriendsPanel from '../pages/main/FriendsPanel.svelte'
-  import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
   import Switch from '$components/ui/Switch.svelte'
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
   import ShortcutDialog from '$components/ShortcutDialog.svelte'
@@ -166,8 +167,8 @@
     <p class="user-word" role="status">{saved}</p>
   {/if}
 
-  <section class="set-part" aria-labelledby="set-look">
-    <h3 class="set-head" id="set-look">Appearance</h3>
+  <Section title="Appearance">
+    <div class="set-part">
     <div class="realms" role="group" aria-label="Theme">
       {#each availableThemes as theme (theme.id)}
         <button
@@ -204,10 +205,11 @@
         {/each}
       </ToggleGroup>
     </div>
-  </section>
+    </div>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-dates">
-    <h3 class="set-head" id="set-dates">Dates and times</h3>
+  <Section title="Dates and times">
+    <div class="set-part">
     <div class="set-row">
       {@render words('Dates', 'How every date in Quillborne is written')}
       <Dropdown
@@ -226,10 +228,11 @@
         onchange={(next) => putPreferences({ time_format: TIME_FORMATS.find((one) => one.value === next)?.value ?? '24' })}
       />
     </div>
-  </section>
+    </div>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-sheet">
-    <h3 class="set-head" id="set-sheet">Sheet</h3>
+  <Section title="Sheet">
+    <div class="set-part">
     {@render switchRow('Sound', 'Dice, crits, spells and the rest of the table noise', preferences.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
     <div class="set-row">
       {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, 'How loud the table plays')}
@@ -248,10 +251,11 @@
     {@render switchRow('Animations', 'Dice and effects move on a roll', preferences.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
     {@render switchRow('Close other groups', 'Opening a group in the menu closes the others beside it', preferences.fold_others === true, (next) => putPreferences({ fold_others: next }))}
     {@render switchRow('Labels', 'Damage and roll words over the page', $rollView.labels, (next) => rollView.update((view) => ({ ...view, labels: next })))}
-  </section>
+    </div>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-rolls">
-    <h3 class="set-head" id="set-rolls">Chat and rolls</h3>
+  <Section title="Chat and rolls">
+    <div class="set-part">
     {@render switchRow('Formula and dice', 'The formula and each die under a roll', $rollView.detail === 'full', (next) => rollView.update((view) => ({ ...view, detail: next ? 'full' : 'compact' })))}
     {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
     {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
@@ -291,10 +295,14 @@
       {@render words('Test die', 'Throw a d20 in your style, kept out of the log')}
       <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}><Glyph name="dice" /></IconBtn>
     </div>
-  </section>
+    </div>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-keys">
-    <h3 class="set-head" id="set-keys">Shortcuts</h3>
+  <Section title="Shortcuts">
+    {#snippet actions()}
+      <IconBtn title="Pin an action" onclick={() => (shortcutOpen = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+    {/snippet}
+    <div class="set-part">
     <p class="set-hint">The actions pinned to the navigator, and the key that fires each one.</p>
     {#if $shortcuts.length === 0}
       <p class="set-hint">Nothing is pinned.</p>
@@ -308,21 +316,21 @@
               <span class="user-key-name">{action.title}</span>
               <span class="user-key-code">{pin.key || 'No key'}</span>
               <span class="user-key-acts">
-                <IconBtn title="Unpin {action.title}" tone="ink" onclick={() => unpin(pin.action)}><Glyph name="close" /></IconBtn>
+                <Menu label="Actions for {action.title}" glyph="morevert" groups={[{ title: action.title, items: [{ value: 'unpin', label: 'Unpin' }] }]} onpick={() => unpin(pin.action)} />
               </span>
             </li>
           {/if}
         {/each}
       </ul>
     {/if}
-    <div class="set-row">
-      {@render words('Pin an action', 'Put an action on the navigator with its own key')}
-      <Button size="sm" variant="secondary" onclick={() => (shortcutOpen = true)}>Pin an action</Button>
     </div>
-  </section>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-services">
-    <h3 class="set-head" id="set-services">Keys and integrations</h3>
+  <Section title="Keys and integrations">
+    {#snippet actions()}
+      <IconBtn title="Save the keys" disabled={busy} onclick={putKeys}><Glyph name={ACTION_GLYPHS.save} /></IconBtn>
+    {/snippet}
+    <div class="set-part">
     <p class="set-hint">Every service this app talks to. A key you enter is written to your own private user record, which nobody else can read.</p>
     <ul class="user-list">
       {#each INTEGRATIONS as entry (entry.id)}
@@ -334,6 +342,9 @@
             {#if entry.keyUrl}
               <a class="user-link" href={entry.keyUrl} target="_blank" rel="noopener noreferrer" aria-label="Get a {entry.title} key" title="Get a {entry.title} key"><Glyph name="key" /></a>
             {/if}
+            {#if entry.keyField && entry.status === 'live' && keyHeld(entry.keyField)}
+              <IconBtn title="Remove the {entry.title} key" disabled={busy} onclick={() => entry.keyField && deleteKey(entry.keyField)}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+            {/if}
           </div>
           <p class="user-purpose">{entry.purpose}</p>
           <p class="user-note">{entry.note}</p>
@@ -341,31 +352,27 @@
             <Field label="{entry.title} key" id="key-{entry.id}" help={keyHeld(entry.keyField) ? 'A key is held. Type a new one to replace it.' : entry.keyPrefix ? `Starts with ${entry.keyPrefix}` : undefined}>
               <input id="key-{entry.id}" type="password" autocomplete="off" bind:value={keys[entry.keyField]} />
             </Field>
-            {#if keyHeld(entry.keyField)}
-              <Button size="sm" variant="ghost" onclick={() => entry.keyField && deleteKey(entry.keyField)} loading={busy}>Remove key</Button>
-            {/if}
           {/if}
         </li>
       {/each}
     </ul>
-    <div class="set-row">
-      {@render words('Save the keys', 'Writes every key typed above')}
-      <Button size="sm" onclick={putKeys} loading={busy}>Save</Button>
     </div>
-  </section>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-friends">
-    <h3 class="set-head" id="set-friends">Friends</h3>
+  <Section title="Friends">
+    <div class="set-part">
     <FriendsPanel loading={friendsLoading} bind:friends />
-  </section>
+    </div>
+  </Section>
 
-  <section class="set-part" aria-labelledby="set-account">
-    <h3 class="set-head" id="set-account">Account</h3>
+  <Section title="Account">
+    <div class="set-part">
     <div class="set-row">
       {@render words('Sign out', $userProfile?.email ?? '')}
-      <Button variant="danger" size="sm" onclick={signOut}>Sign out</Button>
+      <IconBtn title="Sign out" tone="bane" onclick={signOut}><Glyph name={ACTION_GLYPHS.signout} /></IconBtn>
     </div>
-  </section>
+    </div>
+  </Section>
 
   {#if shortcutOpen}
     <ShortcutDialog bind:isOpen={shortcutOpen} />
@@ -377,7 +384,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
     align-items: start;
-    column-gap: var(--space-6);
+    gap: var(--space-5) var(--space-6);
     min-width: 0;
   }
 
@@ -390,22 +397,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding-block: var(--space-3);
-  }
-
-  .set-part {
-    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .set-head {
-    margin: 0 0 var(--space-1);
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
   }
 
   .set-row {

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { getPerkBlock, getPerkIssues, getPerkLevel, getPerkLimit, getPerkSummary, getRepeatLabel } from '$lib/rules/vehicle'
   import type { Crewman, CrewPerk, Perk, Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import { putQuery, query } from '$lib/navigation'
   import Fold from '$components/ui/Fold.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import Menu from '$components/ui/Menu.svelte'
 
   const {
     system,
@@ -114,9 +114,7 @@
           <div class="cp-perk-line">
             <span class="cp-perk-name">{perk.name}{count > 1 ? ` ×${count}` : ''}</span>
             {#if editable}
-              <IconBtn title="Take {perk.name} out once" disabled={busy} onclick={() => drop(perk.id)}>
-                <Glyph name="minus" />
-              </IconBtn>
+              <Menu label="Actions for {perk.name}" glyph="morevert" groups={[{ title: perk.name, items: [{ value: 'drop', label: `Take ${perk.name} out once` }] }]} onpick={() => !busy && drop(perk.id)} />
             {/if}
           </div>
           <p class="cp-summary">{getPerkSummary(perk, count, crewman)}</p>
@@ -144,7 +142,7 @@
               {#if perk.additional}<p class="cp-note">{perk.additional}</p>{/if}
               <div class="cp-perk-line">
                 <span class="cp-why">{blocked ?? ''}</span>
-                <Button variant="secondary" size="sm" disabled={busy || Boolean(blocked)} title={blocked ?? `Take ${perk.name}`} onclick={() => add(perk)}>Take</Button>
+                <IconBtn title={blocked ?? `Take ${perk.name}`} disabled={busy || Boolean(blocked)} onclick={() => add(perk)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
               </div>
             </li>
           {/each}

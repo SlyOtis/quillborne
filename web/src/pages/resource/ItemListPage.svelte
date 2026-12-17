@@ -7,7 +7,7 @@
   import Card from '$components/ui/Card.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
@@ -133,8 +133,8 @@
       {/snippet}
     </ItemFilters>
     {#if isDm}
-      <Button variant="secondary" size="sm" title="Hand an item to a character at the table" onclick={() => openLoot(false)}>Give loot</Button>
-      <Button variant="secondary" size="sm" title="Split coin among the characters at the table" onclick={() => openLoot(true)}>Share coin</Button>
+      <IconBtn title="Give loot to a character at the table" onclick={() => openLoot(false)}><Glyph name={ACTION_GLYPHS.give} /></IconBtn>
+      <IconBtn title="Split coin among the characters at the table" onclick={() => openLoot(true)}><Glyph name={ACTION_GLYPHS.split} /></IconBtn>
     {/if}
   {/snippet}
 
@@ -180,7 +180,6 @@
     {/if}
     <div class="loot-foot">
       <span class="loot-note" role="status">{told}</span>
-      <Button variant="secondary" size="sm" onclick={() => (giving = false)}>Done</Button>
     </div>
   </div>
 </BaseDialog>

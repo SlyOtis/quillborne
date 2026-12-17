@@ -55,7 +55,6 @@
     <p class="dnd-shortrest-help">Zero rests without rolling a die.</p>
 
     <div class="dnd-shortrest-acts">
-      <Button variant="ghost" size="sm" onclick={() => (isOpen = false)}>Cancel</Button>
       <Button variant="primary" size="sm" loading={resting} disabled={!$rules.resolved} onclick={rest}>Rest</Button>
     </div>
   </div>

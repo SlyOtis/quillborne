@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { LayerId } from '$lib/nimap'
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
-  import Fold from '$components/ui/Fold.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     editor
@@ -10,7 +10,6 @@
     editor: Editor
   } = $props()
 
-  let open = $state(true)
 
   const other = $derived.by<{ id: LayerId; label: string } | null>(() => {
     const layers = editor.stage.layers
@@ -21,12 +20,12 @@
 </script>
 
 {#if other}
-  <Fold title="View" {open} ontoggle={() => (open = !open)}>
+  <Section title="View">
     <label class="dnd-view-section">
       <input type="checkbox" checked={!editor.layers[other.id].hidden} onchange={e => editor.setLayer(other.id, { hidden: !e.currentTarget.checked })} />
       <span>{other.label}</span>
     </label>
-  </Fold>
+  </Section>
 {/if}
 
 <style>

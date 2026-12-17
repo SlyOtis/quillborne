@@ -147,7 +147,7 @@
     unseat: 'userminus',
     give: 'gift',
     split: 'scale',
-    more: 'more',
+    more: 'morevert',
     signout: 'signout',
     reveal: 'reveal',
     conceal: 'conceal'

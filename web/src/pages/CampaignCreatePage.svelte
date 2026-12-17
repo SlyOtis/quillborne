@@ -4,7 +4,8 @@
   import { navigate } from "sly-svelte-location-router";
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Shell from "$components/ui/Shell.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
@@ -135,7 +136,7 @@
     {/if}
 
     <div class="raise-acts">
-      <Button variant="ghost" disabled={isCreating} onclick={() => navigate('/main')}>Cancel</Button>
+      <IconBtn title="Leave without creating" disabled={isCreating} onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
       <Button variant="primary" loading={isCreating} disabled={!canCreate} onclick={createCampaign}>Create campaign</Button>
     </div>
   </div>
@@ -289,6 +290,7 @@
   .raise-acts {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
   }

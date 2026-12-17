@@ -12,10 +12,11 @@
   import Button from "$components/ui/Button.svelte";
   import Field from "$components/ui/Field.svelte";
   import Dropdown from "$components/ui/Dropdown.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
-  import Panel from "$components/ui/Panel.svelte";
+  import Menu from "$components/ui/Menu.svelte";
+  import Section from "$components/ui/Section.svelte";
   import Shell from "$components/ui/Shell.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import Portrait from "$components/ui/Portrait.svelte";
@@ -356,7 +357,7 @@
     <h1 class="make-name">Forge a character</h1>
   </header>
 
-  <Panel title="The character">
+  <Section title="The character">
     <div class="make-top">
       <button
         type="button"
@@ -397,161 +398,166 @@
         </Field>
       </div>
     </div>
-  </Panel>
+  </Section>
 
-  <Panel title="Source material">
-    <div class="make-ways">
-      {#if !$hasReplicateKey}
-        <div class="make-gate">
-          <p class="make-gate-text">
-            Reading source material runs on Replicate, and your account carries no key yet. Add one on your profile
-            and it stays on your own user document.
+  <Section title="Source material">
+    <div class="make-part">
+      <div class="make-ways">
+        {#if !$hasReplicateKey}
+          <div class="make-gate">
+            <p class="make-gate-text">
+              Reading source material runs on Replicate, and your account carries no key yet. Add one on your profile
+              and it stays on your own user document.
+            </p>
+            <IconBtn title="Add a Replicate key on your profile" onclick={() => navigate('/main/user')}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+          </div>
+        {/if}
+
+        <div class="make-claude">
+          <p class="make-claude-text">
+            Read it with your own Claude instead. Connect Claude Code or Claude Desktop to Quillborne over MCP, hand it the
+            material, and it makes the character through the same tools as you, with your claims.
           </p>
-          <Button variant="secondary" size="sm" onclick={() => navigate('/main/user')}>Add a Replicate key</Button>
+
+          <Field label="Claude Code" id="claude-code">
+            <input id="claude-code" class="make-claude-line" type="text" readonly value={claudeCommand} />
+            {#snippet action()}
+              <IconBtn title="Copy the command" tone="ink" onclick={() => copy(claudeCommand)}><Glyph name={ACTION_GLYPHS.copy} /></IconBtn>
+            {/snippet}
+          </Field>
+
+          <Field label="Claude Desktop, custom connector" id="claude-desktop" help="Settings, Connectors, Add custom connector, then this URL.">
+            <input id="claude-desktop" class="make-claude-line" type="text" readonly value={mcpUrl} />
+            {#snippet action()}
+              <IconBtn title="Copy the URL" tone="ink" onclick={() => copy(mcpUrl)}><Glyph name={ACTION_GLYPHS.copy} /></IconBtn>
+            {/snippet}
+          </Field>
+        </div>
+      </div>
+
+      {#if $hasReplicateKey}
+        <div
+          class="make-drop make-band"
+          class:make-drop-live={dragActive}
+          role="region"
+          aria-label="Source material drop zone"
+          ondragover={(event) => (dragActive = drag(event, true))}
+          ondragleave={() => (dragActive = false)}
+          ondrop={handleSourceDrop}
+        >
+          <p class="make-drop-note">Drop source material here, or pick it</p>
+          <p class="make-drop-help">
+            A PDF, a JSON or Markdown export, a class guide, or a screenshot of a D&amp;D Beyond sheet.
+          </p>
+          <input
+            class="make-drop-input"
+            type="file"
+            multiple
+            accept={SOURCE_ACCEPT}
+            aria-label="Source material"
+            disabled={busy}
+            onchange={handleSourceInput}
+          />
+        </div>
+
+        {#if reading}
+          <p class="make-reading"><span class="dnd-spinner make-reading-mark"></span>Reading {reading}…</p>
+        {/if}
+
+        {#if sources.length > 0}
+          <ul class="make-sources">
+            {#each sources as source, index (source.name + index)}
+              <li class="make-source">
+                <span class="make-source-kind">{KINDS[source.kind]}</span>
+                <span class="make-source-name">{source.name}</span>
+                <span class="make-source-size">{source.text.length.toLocaleString()} characters</span>
+                <Menu label="Actions for {source.name}" glyph="morevert" groups={[{ title: source.name, items: [{ value: 'remove', label: 'Remove' }] }]} onpick={() => removeSource(index)} />
+              </li>
+            {/each}
+          </ul>
+
+          <Button variant="secondary" loading={importing} disabled={busy} onclick={postCharacterReading}>
+            Read the character from these
+          </Button>
+        {/if}
+      {/if}
+    </div>
+  </Section>
+
+  <Section title="Ability scores">
+    <div class="make-part">
+      <div class="make-scores">
+        {#each creationData.attributes as spec (spec.id)}
+          <div class="make-score">
+            <label class="dnd-caption make-score-label" for="score-{spec.id}" title={spec.title}>{spec.short}</label>
+            <input
+              id="score-{spec.id}"
+              class="dnd-num"
+              type="number"
+              min={spec.min}
+              max={spec.max}
+              bind:value={creationData.abilityScores[spec.id]}
+            />
+            <span class="make-score-mod">{modifier(spec, creationData.abilityScores[spec.id])}</span>
+            <button
+              type="button"
+              class="make-score-drop"
+              title="Drop {spec.title}"
+              aria-label="Drop {spec.title}"
+              onclick={() => removeAttribute(spec.id)}
+            ><Glyph name="close" /></button>
+          </div>
+        {/each}
+      </div>
+
+      {#if adding}
+        <div class="make-own">
+          <Field label="Ability name" id="own-title">
+            <input id="own-title" type="text" bind:value={newTitle} placeholder="Grit" />
+          </Field>
+
+          <Field label="Short" id="own-short" help="Three letters read best on the sheet.">
+            <input id="own-short" type="text" maxlength="4" bind:value={newShort} placeholder="GRT" />
+          </Field>
+
+          <div class="make-own-acts">
+            <Button variant="primary" size="sm" disabled={!newTitle.trim()} onclick={postOwnAttribute}>Add</Button>
+          </div>
         </div>
       {/if}
-
-      <div class="make-claude">
-        <p class="make-claude-text">
-          Read it with your own Claude instead. Connect Claude Code or Claude Desktop to Quillborne over MCP, hand it the
-          material, and it makes the character through the same tools as you, with your claims.
-        </p>
-
-        <Field label="Claude Code" id="claude-code">
-          <input id="claude-code" class="make-claude-line" type="text" readonly value={claudeCommand} />
-          {#snippet action()}
-            <IconBtn title="Copy the command" tone="ink" onclick={() => copy(claudeCommand)}><Glyph name="copy" /></IconBtn>
-          {/snippet}
-        </Field>
-
-        <Field label="Claude Desktop, custom connector" id="claude-desktop" help="Settings, Connectors, Add custom connector, then this URL.">
-          <input id="claude-desktop" class="make-claude-line" type="text" readonly value={mcpUrl} />
-          {#snippet action()}
-            <IconBtn title="Copy the URL" tone="ink" onclick={() => copy(mcpUrl)}><Glyph name="copy" /></IconBtn>
-          {/snippet}
-        </Field>
-      </div>
     </div>
 
-    {#if $hasReplicateKey}
+    {#snippet actions()}
+      <IconBtn title="Add an ability" active={adding} onclick={() => (adding = !adding)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+    {/snippet}
+  </Section>
+
+  <Section title="Background">
+    <div class="make-part">
+      <Field label="Image or video URL" id="character-background" help="Shown behind the sheet on the character page.">
+        <input id="character-background" type="url" bind:value={creationData.backgroundUrl} placeholder="https://" />
+      </Field>
+
       <div
         class="make-drop make-band"
-        class:make-drop-live={dragActive}
+        class:make-drop-live={backgroundDragActive}
         role="region"
-        aria-label="Source material drop zone"
-        ondragover={(event) => (dragActive = drag(event, true))}
-        ondragleave={() => (dragActive = false)}
-        ondrop={handleSourceDrop}
+        aria-label="Background image drop zone"
+        ondragover={(event) => (backgroundDragActive = drag(event, true))}
+        ondragleave={() => (backgroundDragActive = false)}
+        ondrop={handleBackgroundDrop}
       >
-        <p class="make-drop-note">Drop source material here, or pick it</p>
-        <p class="make-drop-help">
-          A PDF, a JSON or Markdown export, a class guide, or a screenshot of a D&amp;D Beyond sheet.
-        </p>
+        <p class="make-drop-note">Drop an image or a video, or pick one</p>
         <input
           class="make-drop-input"
           type="file"
-          multiple
-          accept={SOURCE_ACCEPT}
-          aria-label="Source material"
-          disabled={busy}
-          onchange={handleSourceInput}
+          accept="image/*,video/*"
+          aria-label="Background file"
+          onchange={handleBackgroundInput}
         />
       </div>
-
-      {#if reading}
-        <p class="make-reading"><span class="dnd-spinner make-reading-mark"></span>Reading {reading}…</p>
-      {/if}
-
-      {#if sources.length > 0}
-        <ul class="make-sources">
-          {#each sources as source, index (source.name + index)}
-            <li class="make-source">
-              <span class="make-source-kind">{KINDS[source.kind]}</span>
-              <span class="make-source-name">{source.name}</span>
-              <span class="make-source-size">{source.text.length.toLocaleString()} characters</span>
-              <Button variant="ghost" size="sm" onclick={() => removeSource(index)}>Remove</Button>
-            </li>
-          {/each}
-        </ul>
-
-        <Button variant="secondary" loading={importing} disabled={busy} onclick={postCharacterReading}>
-          Read the character from these
-        </Button>
-      {/if}
-    {/if}
-  </Panel>
-
-  <Panel title="Ability scores">
-    <div class="make-scores">
-      {#each creationData.attributes as spec (spec.id)}
-        <div class="make-score">
-          <label class="dnd-caption make-score-label" for="score-{spec.id}" title={spec.title}>{spec.short}</label>
-          <input
-            id="score-{spec.id}"
-            class="dnd-num"
-            type="number"
-            min={spec.min}
-            max={spec.max}
-            bind:value={creationData.abilityScores[spec.id]}
-          />
-          <span class="make-score-mod">{modifier(spec, creationData.abilityScores[spec.id])}</span>
-          <button
-            type="button"
-            class="make-score-drop"
-            title="Drop {spec.title}"
-            aria-label="Drop {spec.title}"
-            onclick={() => removeAttribute(spec.id)}
-          ><Glyph name="close" /></button>
-        </div>
-      {/each}
     </div>
-
-    {#if adding}
-      <div class="make-own">
-        <Field label="Ability name" id="own-title">
-          <input id="own-title" type="text" bind:value={newTitle} placeholder="Grit" />
-        </Field>
-
-        <Field label="Short" id="own-short" help="Three letters read best on the sheet.">
-          <input id="own-short" type="text" maxlength="4" bind:value={newShort} placeholder="GRT" />
-        </Field>
-
-        <div class="make-own-acts">
-          <Button variant="secondary" size="sm" onclick={() => (adding = false)}>Cancel</Button>
-          <Button variant="primary" size="sm" disabled={!newTitle.trim()} onclick={postOwnAttribute}>Add</Button>
-        </div>
-      </div>
-    {/if}
-
-    {#snippet actions()}
-      <IconBtn title="Add an ability" active={adding} onclick={() => (adding = !adding)}><Glyph name="add" /></IconBtn>
-    {/snippet}
-  </Panel>
-
-  <Panel title="Background">
-    <Field label="Image or video URL" id="character-background" help="Shown behind the sheet on the character page.">
-      <input id="character-background" type="url" bind:value={creationData.backgroundUrl} placeholder="https://" />
-    </Field>
-
-    <div
-      class="make-drop make-band"
-      class:make-drop-live={backgroundDragActive}
-      role="region"
-      aria-label="Background image drop zone"
-      ondragover={(event) => (backgroundDragActive = drag(event, true))}
-      ondragleave={() => (backgroundDragActive = false)}
-      ondrop={handleBackgroundDrop}
-    >
-      <p class="make-drop-note">Drop an image or a video, or pick one</p>
-      <input
-        class="make-drop-input"
-        type="file"
-        accept="image/*,video/*"
-        aria-label="Background file"
-        onchange={handleBackgroundInput}
-      />
-    </div>
-  </Panel>
+  </Section>
 
   {#if error}
     <p class="make-alarm" role="alert">{error}</p>
@@ -560,7 +566,7 @@
   {/if}
 
   <div class="make-acts">
-    <Button variant="secondary" onclick={() => navigate('/main')}>Cancel</Button>
+    <IconBtn title="Leave without making a character" onclick={() => navigate('/main')}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
     <Button variant="primary" loading={busy} disabled={!canContinue} onclick={continueToClass}>Continue</Button>
   </div>
 </Shell>
@@ -746,6 +752,13 @@
 
   .make-drop-input:disabled {
     cursor: progress;
+  }
+
+  .make-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .make-ways {
@@ -964,6 +977,7 @@
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
     padding-block: var(--space-4);

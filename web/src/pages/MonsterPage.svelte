@@ -292,9 +292,6 @@
       <Row title={campaign.name} mark={holding[campaign.id] ? 'In it' : 'Add'} on={holding[campaign.id]} onclick={() => bind(campaign)} />
     {/each}
     <p class="beast-note" role="status">{added}</p>
-    <div class="beast-doom-acts">
-      <Button variant="secondary" size="sm" onclick={() => (choosing = false)}>Done</Button>
-    </div>
   </div>
 </BaseDialog>
 
@@ -302,7 +299,6 @@
   <div class="beast-doom">
     <p class="beast-note">The monster leaves the bestiary for good, for everyone who could read it.</p>
     <div class="beast-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
       <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
     </div>
   </div>

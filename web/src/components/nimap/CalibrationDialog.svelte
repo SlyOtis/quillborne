@@ -27,7 +27,6 @@
       <input {id} type="text" inputmode="decimal" bind:value={metres} onkeydown={e => e.key === 'Enter' && apply()} />
     </Field>
     <span class="dnd-calibration-dialog-actions">
-      <Button variant="ghost" onclick={() => editor.cancelCalibration()}>Cancel</Button>
       <Button variant="primary" disabled={!(value > 0)} onclick={apply}>Apply</Button>
     </span>
   </div>

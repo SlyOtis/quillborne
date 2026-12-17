@@ -112,7 +112,6 @@
       <p class="dnd-friend-error" role="alert">{error}</p>
     {/if}
     <div class="dnd-friend-acts">
-      <Button variant="ghost" disabled={busy} onclick={() => (isOpen = false)}>Not yet</Button>
       <Button variant="primary" loading={busy} disabled={picked.length === 0 && !address} onclick={add}>Add</Button>
     </div>
   </div>
