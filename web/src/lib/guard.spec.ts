@@ -64,7 +64,7 @@ describe('the guard as the router meets it', () => {
     for (const failure of [new ApiError(500, 'broke'), new ApiError(0, 'Failed to fetch')]) {
       await expect(getGuard('spell/s1', () => Promise.reject(failure), 'read')).rejects.toBe(failure)
       expect(get(erroneousRoute)).toBeNull()
-      expect(get(routeError)).toBe(failure.message)
+      expect(get(routeError)).toEqual({ status: failure.status, message: failure.message })
       routeError.set(null)
     }
   })

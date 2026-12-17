@@ -2,7 +2,7 @@ import { get, writable } from 'svelte/store'
 import { erroneousRoute, resolvedRoute } from 'sly-svelte-location-router'
 import type { AccessClaim } from './api/generated_auth'
 import { holds } from './access'
-import { getAbsent } from './api'
+import { getAbsent, getServiceFailure, type ServiceFailure } from './api'
 
 /** A row as a guard reads it: what the api answered, with the access it answered when asked for it; nothing when the api refused or found nothing. */
 export type GuardedRow = { access?: AccessClaim | null } | null
@@ -13,7 +13,7 @@ export type GuardAnswer = 'open' | 'missing' | string
 let kept: { key: string; row: unknown } | null = null
 
 /** What a guard's read failed with when the service answered neither the row nor 404 or 403; the app draws it in place of the route. */
-export const routeError = writable<string | null>(null)
+export const routeError = writable<ServiceFailure | null>(null)
 
 /** What a guard answers for a row the route opens: a row the api did not answer is missing, and a route that only edits needs write on it, else it goes to the row's read view. */
 export function getRowGuard(row: GuardedRow, verb: 'read' | 'write', away = ''): GuardAnswer {
@@ -40,7 +40,7 @@ export async function getGuard(key: string, read: () => Promise<GuardedRow>, ver
   const row = await read()
     .catch((error: unknown) => getAbsent(error, null))
     .catch((error: unknown) => {
-      routeError.set(error instanceof Error ? error.message : String(error))
+      routeError.set(getServiceFailure(error))
       throw error
     })
   const answer = getRowGuard(row, verb, away)

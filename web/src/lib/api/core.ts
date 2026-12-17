@@ -15,6 +15,17 @@ export class ApiError extends Error {
 
 export const baseURL = '/api/'
 
+/** What a read failed with, as the app draws it: the status the service answered, 0 when it answered nothing, null when the failure was not the service's. */
+export interface ServiceFailure {
+  status: number | null
+  message: string
+}
+
+/** The failure a thrown error stands for. */
+export function getServiceFailure(error: unknown): ServiceFailure {
+  return { status: error instanceof ApiError ? error.status : null, message: error instanceof Error ? error.message : String(error) }
+}
+
 configureEdge({ endpoint: '', clientSlug: 'quillborne', mode: EDGE_MODE_BFF, bffPath: `${baseURL}auth` })
 
 let session: SamnaUser | null = null
