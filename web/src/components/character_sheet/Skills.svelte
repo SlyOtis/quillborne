@@ -55,9 +55,14 @@
         await rollSkill(name, modifier, proficiency, rect.left + rect.width / 2, rect.top + rect.height / 2, least);
     }
 
+
+  const {compact = false}: {
+    /** Draws the card slimmer, as the One page layout's column wants it. */
+    compact?: boolean
+  } = $props()
 </script>
 
-<div class="root dnd-frame">
+<div class="root dnd-frame" class:compact={compact}>
     <header class="head">
         <h3 class="dnd-heading">Skills</h3>
     </header>
@@ -201,5 +206,22 @@
         .skills {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+    }
+
+    .compact {
+        padding: var(--space-3);
+    }
+
+    .compact .head {
+        margin-block-end: var(--space-2);
+    }
+
+    .compact .head h3 {
+        font-size: var(--text-md);
+    }
+
+    .compact .skill,
+    .compact .bonus {
+        min-block-size: 1.75em;
     }
 </style>

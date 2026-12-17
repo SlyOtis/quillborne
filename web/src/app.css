@@ -1022,6 +1022,49 @@ a:hover {
   }
 }
 
+.dnd-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-1);
+}
+
+.dnd-setting-title {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.dnd-setting-hint {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+.dnd-setting-hint > * {
+  grid-area: 1 / 1;
+}
+
+.dnd-setting-hint > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.dnd-setting-control {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .dnd-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

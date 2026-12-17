@@ -55,8 +55,6 @@
       role="tab"
       class="dnd-pilltabs-tab"
       class:dnd-pilltabs-tab-on={value === one.value}
-      class:dnd-frame={value === one.value}
-      class:dnd-frame-bracket={value === one.value}
       id={name ? `${name}-tab-${one.value}` : undefined}
       aria-selected={value === one.value}
       aria-controls={name ? `${name}-panel-${one.value}` : undefined}
@@ -112,11 +110,13 @@
   }
 
   .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
+    border-radius: var(--radius-sm);
     background: var(--ground-veil);
     color: var(--ink);
   }
 
   .dnd-pilltabs-tab-on {
+    border-radius: var(--radius-sm);
     background: var(--metal-wash);
     color: var(--metal-bright);
   }

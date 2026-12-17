@@ -150,14 +150,16 @@
   }
 </script>
 
-{#snippet words(label: string, hint: string)}
-  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
+{#snippet words(label: string, hints: string[], chosen = 0)}
+  <span class="dnd-setting-title">{label}</span><span class="dnd-setting-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span>
 {/snippet}
 
 {#snippet switchRow(label: string, hint: string, on: boolean, change: (next: boolean) => void)}
-  <div class="set-row">
-    {@render words(label, hint)}
-    <Switch {label} {on} onchange={change} />
+  <div class="dnd-setting">
+    {@render words(label, [hint])}
+    <div class="dnd-setting-control">
+      <Switch {label} {on} onchange={change} />
+    </div>
   </div>
 {/snippet}
 
@@ -185,59 +187,69 @@
         </button>
       {/each}
     </div>
-    <div class="set-row">
-      {@render words('Text size', 'Every word and figure in the app')}
-      <Dropdown
-        label="Text size"
-        value={display.text}
-        options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
-        onchange={(next) => putDisplay({ text: TEXT_SIZES.find((one) => one.id === next)?.id ?? display.text })}
-      />
+    <div class="dnd-setting">
+      {@render words('Text size', ['Every word and figure in the app'])}
+      <div class="dnd-setting-control">
+        <Dropdown
+          label="Text size"
+          value={display.text}
+          options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
+          onchange={(next) => putDisplay({ text: TEXT_SIZES.find((one) => one.id === next)?.id ?? display.text })}
+        />
+      </div>
     </div>
     {@render switchRow('Flourishes', 'The leaf corners and the vine rails', display.flourish, (next) => putDisplay({ flourish: next }))}
     {@render switchRow('Motion', 'Fades, slides and hover changes', display.motion, (next) => putDisplay({ motion: next }))}
-    <div class="set-row">
-      {@render words('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
-      <ToggleGroup label="Sheet layout">
-        {#each SHEET_LAYOUTS as one (one.id)}
-          <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-            <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
+    <div class="dnd-setting">
+      {@render words('Layout', SHEET_LAYOUTS.map((one) => one.note), SHEET_LAYOUTS.findIndex((one) => one.id === $sheetLayout))}
+      <div class="dnd-setting-control">
+        <ToggleGroup label="Sheet layout">
+          {#each SHEET_LAYOUTS as one (one.id)}
+            <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+              <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
+      </div>
     </div>
-    <div class="set-row">
-      {@render words('Details', DETAIL_VIEWS.find((one) => one.id === $detailView)?.note ?? '')}
-      <ToggleGroup label="How details open">
-        {#each DETAIL_VIEWS as one (one.id)}
-          <IconBtn title={one.title} active={$detailView === one.id} onclick={() => putDetailView(one.id)}>
-            <Glyph name={one.id === 'panel' ? 'sidebar' : 'windowmaximize'} />
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
+    <div class="dnd-setting">
+      {@render words('Details', DETAIL_VIEWS.map((one) => one.note), DETAIL_VIEWS.findIndex((one) => one.id === $detailView))}
+      <div class="dnd-setting-control">
+        <ToggleGroup label="How details open">
+          {#each DETAIL_VIEWS as one (one.id)}
+            <IconBtn title={one.title} active={$detailView === one.id} onclick={() => putDetailView(one.id)}>
+              <Glyph name={one.id === 'panel' ? 'sidebar' : 'windowmaximize'} />
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
+      </div>
     </div>
     </div>
   </Section>
 
   <Section title="Dates and times">
     <div class="set-part">
-    <div class="set-row">
-      {@render words('Dates', 'How every date in Quillborne is written')}
-      <Dropdown
-        label="Dates"
-        value={preferences.date_format ?? 'nb'}
-        options={DATE_OPTIONS}
-        onchange={(next) => putPreferences({ date_format: DATE_FORMATS.find((one) => one.value === next)?.value ?? 'nb' })}
-      />
+    <div class="dnd-setting">
+      {@render words('Dates', ['How every date in Quillborne is written'])}
+      <div class="dnd-setting-control">
+        <Dropdown
+          label="Dates"
+          value={preferences.date_format ?? 'nb'}
+          options={DATE_OPTIONS}
+          onchange={(next) => putPreferences({ date_format: DATE_FORMATS.find((one) => one.value === next)?.value ?? 'nb' })}
+        />
+      </div>
     </div>
-    <div class="set-row">
-      {@render words('Time', 'The clock every time is written on')}
-      <Dropdown
-        label="Time"
-        value={preferences.time_format ?? '24'}
-        options={TIME_OPTIONS}
-        onchange={(next) => putPreferences({ time_format: TIME_FORMATS.find((one) => one.value === next)?.value ?? '24' })}
-      />
+    <div class="dnd-setting">
+      {@render words('Time', ['The clock every time is written on'])}
+      <div class="dnd-setting-control">
+        <Dropdown
+          label="Time"
+          value={preferences.time_format ?? '24'}
+          options={TIME_OPTIONS}
+          onchange={(next) => putPreferences({ time_format: TIME_FORMATS.find((one) => one.value === next)?.value ?? '24' })}
+        />
+      </div>
     </div>
     {@render switchRow('Relative times', '"2 minutes ago" until a week old, then the date', preferences.time_style === 'relative', (next) => putPreferences({ time_style: next ? 'relative' : 'date' }))}
     </div>
@@ -246,19 +258,21 @@
   <Section title="Sheet">
     <div class="set-part">
     {@render switchRow('Sound', 'Dice, crits, spells and the rest of the table noise', preferences.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
-    <div class="set-row">
-      {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, 'How loud the table plays')}
-      <input
-        class="set-range"
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        aria-label="Volume"
-        value={preferences.sound_volume ?? 0.7}
-        disabled={preferences.sound_enabled === false}
-        onchange={(event) => putPreferences({ sound_volume: Number(event.currentTarget.value) })}
-      />
+    <div class="dnd-setting">
+      {@render words(`Volume ${Math.round((preferences.sound_volume ?? 0.7) * 100)}%`, ['How loud the table plays'])}
+      <div class="dnd-setting-control">
+        <input
+          class="set-range"
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          aria-label="Volume"
+          value={preferences.sound_volume ?? 0.7}
+          disabled={preferences.sound_enabled === false}
+          onchange={(event) => putPreferences({ sound_volume: Number(event.currentTarget.value) })}
+        />
+      </div>
     </div>
     {@render switchRow('Animations', 'Dice and effects move on a roll', preferences.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
     {@render switchRow('Close other groups', 'Opening a group in the menu closes the others beside it', preferences.fold_others === true, (next) => putPreferences({ fold_others: next }))}
@@ -273,39 +287,47 @@
     {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
     {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
     {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
-    <div class="set-row">
-      {@render words('Every d20', 'The way a d20 rolls unless the tray says otherwise')}
-      <ToggleGroup label="Every d20">
-        {#each ROLL_MODES as one (one.id)}
-          <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
-            <Glyph name={one.glyph} />
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
+    <div class="dnd-setting">
+      {@render words('Every d20', ['The way a d20 rolls unless the tray says otherwise'])}
+      <div class="dnd-setting-control">
+        <ToggleGroup label="Every d20">
+          {#each ROLL_MODES as one (one.id)}
+            <IconBtn title={one.title} active={$rollView.mode === one.id} onclick={() => putRollMode(one.id)}>
+              <Glyph name={one.glyph} />
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
+      </div>
     </div>
-    <div class="set-row">
-      {@render words('Dice style', DICE_STYLES.find((one) => one.id === $rollView.dice)?.title ?? '')}
-      <ToggleGroup label="Dice style">
-        {#each DICE_STYLES as one (one.id)}
-          <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-width="2" style:fill="var(--dice-{one.id}-body)" style:stroke="var(--dice-{one.id}-trim)" /></svg>
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
+    <div class="dnd-setting">
+      {@render words('Dice style', DICE_STYLES.map((one) => one.title), DICE_STYLES.findIndex((one) => one.id === $rollView.dice))}
+      <div class="dnd-setting-control">
+        <ToggleGroup label="Dice style">
+          {#each DICE_STYLES as one (one.id)}
+            <IconBtn title={one.title} active={$rollView.dice === one.id} onclick={() => rollView.update((view) => ({ ...view, dice: one.id }))}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke-width="2" style:fill="var(--dice-{one.id}-body)" style:stroke="var(--dice-{one.id}-trim)" /></svg>
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
+      </div>
     </div>
-    <div class="set-row">
-      {@render words('Dice throw', DICE_THROWS.find((one) => one.id === $rollView.throwing)?.title ?? '')}
-      <ToggleGroup label="Dice throw">
-        {#each DICE_THROWS as one (one.id)}
-          <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
-            <Glyph name={one.glyph} />
-          </IconBtn>
-        {/each}
-      </ToggleGroup>
+    <div class="dnd-setting">
+      {@render words('Dice throw', DICE_THROWS.map((one) => one.title), DICE_THROWS.findIndex((one) => one.id === $rollView.throwing))}
+      <div class="dnd-setting-control">
+        <ToggleGroup label="Dice throw">
+          {#each DICE_THROWS as one (one.id)}
+            <IconBtn title={one.title} active={$rollView.throwing === one.id} onclick={() => rollView.update((view) => ({ ...view, throwing: one.id }))}>
+              <Glyph name={one.glyph} />
+            </IconBtn>
+          {/each}
+        </ToggleGroup>
+      </div>
     </div>
-    <div class="set-row">
-      {@render words('Test die', 'Throw a d20 in your style, kept out of the log')}
-      <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}><Glyph name="dice" /></IconBtn>
+    <div class="dnd-setting">
+      {@render words('Test die', ['Throw a d20 in your style, kept out of the log'])}
+      <div class="dnd-setting-control">
+        <IconBtn title="Throw a test die" tone="ink" onclick={postTestThrow}><Glyph name="dice" /></IconBtn>
+      </div>
     </div>
     </div>
   </Section>
@@ -379,9 +401,11 @@
 
   <Section title="Account">
     <div class="set-part">
-    <div class="set-row">
-      {@render words('Sign out', $userProfile?.email ?? '')}
-      <IconBtn title="Sign out" tone="bane" onclick={signOut}><Glyph name={ACTION_GLYPHS.signout} /></IconBtn>
+    <div class="dnd-setting">
+      {@render words('Sign out', [$userProfile?.email ?? ''])}
+      <div class="dnd-setting-control">
+        <IconBtn title="Sign out" tone="bane" onclick={signOut}><Glyph name={ACTION_GLYPHS.signout} /></IconBtn>
+      </div>
     </div>
     </div>
   </Section>
@@ -409,39 +433,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-  }
-
-  .set-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--space-3);
-    min-width: 0;
-    padding-block: var(--space-1);
-  }
-
-  .set-words {
-    display: contents;
-  }
-
-  .set-row > .set-words > .set-label {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .set-row > .set-words > .set-hint {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .set-row > :global(:not(.set-words)) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .set-label {
-    font-size: var(--text-sm);
-    color: var(--ink);
   }
 
   .set-hint {

@@ -300,10 +300,11 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 
 ### Cards / Containers
 - **Panel** (`.dnd-panel`): `--ground-raised`, `--radius-lg`, no border. **Inset** (`.dnd-inset`): `--ground-veil` at `--radius-md`.
-- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
+- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and banner, with a `--ground-lift` medallion or the title's first letter; a banner (a campaign's card) lays its picture, or the contour map with the initial at its top end, under the whole 16:9 card beneath the scrim, with the words over its foot and the people seated and the role chip at its bottom left, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
+- **Setting** (`.dnd-setting`): a settings row as one grid, the title (`.dnd-setting-title`) in `--ink` at `--text-sm` over its hint (`.dnd-setting-hint`) in `--ink-faint` at `--text-xs`, and the control (`.dnd-setting-control`) at the end of the title's line. A hint that follows the choice stacks every choice's words in its one cell with all but the chosen hidden, so it keeps the height of the longest and switching moves neither the title nor the control.
 
 ### Section
 A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.

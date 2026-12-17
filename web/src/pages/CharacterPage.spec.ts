@@ -129,7 +129,7 @@ describe('the sheet holds until the routed character loads', () => {
     expect(getName(chain)).toBe('loaded')
   })
 
-  it('reads the routed character on every open, behind no condition', () => {
+  it('reads the routed character on every open, from the guard or the api, behind no condition', () => {
     const reads = getNodes(
       page.instance,
       (node) =>
@@ -148,6 +148,14 @@ describe('the sheet holds until the routed character loads', () => {
     for (const branch of branches) {
       expect(getNodes(branch, (node) => node === reads[0])).toEqual([])
     }
+
+    const handed = getNodes(
+      page.instance,
+      (node) => node.type === 'LogicalExpression' && node.operator === '??' && node.right === reads[0]
+    )
+
+    expect(handed).toHaveLength(1)
+    expect(getName((handed[0].left as Node).callee as Node)).toBe('takeGuardRow')
   })
 
   it('opens the gate only when the read settles', () => {

@@ -64,6 +64,11 @@
   const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
 
+  let {compact = false}: {
+    /** Draws every feature as one dense row that opens under itself, for the one page layout's panel. */
+    compact?: boolean
+  } = $props()
+
   const {feats, special, senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -280,9 +285,9 @@
     {:else}
     {#each groups as group (group.title)}
         <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`} fold>
-            <ul class="dnd-features-grid dnd-features-cards">
+            <ul class={compact ? 'dnd-features-cards' : 'dnd-features-grid dnd-features-cards'}>
                 {#each group.feats as feat (feat.id)}
-                    <FeatureUses {feat} termKey="featureTerm" />
+                    <FeatureUses {feat} termKey="featureTerm" {compact} />
                 {/each}
             </ul>
         </Section>

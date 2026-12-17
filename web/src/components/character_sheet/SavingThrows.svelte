@@ -46,15 +46,20 @@
       proficient: save.multiplier > 0
     }))
   })
+
+  const {compact = false}: {
+    /** Draws the card slimmer, as the One page layout's column wants it. */
+    compact?: boolean
+  } = $props()
 </script>
 
-<div class="root dnd-frame">
+<div class="root dnd-frame" class:compact={compact}>
     <header class="head">
         <h3 class="dnd-heading">Saving throws</h3>
     </header>
     <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}
-            <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient} open={showing && opened === save.id} oninfo={() => openSave(save.id)}/>
+            <SavingThrow {compact} title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient} open={showing && opened === save.id} oninfo={() => openSave(save.id)}/>
         {/each}
     </div>
     {#if notes.length > 0}
@@ -132,5 +137,17 @@
             grid-template-rows: none;
             grid-auto-flow: row;
         }
+    }
+
+    .compact {
+        padding: var(--space-3);
+    }
+
+    .compact .head {
+        margin-block-end: var(--space-2);
+    }
+
+    .compact .head h3 {
+        font-size: var(--text-md);
     }
 </style>

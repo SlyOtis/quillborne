@@ -8,7 +8,9 @@
   import {deleteCondition, putCondition} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
 
-  const {part = 'all'}: {
+  const {part = 'all', compact = false}: {
+    /** Draws the card slimmer, as the One page layout's column wants it. */
+    compact?: boolean
     /** Which of the two is drawn: both boxes, the defences alone, or the conditions as chips that set and lift each one the system names. */
     part?: 'all' | 'defences' | 'conditions'
   } = $props()
@@ -45,7 +47,7 @@
 </script>
 
 {#if part === 'conditions'}
-<div class="root dnd-frame dnd-conditions">
+<div class="root dnd-frame dnd-conditions" class:compact={compact}>
     <header class="head">
         <h3 class="dnd-heading">Conditions</h3>
     </header>
@@ -66,7 +68,7 @@
     </div>
 </div>
 {:else}
-<div class="root dnd-frame">
+<div class="root dnd-frame" class:compact={compact}>
     <div class="boxes">
     <div class="box">
         <header class="head">
@@ -201,5 +203,26 @@
 
     .dnd-conditions-none {
         color: var(--ink-faint);
+    }
+
+    .compact {
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+
+    .compact .boxes {
+        gap: var(--space-3);
+    }
+
+    .compact .box {
+        gap: var(--space-2);
+    }
+
+    .compact .head h3 {
+        font-size: var(--text-md);
+    }
+
+    .compact .chip {
+        padding: var(--space-0) var(--space-2);
     }
 </style>

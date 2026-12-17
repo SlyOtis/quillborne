@@ -32,13 +32,15 @@
   import Glyph from "$components/ui/Glyph.svelte";
   import Pool from "$components/ui/Pool.svelte";
 
-  let {feat, view = 'card', termKey = 'actionTerm'}: {
+  let {feat, view = 'card', termKey = 'actionTerm', compact = false}: {
     /** The feature the card draws, and spends when it has uses. */
     feat: Feat
     /** The design it is drawn in: the whole card, or only the uses and their buttons, for a row that draws the rest itself. */
     view?: 'card' | 'uses'
     /** The address key its chips add a filter to: `actionTerm` on the Actions tab, `featureTerm` on the Features tab. */
     termKey?: string
+    /** Draws the card as one dense row whose chips, text and use stats open under it, for the one page layout's panel. */
+    compact?: boolean
   } = $props()
 
   const {feats} = getContext<CharacterContext>('character')
@@ -52,6 +54,7 @@
   const left = $derived(getFeatLeft($feats, feat))
   const source = $derived(`${feat.source.charAt(0).toUpperCase()}${feat.source.slice(1)}${feat.book ? ` · ${feat.book}` : ''}`)
   let statted = $state(false)
+  let unfolded = $state(false)
   let booking = $state(false)
   let draftBook = $state('')
 
@@ -80,6 +83,36 @@
     </FrameBtn>
 {/snippet}
 
+{#snippet menu()}
+    <Menu label="More" glyph="morevert" title="Act on {feat.title}" groups={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]} onpick={pick} />
+{/snippet}
+
+{#snippet chips()}
+    {#if terms.length || (uses && !own.length)}
+        <span class="dnd-uses-chips">
+            {#each terms as term, at (term)}<Chip outline tone={at === 0 && feat.action ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
+            {#if uses && !own.length}<Pool title={feat.title} max={uses.max} current={left} view="dots" onput={current => putFeatureSpent(feat.id, uses.max - current)} />{/if}
+        </span>
+    {/if}
+    {#each own as option (option.id)}
+        <div class="dnd-uses-row">
+            <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={current => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
+            {@render use(option)}
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet tail()}
+    {#if feat.description}
+        <div class="dnd-uses-text"><Marked content={feat.description} /></div>
+    {/if}
+    <span class="dnd-uses-source">Source: {source}</span>
+    <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={feat.last_used_at ? getWhenTitle(feat.last_used_at, $clock) : undefined} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
+    <div inert={!statted} use:collapse={{ open: statted }}>
+        <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+    </div>
+{/snippet}
+
 {#if view === 'uses'}
     <div class="dnd-uses-only" use:counted={{part: 'feats', id: feat.id}}>
         {#if uses}
@@ -95,38 +128,40 @@
             {/each}
         {/if}
     </div>
+{:else if compact}
+<li class="dnd-uses-item" class:dnd-uses-item-open={unfolded} use:counted={{part: 'feats', id: feat.id}}>
+    <span class="dnd-uses-line">
+        <span class="dnd-uses-glyph"><Glyph name={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'} /></span>
+        <button type="button" class="dnd-uses-fold" aria-expanded={unfolded} title={feat.title} onclick={() => (unfolded = !unfolded)}>
+            <span class="dnd-uses-name">{feat.title}</span>
+            <span class="dnd-uses-key">{uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}</span>
+        </button>
+        <span class="dnd-uses-acts">
+            {@render menu()}
+            {#if uses && !own.length}{@render use(shared[0])}{/if}
+        </span>
+    </span>
+    <div class="dnd-uses-more" inert={!unfolded} use:collapse={{ open: unfolded }}>
+        {@render chips()}
+        {@render tail()}
+    </div>
+</li>
 {:else}
 <li class="dnd-uses dnd-frame" use:counted={{part: 'feats', id: feat.id}}>
     <span class="dnd-uses-head">
         <span class="dnd-uses-glyph"><Glyph name={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'} /></span>
         <span class="dnd-uses-title" title={feat.title}>{feat.title}</span>
         <span class="dnd-uses-acts">
-            <Menu label="More" glyph="morevert" title="Act on {feat.title}" groups={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]} onpick={pick} />
+            {@render menu()}
             {#if uses && !own.length}{@render use(shared[0])}{/if}
         </span>
     </span>
-    {#if terms.length || (uses && !own.length)}
-        <span class="dnd-uses-chips">
-            {#each terms as term, at (term)}<Chip outline tone={at === 0 && feat.action ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
-            {#if uses && !own.length}<Pool title={feat.title} max={uses.max} current={left} view="dots" onput={current => putFeatureSpent(feat.id, uses.max - current)} />{/if}
-        </span>
-    {/if}
-    {#each own as option (option.id)}
-        <div class="dnd-uses-row">
-            <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={current => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
-            {@render use(option)}
-        </div>
-    {/each}
-    {#if feat.description}
-        <div class="dnd-uses-text"><Marked content={feat.description} /></div>
-    {/if}
-    <span class="dnd-uses-source">Source: {source}</span>
-    <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={feat.last_used_at ? getWhenTitle(feat.last_used_at, $clock) : undefined} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
-    <div inert={!statted} use:collapse={{ open: statted }}>
-        <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
-    </div>
+    {@render chips()}
+    {@render tail()}
 </li>
+{/if}
 
+{#if view !== 'uses'}
 <BaseDialog isOpen={booking} onClose={() => (booking = false)} title="Book of {feat.title}" description="The book the feature is printed in, written after its source." width="min(26rem, 94vw)">
     <Field label="Book" id="feature-book-{feat.id}">
         <input id="feature-book-{feat.id}" type="text" bind:value={draftBook} placeholder="The book it is printed in" />
@@ -242,5 +277,85 @@
         line-height: 1.6;
         color: var(--ink-dim);
         overflow-wrap: anywhere;
+    }
+
+    .dnd-uses-item {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        list-style: none;
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
+    }
+
+    .dnd-uses-item:last-child {
+        background-image: none;
+    }
+
+    .dnd-uses-line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+        min-block-size: 1.75em;
+        padding: var(--space-1);
+    }
+
+    .dnd-uses-line .dnd-uses-acts {
+        block-size: var(--size-icon);
+    }
+
+    .dnd-uses-fold {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: baseline;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        text-align: start;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .dnd-uses-name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+
+    .dnd-uses-fold:hover .dnd-uses-name,
+    .dnd-uses-item-open .dnd-uses-name {
+        color: var(--metal-bright);
+    }
+
+    .dnd-uses-fold:focus-visible {
+        outline: none;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--focus-ring);
+    }
+
+    .dnd-uses-key {
+        flex: none;
+        font-size: var(--text-xs);
+        white-space: nowrap;
+        color: var(--ink-dim);
+    }
+
+    .dnd-uses-more {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-width: 0;
+        padding-inline: var(--space-1);
+    }
+
+    .dnd-uses-item-open .dnd-uses-more {
+        padding-block-end: var(--space-2);
     }
 </style>
