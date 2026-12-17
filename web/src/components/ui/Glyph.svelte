@@ -60,6 +60,7 @@
     | 'campaign'
     | 'home'
     | 'gear'
+    | 'coin'
     | 'fold'
     | 'unfold'
     | 'add'
@@ -394,6 +395,10 @@
     <path d="M5 5h11l3 3v11H5Z" />
     <path d="M9 5v5h6V5" opacity="0.8" />
     <path d="M8 19v-5h8v5" opacity="0.7" />
+
+  {:else if name === 'coin'}
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="5" opacity="0.6" />
 
   {:else if name === 'gear'}
     <path d="M12 4.2 13.6 6h2.3l.6 2.2 2 1.2-.8 2.1.8 2.1-2 1.2-.6 2.2h-2.3L12 19.8 10.4 18H8.1l-.6-2.2-2-1.2.8-2.1-.8-2.1 2-1.2.6-2.2h2.3L12 4.2Z" />

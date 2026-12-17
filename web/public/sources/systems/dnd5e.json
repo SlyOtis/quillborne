@@ -228,7 +228,7 @@
       { "id": "back", "title": "Back", "glyph": "wind", "x": 0.639, "y": 0.268 },
       { "id": "chest", "title": "Chest", "glyph": "armor", "x": 0.422, "y": 0.271 },
       { "id": "mainhand", "title": "Main hand", "glyph": "weapon", "x": 0.317, "y": 0.468 },
-      { "id": "offhand", "title": "Off hand", "glyph": "shield", "x": 0.686, "y": 0.529 },
+      { "id": "offhand", "title": "Off hand", "glyph": "shield", "x": 0.625, "y": 0.536 },
       { "id": "wrists", "title": "Wrists", "glyph": "link", "x": 0.311, "y": 0.529 },
       { "id": "belt", "title": "Belt", "glyph": "wallet", "x": 0.578, "y": 0.504 },
       { "id": "pack", "title": "Pack", "glyph": "backpack", "x": 0.617, "y": 0.35 },
@@ -310,11 +310,11 @@
     }
   ],
   "coins": [
-    { "id": "pp", "title": "Platinum", "value": 10 },
-    { "id": "gp", "title": "Gold", "value": 1 },
-    { "id": "ep", "title": "Electrum", "value": 0.5 },
-    { "id": "sp", "title": "Silver", "value": 0.1 },
-    { "id": "cp", "title": "Copper", "value": 0.01 }
+    { "id": "pp", "title": "Platinum", "value": 10, "tone": "ink" },
+    { "id": "gp", "title": "Gold", "value": 1, "tone": "metal" },
+    { "id": "ep", "title": "Electrum", "value": 0.5, "tone": "metal-bright" },
+    { "id": "sp", "title": "Silver", "value": 0.1, "tone": "ink-dim" },
+    { "id": "cp", "title": "Copper", "value": 0.01, "tone": "ember" }
   ],
   "progression": {
     "maxLevel": 20,

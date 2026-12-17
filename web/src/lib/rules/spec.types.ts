@@ -69,6 +69,8 @@ export type SpeedSpec = MeasureSpec & {
 /** A coin of the system and what one is worth in the coin its prices are written in. */
 export type CoinSpec = TitledSpec & {
   value: number
+  /** The colour token its symbol is drawn in, named without the leading `--`, such as `metal` or `ember`. */
+  tone?: string
 }
 
 /** A load past which carrying slows or hinders. */
