@@ -215,7 +215,7 @@ The fonts load from Google Fonts in `web/index.html`.
 ### Hierarchy
 - **Hero** (`.dnd-heading-hero`, a page head): Fraunces 600 at `--text-3xl`, line height 1.05.
 - **Heading** (`h1` to `h6`, `.dnd-heading`, a dialog title): Fraunces 600 at `--text-xl`, `--tracking-tight`, sentence case.
-- **Section title:** Fraunces 600 at `--text-lg` in `--ink`.
+- **Section title:** Fraunces 600 at `--text-xl` in `--ink`; a Section inside another Section's body a step down, at `--text-lg`, its diamond shrinking with it.
 - **Figure** (`.dnd-value`, a stat, hit points, armour class, a level): `--font-figures` 600 at `--text-2xl`, `tabular-nums lining-nums`.
 - **Body:** Figtree 400 at `--text-md`, line height 1.55.
 - **Label** (`.dnd-label`): Figtree 600 at `--text-xs`, uppercase, `--tracking-caps`, `--ink-faint`. Used sparingly.
@@ -305,7 +305,7 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
 
 ### Section
-A titled divide inside a page: the name in Fraunces at `--text-lg`, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
+A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
 
 ### What is new
 The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Scribe view ends on it.

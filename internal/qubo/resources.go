@@ -276,6 +276,14 @@ func Resources() []cli.Resource {
 						},
 					},
 				},
+				{
+					Name:  "guard",
+					Short: "The guards of a campaign: claims of its organization made to hide and not to share, bound with the read bit alone",
+					Verbs: []cli.Verb{
+						{Name: verbGet, Short: "List the guards of a campaign with their holders; the owner of its organization only", Method: http.MethodGet, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/guard"}, Access: mcp.AccessRead, Example: `qubo campaign guard get <campaign_id>`},
+						{Name: verbCreate, Short: "Make a guard on the campaign's organization, granted to nobody, body {name, description}; give it to players with qubo claim user", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/guard"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign guard create <campaign_id> --data '{"name":"Elders","description":"The council knows"}'`},
+					},
+				},
 			},
 		},
 		{
@@ -297,6 +305,16 @@ func Resources() []cli.Resource {
 						createOp("Append an update, body {body}", "", apiPrefix+"/resource/{resource_id}/update"),
 						replaceOp("Fold the updates of a page, body {body}", "", apiPrefix+"/resource/{resource_id}/update"),
 						deleteOp("Drop the updates of a page", "", apiPrefix+"/resource/{resource_id}/update"),
+					},
+				},
+				{
+					Name:  "hidden",
+					Short: "The guarded parts of a page, each kept under the page by the id of its guarded block and read only by those its guard binds",
+					Verbs: []cli.Verb{
+						{Name: verbGet, Short: "Read a guarded block's content and guard; answers 404 to a reader the guard does not bind", Method: http.MethodGet, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Access: mcp.AccessRead, Example: `qubo resource hidden get <resource_id> <block>`},
+						{Name: verbCreate, Short: "Hide a block of a page behind one of its campaign's guards, body {block, guard_id, content}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/resource/{resource_id}/hidden"}, Body: true, Access: mcp.AccessWrite, Example: `qubo resource hidden create <resource_id> --data '{"block":"b1","guard_id":"<guard_id>","content":{"root":[],"blocks":{}}}'`},
+						{Name: verbReplace, Short: "Change a guarded block's content or move it behind another guard, body {guard_id, content}", Method: http.MethodPut, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Body: true, Access: mcp.AccessWrite, Example: `qubo resource hidden replace <resource_id> <block> --data '{"guard_id":"<guard_id>"}'`},
+						{Name: verbDelete, Short: "Stop hiding a block: the guarded row is deleted, the content goes back into the page through the editor", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Access: mcp.AccessDestructive, Example: `qubo resource hidden delete <resource_id> <block>`},
 					},
 				},
 			},

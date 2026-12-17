@@ -83,6 +83,7 @@
 <script lang="ts">
   import Loader from '$components/ui/Loader.svelte'
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import { ACCESS_READ } from '$lib/api/generated_auth'
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
@@ -96,6 +97,7 @@
 
   let {
     isOpen = $bindable(false),
+    mode = 'share',
     claims = [],
     selectedClaims = [],
     people = [],
@@ -138,6 +140,8 @@
   }: {
     /** Whether the dialog is showing. */
     isOpen: boolean
+    /** What the dialog is for: share gives claims to people, guard only makes a claim and shares nothing. */
+    mode?: 'share' | 'guard'
     /** Claims the dialog lists and picks from, as chips and in the one claims tree, each with its access on the object and its holders when the object holds it. */
     claims?: AccessClaim[]
     /** Claims chosen when the dialog opens. */
@@ -510,6 +514,7 @@
 
     <p class="access-lede">{description}</p>
 
+    {#if mode === 'share'}
     <section class="access-part">
       <div class="access-head">
         <Picker
@@ -531,7 +536,7 @@
         </span>
       </div>
 
-      <div class="dnd-unfold" class:dnd-unfold-open={claimsOpen} inert={!claimsOpen} style:--unfold-reach="calc(var(--space-8) * 5.5)">
+      <div inert={!claimsOpen} use:collapse={{ open: claimsOpen }}>
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
@@ -561,6 +566,7 @@
         </div>
       </div>
     </section>
+    {/if}
 
     {#if peopled}
       <section class="access-part">
@@ -587,7 +593,7 @@
           </span>
         </div>
 
-        <div class="dnd-unfold" class:dnd-unfold-open={peopleOpen} inert={!peopleOpen} style:--unfold-reach="calc(var(--space-8) * 4 + var(--space-2))">
+        <div inert={!peopleOpen} use:collapse={{ open: peopleOpen }}>
           <div class="access-fold">
             <div class="access-list dnd-scroll">
               <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />

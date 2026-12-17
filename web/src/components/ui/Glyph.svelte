@@ -61,6 +61,7 @@
     | 'home'
     | 'gear'
     | 'coin'
+    | 'flame'
     | 'fold'
     | 'unfold'
     | 'add'
@@ -431,6 +432,9 @@
     <path d="M5 5h11l3 3v11H5Z" />
     <path d="M9 5v5h6V5" opacity="0.8" />
     <path d="M8 19v-5h8v5" opacity="0.7" />
+
+  {:else if name === 'flame'}
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z" />
 
   {:else if name === 'coin'}
     <circle cx="12" cy="12" r="8" />

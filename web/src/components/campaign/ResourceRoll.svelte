@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getAssetTab, getCampaign } from '$lib/api'
   import type { Campaign, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
@@ -19,6 +20,7 @@
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { getGuardedBlock } from '$lib/blocks'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
@@ -366,7 +368,7 @@
         {/if}
 
         <div class="roll-peek-body">
-          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} />
+          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} loadGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
         </div>
       </aside>
     {/if}
@@ -415,7 +417,7 @@
               </IconBtn>
             </header>
 
-            <div class="roll-group-body" class:roll-group-body-open={open} inert={!open}>
+            <div class="roll-group-body" inert={!open} use:collapse={{ open }}>
               <div class="roll-list" class:roll-list-rows={layout === 'list'}>
                 {#each limb.kids as one (one.id)}
                   {@render leaf(one)}
@@ -571,21 +573,6 @@
   .roll-peek-run {
     flex: 1;
     min-width: 0;
-  }
-
-  .roll-group-body {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows var(--speed) var(--ease);
-  }
-
-  .roll-group-body-open {
-    grid-template-rows: 1fr;
-  }
-
-  .roll-group-body > * {
-    min-height: 0;
-    overflow: hidden;
   }
 
   .roll-group-name {

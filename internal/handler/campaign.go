@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -605,6 +606,14 @@ func DeleteCampaignPlayer(ctx *echo.Context) error {
 		}
 		if err := deleteGrant(tctx, tx, w, *memberClaim, playerID); err != nil {
 			return err
+		}
+		for _, guard := range memberships[campaign.ID].guards {
+			if !slices.Contains(guard.UserIDs, playerID) {
+				continue
+			}
+			if err := deleteGrant(tctx, tx, w, guard.ID, playerID); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.NewUpdate().Model(&campaign).Set("sa_updated_at = NOW()").WherePK().Exec(tctx); err != nil {
 			return err

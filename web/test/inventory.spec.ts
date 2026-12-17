@@ -12,8 +12,8 @@ describe('an item is one card in a list, not a row of a table', () => {
 
   it('draws my items and the party items with the one card', () => {
     expect(tab.listed('li', 'card')).toHaveLength(1)
-    expect(tab.source).toContain('{@render card(item, true)}')
-    expect(tab.source).toContain('{@render card(item, false)}')
+    expect(tab.source).toContain('{@render card(item, true, false)}')
+    expect(tab.source).toContain('{@render card(item, false, true)}')
   })
 
   it('stacks the cards and lets a card shrink below its content', () => {
@@ -32,21 +32,19 @@ describe('an item name occupies one line', () => {
     })
   })
 
-  it('keeps the whole name on the title, the name itself the button that opens the item', () => {
+  it('keeps the whole name on the title, the name itself the button that opens the item, or reaches its card from another list', () => {
     const heading = tab.elements('h4')
 
     expect(heading).toHaveLength(1)
     expect(tab.attribute(heading[0], 'title')).toBe('{item.title}')
-    expect(tab.content(heading[0])).toContain('onclick={() => (shared ? openParty(item) : openDrawer(item))}>{item.title}</Button>')
+    expect(tab.content(heading[0])).toContain("onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : reach(anchors.get(item.id) ?? ''))}>{item.title}</Button>")
   })
 })
 
 describe('a card folds open on its own chevron', () => {
-  it('folds the details with the shared unfold on a class, never a measured height', () => {
-    const fold = tab.listed('div', 'card-fold')[0]
-
-    expect(tab.classes(fold)).toContain('dnd-unfold')
-    expect(tab.source).toContain('class:dnd-unfold-open={open}')
+  it('folds the details through the one measured collapse helper, never a reach of its own', () => {
+    expect(tab.listed('div', 'card-fold')).toHaveLength(1)
+    expect(tab.source).toContain('<div class="card-fold" inert={!open} use:collapse={{ open }}>')
     expect(tab.source).not.toContain('ResizeObserver')
   })
 

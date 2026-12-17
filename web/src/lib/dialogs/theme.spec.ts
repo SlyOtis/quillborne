@@ -44,7 +44,7 @@ const wire = vi.hoisted(() => {
 vi.mock('../api', () => ({}))
 
 import { userProfile } from '../stores/auth.store'
-import { availableThemes, getDisplay, getTheme, setDisplay, setTheme, sheetLayout } from './theme'
+import { availableThemes, detailView, getDisplay, getTheme, setDisplay, setTheme, sheetLayout } from './theme'
 
 const KEY = 'dnd_theme'
 
@@ -120,6 +120,26 @@ describe('the sheet layout a reader wears', () => {
     expect(get(sheetLayout)).toBe('tabs')
     userProfile.set(null)
     expect(get(sheetLayout)).toBe('tabs')
+  })
+})
+
+describe('the detail view a reader wears', () => {
+  const wear = (detail_view?: string) => userProfile.set({ preferences: { detail_view } } as unknown as Profile)
+
+  it('wears the view the profile holds', () => {
+    wear('dialog')
+    expect(get(detailView)).toBe('dialog')
+    wear('panel')
+    expect(get(detailView)).toBe('panel')
+  })
+
+  it('falls to the panel when the profile holds none, one not listed, or no profile', () => {
+    wear()
+    expect(get(detailView)).toBe('panel')
+    wear('sheet')
+    expect(get(detailView)).toBe('panel')
+    userProfile.set(null)
+    expect(get(detailView)).toBe('panel')
   })
 })
 
