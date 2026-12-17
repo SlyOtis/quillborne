@@ -125,6 +125,7 @@
     level: feat.level,
     source: getTitled(feat.source)
   })))
+  const unfolded = $derived($feats.every((feat) => table ? shut[feat.id] === false : shut[feat.id] !== true))
   const opened = $derived(new Set(shown.filter((feat) => shut[feat.id] === false).map((feat) => feat.id)))
 
   function putShut(next: boolean) {
@@ -242,8 +243,7 @@
                 <Dropdown label="Kind" glyph="blocks" value={filter} options={kindOptions} onchange={(next) => putQuery({featureKind: next || null})} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
-                <IconBtn title="Open every feature" onclick={() => putShut(false)}><Glyph name="unfold" /></IconBtn>
-                <IconBtn title="Fold every feature" onclick={() => putShut(true)}><Glyph name="fold" /></IconBtn>
+                <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
             {/snippet}
             <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
                 <Glyph name="list" />
