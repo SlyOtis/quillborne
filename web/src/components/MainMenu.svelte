@@ -1,6 +1,6 @@
 <script lang="ts">
   import Loader from '$components/ui/Loader.svelte'
-  import { getCampaignId, getVehicles, isNpc, putProfilePreferences, getCampaignsQuery, getCharactersQuery } from '$lib/api'
+  import { getCampaignId, getVehiclesQuery, isNpc, putProfilePreferences, getCampaignsQuery, getCharactersQuery } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
@@ -319,24 +319,9 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
-  let docked = $state(false)
-
-  $effect(() => {
-    const room = current && $userProfile ? getCampaignId(current, $userProfile) : null
-    if (!room) {
-      docked = false
-      return
-    }
-    let live = true
-    getVehicles(room)
-      .then((vessels) => {
-        if (live) docked = (vessels ?? []).length > 0
-      })
-      .catch(() => {
-        if (live) docked = false
-      })
-    return () => (live = false)
-  })
+  const dockRoom = $derived(current && $userProfile ? getCampaignId(current, $userProfile) || null : null)
+  const fleetRead = getVehiclesQuery(() => dockRoom)
+  const docked = $derived(Boolean(dockRoom) && fleetRead.status.value === 'success' && fleetRead.data.value.length > 0)
 
   const sheetRows = $derived<TreeRow[]>(
     current
