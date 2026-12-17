@@ -146,7 +146,6 @@
   --ember: #e0735c;
   --ember-core: #f4c3b2;
   --ember-glow: color-mix(in srgb, var(--ember) 28%, transparent);
-  --attuned-glow: drop-shadow(0 0 var(--space-1) color-mix(in srgb, var(--metal) 60%, transparent));
 
   --ink: #ece6d2;
   --ink-dim: #abb7a8;
