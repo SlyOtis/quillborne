@@ -10,7 +10,7 @@
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
   import FeatureUses from "./FeatureUses.svelte";
-  import {getFeatLeft, getStatisticLines, postFeatureUse} from "$lib/engine";
+  import {getFeatLeft, getStatisticLines} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
   import Term from "$components/ui/Term.svelte";
   import Dropdown, {type DropdownOption} from "$components/ui/Dropdown.svelte";
@@ -181,7 +181,7 @@
 {#snippet body(feat: Feat)}
   <div class="dnd-features-text">
     <Marked content={feat.description} />
-    <span class="dnd-features-book">Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
+    <span class="dnd-features-book" title="From the {getTitled(feat.source).toLowerCase()}{feat.level ? `, gained at level ${feat.level}` : ''}{feat.book ? `, printed in ${feat.book}` : ''}">Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
     {#if feat.uses && feat.uses.max > 0}
       <FeatureUses {feat} view="uses" />
     {/if}
@@ -214,14 +214,10 @@
                             <span class="dnd-features-recover-chips">
                                 {#each one.feats as feat (feat.id)}
                                     {@const left = getFeatLeft($feats, feat)}
-                                    {#if left > 0}
-                                        <Chip onclick={() => postFeatureUse(feat.id, undefined, $rules.system)}>{feat.title} <b class="dnd-features-recover-count">{left}/{feat.uses?.max}</b></Chip>
-                                    {:else}
-                                        <Chip still>{feat.title} <b class="dnd-features-recover-count">0/{feat.uses?.max}</b></Chip>
-                                    {/if}
+                                    <span class="dnd-features-recover-fig" title="{feat.title}: {left} of {feat.uses?.max ?? 0} left, {one.id === 'none' ? 'it does not recharge' : `back on a ${one.title.toLowerCase()}`}">{feat.title} <b class="dnd-features-recover-count">{left}/{feat.uses?.max}</b></span>
                                 {/each}
                                 {#each one.pools as pool (pool.id)}
-                                    <Chip still>{pool.title} <b class="dnd-features-recover-count">{pool.remaining}/{pool.max}</b></Chip>
+                                    <span class="dnd-features-recover-fig" title="{pool.title}: {pool.remaining} of {pool.max} left, {one.id === 'none' ? 'it does not recharge' : `back on a ${one.title.toLowerCase()}`}">{pool.title} <b class="dnd-features-recover-count">{pool.remaining}/{pool.max}</b></span>
                                 {/each}
                             </span>
                         </div>
@@ -436,8 +432,14 @@
     .dnd-features-recover-chips {
         display: flex;
         flex-wrap: wrap;
-        gap: var(--space-1);
+        gap: var(--space-1) var(--space-3);
         min-width: 0;
+    }
+
+    .dnd-features-recover-fig {
+        font-size: var(--text-xs);
+        white-space: nowrap;
+        color: var(--ink-dim);
     }
 
     .dnd-features-recover-count {
