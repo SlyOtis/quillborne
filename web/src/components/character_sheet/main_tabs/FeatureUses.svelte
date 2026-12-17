@@ -284,6 +284,7 @@
 
     .dnd-uses-stamp {
         align-self: flex-end;
+        justify-self: end;
         margin-block-start: auto;
         padding: 0;
         border: none;
