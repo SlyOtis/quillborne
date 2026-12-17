@@ -24,18 +24,18 @@
     title: string
     /** A smaller line written under the name. */
     sub?: string
-    /** Portrait shown in the medallion, or the ground of a square. The first letter of the title stands in when it is missing. */
+    /** Portrait shown in the medallion, or the ground of a banner. The first letter of the title stands in when it is missing. */
     image?: string
     /** Short mark drawn in the upper right of the card. */
     badge?: string
     /** Hash words written under the name. */
     tags?: string[]
-    /** The people seated at the card: on the name's line at its right end in a row card, above the name otherwise. */
+    /** The people seated at the card: at the foot of a banner beside its stats, above the name otherwise. */
     members?: PresenceUser[]
     /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
-    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Square lays the words over the picture and cuts the sub line where the square ends. */
-    layout?: 'row' | 'tile' | 'face' | 'square'
+    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Banner lays the picture, or the contour map and the initial, under the whole card with the words over its foot. */
+    layout?: 'row' | 'tile' | 'face' | 'banner'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
     /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell, a crown for a player. */
@@ -48,7 +48,7 @@
     onclick?: (event: MouseEvent) => void
     /** Controls behind the card's three dots, drawn at its lower right apart from the press. */
     acts?: Snippet
-    /** The stat row written under the sub line. */
+    /** The stat row written under the sub line; in a banner, at its foot beside the people seated. */
     children?: Snippet
   } = $props()
 
@@ -56,11 +56,17 @@
 </script>
 
 {#snippet face()}
-  {#if layout === 'square' && image}
-    <span class="dnd-card-ground"><StoredImage src={image} alt="" /></span>
+  {#if layout === 'banner'}
+    <span class="dnd-card-ground" class:dnd-map={!image && map} class:dnd-map-full={!image && map}>
+      {#if image}
+        <StoredImage src={image} alt="" />
+      {:else}
+        <span class="dnd-card-initial">{initial}</span>
+      {/if}
+    </span>
   {/if}
 
-  {#if members && members.length > 0 && layout !== 'row'}
+  {#if members && members.length > 0 && layout !== 'banner'}
     <span class="dnd-card-members"><Presence users={members} /></span>
   {/if}
 
@@ -75,21 +81,23 @@
   {/if}
 
   <span class="dnd-card-body">
-    {#if members && members.length > 0 && layout === 'row'}
-      <span class="dnd-card-headline">
-        <span class="dnd-card-title">{title}</span>
-        <span class="dnd-card-members"><Presence users={members} /></span>
-      </span>
-    {:else}
-      <span class="dnd-card-title">{title}</span>
-    {/if}
+    <span class="dnd-card-title">{title}</span>
     {#if tags && tags.length > 0}
       <span class="dnd-card-tags">
         {#each tags as tag (tag)}<span class="dnd-card-tag">#{tag}</span>{/each}
       </span>
     {/if}
     {#if sub}<span class="dnd-card-sub">{sub}</span>{/if}
-    {#if children}<span class="dnd-card-stats">{@render children()}</span>{/if}
+    {#if layout === 'banner'}
+      {#if (members && members.length > 0) || children}
+        <span class="dnd-card-foot">
+          {#if members && members.length > 0}<span class="dnd-card-members"><Presence users={members} /></span>{/if}
+          {@render children?.()}
+        </span>
+      {/if}
+    {:else if children}
+      <span class="dnd-card-stats">{@render children()}</span>
+    {/if}
   </span>
 
   {#if badge}
@@ -287,14 +295,11 @@
     text-align: center;
   }
 
-  .dnd-card-square {
+  .dnd-card-banner {
     flex-direction: column;
     justify-content: flex-end;
-    aspect-ratio: 1;
+    aspect-ratio: 16 / 9;
     padding: var(--space-4);
-    overflow: hidden;
-    isolation: isolate;
-    container-type: inline-size;
   }
 
   .dnd-card-members {
@@ -302,20 +307,23 @@
     font-size: var(--text-xs);
   }
 
-  .dnd-card-headline {
+  .dnd-card-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-width: 0;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
   }
 
-  .dnd-card-headline .dnd-card-title {
-    min-width: 0;
+  .dnd-card-banner .dnd-card-members :global(.dnd-presence-item) {
+    --presence-ring: var(--ground-deep);
   }
 
-  .dnd-card-headline .dnd-card-members {
-    flex: none;
+  .dnd-card-banner .dnd-card-initial {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-5);
+    font-size: var(--text-3xl);
   }
 
   .dnd-card-face .dnd-card-members {
@@ -432,7 +440,7 @@
     align-items: center;
   }
 
-  .dnd-card-square .dnd-card-body {
+  .dnd-card-banner .dnd-card-body {
     position: relative;
     z-index: 1;
     flex: none;
@@ -454,14 +462,14 @@
 
   .dnd-card-row .dnd-card-title,
   .dnd-card-tile .dnd-card-title,
-  .dnd-card-square .dnd-card-title {
+  .dnd-card-banner .dnd-card-title {
     display: block;
     max-block-size: calc(2 * 1.25em);
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  .dnd-card-square .dnd-card-title,
+  .dnd-card-banner .dnd-card-title,
   .dnd-card-tile .dnd-card-title {
     font-size: var(--text-lg);
   }
@@ -496,16 +504,8 @@
     white-space: normal;
   }
 
-  .dnd-card-square .dnd-card-sub {
-    --card-head: calc(var(--space-4) * 2 + var(--text-lg) * 2.5 + var(--text-xs) * 1.4 + var(--space-1) * 2);
-    --card-line: calc(var(--text-sm) * 1.4);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: calc(round(down, (100cqi - var(--card-head)) / var(--card-line), 1));
-    line-clamp: calc(round(down, (100cqi - var(--card-head)) / var(--card-line), 1));
-    min-block-size: 0;
+  .dnd-card-banner .dnd-card-sub {
     color: var(--ink);
-    white-space: normal;
   }
 
   .dnd-card-tags {
@@ -568,7 +568,7 @@
   }
 
   .dnd-card-tile .dnd-card-badge,
-  .dnd-card-square .dnd-card-badge {
+  .dnd-card-banner .dnd-card-badge {
     top: var(--space-4);
     right: var(--space-4);
     background: linear-gradient(var(--metal-wash), var(--metal-wash)), color-mix(in srgb, var(--ground-deep) 80%, transparent);

@@ -300,7 +300,7 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 
 ### Cards / Containers
 - **Panel** (`.dnd-panel`): `--ground-raised`, `--radius-lg`, no border. **Inset** (`.dnd-inset`): `--ground-veil` at `--radius-md`.
-- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
+- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and banner, with a `--ground-lift` medallion or the title's first letter; a banner (a campaign's card) lays its picture, or the contour map with the initial at its top end, under the whole 16:9 card beneath the scrim, with the words over its foot and the people seated and the role chip at its bottom left, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
