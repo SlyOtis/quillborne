@@ -72,7 +72,6 @@
 
   .dnd-tally-name {
     font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
     font-variant-caps: all-small-caps;
     font-weight: 600;
     letter-spacing: var(--tracking-caps);
@@ -81,7 +80,6 @@
 
   .dnd-tally-total {
     font-family: var(--font-figures);
-    font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xl);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
