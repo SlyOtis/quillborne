@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuarded } from '$lib/guard'
   import { getAssets, getCampaignPicture, getCharacters, getProfiles, getSpells, postFile, putProfile } from '$lib/api'
   import type { Character, Profile, Spell } from '$lib/api/types'
   import { ACCESS_OWNER, ACCESS_WRITE } from '$lib/api/generated_auth'
@@ -89,8 +90,9 @@
     if (!id) return
     loading = true
     const owner = { at: 'user' as const, id }
+    const guarded = takeGuarded<Profile>(`profile/${id}`)
     void Promise.all([
-      getProfiles([id], { access: true }),
+      guarded ? Promise.resolve([guarded]) : getProfiles([id], { access: true }),
       getCharacters(id),
       getAll(owner, 'entries').catch(() => []),
       getAll(owner, 'maps').catch(() => []),

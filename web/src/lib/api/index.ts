@@ -336,7 +336,8 @@ export const putVehicle = (vehicleId: string, updates: VehicleFields) => apiPut<
 
 export const deleteVehicle = (vehicleId: string) => apiDelete(`vehicle/${vehicleId}`)
 
-export const getMonsters = (campaignId?: string) => apiGet<Monster[]>(path('monster', { owner_id: campaignId }))
+export const getMonsters = (campaignId?: string, { access = false }: { access?: boolean } = {}) =>
+  apiGet<Monster[]>(path('monster', { owner_id: campaignId, with: access ? 'access' : undefined }))
 
 export const getMonster = (monsterId: string) =>
   apiGet<Monster>(`monster/${monsterId}`).catch((error) => getAbsent(error, null))
@@ -347,7 +348,8 @@ export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<
 
 export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
 
-export const getSpells = (filter: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) => apiGet<Spell[]>(path('spell', filter))
+export const getSpells = ({ access = false, ...filter }: { owner_id?: string; user_id?: string; homebrew?: boolean; access?: boolean } = {}) =>
+  apiGet<Spell[]>(path('spell', { ...filter, with: access ? 'access' : undefined }))
 
 export const getSpell = (spellId: string) =>
   apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
@@ -533,7 +535,7 @@ export async function postResource(owner: Owner, kind: string, values: Record<st
   return created.id
 }
 
-export const getResource = <T extends Row>(id: string) => apiGet<T>(`resource/${id}`)
+export const getResource = <T extends Row>(id: string, access = false) => apiGet<T>(path(`resource/${id}`, { with: access ? 'access' : undefined }))
 
 export const putResource = (id: string, values: Record<string, unknown>) => apiPut(`resource/${id}`, values)
 

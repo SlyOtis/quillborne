@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuarded } from '$lib/guard'
   import { deleteSpell, getCampaigns, getSpell, putSpell } from '$lib/api'
   import type { Campaign, Spell } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -42,7 +43,7 @@
     error = null
     void (async () => {
       try {
-        const found = await getSpell(id)
+        const found = takeGuarded<Spell>(`spell/${id}`) ?? (await getSpell(id))
         if (!live) return
         if (!found) {
           spell = null

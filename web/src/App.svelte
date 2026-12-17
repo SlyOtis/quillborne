@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { redirectToLogin } from '$lib/api'
-  import {Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
+  import { getCampaign, getCharacter, getMonster, getMonsters, getProfiles, getResource, getSpell, getSpells, getVehicle, redirectToLogin } from '$lib/api'
+  import { getGuard, getRouteSteps, type GuardedRow } from '$lib/guard'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
   import { get } from "svelte/store";
   import { initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
@@ -14,6 +16,33 @@
 
   const requireSignIn: RouteGuard = async () =>
     get(isAuthenticated) ? null : redirectToLogin();
+
+  resolvedRoute.subscribe(() => erroneousRoute.set(null));
+
+  function guardRow(at: number, key: (id: string) => string, read: (id: string) => Promise<GuardedRow>, verb: 'read' | 'write' = 'read', away?: (id: string) => string): RouteGuard {
+    return async () => {
+      if (!get(isAuthenticated)) return redirectToLogin();
+      const id = getRouteSteps()[at] ?? '';
+      if (!id || id === 'create') return null;
+      return getGuard(key(id), () => read(id), verb, away?.(id));
+    };
+  }
+
+  async function getWritable<T extends { id: string; owner_id: string }>(one: T | null, list: (owner?: string) => Promise<T[]>): Promise<T | null> {
+    if (!one) return null;
+    const rows = [...(await list().catch(() => [] as T[])), ...(await list(one.owner_id).catch(() => [] as T[]))];
+    return rows.find((row) => row.id === one.id) ?? one;
+  }
+
+  const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
+  const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, getVehicle);
+
+  const guardPlayer: RouteGuard = async () => {
+    if (!get(isAuthenticated)) return redirectToLogin();
+    const id = getRouteSteps()[2] ?? '';
+    const settings = new URLSearchParams(get(resolvedRoute).search ?? '').get('tab') === 'settings';
+    return getGuard(`profile/${id}`, async () => (await getProfiles([id], { access: true }))[0] ?? null, settings ? 'write' : 'read', `/main/player/${id}`);
+  };
 
   const loaders: (() => Promise<unknown>)[] = [];
 
@@ -65,7 +94,7 @@
     "/main/character/:id": {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
     },
     "/main/scribe": {
       name: "scribe",
@@ -85,7 +114,7 @@
     "/main/player/:id": {
       name: "player-view",
       component: page("PlayerPage", () => import("./pages/PlayerPage.svelte")),
-      guard: requireSignIn
+      guard: guardPlayer
     },
     "/main/campaign": "/main/campaigns",
     "/main/campaigns": {
@@ -96,7 +125,7 @@
     "/main/campaign/:id": {
       name: "campaign-view",
       component: page("CampaignPage", () => import("./pages/CampaignPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicle": "/main/vehicles",
     "/main/vehicles": {
@@ -107,12 +136,12 @@
     "/main/campaign/:id/vehicles": {
       name: "campaign-vehicles",
       component: page("VehiclesPage", () => import("./pages/VehiclesPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicles/:id": {
       name: "vehicle-view",
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: requireSignIn
+      guard: guardVehicle
     },
     "/main/bestiary": {
       name: "bestiary",
@@ -133,12 +162,12 @@
     "/main/monsters/:id": {
       name: "monster-view",
       component: page("MonsterPage", () => import("./pages/MonsterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, getMonster)
     },
     "/main/monsters/:id/build": {
       name: "monster-build",
       component: page("MonsterBuildPage", () => import("./pages/MonsterBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, async (id) => getWritable(await getMonster(id), (owner) => getMonsters(owner, { access: true })), 'write', (id) => `/main/monsters/${id}`)
     },
     "/main/spell": "/main/spells",
     "/main/spells": {
@@ -154,12 +183,12 @@
     "/main/spells/:id": {
       name: "spell-view",
       component: page("SpellPage", () => import("./pages/SpellPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, getSpell)
     },
     "/main/spells/:id/build": {
       name: "spell-build",
       component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, async (id) => getWritable(await getSpell(id), (owner) => getSpells({ owner_id: owner, access: true })), 'write', (id) => `/main/spells/${id}`)
     }
   }
 
@@ -167,7 +196,7 @@
     routes[`/main/character/:id/${tail}`] = {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
     }
   }
 
@@ -175,7 +204,7 @@
     routes[`/main/vehicles/:id/${stop}`] = {
       name: `vehicle-${stop}`,
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: requireSignIn
+      guard: guardVehicle
     }
   }
 
@@ -212,12 +241,12 @@
       routes[under] = {
         name: `${kind}-list`,
         component: page(`${held.name}ListPage`, held.roll),
-        guard: requireSignIn
+        guard: under.startsWith('/main/campaign/') ? guardCampaign : requireSignIn
       };
       routes[`${under}/:resourceId`] = {
         name: `${kind}-view`,
         component: page(`${held.name}Page`, held.one),
-        guard: requireSignIn
+        guard: guardRow(under.split('/').length - 1, (id) => `resource/${id}`, (id) => getResource<{ id: string; access?: AccessClaim }>(id, true))
       };
     }
   }

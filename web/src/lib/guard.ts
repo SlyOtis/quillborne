@@ -1,0 +1,45 @@
+import { get } from 'svelte/store'
+import { erroneousRoute, resolvedRoute } from 'sly-svelte-location-router'
+import type { AccessClaim } from './api/generated_auth'
+import { holds } from './access'
+
+/** A row as a guard reads it: what the api answered, with the access it answered when asked for it; nothing when the api refused or found nothing. */
+export type GuardedRow = { access?: AccessClaim | null } | null
+
+/** Where a guard sends the reader: `open` lets the route open, `missing` is the router's not-found, a path is the row's read view. */
+export type GuardAnswer = 'open' | 'missing' | string
+
+let kept: { key: string; row: unknown } | null = null
+
+/** What a guard answers for a row the route opens: a row the api did not answer is missing, and a route that only edits needs write on it, else it goes to the row's read view. */
+export function getRowGuard(row: GuardedRow, verb: 'read' | 'write', away = ''): GuardAnswer {
+  if (!row) return 'missing'
+  if (verb === 'read' || holds(row.access, 'write')) return 'open'
+  return away || 'missing'
+}
+
+/** The row a guard read for the route on screen, handed to its page once so the page does not ask again. */
+export function takeGuarded<T>(key: string): T | null {
+  if (!kept || kept.key !== key) return null
+  const row = kept.row as T
+  kept = null
+  return row
+}
+
+/** The segments of the path the router is resolving. */
+export function getRouteSteps(): string[] {
+  return get(resolvedRoute).path.split('/').filter(Boolean)
+}
+
+/** Runs a guard's read and answers the router: null opens the route, a path redirects, and a missing row draws the router's not-found. */
+export async function getGuard(key: string, read: () => Promise<GuardedRow>, verb: 'read' | 'write', away = ''): Promise<string | null> {
+  const row = await read().catch(() => null)
+  const answer = getRowGuard(row, verb, away)
+  if (answer === 'missing') {
+    erroneousRoute.set({ error: 'Not found', path: get(resolvedRoute).path })
+    return null
+  }
+  if (answer !== 'open') return answer
+  kept = { key, row }
+  return null
+}
