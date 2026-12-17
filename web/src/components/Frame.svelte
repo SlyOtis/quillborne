@@ -76,7 +76,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .dnd-term[title], .spell-school[title], .spell-label[title], .worn-items[title], .row-text[title], .card-bond[title], .dnd-when[title], .dnd-uses-source[title], .dnd-features-recover-fig[title], .dnd-features-book[title], .mar-be-guard[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-picture-face[title], .figure-box[title], .worn-bond[title], .mark[title], .dnd-menu-opener[title], .dnd-chip[title], .dnd-dropdown-pick[title], .whose-word[title], .worn-name[title], .worn-row-press[title], .card-thumb[title], .imaging-face[title], .dnd-carried-part[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title], .marks[title], .dnd-term[title], .spell-school[title], .spell-label[title], .worn-items[title], .row-text[title], .card-bond[title], .dnd-when[title], .mar-be-guard[title], .dnd-uses-source[title], .dnd-features-recover-fig[title], .dnd-features-book[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')

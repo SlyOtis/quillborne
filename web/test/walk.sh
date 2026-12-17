@@ -460,8 +460,10 @@ else
     [ "$(js "document.querySelector('.figure-slot[data-slot=\"mainhand\"]')?.classList.contains('figure-slot-held') && !document.querySelector('.figure-slot[data-slot=\"head\"]')?.classList.contains('figure-slot-held')")" = "true" ] || fail "the gear figure does not fill the main hand pin for Old Smoulder and leave the head empty"
     beside="$(js "document.querySelector('.sheet-page .figure').getBoundingClientRect().right <= document.querySelector('.sheet-page .worn').getBoundingClientRect().left")"
     [ "$beside" = "true" ] || fail "the gear figure does not stand beside the equipped items at 1600"
-    nim click 'css=.figure-slot[data-slot="offhand"] rect' >/dev/null
-    wait_for "location.hash === '#off-hand' && document.querySelector('.sheet-page .worn #off-hand')?.textContent.includes('Warded Wooden Shield') && document.querySelector('.figure-slot-on') === null" "the off hand pin to reach the shield's row in the Equipped card, choosing nothing"
+    nim click 'css=.figure-slot[data-slot="offhand"] .figure-box' >/dev/null
+    wait_for "document.querySelector('.dnd-drawer-open')?.textContent.includes('Warded Wooden Shield') && document.querySelector('.figure-slot-on') === null" "the off hand pin to open the shield in the detail panel, choosing nothing"
+    key Escape
+    wait_for "document.querySelector('.dnd-drawer-open') === null" "the detail panel to slide out"
     js "[...document.querySelectorAll('.sheet-page .card .dnd-chip')].find((e) => e.textContent.trim() === 'Main hand').click() ?? null" >/dev/null
     wait_for "location.hash === '#main-hand'" "the main hand chip of Old Smoulder to reach its row by its hash"
     nim click 'css=.sheet-nav >> role=tab[name="Story"][exact]' >/dev/null

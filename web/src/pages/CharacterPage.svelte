@@ -498,7 +498,6 @@
   {:else if id === 'features'}
     <FeaturesTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'items'}
-    {#if !rows}<Carried />{/if}
     <InventoryTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'story'}
     <BackgroundTab />

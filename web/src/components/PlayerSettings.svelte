@@ -218,7 +218,7 @@
         <ToggleGroup label="How details open">
           {#each DETAIL_VIEWS as one (one.id)}
             <IconBtn title={one.title} active={$detailView === one.id} onclick={() => putDetailView(one.id)}>
-              <Glyph name={one.id === 'panel' ? 'sidebar' : 'windowmaximize'} />
+              <Glyph name={one.id === 'panel' ? 'sidebar' : one.id === 'dialog' ? 'windowmaximize' : 'arrowdown'} />
             </IconBtn>
           {/each}
         </ToggleGroup>
