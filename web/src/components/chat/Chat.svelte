@@ -486,7 +486,7 @@
                             <span class="run-author">{group.author}</span>
                         {/if}
                         {#if folds}
-                            <Button variant="plain" size="sm" fill expanded={open} onclick={() => putOpened(group.key)}>{open ? 'Show fewer' : `Show all ${group.items.length}`}</Button>
+                            <Button variant="plain" tone="ink" size="sm" fill expanded={open} onclick={() => putOpened(group.key)}>{open ? 'Show fewer' : `Show all ${group.items.length}`}</Button>
                             <ul class="run-items run-earlier" inert={!open} use:collapse={{ open }}>
                                 {#each group.items.slice(0, -1) as logItem}
                                     <ChatItem {logItem} {showHidden} />
