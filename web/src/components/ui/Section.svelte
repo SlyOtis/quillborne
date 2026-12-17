@@ -42,8 +42,8 @@
 <section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title} style:--section-count={count} style:--section-seat={seat}>
   <header class="dnd-section-divide">
     <h2 class="dnd-section-title" id={mark}>{title}</h2>
-    {#if note}<span class="dnd-section-note">{note}</span>{/if}
     <span class="dnd-section-run"></span>
+    {#if note}<span class="dnd-section-note">{note}</span>{/if}
     {#if count > 0}
       <span class="dnd-section-more dnd-section-more-head" class:dnd-section-more-on={open}>
         <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
@@ -103,7 +103,8 @@
 
   .dnd-section-note {
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    white-space: nowrap;
     color: var(--ink-faint);
   }
 

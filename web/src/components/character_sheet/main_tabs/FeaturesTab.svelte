@@ -301,7 +301,7 @@
         />
     {:else}
     {#each groups as group (group.title)}
-        <Section title={group.title} note={String(group.feats.length)}>
+        <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`}>
             <div class="dnd-features-grid">
                 {#each group.feats as feat (feat.id)}
                     <Fold

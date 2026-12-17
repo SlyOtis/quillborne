@@ -386,7 +386,8 @@
     {#if counts.length}
             <ul class="counts">
                 {#each counts as one (one.id)}
-                    <li><b>{one.title}{one.level ? ` ${one.level}` : ''}</b> prepared {one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''} · cantrips {one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</li>
+                    <li><span>{one.title} prepared</span><b>{one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''}</b></li>
+                    <li><span>{one.title} cantrips</span><b>{one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</b></li>
                 {/each}
             </ul>
         {/if}
@@ -647,7 +648,7 @@
     <div class="list">
         <span class="list-acts"><IconBtn title="Add a spell" onclick={openBlank}><Glyph name="add" /></IconBtn></span>
         {#each groups as group (group.level)}
-            <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={String(group.entries.length)}>
+            <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
             <ul>
                 {#each group.entries as spell (spell.id)}
                     {@const open = getOpenSlots(spell)}
@@ -820,7 +821,7 @@
                 </span>
             </div>
             {#each libraryGroups as group (group.level)}
-                <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={String(group.entries.length)}>
+                <Section title={group.level === 0 ? 'Cantrips' : `Level ${group.level}`} note={`${group.entries.length} ${group.entries.length === 1 ? 'spell' : 'spells'}`}>
                 <ul>
                     {#each group.entries as one (one.id)}
                         {@const locked = isLocked(one)}
@@ -1020,15 +1021,27 @@
     .counts {
         display: flex;
         flex-direction: column;
-        gap: var(--space-0);
+        margin: 0;
         padding: 0;
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
+        list-style: none;
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
+    }
+
+    .counts li {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-2);
+        padding-block: var(--space-1);
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .counts b {
+        font-family: var(--font-figures);
         font-weight: 600;
-        color: var(--ink-dim);
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--metal-bright);
     }
 
     .library {
