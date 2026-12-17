@@ -134,7 +134,7 @@ for pid in $(pgrep -fx 'just dev'); do
 done
 ```
 
-The scripts' cleanup traps then stop all four and remove the containers and the database volume. When `just dev`
+The scripts' cleanup traps then stop all four and remove the containers; the volumes `<folder>-db-data` and `<folder>-blob-data` are kept, and `just clean` drops them. When `just dev`
 runs in a terminal, `just` reports the recipe as failed with exit code 1 or 129. That is the interrupt, not an
 error.
 
@@ -169,4 +169,4 @@ The main checkout is the one server on http://localhost:5175, slot 2, and it alw
 bash .claude/skills/run/scripts/latest.sh
 ```
 
-It pulls `main` on the main checkout, writes slot 2 into its `.env`, stops this checkout's earlier run and anything else listening on its four ports, removes a container bound to them, rebuilds the database image when `database/` changed after it was built or its baked `PGPORT` differs, starts `just dev` detached with its log in `/tmp/<folder>-dev.log`, waits for the seed, and prints the address with the commit it serves. It exits 3 when a port stays held and names the holder, and 4 when the service does not answer within two minutes.
+It pulls `main` on the main checkout, writes slot 2 into its `.env`, stops this checkout's earlier run and anything else listening on its four ports, removes a container bound to them, rebuilds the database image when `database/` changed after it was built or its baked `PGPORT` differs, starts `just dev` detached with its log in `/tmp/<folder>-dev.log`, waits for the seed, or for the service alone when the kept table is not seeded, and prints the address with the commit it serves. It exits 3 when a port stays held and names the holder, and 4 when the service does not answer within two minutes.

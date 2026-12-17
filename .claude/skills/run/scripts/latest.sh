@@ -67,12 +67,12 @@ fi
 echo "start: just dev, log $log"
 perl -MPOSIX -e 'setsid or die "setsid: $!"; exec @ARGV' just dev > "$log" 2>&1 &
 for i in $(seq 120); do
-    curl -sf "http://localhost:$vite/api/auth/me" > /dev/null 2>&1 && grep -q '^upsert:' "$log" && break
+    curl -sf "http://localhost:$vite/api/auth/me" > /dev/null 2>&1 && grep -qE '^(upsert:|seed: skipped)' "$log" && break
     sleep 1
 done
 if ! curl -sf "http://localhost:$vite/api/auth/me" > /dev/null 2>&1; then
     echo "start: not answering on $vite after 120s, see $log"
     exit 4
 fi
-echo "seed: $(grep '^upsert:' "$log" | tail -1)"
+echo "seed: $(grep -E '^(upsert:|seed: skipped)' "$log" | tail -1)"
 echo "serving: http://localhost:$vite, $(git log --oneline -1)"
