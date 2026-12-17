@@ -229,7 +229,7 @@
         </Section>
     </div>
     <div class="dnd-story-prose">
-        <Section title={$background.title || 'Background'} note={$background.subTitle}>
+        <Section title={$background.title || 'Background'}>
             <div class="dnd-story-text">
                 {@render prose()}
             </div>
