@@ -5,6 +5,7 @@
 
   const {
     variant = 'primary',
+    tone,
     size = 'md',
     type = 'button',
     form,
@@ -21,6 +22,8 @@
   }: {
     /** Picks the tone of the button against the active theme. Plain is the words alone, with no fill. */
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain'
+    /** Writes the words in a quieter ink than the variant's, `ink` the dim ink of body text that brightens on hover. */
+    tone?: 'ink'
     /** Sets the height and the label size of the button. */
     size?: 'sm' | 'md' | 'lg'
     /** Native button type. Submit inside a form, button everywhere else. */
@@ -57,6 +60,7 @@
   aria-label={label}
   aria-expanded={expanded}
   class="dnd-button dnd-button-{variant} dnd-button-{size}"
+  class:dnd-button-ink={tone === 'ink'}
   class:dnd-button-fill={fill}
   class:dnd-button-loading={loading}
   class:dnd-button-imaged={Boolean(image)}
@@ -217,6 +221,14 @@
   .dnd-button-plain:hover:not(:disabled) .dnd-button-inner {
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  .dnd-button-ink {
+    --button-ink: var(--ink-dim);
+  }
+
+  .dnd-button-ink:hover:not(:disabled) {
+    --button-ink: var(--ink);
   }
 
   .dnd-button-danger {
