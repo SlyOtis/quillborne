@@ -235,7 +235,7 @@ func TestOnlyTheDungeonMasterDrawsMaps(t *testing.T) {
 	if status, _ := call(t, player, http.MethodPost, "/", `{"title":"Mine"}`, params, handler.PostMap); status != http.StatusForbidden {
 		t.Fatalf("a player drew a map: %d", status)
 	}
-	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale"}`, params, handler.PostMap)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
 	if status != http.StatusCreated {
 		t.Fatalf("PostMap: %d %+v", status, made.Error)
 	}
@@ -824,7 +824,7 @@ func TestAPinDoesNotOpenAPageTheReaderCannotRead(t *testing.T) {
 	}
 	pageID := id(t, made)
 	params := map[string]string{"id": campaignID}
-	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale"}`, params, handler.PostMap)
+	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
 	if status != http.StatusCreated {
 		t.Fatalf("PostMap: %d %+v", status, drawn.Error)
 	}

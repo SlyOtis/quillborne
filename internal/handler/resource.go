@@ -873,27 +873,31 @@ func getHiddenMembership(ctx context.Context, ownerID uuid.UUID) (membership, er
 	return memberships[ownerID], nil
 }
 
-func getHiddenGuard(ctx context.Context, row db.Resource) (*db.Guard, error) {
-	held, err := getHiddenMembership(ctx, row.OwnerID)
+func getHiddenGuards(ctx context.Context, objectType string, ownerID uuid.UUID, objectIDs []uuid.UUID) (map[uuid.UUID]*db.Guard, error) {
+	guards := make(map[uuid.UUID]*db.Guard, len(objectIDs))
+	if len(objectIDs) == 0 {
+		return guards, nil
+	}
+	held, err := getHiddenMembership(ctx, ownerID)
 	if errors.Is(err, errNoCampaign) {
-		return nil, nil
+		return guards, nil
 	}
 	if err != nil || len(held.guards) == 0 {
-		return nil, err
+		return guards, err
 	}
-	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: db.OBJECT_TYPE_RESOURCE, ObjectIDs: []uuid.UUID{row.ID}})
+	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.ObjectType(objectType), ObjectIDs: objectIDs})
 	if err != nil {
 		return nil, err
 	}
 	for _, binding := range bindings {
-		if binding.DeletedAt != nil {
+		if binding.DeletedAt != nil || binding.ObjectID == nil {
 			continue
 		}
 		if guard := getGuard(held.guards, binding.ClaimID); guard != nil {
-			return &db.Guard{ID: guard.ID, Name: guard.Name, Description: guard.Description, UserIDs: []uuid.UUID{}}, nil
+			guards[*binding.ObjectID] = &db.Guard{ID: guard.ID, Name: guard.Name, Description: guard.Description, UserIDs: []uuid.UUID{}}
 		}
 	}
-	return nil, nil
+	return guards, nil
 }
 
 func getHiddenRecord(row db.Resource, guard *db.Guard) db.Hidden {
@@ -913,9 +917,12 @@ func isHiddenContent(content *json.RawMessage) bool {
 	return content != nil && json.Valid(*content) && strings.HasPrefix(strings.TrimSpace(string(*content)), "{")
 }
 
-func putHiddenBindings(ctx context.Context, tx bun.Tx, w *Writer, rowID, guardID uuid.UUID, held membership) error {
-	want := map[uuid.UUID]sdb.ClaimAccess{guardID: sdb.ACCESS_READ}
-	managed := make([]uuid.UUID, 0, len(held.guards)+1)
+func putHiddenBindings(ctx context.Context, tx bun.Tx, w *Writer, objectType string, rowID uuid.UUID, guardID *uuid.UUID, shown bool, held membership) error {
+	want := map[uuid.UUID]sdb.ClaimAccess{}
+	if guardID != nil {
+		want[*guardID] = sdb.ACCESS_READ
+	}
+	managed := make([]uuid.UUID, 0, len(held.guards)+2)
 	for _, guard := range held.guards {
 		managed = append(managed, guard.ID)
 	}
@@ -923,7 +930,13 @@ func putHiddenBindings(ctx context.Context, tx bun.Tx, w *Writer, rowID, guardID
 		want[*held.ownerClaim] = sdb.ACCESS_ALL
 		managed = append(managed, *held.ownerClaim)
 	}
-	return putBindings(ctx, tx, w, db.OBJECT_TYPE_RESOURCE, rowID, want, managed)
+	if held.memberClaim != nil {
+		if guardID == nil && shown {
+			want[*held.memberClaim] = sdb.ACCESS_READ
+		}
+		managed = append(managed, *held.memberClaim)
+	}
+	return putBindings(ctx, tx, w, objectType, rowID, want, managed)
 }
 
 func isHiddenTwice(err error) bool {
@@ -956,12 +969,12 @@ func GetResourceHidden(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	guard, err := getHiddenGuard(rctx, row)
+	guards, err := getHiddenGuards(rctx, db.OBJECT_TYPE_RESOURCE, row.OwnerID, []uuid.UUID{row.ID})
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, guard), 1)
+	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, guards[row.ID]), 1)
 }
 
 func PostResourceHidden(ctx *echo.Context) error {
@@ -1057,7 +1070,7 @@ func PostResourceHidden(ctx *echo.Context) error {
 		if err := postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_RESOURCE, row.ID, sdb.ACCESS_MEMBER); err != nil {
 			return err
 		}
-		if err := putHiddenBindings(tctx, tx, w, row.ID, guard.ID, held); err != nil {
+		if err := putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_RESOURCE, row.ID, &guard.ID, false, held); err != nil {
 			return err
 		}
 		_, err := tx.NewDelete().Model((*db.ResourceUpdate)(nil)).Where("resource_id = ?", pageID).Exec(tctx)
@@ -1167,17 +1180,17 @@ func PutResourceHidden(ctx *echo.Context) error {
 		if guard == nil {
 			return nil
 		}
-		return putHiddenBindings(tctx, tx, w, row.ID, guard.ID, held)
+		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_RESOURCE, row.ID, &guard.ID, false, held)
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	answered, err := getHiddenGuard(rctx, row)
+	answered, err := getHiddenGuards(rctx, db.OBJECT_TYPE_RESOURCE, row.OwnerID, []uuid.UUID{row.ID})
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutResourceHidden: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, answered), 1)
+	return respond.JSON(ctx, http.StatusOK, getHiddenRecord(row, answered[row.ID]), 1)
 }
 
 func DeleteResourceHidden(ctx *echo.Context) error {

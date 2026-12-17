@@ -47,8 +47,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 18 {
-		t.Fatalf("state carries %d groups, not 18", len(names))
+	if len(names) != 19 {
+		t.Fatalf("state carries %d groups, not 19", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {

@@ -212,7 +212,17 @@ func importHidden(ctx *nstate.Context, record nstate.Record[HiddenData]) (string
 	if err != nil {
 		return "", err
 	}
-	guardID, err := getHiddenGuardID(ctx, actor, record.Data.ParentID, record.Data.Guard)
+	data, err := call(ctx, actor, http.MethodGet, "/api/resource/"+record.Data.ParentID, nil)
+	if err != nil {
+		return "", err
+	}
+	page := struct {
+		OwnerID string `json:"owner_id"`
+	}{}
+	if err := json.Unmarshal(data, &page); err != nil {
+		return "", err
+	}
+	guardID, err := getHiddenGuardID(ctx, actor, page.OwnerID, record.Data.Guard)
 	if err != nil {
 		return "", err
 	}
@@ -223,7 +233,7 @@ func importHidden(ctx *nstate.Context, record nstate.Record[HiddenData]) (string
 	} else {
 		body["block"] = record.Data.Block
 	}
-	data, err := call(ctx, actor, method, target, body)
+	data, err = call(ctx, actor, method, target, body)
 	if err != nil {
 		return "", err
 	}
@@ -255,18 +265,8 @@ func deleteHidden(ctx *nstate.Context, id string) error {
 	return err
 }
 
-func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, pageID, name string) (string, error) {
-	data, err := call(ctx, actor, http.MethodGet, "/api/resource/"+pageID, nil)
-	if err != nil {
-		return "", err
-	}
-	page := struct {
-		OwnerID string `json:"owner_id"`
-	}{}
-	if err := json.Unmarshal(data, &page); err != nil {
-		return "", err
-	}
-	guards, err := getCampaignGuards(ctx, actor, page.OwnerID)
+func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, campaignID, name string) (string, error) {
+	guards, err := getCampaignGuards(ctx, actor, campaignID)
 	if err != nil {
 		return "", err
 	}
@@ -275,5 +275,5 @@ func getHiddenGuardID(ctx *nstate.Context, actor uuid.UUID, pageID, name string)
 			return guard.ID.String(), nil
 		}
 	}
-	return "", echo.NewHTTPError(http.StatusUnprocessableEntity, "the page's campaign has no guard named "+name)
+	return "", echo.NewHTTPError(http.StatusUnprocessableEntity, "the campaign has no guard named "+name)
 }
