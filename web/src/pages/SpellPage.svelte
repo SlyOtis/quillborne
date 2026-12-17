@@ -96,15 +96,13 @@
   }
 </script>
 
-<Shell drawers title={spell?.name ?? 'Spell'} width="wide" onshare={owned && spell && !table && !busy ? () => (sharing = true) : undefined}>
+<Shell loading={!error && !missing && (!spell)} drawers title={spell?.name ?? 'Spell'} width="wide" onshare={owned && spell && !table && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="rune-alarm" role="alert">{missing}</p>
   {:else if !spell}
     {#if error}
       <p class="rune-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Opening the spell"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="rune-band">
       <div class="dnd-band-line">

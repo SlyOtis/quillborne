@@ -6,11 +6,8 @@
   import Card from "$components/ui/Card.svelte";
 
   let {
-    loading = false,
     friends = $bindable([] as Profile[])
   }: {
-    /** Whether the hearth is still reading who the friends are. */
-    loading?: boolean
     /** The profiles of the friends, rewritten when one is removed. */
     friends?: Profile[]
   } = $props();
@@ -32,9 +29,6 @@
   }
 </script>
 
-{#if loading}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-{:else}
   {#if friends.length === 0}
     <div class="friends-empty">
       <span class="dnd-empty-mark"><Glyph name="character" /></span>
@@ -58,7 +52,6 @@
   {#if error}
     <p class="friends-alarm" role="alert">{error}</p>
   {/if}
-{/if}
 
 <style>
   .friends-empty {

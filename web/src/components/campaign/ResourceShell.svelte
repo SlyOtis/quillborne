@@ -633,6 +633,7 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
@@ -652,9 +653,7 @@
     />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {#if !loading}
     <input bind:this={picker} class="page-pick" type="file" accept="image/*" aria-label="Add a picture" onchange={addImage} />
 
     <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0}>

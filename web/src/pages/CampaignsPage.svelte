@@ -37,7 +37,7 @@
   }
 </script>
 
-<Shell drawers title="Campaigns" width="wide">
+<Shell {loading} drawers title="Campaigns" width="wide">
   <div class="camps">
     <header class="camps-crown">
       <div class="camps-words">
@@ -56,7 +56,7 @@
         value={search}
         oninput={(event) => putQuery({ q: event.currentTarget.value || null })}
       />
-      <CampaignsPanel {loading} {search} />
+      <CampaignsPanel {search} />
     </section>
   </div>
 </Shell>

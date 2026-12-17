@@ -344,15 +344,13 @@
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
-<Shell drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full">
+<Shell loading={!error && !missing && (!draft || !shown || !system || !block)} drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full">
   {#if missing}
     <p class="forge-alarm" role="alert">{missing}</p>
   {:else if !draft || !shown || !system || !block}
     {#if error}
       <p class="forge-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Laying out the builder"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="forge-band">
       <div class="dnd-band-line">

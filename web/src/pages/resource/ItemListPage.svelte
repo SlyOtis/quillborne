@@ -167,9 +167,7 @@
   <div class="loot">
     <Dropdown label="Give to" value={to} options={party.map((one) => ({ value: one.id, label: one.name }))} glyph="character" onchange={(value) => (to = value)} />
     <SearchInput bind:value={hunt} placeholder="Search the items you reach..." label="Search the items you reach" />
-    {#if loot === null && !told}
-      <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-    {:else}
+    {#if loot !== null || told}
       <div class="loot-list">
         {#each shown as one (one.id)}
           <ItemRow item={one} room mark="Give" onclick={busy || !to ? undefined : () => give(one)} />

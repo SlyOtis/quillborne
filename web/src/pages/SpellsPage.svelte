@@ -218,7 +218,7 @@
   {/if}
 {/snippet}
 
-<Shell drawers title="Spells" width="full">
+<Shell loading={loading} drawers title="Spells" width="full">
   {#snippet crown()}
     <PageHead
       title="Spells"
@@ -235,9 +235,7 @@
   {/if}
 
   <section class="tome-roll" aria-label="Spells">
-    {#if loading}
-      <div class="dnd-loading" role="status" aria-label="Opening the spellbook"><span class="dnd-spinner"></span></div>
-    {:else if spells.length === 0}
+        {#if spells.length === 0}
       <div class="dnd-empty">
         <span class="dnd-empty-mark"><Ornament name="tome" tone="metal" /></span>
         <p class="tome-note">No spell is written here yet. Write one: keep it to yourself, give it to a table you run, or share it with every player.</p>

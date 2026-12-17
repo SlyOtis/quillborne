@@ -30,16 +30,14 @@
   })
 </script>
 
-<Shell drawers title="What is new" width="wide">
+<Shell loading={!error && !log} drawers title="What is new" width="wide">
   {#snippet crown()}
     <PageHead title="What is new" description="What has landed on the table, newest first" />
   {/snippet}
 
   {#if error}
     <p class="dnd-changelog-alarm" role="alert">{error}</p>
-  {:else if !log}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {:else if log}
     <section class="dnd-changelog" aria-label="Changelog">
       <MarBlockReader value={content} readonlyDisplay="block" openAsset={getAssetTab} />
     </section>

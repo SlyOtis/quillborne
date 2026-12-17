@@ -220,6 +220,7 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={mapOpen?.title || tabLabel || campaign?.name || 'Campaign'}
   crumbs={tabLabel ? [{ id: 'overview', title: campaign?.name ?? 'Campaign' }, ...(mapOpen ? [{ id: 'maps', title: tabLabel }] : [])] : []}
@@ -231,9 +232,7 @@
     <CampaignBar stop={tab} onopen={openRoll} />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if error}
+  {#if error}
     <div class="camp-alarm" role="alert">
       <p class="camp-alarm-text">{error}</p>
       <Button variant="secondary" size="sm" onclick={() => navigate('/main')}>Back to the table</Button>

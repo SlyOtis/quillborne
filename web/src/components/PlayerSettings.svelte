@@ -357,7 +357,7 @@
 
   <section class="set-part" aria-labelledby="set-friends">
     <h3 class="set-head" id="set-friends">Friends</h3>
-    <FriendsPanel loading={friendsLoading} bind:friends />
+    <FriendsPanel bind:friends />
   </section>
 
   <section class="set-part" aria-labelledby="set-account">

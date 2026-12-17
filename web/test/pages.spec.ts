@@ -292,3 +292,29 @@ describe('no derived value reorders the state it reads', () => {
     })
   }
 })
+
+describe('the frame draws the one page loader', () => {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? sources(join(dir, entry.name)) : entry.name.endsWith('.svelte') ? [join(dir, entry.name)] : []
+    )
+
+  it('Shell takes loading and hands it to the frame, which draws the loader while it holds', () => {
+    expect(shell.source).toMatch(/loading\?: boolean/)
+    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-loading/)
+  })
+
+  for (const path of sources('src/pages')) {
+    it(`${path} draws no loader of its own inside its content`, () => {
+      expect(readFileSync(path, 'utf8')).not.toMatch(/dnd-loading/)
+    })
+  }
+
+  for (const path of [...sources('src/pages'), 'src/components/campaign/ResourceShell.svelte', 'src/components/campaign/ResourceRoll.svelte']) {
+    const code = readFileSync(path, 'utf8')
+    if (!/<Shell\b/.test(code) || !/\bloading\b/.test(code.split('<Shell')[0])) continue
+    it(`${path} hands its loading to Shell`, () => {
+      expect(code).toMatch(/<Shell\b[^>]*\bloading\b/)
+    })
+  }
+})

@@ -98,7 +98,7 @@
   }
 </script>
 
-<Shell drawers title="Hearth" width="wide">
+<Shell loading={loading || friendsLoading} drawers title="Hearth" width="wide">
   <div class="hall-grid">
     <header class="hall-hero">
       <div class="hall-hero-word dnd-enter">
@@ -138,21 +138,21 @@
       {#snippet actions()}
         <Button variant="ghost" size="sm" title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" /> New campaign</Button>
       {/snippet}
-      <CampaignsPanel {loading} search={campaignSearch} {profiles} />
+      <CampaignsPanel search={campaignSearch} {profiles} />
     </Section>
 
     <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length} seat="calc(var(--space-8) * 2 + var(--space-5))">
       {#snippet actions()}
         <Button variant="ghost" size="sm" title="Forge a new character" onclick={createCharacter}><Glyph name="character" /> New character</Button>
       {/snippet}
-      <CharactersPanel {loading} search={characterSearch} />
+      <CharactersPanel search={characterSearch} />
     </Section>
 
     <Section title="Friends" note={String(friends.length)}>
       {#snippet actions()}
         <Button variant="ghost" size="sm" title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name="add" /> Add friend</Button>
       {/snippet}
-      <FriendsPanel loading={friendsLoading} bind:friends />
+      <FriendsPanel bind:friends />
     </Section>
   </div>
 </Shell>

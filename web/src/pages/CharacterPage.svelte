@@ -665,6 +665,7 @@
 {/snippet}
 
 <Shell
+  loading={!loaded && !missing}
   title={opened || $info.name || 'Character'}
   width="full"
   drawers

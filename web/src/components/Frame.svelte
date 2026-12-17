@@ -135,11 +135,14 @@ import Toast from '$components/ui/Toast.svelte'
 
   let scroller = $state<HTMLDivElement | null>(null)
   let path = ''
+  let arrived = $state(false)
 
   $effect(() => {
     const next = $resolvedRoute.path
     if (next === path) return
     path = next
+    arrived = false
+    void tick().then(() => (arrived = true))
     if (location.hash) return
     void tick().then(() => scroller?.scrollTo({ top: 0 }))
   })
@@ -423,7 +426,11 @@ import Toast from '$components/ui/Toast.svelte'
       <span class="dnd-shell-ground" aria-hidden="true">{@render $shell.backdrop()}</span>
     {/if}
 
-    <div class="dnd-scroll dnd-shell-scroll dnd-shell-scroll-{$shell.width}" class:dnd-shell-scroll-flush={$shell.flush} bind:this={scroller}>
+    {#if $shell.loading}
+      <div class="dnd-loading dnd-shell-loader" role="status" aria-label="Turning the page"><span class="dnd-spinner"></span></div>
+    {/if}
+
+    <div class="dnd-scroll dnd-shell-scroll dnd-shell-scroll-{$shell.width}" class:dnd-shell-scroll-flush={$shell.flush} class:dnd-shell-loading={$shell.loading} class:dnd-shell-arrived={arrived && !$shell.loading} inert={$shell.loading} bind:this={scroller}>
       {#if $shell.crown}
         <div class="dnd-shell-crown">{@render $shell.crown()}</div>
       {/if}
@@ -970,7 +977,17 @@ import Toast from '$components/ui/Toast.svelte'
     padding-block-start: var(--space-3);
   }
 
-  .dnd-shell-hold > :global(*) {
+  .dnd-shell-loading {
+    visibility: hidden;
+  }
+
+  .dnd-shell-loader {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .dnd-shell-arrived {
     animation: dnd-shell-arrive 180ms ease-out backwards;
   }
 
@@ -981,7 +998,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dnd-shell-hold > :global(*),
+    .dnd-shell-arrived,
     .dnd-shell-drop {
       animation: none;
     }

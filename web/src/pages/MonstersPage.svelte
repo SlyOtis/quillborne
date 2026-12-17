@@ -540,7 +540,7 @@
   {/if}
 {/snippet}
 
-<Shell drawers title="Monsters" width="wide">
+<Shell loading={loading} drawers title="Monsters" width="wide">
   {#snippet crown()}
     <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} />
   {/snippet}
@@ -550,9 +550,7 @@
   {/if}
 
   <section class="lair-roll" aria-label="Monsters">
-    {#if loading}
-      <div class="dnd-loading" role="status" aria-label="Rousing the bestiary"><span class="dnd-spinner"></span></div>
-    {:else if lines.length === 0}
+        {#if lines.length === 0}
       <div class="dnd-empty">
         <span class="dnd-empty-mark"><Ornament name="skull" tone="metal" /></span>
         <p class="lair-note">No monster stirs here yet. Make one: it stays your own homebrew until you share it.</p>

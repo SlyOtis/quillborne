@@ -223,6 +223,7 @@
           title={player.display_name || player.email}
           sub={seated ? 'Player' : 'Dungeon master'}
           image={player.photo_url}
+          corner="crown"
         >
           {#snippet acts()}
             {#if isDm && seated}
@@ -406,6 +407,10 @@
     grid-template-columns: repeat(auto-fill, minmax(min(var(--table-tile), 100%), 1fr));
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .table-tiles :global(.dnd-card-tile) {
+    width: auto;
   }
 
   .table-owner {
