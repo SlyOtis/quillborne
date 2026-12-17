@@ -7,7 +7,6 @@
   import Glyph from "$components/ui/Glyph.svelte";
   import {deleteCondition, putCondition} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
-  import Section from "$components/ui/Section.svelte";
 
   const {part = 'all'}: {
     /** Which of the two is drawn: both boxes, the defences alone, or the conditions as chips that set and lift each one the system names. */
@@ -47,28 +46,32 @@
 
 {#if part === 'conditions'}
 <div class="root dnd-frame dnd-conditions">
-  <Section title="Conditions">
+    <header class="head">
+        <h3 class="dnd-heading">Conditions</h3>
+    </header>
     <div class="dnd-conditions-body">
-    <div class="dnd-conditions-chips" role="group" aria-label="Conditions">
-        {#each known as one (one.id)}
-            <Chip on={isHeld(one.title)} onclick={() => putHeld(one.title, one.description)}>{one.title}</Chip>
-        {/each}
-        {#each own as condition (condition.title)}
-            <Chip on onclick={() => putHeld(condition.title)}>{condition.title}{condition.level ? ` ${condition.level}` : ''}</Chip>
+        <div class="dnd-conditions-chips" role="group" aria-label="Conditions">
+            {#each known as one (one.id)}
+                <Chip on={isHeld(one.title)} onclick={() => putHeld(one.title, one.description)}>{one.title}</Chip>
+            {/each}
+            {#each own as condition (condition.title)}
+                <Chip on onclick={() => putHeld(condition.title)}>{condition.title}{condition.level ? ` ${condition.level}` : ''}</Chip>
+            {/each}
+        </div>
+        {#each held as condition (condition.title)}
+            <p class="dnd-conditions-line"><b>{condition.title}{condition.level ? ` ${condition.level}` : ''}.</b> {condition.effects?.join(' ') || known.find(one => one.title.toLowerCase() === condition.title.toLowerCase())?.description || ''}</p>
+        {:else}
+            <p class="dnd-conditions-line dnd-conditions-none">No conditions.</p>
         {/each}
     </div>
-    {#each held as condition (condition.title)}
-        <p class="dnd-conditions-line"><b>{condition.title}{condition.level ? ` ${condition.level}` : ''}.</b> {condition.effects?.join(' ') || known.find(one => one.title.toLowerCase() === condition.title.toLowerCase())?.description || ''}</p>
-    {:else}
-        <p class="dnd-conditions-line dnd-conditions-none">No conditions.</p>
-    {/each}
-    </div>
-  </Section>
 </div>
 {:else}
 <div class="root dnd-frame">
     <div class="boxes">
-    <Section title="Defences">
+    <div class="box">
+        <header class="head">
+            <h3 class="dnd-heading">Defences</h3>
+        </header>
         <div class="chips">
             {#each $info.defences ?? [] as defence (defence.title)}
                 <span class="chip"><span>{defence.title}</span></span>
@@ -83,9 +86,12 @@
                 <span class="none">None</span>
             {/if}
         </div>
-    </Section>
+    </div>
     {#if part === 'all'}
-    <Section title="Conditions">
+    <div class="box">
+        <header class="head">
+            <h3 class="dnd-heading">Conditions</h3>
+        </header>
         <div class="chips">
             {#each $info.conditions ?? [] as condition (condition.title)}
                 <span class="chip" title={condition.effects?.join(' ')}>
@@ -96,7 +102,7 @@
                 <span class="none">None</span>
             {/each}
         </div>
-    </Section>
+    </div>
     {/if}
     </div>
 </div>
@@ -112,6 +118,19 @@
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
         color: var(--ink);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .box {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
     }
 
     .boxes {

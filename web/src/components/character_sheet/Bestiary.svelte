@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { getMonsters } from '$lib/api'
   import type { Monster } from '$lib/api/types'
   import { getChallenge, getEntryName, getMonsterOrigins, getMonsterSystems, MINE } from '$lib/rules/monster'
@@ -49,7 +50,7 @@
   {#if error}
     <p class="foot" role="alert">{error}</p>
   {:else if loading}
-    <div class="dnd-loading" role="status" aria-label="Opening the bestiary"><span class="dnd-spinner"></span></div>
+    <Loader />
   {:else if monsters.length}
     <div class="pages">
       {#each monsters as monster (monster.id)}

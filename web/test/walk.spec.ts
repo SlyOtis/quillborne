@@ -94,7 +94,7 @@ describe("the walk's sign in waits for the hearth", () => {
 
   it('declares the hearth predicate above the sign in that waits with it', () => {
     expect(walk).toContain(
-      `hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"`
+      `hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loader') === null"`
     )
     expect(walk.indexOf('hearth="')).toBeLessThan(walk.indexOf('page="sign in"'))
     expect(signIn).toContain('$hearth')

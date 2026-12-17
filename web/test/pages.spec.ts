@@ -301,12 +301,19 @@ describe('the frame draws the one page loader', () => {
 
   it('Shell takes loading and hands it to the frame, which draws the loader while it holds', () => {
     expect(shell.source).toMatch(/loading\?: boolean/)
-    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-loading/)
+    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-shell-loader"><Loader \/><\/div>/)
+    expect(readFileSync('src/App.svelte', 'utf8')).toMatch(/<div class="loading-screen">\s*<Loader \/>/)
   })
 
   for (const path of sources('src/pages')) {
     it(`${path} draws no loader of its own inside its content`, () => {
       expect(readFileSync(path, 'utf8')).not.toMatch(/dnd-loading/)
+    })
+  }
+
+  for (const path of sources('src')) {
+    it(`${path} waits with the one Loader and no loading block of its own`, () => {
+      expect(readFileSync(path, 'utf8')).not.toMatch(/class="dnd-loading/)
     })
   }
 

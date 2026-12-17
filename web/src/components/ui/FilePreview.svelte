@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from './Loader.svelte'
   import { onDestroy } from 'svelte'
   import Glyph from './Glyph.svelte'
 
@@ -125,7 +126,7 @@
 
 <div class="dnd-filepreview" class:dnd-filepreview-uploading={uploading} data-kind={kind}>
   {#if uploading}
-    <div class="dnd-filepreview-veil"><span class="dnd-spinner"></span></div>
+    <div class="dnd-filepreview-veil"><Loader /></div>
   {/if}
 
   {#if !url}
@@ -153,8 +154,7 @@
   {:else if kind === 'font' || kind === 'code'}
     {#if status === 'loading'}
       <div class="dnd-filepreview-state">
-        <span class="dnd-spinner"></span>
-        <span>{kind === 'font' ? 'Loading font' : 'Loading preview'}</span>
+        <Loader />
       </div>
     {:else if status === 'error'}
       <div class="dnd-filepreview-state">

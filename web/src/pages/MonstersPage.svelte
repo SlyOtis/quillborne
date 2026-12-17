@@ -32,7 +32,6 @@
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
   import Panel from '$components/ui/Panel.svelte'
-  import Section from '$components/ui/Section.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -425,15 +424,17 @@
         <Panel title="Advanced filters" pad="sm">
           <div class="lair-shelves">
             {#each SHELVES as shelf (shelf.title)}
-              <Section title={shelf.title}>
+              <section class="lair-group" aria-label={shelf.title}>
+                <header class="lair-head"><h3 class="dnd-heading lair-shelf-name">{shelf.title}</h3></header>
                 <div class="lair-shelf-row">
                   {#each shelf.keys.flatMap((key) => facets.filter((one) => one.key === key)) as facet (facet.key)}
                     <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
                   {/each}
                 </div>
-              </Section>
+              </section>
             {/each}
-            <Section title="Legend">
+            <section class="lair-group" aria-label="Legend">
+              <header class="lair-head"><h3 class="dnd-heading lair-shelf-name">Legend</h3></header>
               <div class="lair-shelf-row">
                 {#each system.flags as flag (flag.id)}
                   <Dropdown
@@ -447,8 +448,9 @@
                   />
                 {/each}
               </div>
-            </Section>
-            <Section title="Figures">
+            </section>
+            <section class="lair-group" aria-label="Figures">
+              <header class="lair-head"><h3 class="dnd-heading lair-shelf-name">Figures</h3></header>
               <div class="lair-shelf">
                 <Field id="lair-ac-min" label="Armor class" layout="inline">
                   <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
@@ -459,7 +461,7 @@
                   <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
                 </Field>
               </div>
-            </Section>
+            </section>
           </div>
         </Panel>
       </div>
@@ -651,6 +653,25 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 4)), 1fr));
     gap: var(--space-4);
     min-width: 0;
+  }
+
+  .lair-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .lair-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .lair-shelf-name {
+    min-width: 0;
+    font-size: var(--text-md);
   }
 
   .lair-shelf {
