@@ -183,7 +183,7 @@ components:
 
 Quillborne is a modern, clean, minimal app for a table of players, warm and calm and easy to read. The ground is a forest night green, the accent is candle gold, ember marks life and danger, and sage marks the world. Surfaces are told apart by tone and space; the frames, rails and grain The Fantasy Touches names are the only marks on them.
 
-The fantasy is a light touch: the type (Cinzel for names, headings, labels and figures in small caps, and `.dnd-flourish`, Cinzel 700 in `--metal-bright`, for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
+The fantasy is a light touch: the type (Cinzel for names, headings, labels and figures in small caps, and `.dnd-flourish` in `--metal-bright` for one word that matters, such as the player's name), the warm palette with gold kept for what matters, and the small marks borrowed from old maps and manuscripts that The Fantasy Touches lists, and nothing else. One accent per view.
 
 The character sheet is dense and stays readable at a glance: Inter for every control and line of text, Cinzel figures for the numbers that matter, and tight, consistent spacing between surfaces.
 
@@ -261,7 +261,7 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The graticule**: the backdrop carries a faint map grid in gold.
 - **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
-- **The rubricated name and initial**: the first letter of a sheet's name is a rubricated capital in Cinzel, twice the name's size, in `--metal`, and the first paragraph of a lore page opens on an ember drop cap.
+- **The rubricated name and initial**: the first letter of a sheet's name turns gold, and the first paragraph of a lore page opens on an ember drop cap.
 - **The neatline**: a plain pressable stat carries a faint gold line on its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
 - **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
@@ -301,8 +301,8 @@ A button carries a word. A pill, Inter 600 at `--text-sm`, sentence case; sizes 
 - **States:** hover steps the fill one tone; press scales to 0.98; focus is `--focus-ring`; loading shows a spinner in place of the label.
 
 ### Icon Buttons and Sigils
-- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--ink` with no tone, or the tone it is given (`metal`, `ember`, `verdigris`, `bane`, and `ink`, the `--ink-faint` of a head's own glyphs that turns `--ink` on hover). Hover lays a `--metal-wash` behind it; chosen turns the glyph `--metal` on that wash, with no glow; a count sits in the lower right on a gold pill.
-- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Hover lays a `--metal-wash` behind it and active turns the glyph `--metal` on that wash, with no glow; a charge count sits on its lower right. It holds the bar's handles, which draw no fill. `filled` draws a card's one filled act, the die, the cast or an item's use, as a gold square with its glyph in `--ink-on`, brightening on hover.
+- **Icon button:** a glyph and nothing around it, 2.25rem square, in `--ink` or the tone it is given (`metal`, `ember`, `verdigris`, `bane`, `ink`); a head's own glyphs rest in `--ink-faint`. Hover lays a `--metal-wash` behind it; chosen turns the glyph `--metal` on that wash, with no glow; a count sits in the lower right on a gold pill.
+- **Sigil:** a round button with a `--ground-veil` fill and a glyph in its tone (`metal`, `ember`, `verdigris`, `arcane`, `bane`), 2.25rem, 3rem or 4rem across. Hover lays a `--metal-wash` behind it and active turns the glyph `--metal` on that wash, with no glow; a charge count sits on its lower right. It holds the bar's handles, which draw no fill.
 - **Framed button:** `FrameBtn` is a `Sigil` by another name, for a glyph control that is a landmark of its surface.
 
 ### Chips

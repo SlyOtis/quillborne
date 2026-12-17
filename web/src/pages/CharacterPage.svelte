@@ -998,9 +998,7 @@
   }
 
   .sheet-name::first-letter {
-    font-size: 2em;
-    line-height: 1;
-    color: var(--metal);
+    color: var(--metal-bright);
   }
 
   .sheet-name {

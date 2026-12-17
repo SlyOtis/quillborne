@@ -380,7 +380,8 @@
 
   .dnd-card-initial {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-style: italic;
+    font-weight: 600;
     color: var(--metal-bright);
   }
 
