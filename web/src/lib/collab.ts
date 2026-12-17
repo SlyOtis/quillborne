@@ -15,6 +15,8 @@ export interface Session {
   ready: Promise<void>
   /** Writes whatever is still gathered and stops listening. */
   leave: () => Promise<void>
+  /** Writes whatever is gathered, then folds the stored updates into the document as it stands, so text taken out of it is kept nowhere. */
+  fold: () => Promise<void>
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -96,6 +98,10 @@ export function joinDoc(_owner: Owner, _kind: string, id: string): Session {
   return {
     ydoc,
     ready,
+    async fold() {
+      await flush()
+      await fold()
+    },
     async leave() {
       live = false
       stop()

@@ -58,6 +58,7 @@ var keyTables = map[string]string{
 	GroupChatEntry:    "chat_entry",
 	GroupStash:        "stash",
 	GroupResource:     "resource",
+	GroupHidden:       "resource",
 	GroupAsset:        "asset",
 	GroupObjectAsset:  "object_asset",
 	GroupTagObject:    "tag_object",
@@ -98,6 +99,9 @@ func getLiveID(ctx context.Context, query string, args ...any) (string, error) {
 }
 
 func (r resolver) GetID(ctx context.Context, group, key string) (string, error) {
+	if group == GroupGuard {
+		return getGuardID(ctx, key)
+	}
 	table, ok := keyTables[group]
 	if !ok {
 		return "", fmt.Errorf("state: unknown group %s", group)
@@ -431,6 +435,7 @@ func GetGroups() []nstate.Definition {
 		getTagGroup(),
 		getCatalogEntryGroup(),
 		getCampaignGroup(),
+		getGuardGroup(),
 		getCharacterGroup(),
 		getVehicleGroup(),
 		getMonsterGroup(),
@@ -440,6 +445,7 @@ func GetGroups() []nstate.Definition {
 		getSongGroup(),
 		getChatEntryGroup(),
 		getResourceGroup(),
+		getHiddenGroup(),
 		getStashGroup(),
 		getAssetGroup(),
 		getObjectAssetGroup(),
@@ -513,4 +519,27 @@ func getBytes(ctx *echo.Context, actor uuid.UUID, assetID string) ([]byte, error
 		return nil, echo.NewHTTPError(rec.Code, "GET /api/asset/"+assetID+"/data answered "+http.StatusText(rec.Code))
 	}
 	return rec.Body.Bytes(), nil
+}
+
+// getGuardID finds the guard an import named by its key, or by its id, and answers it while the claim lives, read through the middleware.
+func getGuardID(ctx context.Context, key string) (string, error) {
+	var id uuid.UUID
+	err := db.Instance().NewSelect().Model((*StateKey)(nil)).Column("object_id").Where("\"group\" = ?", GroupGuard).Where("key = ?", key).Scan(ctx, &id)
+	if errors.Is(err, sql.ErrNoRows) {
+		if id, err = uuid.Parse(key); err != nil {
+			return "", nil
+		}
+	} else if err != nil {
+		return "", err
+	}
+	claims, err := sdb.Instance().GetClaimsMany(ctx, []uuid.UUID{id}, nil)
+	if err != nil {
+		return "", err
+	}
+	for _, claim := range claims {
+		if claim.DeletedAt == nil {
+			return claim.ID.String(), nil
+		}
+	}
+	return "", nil
 }

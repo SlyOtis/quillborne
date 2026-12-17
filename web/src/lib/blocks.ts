@@ -1,4 +1,7 @@
+import type { MarBlockGuard, MarDocument, MarGuardedBlock } from '@nimling/marblocks/core'
 import type { SlashMenu } from '@nimling/marblocks/svelte'
+import { ApiError, deleteHidden, getHidden, postHidden, putHidden } from '$lib/api'
+import type { Guard } from '$lib/api/types'
 
 export interface Marks {
   bold?: boolean
@@ -212,4 +215,35 @@ export const slashCommands: SlashMenu = {
 /** Makes the poll a poll block answers to; its question, its choices and its votes are kept on the block. */
 export async function createPoll(): Promise<{ id: string }> {
   return { id: crypto.randomUUID() }
+}
+
+/** A campaign's guards as the block menu offers them, by name. */
+export function getGuardOptions(guards: Guard[]): MarBlockGuard[] {
+  return guards.map((guard) => ({ id: guard.id, label: guard.name, description: guard.description || undefined }))
+}
+
+/** The content and the guard of a page's guarded block, or null when the reader holds no claim on it and must see no trace of it. */
+export async function getGuardedBlock(pageId: string, block: string): Promise<MarGuardedBlock | null> {
+  const hidden = await getHidden(pageId, block)
+  if (!hidden?.guard) return null
+  return { guard: getGuardOptions([hidden.guard])[0], content: hidden.content as MarDocument }
+}
+
+/** Keeps blocks hidden behind a guard under the page by the id of the guarded block that takes their place, or moves a guarded block behind another guard. */
+export async function putGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
+  try {
+    await postHidden(pageId, { block, guard_id: guard.id, content })
+  } catch (reason) {
+    if (!(reason instanceof ApiError) || reason.status !== 409) throw reason
+    await putHidden(pageId, block, { guard_id: guard.id, content })
+  }
+  return true
+}
+
+/** Hands back the content of a guarded block and deletes its row, so the blocks return to the page. */
+export async function deleteGuardedBlock(pageId: string, block: string): Promise<MarDocument | null> {
+  const hidden = await getHidden(pageId, block)
+  if (!hidden) return null
+  await deleteHidden(pageId, block)
+  return hidden.content as MarDocument
 }

@@ -95,6 +95,7 @@
 
   let {
     isOpen = $bindable(false),
+    mode = 'share',
     claims = [],
     selectedClaims = [],
     people = [],
@@ -138,6 +139,8 @@
   }: {
     /** Whether the dialog is showing. */
     isOpen: boolean
+    /** What the dialog is for: share gives claims to people, guard only makes a claim and shares nothing. */
+    mode?: 'share' | 'guard'
     /** Claims the dialog lists and picks from, as chips and in the one claims tree, each with its access on the object and its holders when the object holds it. */
     claims?: AccessClaim[]
     /** Claims chosen when the dialog opens. */
@@ -512,6 +515,7 @@
 
     <p class="access-lede">{description}</p>
 
+    {#if mode === 'share'}
     <section class="access-part">
       <div class="access-head">
         <Picker
@@ -563,6 +567,7 @@
         </div>
       </div>
     </section>
+    {/if}
 
     {#if peopled}
       <section class="access-part">

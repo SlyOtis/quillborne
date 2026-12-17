@@ -45,8 +45,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 17 {
-		t.Fatalf("state carries %d groups, not 17", len(names))
+	if len(names) != 19 {
+		t.Fatalf("state carries %d groups, not 19", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {
@@ -434,4 +434,45 @@ func TestAPinThatStandsForAPageImportsWithThePage(t *testing.T) {
 		return
 	}
 	t.Fatalf("the map %s-map is not in the export", key)
+}
+
+func TestAnImportedGuardedBlockFindsItsPageAndItsGuardByKey(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-guard-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Guarded","description":"","is_active":true,"player_ids":["` + player.String() + `"]}}`
+	page := `{"group":"resource","key":"` + key + `-page","data":{"kind":"entries","user_id":"` + dungeonMaster.String() + `","name":"Moonfall","description":"","share_users":[],"share_campaigns":["` + key + `"],"fields":{"content":"{\"root\":[\"g1\"],\"blocks\":{\"g1\":{\"id\":\"g1\",\"kind\":\"guarded\",\"options\":{}}}}"}},"refs":{"owner_id":"` + key + `"}}`
+	guard := `{"group":"guard","key":"` + key + `-elders","data":{"name":"Elders","description":"","user_ids":[]},"refs":{"owner_id":"` + key + `"}}`
+	hidden := `{"group":"hidden","key":"` + key + `-g1","data":{"user_id":"` + dungeonMaster.String() + `","block":"g1","content":{"root":[],"blocks":{}}},"refs":{"parent_id":"` + key + `-page","guard_id":"` + key + `-elders"}}`
+	first := server.importLines(campaign, page, guard, hidden)
+	if first.Counts[nstate.OutcomeCreated] != 4 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, page, guard, hidden)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	found := false
+	for _, line := range server.export(state.GroupHidden) {
+		if line.Key != key+"-g1" {
+			continue
+		}
+		found = true
+		if line.Refs["parent_id"] != key+"-page" || line.Refs["guard_id"] != key+"-elders" {
+			t.Fatalf("the guarded block does not name its page and guard by key: %v", line.Refs)
+		}
+	}
+	if !found {
+		t.Fatalf("the guarded block %s-g1 is not in the export", key)
+	}
+	for _, line := range server.export(state.GroupResource) {
+		if line.Key == key+"-g1" {
+			t.Fatalf("the guarded row travels as a page")
+		}
+	}
+	asPlayer := requireStateServer(t, player)
+	for _, line := range asPlayer.export(state.GroupHidden) {
+		if line.Key == key+"-g1" {
+			t.Fatalf("a seated player without the guard exports the guarded block")
+		}
+	}
 }

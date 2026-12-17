@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/SlyOtis/quillborne/internal/db"
@@ -140,6 +141,7 @@ func GetSearch(ctx *echo.Context) error {
 			}
 		}
 	}
+	rows = slices.DeleteFunc(rows, func(row ResponseSearch) bool { return row.Kind != nil && *row.Kind == db.RESOURCE_KIND_HIDDEN })
 	return respond.JSON(ctx, http.StatusOK, rows, total)
 }
 

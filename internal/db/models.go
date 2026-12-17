@@ -312,6 +312,25 @@ type Resource struct {
 	Access      *sdb.AccessClaim `bun:"embed:access_" json:"access,omitempty"`
 }
 
+const RESOURCE_KIND_HIDDEN = "hidden"
+
+// Guard is a claim of a campaign's organization made to hide and not to share, found by the read bit alone on the organization.
+type Guard struct {
+	ID          uuid.UUID   `json:"id"`
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	UserIDs     []uuid.UUID `json:"user_ids"`
+}
+
+// Hidden is a guarded part of a page, a resource row of kind hidden under the page, read by its block id.
+type Hidden struct {
+	ID      uuid.UUID       `json:"id"`
+	PageID  uuid.UUID       `json:"page_id"`
+	Block   string          `json:"block"`
+	Content json.RawMessage `json:"content"`
+	Guard   *Guard          `json:"guard"`
+}
+
 type ResourceUpdate struct {
 	bun.BaseModel `json:"-" bun:"table:resource_update"`
 

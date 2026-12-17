@@ -423,3 +423,62 @@ func putAssetShare(ctx context.Context, tx bun.Tx, w *Writer, assetID uuid.UUID,
 	}
 	return putBindings(ctx, tx, w, db.OBJECT_TYPE_ASSET, assetID, want, reach)
 }
+
+// getGuards answers the guards of the campaigns named: claims bound on a campaign's organization with the read bit alone, with their holders.
+func getGuards(ctx context.Context, campaignID uuid.UUID) ([]db.Guard, error) {
+	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ObjectIDs: []uuid.UUID{campaignID}})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0)
+	for _, binding := range bindings {
+		if binding.DeletedAt != nil || binding.EffectiveAccess == nil || *binding.EffectiveAccess != sdb.ACCESS_READ || slices.Contains(ids, binding.ClaimID) {
+			continue
+		}
+		ids = append(ids, binding.ClaimID)
+	}
+	guards := make([]db.Guard, 0, len(ids))
+	if len(ids) == 0 {
+		return guards, nil
+	}
+	claims, err := sdb.Instance().GetClaimsMany(ctx, ids, []uuid.UUID{campaignID})
+	if err != nil {
+		return nil, err
+	}
+	grants, err := sdb.Instance().GetGrants(ctx, sdb.GrantFilters{ClaimIDs: ids, NoClients: true})
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	held := map[uuid.UUID][]uuid.UUID{}
+	for _, grant := range grants {
+		if grant.DeletedAt != nil || (grant.StartsAt != nil && grant.StartsAt.After(now)) || (grant.EndsAt != nil && !grant.EndsAt.After(now)) {
+			continue
+		}
+		held[grant.ClaimID] = append(held[grant.ClaimID], grant.UserID)
+	}
+	slices.SortStableFunc(claims, func(a, b sdb.Claim) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	for _, claim := range claims {
+		if claim.DeletedAt != nil {
+			continue
+		}
+		guard := db.Guard{ID: claim.ID, Name: claim.Name, UserIDs: held[claim.ID]}
+		if claim.Description != nil {
+			guard.Description = *claim.Description
+		}
+		if guard.UserIDs == nil {
+			guard.UserIDs = []uuid.UUID{}
+		}
+		guards = append(guards, guard)
+	}
+	return guards, nil
+}
+
+// postGuard makes a guard on a campaign's organization: a claim the organization owns, bound on it with the read bit alone and granted to nobody.
+func postGuard(ctx context.Context, tx bun.Tx, w *Writer, campaignID uuid.UUID, name, description string) (uuid.UUID, error) {
+	claimID, err := postClaim(ctx, tx, w, name, description, sdb.ACCESS_READ)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return claimID, putBindings(ctx, tx, w, string(sdb.OBJECT_TYPE_ORGANIZATION), campaignID, map[uuid.UUID]sdb.ClaimAccess{claimID: sdb.ACCESS_READ}, nil)
+}

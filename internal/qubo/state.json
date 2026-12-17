@@ -196,6 +196,61 @@
       }
     },
     {
+      "name": "guard",
+      "schema": {
+        "properties": {
+          "description": {
+            "description": "What the guard is for.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The guard's name, offered when something is hidden.",
+            "type": "string"
+          },
+          "owner_id": {
+            "description": "The key of the campaign record.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The owner of the campaign's organization the import makes the guard as.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          },
+          "user_ids": {
+            "description": "The players the guard is granted to.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "owner_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "campaign"
+      ],
+      "refs": {
+        "owner_id": "campaign"
+      },
+      "filters": [
+        "owner_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
       "name": "spell",
       "schema": {
         "properties": {
@@ -902,6 +957,61 @@
         "sensitive": [],
         "immutable": [
           "/author_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
+      "name": "hidden",
+      "schema": {
+        "properties": {
+          "block": {
+            "description": "The id of the guarded block in its page's document.",
+            "type": "string"
+          },
+          "content": {
+            "description": "The hidden block document."
+          },
+          "guard_id": {
+            "description": "The key of the guard record.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "The key of the resource record.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The player who hid it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          }
+        },
+        "required": [
+          "parent_id",
+          "user_id",
+          "block",
+          "guard_id"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "resource",
+        "guard"
+      ],
+      "refs": {
+        "guard_id": "guard",
+        "parent_id": "resource"
+      },
+      "filters": [
+        "owner_id",
+        "user_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}

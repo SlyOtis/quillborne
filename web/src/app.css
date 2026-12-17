@@ -207,6 +207,7 @@
   --mar-content-hover-background: var(--ground-veil);
   --mar-highlight-background: var(--metal-wash);
   --mar-danger-color: var(--state-bad);
+  --mar-guard-color: var(--state-bad);
   --mar-success-color: var(--state-good);
   --mar-red-500: var(--state-bad);
   --mar-red-600: color-mix(in srgb, var(--state-bad) 80%, var(--ink));

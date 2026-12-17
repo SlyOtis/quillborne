@@ -344,3 +344,84 @@ func DeleteClaimObject(ctx *echo.Context) error {
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
+
+type BodyGuard struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// getGuardAccess answers whether the actor may make and list the guards of a campaign, which is write on its organization.
+func getGuardAccess(ctx *echo.Context, actorID uuid.UUID, name string) (uuid.UUID, bool) {
+	campaignID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		_ = respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+		return uuid.Nil, false
+	}
+	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaignID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_WRITE); err != nil {
+		switch {
+		case errors.Is(err, sdb.ErrNotFound):
+			_ = respond.Error(ctx, http.StatusNotFound, "Not found")
+		case errors.Is(err, sdb.ErrNoAccess):
+			_ = respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		default:
+			ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
+			_ = respond.ErrorInternal(ctx)
+		}
+		return uuid.Nil, false
+	}
+	return campaignID, true
+}
+
+func GetGuards(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, ok := getGuardAccess(ctx, actorID, "GetGuards")
+	if !ok {
+		return nil
+	}
+	guards, err := getGuards(ctx.Request().Context(), campaignID)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetGuards: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	return respond.JSON(ctx, http.StatusOK, guards, len(guards))
+}
+
+func PostGuard(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	var body BodyGuard
+	if err := ctx.Bind(&body); err != nil || strings.TrimSpace(body.Name) == "" {
+		return respond.Error(ctx, http.StatusBadRequest, "name required")
+	}
+	campaignID, ok := getGuardAccess(ctx, actorID, "PostGuard")
+	if !ok {
+		return nil
+	}
+	rctx := ctx.Request().Context()
+	w, err := postWriter(rctx, actorID, &campaignID)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	name := strings.TrimSpace(body.Name)
+	var guardID uuid.UUID
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		var err error
+		if guardID, err = postGuard(tctx, tx, w, campaignID, name, body.Description); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PostGuard", "create", sdb.OBJECT_TYPE_CLAIM, guardID, w.OwnerID, w.Access.UserClaimID, name)
+	}); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	return respond.JSON(ctx, http.StatusCreated, db.Guard{ID: guardID, Name: name, Description: body.Description, UserIDs: []uuid.UUID{}}, 1)
+}
