@@ -537,15 +537,13 @@
     adjust = {}
   }
 
-  async function openPartyCoin() {
-    if (party) party.told = ''
-    putHash('party-coin')
-    await tick()
-    document.getElementById('party-coin')?.scrollIntoView({block: 'start', behavior: 'smooth'})
-  }
-
   async function moveCoin(takeCoin: boolean) {
     if (await party?.moveCoin(takeCoin, getPurseChange(partyAdjust, coinIds))) partyAdjust = {}
+  }
+
+  function stepPartyCoin(coin: Currency, amount: number) {
+    const by = amount - (stash?.coin[coin] ?? 0)
+    if (by) void party?.shiftCoin({[coin]: Math.abs(by)}, by > 0 ? 1 : -1, coinIds)
   }
 
   async function putPartyCoin(sign: 1 | -1) {
@@ -596,7 +594,7 @@
                 </div>
                 {/if}
                 {#if $rules.system}
-                    <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)}>
+                    <Purse bind:change={adjust} title="Purse" id="coin" {coins} held={$currency} party={partyCoin} worth={[{label: 'Coin carried', value: `${getCoinValue($currency, $rules.system)} ${priced}`}, {label: 'Total valuables', value: `${getCoinValue(valuables, $rules.system)} ${priced}`}]} onsubmit={() => putAdjusted(1)} onstep={(coin, amount) => putCurrency({...$currency, [coin]: amount})}>
                         {#snippet acts()}
                             <Button variant="ghost" size="sm" disabled={!adjusting} onclick={() => (adjust = {})}>Clear</Button>
                             <Button variant="danger" size="sm" disabled={!adjusting} onclick={() => putAdjusted(-1)}>Remove</Button>
@@ -623,10 +621,8 @@
                 </IconBtn>
             {/snippet}
         </ItemFilters>
-        {#if side !== PARTY}
-            {#each calls as call (call.id)}
-                <Button variant="ghost" size="sm" title="Regain the charges that come back at {call.title.toLowerCase()}" onclick={() => postRecharge([call.id])}>{call.title}</Button>
-            {/each}
+        {#if side !== PARTY && calls.length}
+            <Menu label="Regain charges" glyph="refresh" title="Regain the charges that come back at a time of day" groups={[{title: 'Regain charges', items: calls.map(call => ({value: call.id, label: call.title}))}]} onpick={value => postRecharge([value])} />
         {/if}
     </div>
 
@@ -636,10 +632,7 @@
                 <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
             {/snippet}
             {#if $rules.system && stash}
-                {@render purse(stash.coin, "Manage the party's coin", openPartyCoin)}
-            {/if}
-            {#if $rules.system && stash}
-                <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)}>
+                <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)} onstep={stepPartyCoin}>
                 {#snippet acts()}
                     <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
                     <Button variant="ghost" size="sm" disabled={!partyAdjusting || moving} title="Add this coin to the party, as loot found" onclick={() => putPartyCoin(1)}>Add</Button>
@@ -708,7 +701,7 @@
                     {#if waiting}
                         <div class="bonds-ask" role="alert">
                             <span>All {attunement.slots} attunement slots are taken. Replace one to attune to <b style:--item-ink={getRarityInk(waiting.rarity)}>{waiting.title}</b>.</span>
-                            <Button variant="ghost" size="sm" onclick={() => (waitingId = '')}>Cancel</Button>
+                            <IconBtn title="Keep the attunements as they are" tone="ink" onclick={() => (waitingId = '')}><Glyph name="close" /></IconBtn>
                         </div>
                     {/if}
                     <ul class="cards">
@@ -777,6 +770,9 @@
                     <span>Click to upload</span>
                 {/if}
             </button>
+            {#if imaged.image}
+                <IconBtn title="Remove the picture of {imaged.title}" tone="bane" onclick={() => imaged && putItem({...imaged, image: undefined})}><Glyph name="remove" /></IconBtn>
+            {/if}
             {#if prompting}
                 <Field label="Image prompt" id="item-prompt" help="Copy it into the image model you use">
                     <textarea id="item-prompt" rows="5" readonly value={getPrompt(imaged)}></textarea>
@@ -787,9 +783,6 @@
     {#snippet actions()}
         {#if imaged}
             <Button variant="secondary" size="sm" title="Copy a prompt that draws {imaged.title} in the sheet's style" onclick={() => imaged && copyPrompt(imaged)}>{copied ? 'Copied' : 'Copy prompt'}</Button>
-            {#if imaged.image}
-                <Button variant="plain" size="sm" onclick={() => imaged && putItem({...imaged, image: undefined})}>Remove image</Button>
-            {/if}
         {/if}
     {/snippet}
 </BaseDialog>
@@ -821,9 +814,9 @@
                         <ItemRow item={one} room on={open} onclick={() => pick(one)}>
                             {#snippet acts()}
                                 {#if addPlaces.length === 1}
-                                    <Button variant="secondary" size="sm" title="Add {one.title} to your inventory" onclick={() => addFromRoom(one, addPlaces[0].value)}>Add</Button>
+                                    <IconBtn title="Add {one.title} to your inventory" onclick={() => addFromRoom(one, addPlaces[0].value)}><Glyph name="add" /></IconBtn>
                                 {:else}
-                                    <Menu label="Add" title="Choose where {one.title} goes" groups={addGroups} onpick={value => addFromRoom(one, value)} />
+                                    <Menu label="Add" glyph="add" title="Choose where {one.title} goes" groups={addGroups} onpick={value => addFromRoom(one, value)} />
                                 {/if}
                             {/snippet}
                         </ItemRow>
@@ -953,17 +946,6 @@
             </g>
         {/each}
     </svg>
-{/snippet}
-
-{#snippet purse(held: Partial<Record<Currency, number>>, title: string, onclick: () => void)}
-    <button type="button" class="purse" {title} {onclick}>
-        <Glyph name="gem" />
-        {#each coins.filter(coin => (held[coin.id] ?? 0) > 0) as coin (coin.id)}
-            <span class="purse-coin"><b>{held[coin.id]}</b> {coin.id}</span>
-        {:else}
-            <span class="purse-coin"><b>0</b> {priced}</span>
-        {/each}
-    </button>
 {/snippet}
 
 {#snippet whose()}
@@ -1417,49 +1399,10 @@
         min-width: 0;
     }
 
-    .purse {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-1) var(--space-3);
-        min-width: 0;
-        min-block-size: 2rem;
-        padding: 0 var(--space-2);
-        border: none;
-        border-radius: var(--radius-sm);
-        background: none;
-        font: inherit;
-        font-size: var(--text-sm);
-        color: var(--ink-faint);
-        cursor: pointer;
-        transition: background-color var(--speed) var(--ease);
-    }
-
-    .purse > :global(.dnd-glyph) {
-        color: var(--metal);
-    }
-
-    .purse:hover {
-        background: var(--ground-veil);
-    }
-
-    .purse:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-
-    .purse-coin b {
-        font-family: var(--font-figures);
-        font-size: var(--text-md);
-        font-weight: 600;
-        font-variant-numeric: lining-nums tabular-nums;
-        color: var(--ink);
-    }
-
     .groups {
         display: flex;
         flex-direction: column;
-        gap: var(--space-5);
+        gap: var(--space-3);
         min-width: 0;
     }
 
