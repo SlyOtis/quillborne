@@ -5,19 +5,24 @@
 import type * as t from './types.gen'
 
 export type Paths = {
-  "/api/ai/*": {
+  "/api/ai/{path}": {
     get: {
-      payload: "data"
+      path: { path: string }
       responses: {
-        200: Blob
-        "default": t.ReturnObject
+        200: {
+          [key: string]: unknown
+        }
       }
     }
     post: {
-      payload: "data"
+      path: { path: string }
+      body: {
+        [key: string]: unknown
+      }
       responses: {
-        200: Blob
-        "default": t.ReturnObject
+        201: {
+          [key: string]: unknown
+        }
       }
     }
   }
@@ -70,7 +75,7 @@ export type Paths = {
     post: {
       path: { id: string }
       body: {
-        file?: Blob | File
+        file: Blob | File
       }
       payload: "data"
       responses: {
@@ -1439,7 +1444,7 @@ export type Paths = {
 }
 
 export const operations = {
-  "/api/ai/*": { get: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, post: { array: false, resource: null, payload: "data", error: "error", responses: {"200":{},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
+  "/api/ai/{path}": { get: { array: false, resource: null, responses: {"200":{"additionalProperties":{},"type":"object"}} }, post: { array: false, resource: null, body: {"additionalProperties":{},"type":"object"}, responses: {"201":{"additionalProperties":{},"type":"object"}} } },
   "/api/asset": { get: { array: true, resource: "Asset", queryParams: ["mime_type","q","type","exclude_types","exclude_object_types","reserved","tag","tag_id","parent_id","offset","limit","column","order","with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/Asset"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Asset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyAsset"}, responses: {"201":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/object": { get: { array: true, resource: "ObjectAsset", queryParams: ["object_type","object_id"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"items":{"$ref":"#/components/schemas/ObjectAsset"},"type":"array"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },
   "/api/asset/{id}": { get: { array: false, resource: "Asset", queryParams: ["with"], queryEnums: {"with":["access"]}, queryArrays: ["with"], payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}}, expands: {"param":"with","tokens":{"access":[{"field":"access","empty":"null"}]}} }, post: { array: false, resource: "Asset", contentType: "multipart/form-data", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, put: { array: false, resource: "Asset", payload: "data", error: "error", body: {"$ref":"#/components/schemas/BodyAsset"}, responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} }, delete: { array: false, resource: "Asset", payload: "data", error: "error", responses: {"200":{"allOf":[{"$ref":"#/components/schemas/ReturnObject"},{"properties":{"data":{"$ref":"#/components/schemas/Asset"}},"required":["data"],"type":"object"}]},"default":{"$ref":"#/components/schemas/ReturnObject"}} } },

@@ -46,17 +46,16 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
   import { getSlug, putQuery, query } from '$lib/navigation'
   import { getDateText } from '$lib/dates'
-  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, getResource, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
+  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getObjectAssets, getResource, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset, getCampaignsQuery } from '$lib/api'
   import type { AccessClaim } from '$lib/api/generated_auth'
   import { getGuard, getRouteSteps } from '$lib/guard'
   import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
-  import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
+  import { currentCampaignId } from '$lib/stores/campaign.store'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { postNotice } from '$lib/stores/ui.store'
   import Shell, { type Crumb } from '$components/ui/Shell.svelte'
@@ -70,6 +69,8 @@
   import ToggleGroup from '$components/ui/ToggleGroup.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   const HOME = '/main/scribe'
   const CRUMB_SCRIBE = 'scribe'
@@ -102,8 +103,8 @@
     '/:page/edit': { name: 'scribe-page-edit', component: () => import('./scribe/ScribeEntryPage.svelte'), guard: () => guardPage('write') }
   }
 
-  let ready = $state(false)
-  const campaign = $derived($userCampaigns.find((one) => one.id === $currentCampaignId) ?? $userCampaigns[0] ?? null)
+  const ready = $derived(campaignList.status.value !== 'pending')
+  const campaign = $derived(campaignList.data.value.find((one) => one.id === $currentCampaignId) ?? campaignList.data.value[0] ?? null)
   const player = $derived($query.get('player') ?? '')
   const reader = $derived<Owner | null>(ready && $user ? { at: 'user', id: player || $user.user_id } : null)
 
@@ -280,15 +281,10 @@
     show(id === CRUMB_SCRIBE ? '' : id)
   }
 
-  async function getTable() {
-    try {
-      if ($userCampaigns.length === 0) userCampaigns.set(await getCampaigns())
-    } catch (reason) {
-      postNotice(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      ready = true
-    }
-  }
+  $effect(() => {
+    const failed = campaignList.error.value
+    if (failed) postNotice(failed.message)
+  })
 
   async function getPages() {
     if (!reader) return
@@ -461,10 +457,6 @@
     loreOf,
     seek,
     follow
-  })
-
-  onMount(() => {
-    void getTable()
   })
 </script>
 

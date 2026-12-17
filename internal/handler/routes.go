@@ -6,6 +6,11 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+func GetEcho(config echo.Config) *echo.Echo {
+	config.Router = echo.NewRouter(echo.RouterConfig{UnescapePathParamValues: true, AllowOverwritingRoute: true})
+	return echo.NewWithConfig(config)
+}
+
 func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	stream := api.Group("/stream", userAuth)
 	for _, route := range []echo.Route{

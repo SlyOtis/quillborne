@@ -1,13 +1,14 @@
 <script lang="ts">
   import Glyph from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
-  import { userCampaigns } from "$lib/stores/campaign.store";
   import { user } from "$lib/stores/auth.store";
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
   import Chip from "$components/ui/Chip.svelte";
-  import { getCampaignPicture } from '$lib/api';
+  import { getCampaignPicture, getCampaignsQuery } from '$lib/api';
   import { getDateText } from '$lib/dates';
+
+  const campaignList = getCampaignsQuery()
 
   let {
     search = '',
@@ -17,7 +18,7 @@
     profiles?: Record<string, Profile>
   } = $props();
 
-  let shown = $derived($userCampaigns.filter((entry) =>
+  let shown = $derived(campaignList.data.value.filter((entry) =>
     entry.name.toLowerCase().includes(search.toLowerCase()) ||
     entry.description.toLowerCase().includes(search.toLowerCase())
   ));
@@ -37,7 +38,7 @@
   let pictures = $state<Record<string, string>>({});
 
   $effect(() => {
-    const held = $userCampaigns;
+    const held = campaignList.data.value;
     Promise.all(held.map(async (entry) => [entry.id, await getCampaignPicture(entry.id)] as const)).then((pairs) => {
       pictures = Object.fromEntries(pairs);
     });

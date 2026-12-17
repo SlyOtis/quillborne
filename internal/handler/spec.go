@@ -4,6 +4,7 @@ import (
 	"encoding"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"reflect"
 	"sort"
@@ -31,13 +32,13 @@ type specOperation struct {
 	record   bool
 	stream   bool
 	blob     bool
-	form     bool
+	form     any
 	bare     bool
 }
 
 var specStatus = map[string]int{http.MethodPost: http.StatusCreated}
 
-var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true, "block": true}
+var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true, "block": true, "path": true}
 
 var specMethods = map[string]bool{
 	http.MethodGet: true, http.MethodHead: true, http.MethodPost: true, http.MethodPut: true, http.MethodPatch: true, http.MethodDelete: true,
@@ -156,10 +157,21 @@ var specOperations = []specOperation{
 	{handler: DeleteResourceHidden},
 
 	{handler: GetAssets, query: []string{"mime_type", "q", "type", "exclude_types", "exclude_object_types", "reserved", "tag", "tag_id", "parent_id", "offset", "limit", "column", "order"}, response: []db.Asset{}, with: true},
-	{handler: PostAsset, body: BodyAsset{}, response: db.Asset{}, form: true},
+	{handler: PostAsset, body: BodyAsset{}, response: db.Asset{}, form: struct {
+		Name        string               `json:"name"`
+		MimeType    string               `json:"mime_type"`
+		Description string               `json:"description,omitempty"`
+		Index       int                  `json:"index,omitempty"`
+		Type        string               `json:"type,omitempty"`
+		ParentID    uuid.UUID            `json:"parent_id,omitempty"`
+		OwnerID     uuid.UUID            `json:"owner_id,omitempty"`
+		File        multipart.FileHeader `json:"file"`
+	}{}},
 	{handler: GetObjectAssets, query: []string{"object_type", "object_id"}, response: []db.ObjectAsset{}},
 	{handler: GetAsset, response: db.Asset{}, with: true},
-	{handler: PostAssetUpload, response: db.Asset{}, form: true, status: http.StatusOK},
+	{handler: PostAssetUpload, response: db.Asset{}, form: struct {
+		File multipart.FileHeader `json:"file"`
+	}{}, status: http.StatusOK},
 	{handler: PutAsset, body: BodyAsset{}, response: db.Asset{}},
 	{handler: DeleteAsset, response: db.Asset{}},
 	{handler: GetAssetData, blob: true},
@@ -179,7 +191,7 @@ var specOperations = []specOperation{
 	{handler: PostTagObject, body: BodyTagObject{}, response: db.TagObject{}},
 	{handler: DeleteTagObject, query: []string{"object_type", "object_id"}, response: db.TagObject{}},
 
-	{handler: PostAI, blob: true, status: http.StatusOK},
+	{handler: PostAI, body: map[string]any{}, response: map[string]any{}, bare: true},
 
 	{handler: GetCatalogEntries, query: []string{"digest"}, response: []db.CatalogEntry{}, with: true, record: true},
 	{handler: GetCatalogEntry, response: db.CatalogEntry{}, with: true, record: true},
@@ -211,6 +223,7 @@ var (
 	specRaw       = reflect.TypeFor[json.RawMessage]()
 	specMarshaler = reflect.TypeFor[json.Marshaler]()
 	specText      = reflect.TypeFor[encoding.TextMarshaler]()
+	specFile      = reflect.TypeFor[multipart.FileHeader]()
 )
 
 func getSpecRef(name string) map[string]any {
@@ -227,6 +240,8 @@ func (s *specSchemas) getSchema(t reflect.Type, body bool) map[string]any {
 		return map[string]any{"type": "string", "format": "date-time", "nullable": true}
 	case t == specRaw:
 		return map[string]any{}
+	case t == specFile:
+		return map[string]any{"type": "string", "format": "binary"}
 	}
 	if t.Kind() == reflect.Pointer {
 		inner := s.getSchema(t.Elem(), body)
@@ -347,6 +362,9 @@ func getSpecPath(path string) (string, []string) {
 	parts := strings.Split(path, "/")
 	params := make([]string, 0)
 	for i, part := range parts {
+		if part == "*" {
+			part = ":path"
+		}
 		if name, ok := strings.CutPrefix(part, ":"); ok {
 			parts[i] = "{" + name + "}"
 			params = append(params, name)
@@ -409,8 +427,8 @@ func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb 
 	if op.body != nil && !read {
 		content[echo.MIMEApplicationJSON] = map[string]any{"schema": s.getSchema(reflect.TypeOf(op.body), true)}
 	}
-	if op.form {
-		content[echo.MIMEMultipartForm] = map[string]any{"schema": map[string]any{"type": "object", "properties": map[string]any{"file": map[string]any{"type": "string", "format": "binary"}}}}
+	if op.form != nil {
+		content[echo.MIMEMultipartForm] = map[string]any{"schema": s.getSchema(reflect.TypeOf(op.form), false)}
 	}
 	if len(content) > 0 {
 		operation["requestBody"] = map[string]any{"content": content}

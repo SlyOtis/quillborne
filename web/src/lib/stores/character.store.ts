@@ -5,8 +5,6 @@ const RECENT_LIMIT = 8;
 
 export const currentCharacterId = writable<string | null>(null);
 
-export const userCharacters = writable<Character[]>([]);
-
 export function getRecentCharacters(held: string[], id: string): string[] {
   return [id, ...held.filter((one) => one !== id)].slice(0, RECENT_LIMIT);
 }
