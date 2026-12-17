@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { marked } from 'marked'
 import { childIds, deltaText, makeBlock, marDocumentFromJson, marDocumentToMarkdown, normalize, putGuarded, type MarDocument } from '@nimling/marblocks/core'
 import { createPoll, getInline, getMentionLink, getMentionTargets, getSafeHtml, getShownMaps, putSnapshotContent, slashCommands } from './blocks'
 import { converted } from './blocks.fixture'
@@ -173,6 +174,12 @@ describe('what a mention can point at', () => {
 
     expect(found.map((one) => getMentionLink(one))).toEqual(['[@The Gilded Inn](#page:p1)', '[@Gilded Gate](#pin:m1:k1)'])
     expect(found[1].note).toBe('Harbour')
+  })
+
+  it('writes a mention of a name that holds a bracket as a link that reads back to the same target', () => {
+    const html = marked.parseInline(getMentionLink({ label: 'Vault ] sealed [', href: '#page:p9' })) as string
+
+    expect(html).toBe('<a href="#page:p9">@Vault ] sealed [</a>')
   })
 
   it('offers only the kinds asked for, and names a page without a title Untitled', () => {
