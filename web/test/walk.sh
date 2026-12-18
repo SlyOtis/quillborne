@@ -194,9 +194,11 @@ if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end texta
 fi
 
 page="encounter tracker"
-campaign_id="$(js "(async () => { const { userCampaigns } = await import('/src/lib/stores/campaign.store.ts'); const { user } = await import('/src/lib/stores/auth.store.ts'); let held = []; let me = null; userCampaigns.subscribe((entries) => (held = entries))(); user.subscribe((one) => (me = one))(); return held.find((one) => one.dm_id === me?.user_id)?.id ?? '' })()")"
-if [ -z "$campaign_id" ]; then
-  fail "no campaign the debug player runs to track an encounter in"
+campaign_id="$(js "(async () => { const { postCampaign } = await import('/src/lib/api/index.ts'); return postCampaign({ name: 'Walk Table', description: '', is_active: true, settings: { allow_character_editing: true, share_character_sheets: true, private_notes: true, experience_mode: 'milestone' } }) })()")"
+walk_hero_id=""
+[ -n "$campaign_id" ] && walk_hero_id="$(js "(async () => { const { postCharacter } = await import('/src/lib/api/index.ts'); const { getAbilities, getEmptyCharacter } = await import('/src/lib/engine.ts'); const { getSystemStack } = await import('/src/lib/rules/system.ts'); const empty = getEmptyCharacter(); const system = await getSystemStack(empty.systems); return postCharacter({ ...empty, info: { ...empty.info, name: 'Walk Hero' }, abilities: getAbilities(Object.fromEntries(system.attributes.map((spec) => [spec.id, spec.default]))) }, {}, '$campaign_id') })()")"
+if [ -z "$campaign_id" ] || [ -z "$walk_hero_id" ]; then
+  fail "the debug player could not set up a campaign of its own with a sheet in it to track an encounter in"
 else
   rows="[...document.querySelectorAll('.fray-row')]"
   goto "$base/main/campaign/$campaign_id?tab=encounter"
@@ -236,6 +238,8 @@ if [ -n "$campaign_id" ]; then
       wait_for "document.querySelector('.sheet-bestiary .pages, .sheet-bestiary .slots') !== null" "the campaign bestiary or its unwritten pages"
     fi
   fi
+  goto "$base/main"
+  js "(async () => { const { deleteCampaign, deleteCharacter } = await import('/src/lib/api/index.ts'); if ('$walk_hero_id') await deleteCharacter('$walk_hero_id'); await deleteCampaign('$campaign_id'); return true })()" >/dev/null
 fi
 
 page="/main"
