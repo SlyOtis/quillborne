@@ -23,6 +23,12 @@ export const OBJECT_TYPE_SPELL = "public.spell";
 export const OBJECT_TYPE_STASH = "public.stash";
 export const MIME_TYPE_FOLDER = "inode/directory";
 export const MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json";
+export const MAP_TOOL_ADD = "write";
+export const MAP_TOOL_PINS = "write";
+export const MAP_TOOL_LAYERS = "write";
+export const MAP_TOOL_REVEAL = "write";
+export const MAP_TOOL_PLAN = "write";
+export const MAP_TOOL_DELETE = "owner";
 export interface Profile {
   user_id: string;
   email: string;
@@ -136,6 +142,7 @@ export interface Spell {
   duration: string;
   is_concentration: boolean;
   is_ritual: boolean;
+  is_homebrew: boolean;
   school: string;
   attack_save: string;
   damage_effect: string;

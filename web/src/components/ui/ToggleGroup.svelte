@@ -33,7 +33,7 @@
     align-items: stretch;
     align-self: stretch;
     min-width: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--ground-veil);
     font-size: var(--text-sm);
   }
@@ -55,7 +55,6 @@
     align-items: stretch;
     overflow: hidden;
     border-radius: inherit;
-    background: var(--ground-veil);
   }
 
   .dnd-togglegroup-end .dnd-togglegroup-acts {
@@ -64,7 +63,17 @@
 
   .dnd-togglegroup-toggle > :global(.dnd-iconbtn) {
     --icon-tone: var(--ink-dim);
+    aspect-ratio: auto;
+    block-size: auto;
+    min-block-size: var(--size-icon);
+    max-block-size: none;
+    padding-inline: var(--space-3);
     border-radius: 0;
+  }
+
+  .dnd-togglegroup-toggle > :global(.dnd-iconbtn > svg) {
+    inline-size: calc(var(--size-icon) * 0.7);
+    block-size: calc(var(--size-icon) * 0.7);
   }
 
   .dnd-togglegroup-acts > :global(.dnd-iconbtn) {

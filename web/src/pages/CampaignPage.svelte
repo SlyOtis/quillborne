@@ -5,6 +5,8 @@
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
+  import { holds } from '$lib/access'
+  import { MAP_TOOL_ADD } from '$lib/api/generated'
   import { getAll, getItemLine, isResourceKind, type Entry, type Item, type Place, type Session } from '$lib/resources'
   import { getAbilities, getEmptyCharacter } from '$lib/engine'
   import { getSystemStack } from '$lib/rules/system'
@@ -18,7 +20,6 @@
   import CampaignMembers from '$components/campaign/CampaignMembers.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Panel from '$components/ui/Panel.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
@@ -34,11 +35,9 @@
 
   const TABS = [
     { id: 'overview', label: 'Overview' },
-    { id: 'party', label: 'Party' },
-    { id: 'npcs', label: 'NPCs' },
+    { id: 'players', label: 'Players' },
     { id: 'maps', label: 'Maps' },
-    { id: 'encounter', label: 'Encounter' },
-    { id: 'members', label: 'Members' }
+    { id: 'encounter', label: 'Encounter' }
   ] as const
 
   let campaign = $state<Campaign | null>(null)
@@ -125,7 +124,7 @@
     }
 
     try {
-      campaign = await getCampaign(campaignId)
+      campaign = await getCampaign(campaignId, true)
       picture = await getCampaignPicture(campaignId)
       if (!campaign) {
         error = 'That campaign does not exist, or you are not part of it.'
@@ -155,7 +154,7 @@
     const kept = { at: 'campaign' as const, id: campaignId }
     const [held, board, world, played, carried, written, fought, seen] = await Promise.all([
       getCampaignCharacters(campaignId),
-      getCampaignMaps(campaignId),
+      getCampaignMaps(campaignId, true),
       getAll(kept, 'places') as Promise<Place[]>,
       getAll(kept, 'sessions') as Promise<Session[]>,
       getAll(kept, 'items') as Promise<Item[]>,
@@ -175,18 +174,6 @@
   }
 </script>
 
-{#snippet seat(entry: Character)}
-  {@const mine = entry.user_id === $user?.user_id}
-  <Card
-    title={entry.metadata.name}
-    sub="{mine ? 'Yours, ' : ''}{entry.metadata.race} {entry.metadata.class}"
-    image={entry.character?.info?.imageUrl}
-    badge="Lv {entry.metadata.level}"
-    tone={mine ? 'ember' : 'metal'}
-    onclick={() => navigate(`/main/character/${entry.id}`)}
-  />
-{/snippet}
-
 {#snippet tile(entry: Character)}
   {@const mine = entry.user_id === $user?.user_id}
   <Card
@@ -203,13 +190,6 @@
     <span>HP {entry.character?.info?.hp?.current ?? 0}/{entry.character?.info?.hp?.max ?? 0}</span>
     <span>AC {entry.character?.info?.ac ?? 10}</span>
   </Card>
-{/snippet}
-
-{#snippet create()}
-  <div class="camp-acts">
-    <Button variant="secondary" size="sm" onclick={() => navigate(`/main/create/character?campaign=${campaignId}`)}>New character</Button>
-    <Button variant="secondary" size="sm" onclick={addNpc}>New NPC</Button>
-  </div>
 {/snippet}
 
 {#snippet more(where: string, many: number, shown: number)}
@@ -235,7 +215,7 @@
           <Button variant="secondary" onclick={() => openTab('encounter')}>Run an encounter</Button>
         {/if}
         <Button variant="ghost" onclick={() => openTab('maps')}><Glyph name="floorplan" /> Open the maps</Button>
-        <Button variant={tab === 'members' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'members' ? 'overview' : 'members')}><Glyph name="character" /> Players</Button>
+        <Button variant={tab === 'players' ? 'secondary' : 'ghost'} onclick={() => openTab(tab === 'players' ? 'overview' : 'players')}><Glyph name="character" /> Players</Button>
       </div>
     </div>
   </header>
@@ -393,43 +373,15 @@
           {/if}
         </Section>
       </div>
-    {:else if tab === 'party'}
-      <Panel title="Party">
-        {#if party.length === 0}
-          <p class="camp-note">No character sits at the table yet. Bring one from Players.</p>
-        {:else}
-          <div class="camp-tiles">
-            {#each party as entry (entry.id)}
-              {@render tile(entry)}
-            {/each}
-          </div>
-        {/if}
-        {@render create()}
-      </Panel>
-    {:else if tab === 'npcs'}
-      <Panel title="NPCs">
-        {#snippet actions()}
-          <Button variant="secondary" size="sm" onclick={addNpc}>Add an NPC</Button>
-        {/snippet}
-        {#if npcs.length === 0}
-          <p class="camp-note">Nobody has been met yet.</p>
-        {:else}
-          <div class="camp-party">
-            {#each npcs as entry (entry.id)}
-              {@render seat(entry)}
-            {/each}
-          </div>
-        {/if}
-      </Panel>
+    {:else if tab === 'players'}
+      <CampaignMembers bind:campaign characters={seated} {npcs} onnpc={addNpc} onchange={reload} />
     {:else if tab === 'encounter'}
       <CampaignEncounter {campaign} characters={seated} {npcs} />
-    {:else if tab === 'members'}
-      <CampaignMembers bind:campaign characters={seated} onchange={reload} />
     {:else}
       <div class="camp-canvas">
         <CampaignMaps
           {campaignId}
-          {isDm}
+          canAdd={holds(campaign.access, MAP_TOOL_ADD)}
           locations={places}
           {npcs}
           {maps}
@@ -517,12 +469,6 @@
     min-width: 0;
   }
 
-  .camp-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
   .camp-tiles {
     --camp-tile: calc(var(--space-8) * 2);
     --section-gap: var(--space-4);
@@ -538,8 +484,7 @@
     width: auto;
   }
 
-  .camp-cards,
-  .camp-party {
+  .camp-cards {
     --camp-card: calc(var(--space-8) * 4);
     --section-gap: var(--space-3);
     --section-cols: max(1, round(down, (100cqi + var(--space-3)) / (var(--camp-card) + var(--space-3)), 1));

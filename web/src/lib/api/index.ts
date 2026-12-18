@@ -345,7 +345,7 @@ export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<
 
 export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
 
-export const getSpells = (filter: { owner_id?: string; user_id?: string } = {}) => apiGet<Spell[]>(path('spell', filter))
+export const getSpells = (filter: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) => apiGet<Spell[]>(path('spell', filter))
 
 export const getSpell = (spellId: string) =>
   apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
@@ -366,8 +366,8 @@ export async function postCampaign(fields: Omit<Campaign, 'id' | 'owner_id' | 'c
   return created.id
 }
 
-export const getCampaign = (campaignId: string) =>
-  apiGet<Campaign>(`campaign/${campaignId}`).catch((error) => getAbsent(error, null))
+export const getCampaign = (campaignId: string, access = false) =>
+  apiGet<Campaign>(path(`campaign/${campaignId}`, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
 
 export const getCampaigns = () => apiGet<Campaign[]>('campaign')
 
@@ -411,7 +411,8 @@ export const getCampaignCharactersStream = (campaignId: string, onChange: (chara
     console.error('Campaign characters did not load:', error)
   )
 
-export const getCampaignMaps = (campaignId: string) => apiGet<CampaignMap[]>(`campaign/${campaignId}/map`)
+export const getCampaignMaps = (campaignId: string, access = false) =>
+  apiGet<CampaignMap[]>(path(`campaign/${campaignId}/map`, { with: access ? 'access' : undefined }))
 
 export async function postCampaignMap(
   campaignId: string,
@@ -434,7 +435,7 @@ export const putCampaignMap = (campaignId: string, mapId: string, updates: Parti
 export const deleteCampaignMap = (campaignId: string, mapId: string) => apiDelete(`campaign/${campaignId}/map/${mapId}`)
 
 export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
-  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId, true), onChange, (error) =>
     console.error('Campaign maps did not load:', error)
   )
 

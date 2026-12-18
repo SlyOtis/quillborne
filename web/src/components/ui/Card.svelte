@@ -13,8 +13,10 @@
     tone = 'metal',
     layout = 'row',
     frame = 'thin',
+    corner,
     on = false,
     onclick,
+    acts,
     children
   }: {
     /** The name written on the card. */
@@ -35,10 +37,14 @@
     layout?: 'row' | 'tile' | 'face' | 'square'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
+    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell. */
+    corner?: 'knot' | 'rune'
     /** Marks the card as the one being read. */
     on?: boolean
     /** Runs when the card is pressed. */
     onclick?: (event: MouseEvent) => void
+    /** Controls behind the card's three dots, drawn at its lower right apart from the press. */
+    acts?: Snippet
     /** The stat row written under the sub line. */
     children?: Snippet
   } = $props()
@@ -46,13 +52,7 @@
   const initial = $derived(title.charAt(0).toUpperCase())
 </script>
 
-<button
-  type="button"
-  class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
-  class:dnd-card-on={on}
-  aria-current={on ? 'page' : undefined}
-  {onclick}
->
+{#snippet face()}
   {#if layout === 'square' && image}
     <span class="dnd-card-ground"><StoredImage src={image} alt="" /></span>
   {/if}
@@ -85,8 +85,25 @@
   {#if badge}
     <span class="dnd-card-badge">{badge}</span>
   {/if}
+{/snippet}
 
-</button>
+{#if acts}
+  <div class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} dnd-card-acted {corner ? `dnd-card-${corner}` : ''}" class:dnd-card-on={on} role="group" aria-label={title}>
+    <button type="button" class="dnd-card-hit" aria-label={title} aria-current={on ? 'page' : undefined} {onclick}></button>
+    {@render face()}
+    <span class="dnd-card-acts">{@render acts()}</span>
+  </div>
+{:else}
+  <button
+    type="button"
+    class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} {corner ? `dnd-card-${corner}` : ''}"
+    class:dnd-card-on={on}
+    aria-current={on ? 'page' : undefined}
+    {onclick}
+  >
+    {@render face()}
+  </button>
+{/if}
 
 <style>
   .dnd-card {
@@ -125,6 +142,22 @@
     --card-corner-tr: var(--frame-fern-tr);
     --card-corner-br: var(--frame-fern-br);
     --card-corner-bl: var(--frame-fern-bl);
+  }
+
+  .dnd-card-knot {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-knot-tl);
+    --card-corner-tr: var(--frame-knot-tr);
+    --card-corner-br: var(--frame-knot-br);
+    --card-corner-bl: var(--frame-knot-bl);
+  }
+
+  .dnd-card-rune {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-rune-tl);
+    --card-corner-tr: var(--frame-rune-tr);
+    --card-corner-br: var(--frame-rune-br);
+    --card-corner-bl: var(--frame-rune-bl);
   }
 
   .dnd-card::after {
@@ -170,6 +203,39 @@
   .dnd-card:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted {
+    cursor: default;
+  }
+
+  .dnd-card-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .dnd-card-hit:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted > .dnd-card-body,
+  .dnd-card-acted > .dnd-card-medallion {
+    pointer-events: none;
+  }
+
+  .dnd-card-acts {
+    position: absolute;
+    right: var(--space-1);
+    bottom: var(--space-1);
+    z-index: 2;
+    display: flex;
   }
 
   .dnd-card-heavy,

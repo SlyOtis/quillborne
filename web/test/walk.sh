@@ -106,6 +106,12 @@ sheet_tool() {
   nim click "css=.dnd-shell-drop .sheet-tool >> has-text=$1" >/dev/null
 }
 
+sheet_layout() {
+  [ "$(js "document.querySelector('.dnd-shell-drop') !== null")" = "true" ] || nim click "title=\"Open the sheet's tools\"" >/dev/null
+  wait_for "document.querySelector('.dnd-shell-drop [title^=\"$1:\"]') !== null" "the $1 layout in the sheet's tools" || return 1
+  nim click "css=.dnd-shell-drop [title^=\"$1:\"]" >/dev/null
+}
+
 close_browser() {
   local tries=0
   nim close --browser >/dev/null
@@ -146,7 +152,7 @@ for w in 1280 1600; do
   laid="$(js "(() => { const g = document.querySelector('.hall-grid').getBoundingClientRect(); const parts = [...document.querySelectorAll('.hall-grid > *')].map((e) => e.getBoundingClientRect()); const wide = parts.every((e) => Math.abs(e.left - g.left) < 1 && Math.abs(e.right - g.right) < 1); const under = parts.every((e, at) => at === 0 || parts[at - 1].bottom <= e.top); return (wide ? 'wide' : 'narrow') + ':' + (under ? 'stacked' : 'shuffled') })()")"
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
-  [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-address') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
+  [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-search') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
   folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const bottom = list.getBoundingClientRect().bottom; const tops = [...new Set(cards.map((e) => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b); const first = cards.filter((e) => Math.round(e.getBoundingClientRect().top) === tops[0]); return first.every((e) => e.getBoundingClientRect().bottom <= bottom + 1) && (tops.length < 3 || tops[2] >= bottom - 1) ? 'first' : 'more' })()")"
   [ "$folded" != "more" ] || fail "the characters on the hearth open past their first row at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
@@ -174,7 +180,7 @@ nim resize 1600x900 >/dev/null
 
 page="add a friend"
 nim click 'title="Add a friend by email"' >/dev/null
-if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Add a friend' && document.querySelector('#friend-address') !== null" "the add a friend dialog from the friends head"; then
+if wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Add a friend' && document.querySelector('#friend-search') !== null" "the add a friend dialog from the friends head"; then
   key Escape
   wait_for "document.querySelector('#dialog-title') === null" "the add a friend dialog to close"
 fi
@@ -182,7 +188,7 @@ fi
 page="the chat drawer"
 nim click 'title="Toggle the chat"' >/dev/null
 if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
-  [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
+  [ "$(js "document.querySelector('.dnd-sidebar-end #friend-search') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 10" "the ten roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null
@@ -225,20 +231,15 @@ else
   wait_for "!document.querySelector('.fray').textContent.includes('Walk Ambush')" "the struck encounter to leave the tracker"
 fi
 
-page="bestiary view"
+page="bestiary"
 if [ -n "$campaign_id" ]; then
-  sheet_id="$(js "(async () => { const { getCampaignCharacters } = await import('/src/lib/api/index.ts'); const { user } = await import('/src/lib/stores/auth.store.ts'); let me = null; user.subscribe((one) => (me = one))(); const held = await getCampaignCharacters('$campaign_id'); return held.find((one) => one.user_id === me?.user_id)?.id ?? '' })()")"
-  if [ -z "$sheet_id" ]; then
-    fail "no sheet of the debug player in the campaign it runs"
-  else
-    goto "$base/main/character/$sheet_id"
-    js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
-    mark="[...document.querySelectorAll('.dnd-menu .dnd-tree-stem')].find((e) => e.querySelector('.dnd-tree-text')?.textContent.trim() === 'Bestiary')"
-    if wait_for "$mark != null" "the Bestiary entry under the open character in the menu"; then
-      js "$mark.click() ?? null" >/dev/null
-      wait_for "location.pathname === '/main/character/$sheet_id/bestiary'" "the bestiary view's own address"
-      wait_for "document.querySelector('.sheet-bestiary .pages, .sheet-bestiary .slots') !== null" "the campaign bestiary or its unwritten pages"
-    fi
+  goto "$base/main"
+  js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
+  mark="[...document.querySelectorAll('.dnd-menu .dnd-fold-head')].find((e) => e.querySelector('.dnd-fold-title')?.textContent.trim() === 'Bestiary')"
+  if wait_for "$mark != null" "the Bestiary entry in the menu, with no character open"; then
+    js "$mark.click() ?? null" >/dev/null
+    wait_for "location.pathname === '/main/bestiary'" "the bestiary's own address"
+    wait_for "document.querySelector('.dnd-shell-hold .pages, .dnd-shell-hold .dnd-empty') !== null" "the reader's own beasts or the empty bestiary"
   fi
   goto "$base/main"
   js "(async () => { const { deleteCampaign, deleteCharacter } = await import('/src/lib/api/index.ts'); if ('$walk_hero_id') await deleteCharacter('$walk_hero_id'); await deleteCampaign('$campaign_id'); return true })()" >/dev/null
@@ -260,8 +261,8 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   [ "$crown_pickers" = "0" ] || fail "the crown carries $crown_pickers frame picker controls"
   crown_names="$(js "/\b(Arch|Round|Square|Shield)\b/.test(document.querySelector('.sheet-crown').textContent)")"
   [ "$crown_names" = "false" ] || fail "the crown names a frame"
-  layout_worn="$(js "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').split(':')[0] ?? ''")"
-  nim click 'css=.sheet-nav .sheet-layout [title^="Character sheet:"]' >/dev/null
+  layout_worn="$(js "document.querySelector('.sheet-grid') ? 'One page' : 'Tabs'")"
+  sheet_layout "One page"
   if wait_for "document.querySelector('.sheet-grid .dnd-grid-item[data-id=\"actions\"] .sheet-tabs .sheet-desk') !== null && document.querySelector('.sheet-nav [role=tab]') === null" "the whole sheet on one page from the layout toggle"; then
     stat_boxes=".sheet-grid .dnd-grid-item[data-id^=\"slot/\"] .dnd-stat, .sheet-stats > .dnd-stat"
     lacking="$(js "(() => { const held = [...document.querySelectorAll('$stat_boxes')].map((e) => e.querySelector('.dnd-stat-name').textContent.trim()); return ['Initiative', 'Armor', 'Proficiency', 'Speed'].filter((name) => !held.includes(name)).join(', ') })()")"
@@ -277,7 +278,7 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
     done
     nim resize 1600x900 >/dev/null
   fi
-  nim click 'css=.sheet-nav .sheet-layout [title^="Tabs:"]' >/dev/null
+  sheet_layout "Tabs"
   wait_for "document.querySelector('.sheet-nav [role=tab][aria-selected=true]') !== null && document.querySelector('.sheet-grid') === null" "the tabbed sheet from the layout toggle"
   sheet_tool "Choose the portrait frame"
   wait_for "document.querySelector('#dialog-title')?.textContent.trim() === 'Portrait frame'" "the frame dialog from the sheet's tools"
@@ -430,8 +431,8 @@ if visit "$sheet" "document.querySelector('.sheet-name')?.textContent.trim() ===
   key Escape
   wait_for "document.querySelector('#dialog-title') === null && document.documentElement.getAttribute('data-theme') === '$worn_theme'" "the sheet when $worn_realm is chosen back"
   if [ -n "$layout_worn" ]; then
-    nim click "css=.sheet-nav .sheet-layout [title^=\"$layout_worn:\"]" >/dev/null
-    wait_for "document.querySelector('.sheet-nav .sheet-layout [aria-pressed=true]')?.getAttribute('title').startsWith('$layout_worn:') === true" "the $layout_worn layout chosen back"
+    sheet_layout "$layout_worn"
+    wait_for "document.querySelector('.dnd-shell-drop [aria-pressed=true][title^=\"$layout_worn:\"]') !== null" "the $layout_worn layout chosen back"
   fi
 fi
 

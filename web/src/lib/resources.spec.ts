@@ -175,6 +175,7 @@ const spell = (fields: Partial<Spell> = {}): Spell => ({
   duration: 'Instantaneous',
   is_concentration: false,
   is_ritual: false,
+  is_homebrew: false,
   school: 'Evocation',
   attack_save: 'DEX Save',
   damage_effect: 'Fire (8d6)',

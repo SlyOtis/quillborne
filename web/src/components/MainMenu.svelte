@@ -9,6 +9,7 @@
   import Fold from '$components/ui/Fold.svelte'
   import Menu, { type MenuGroup } from '$components/ui/Menu.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Button from '$components/ui/Button.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -90,6 +91,7 @@
       { id: 'roll', title: 'All characters' },
       { id: 'player', title: 'Player' },
       { id: 'monsters', title: 'Monsters' },
+      { id: 'bestiary', title: 'Bestiary' },
       { id: 'spells', title: 'Spells' },
       { id: 'items', title: 'Items' }
     ],
@@ -176,12 +178,25 @@
 
   function getTabActs(): MenuGroup[] {
     const entries = ENTRIES[tab] ?? []
-    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })) }
+    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })).concat([{ value: 'fold-others', label: 'Close other groups when one opens', on: foldOthers, step: undefined }]) }
     const ordered = tab === 'scribe' ? [{ title: 'Order', items: SORTS.map((one) => ({ value: `sort|${one.value}`, label: one.label })) }] : []
     return [shown, ...ordered]
   }
 
+  async function putFoldOthers(next: boolean) {
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, fold_others: next } } : profile))
+    try {
+      await putProfilePreferences({ ...$userProfile?.preferences, fold_others: next })
+    } catch (reason) {
+      postNotice(reason instanceof Error ? reason.message : String(reason))
+    }
+  }
+
   function pickTabAct(value: string, step?: number) {
+    if (value === 'fold-others') {
+      void putFoldOthers(!foldOthers)
+      return
+    }
     if (!value.startsWith('sort|')) {
       pickSectionAct(value, step === undefined ? 'hide' : 'size', step)
       return
@@ -200,6 +215,7 @@
 
   const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
+  const foldOthers = $derived($userProfile?.preferences?.fold_others === true)
   const current = $derived(
     $userCharacters.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
   )
@@ -240,7 +256,7 @@
   })
 
   function toggle(id: string) {
-    open = open.includes(id) ? open.filter((held) => held !== id) : [...open, id]
+    open = open.includes(id) ? open.filter((held) => held !== id) : [...(foldOthers ? [] : open), id]
     putQuery({ folds: open.join(',') || null })
   }
 
@@ -300,7 +316,7 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
-  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? (views.length > 0 ? steps[2] ?? 'sheet' : steps[1]) : '')
+  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
@@ -339,6 +355,7 @@
     <PillTabs value={tab} options={TABS} name="menu" onchange={pickTab} />
     <span class="dnd-menu-rail-acts">
       <Menu label="Settings for {tab === 'table' ? 'the table' : 'the scribe'}" glyph="gear" groups={getTabActs()} onpick={pickTabAct} />
+      <span class="dnd-menu-close"><IconBtn title="Close the menu" onclick={uiStore.toggleMenu}><Glyph name="close" /></IconBtn></span>
     </span>
   </div>
 
@@ -350,7 +367,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
+          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} single={foldOthers} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
@@ -366,6 +383,9 @@
       {/if}
       {#if !hidden.includes('monsters')}
         <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      {/if}
+      {#if !hidden.includes('bestiary')}
+        <Fold title="Bestiary" glyph="bestiary" variant="row" on={steps[0] === 'bestiary'} ontoggle={() => navigate('/main/bestiary')} />
       {/if}
       {#if !hidden.includes('spells')}
         <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
@@ -440,20 +460,20 @@
 {/snippet}
 
 {#snippet pinnedTree()}
-  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={pinnedRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet recentTree()}
-  <Tree rows={recentRows} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={recentRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
+  <Tree rows={pages} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
   <div class="dnd-scroll dnd-menu-tree">
-    <Tree rows={shownMine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
+    <Tree rows={shownMine.map(sheetOf)} single={foldOthers} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
@@ -501,12 +521,22 @@
 
   .dnd-menu-body {
     display: flex;
-    --fold-item: 1.75em;
+    --fold-item: calc(1.75em + var(--space-0));
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
     padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .dnd-menu-close {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .dnd-menu-close {
+      display: flex;
+    }
   }
 
   .dnd-menu-divide {

@@ -142,7 +142,7 @@
 
   .dnd-pagehead-line,
   .dnd-pagehead-part,
-  .dnd-pagehead-bottom {
+  .dnd-pagehead-bottom > :global(*) {
     padding-inline: var(--pagehead-hold);
   }
 
@@ -225,6 +225,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .dnd-pagehead-tools > :global(.dnd-searchinput) {
+    flex: 1 1 calc(var(--space-8) * 2);
     min-width: 0;
   }
 

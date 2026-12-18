@@ -34,6 +34,15 @@ const (
 	MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json"
 )
 
+const (
+	MAP_TOOL_ADD    = "write"
+	MAP_TOOL_PINS   = "write"
+	MAP_TOOL_LAYERS = "write"
+	MAP_TOOL_REVEAL = "write"
+	MAP_TOOL_PLAN   = "write"
+	MAP_TOOL_DELETE = "owner"
+)
+
 type Profile struct {
 	bun.BaseModel `json:"-" bun:"table:profile"`
 
@@ -187,6 +196,7 @@ type Spell struct {
 	Duration        string           `bun:"duration" json:"duration"`
 	IsConcentration bool             `bun:"is_concentration" json:"is_concentration"`
 	IsRitual        bool             `bun:"is_ritual" json:"is_ritual"`
+	IsHomebrew      bool             `bun:"is_homebrew" json:"is_homebrew"`
 	School          string           `bun:"school" json:"school"`
 	AttackSave      string           `bun:"attack_save" json:"attack_save"`
 	DamageEffect    string           `bun:"damage_effect" json:"damage_effect"`

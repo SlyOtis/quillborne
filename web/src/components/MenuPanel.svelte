@@ -62,6 +62,7 @@
   <IconBtn title="Back to the navigator" onclick={uiStore.openMenu}>
     <Glyph name="back" />
   </IconBtn>
+  <span class="dnd-menupanel-close"><IconBtn title="Close the menu" onclick={uiStore.toggleMenu}><Glyph name="close" /></IconBtn></span>
 {/snippet}
 
 {#snippet head()}
@@ -84,6 +85,16 @@
 
   .dnd-menupanel-head {
     padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .dnd-menupanel-close {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .dnd-menupanel-close {
+      display: flex;
+    }
   }
 
   .dnd-menupanel-rail {

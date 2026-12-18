@@ -178,7 +178,7 @@ func PostMap(ctx *echo.Context) error {
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
-	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
+	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, getToolAccess(db.MAP_TOOL_ADD)); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -315,7 +315,7 @@ func PutMap(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
 	}
 	rctx := ctx.Request().Context()
-	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, getToolAccess(db.MAP_TOOL_PINS))
 	if err != nil || ac == nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
@@ -416,7 +416,7 @@ func DeleteMap(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
 	}
 	rctx := ctx.Request().Context()
-	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, getToolAccess(db.MAP_TOOL_DELETE))
 	if err != nil || ac == nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
@@ -1304,6 +1304,16 @@ func DeleteChatEntry(ctx *echo.Context) error {
 func getUUID(raw string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(raw)
 	return id, err == nil
+}
+
+func getToolAccess(verb string) sdb.ClaimAccess {
+	switch verb {
+	case "owner":
+		return sdb.ACCESS_OWNER
+	case "write":
+		return sdb.ACCESS_WRITE
+	}
+	return sdb.ACCESS_READ
 }
 
 func getWithAccess(ctx *echo.Context) (bool, error) {

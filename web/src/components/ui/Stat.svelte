@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
 
   const {
@@ -13,7 +14,8 @@
     frame = 'none',
     lit = false,
     title,
-    onclick
+    onclick,
+    children
   }: {
     /** The small line written under the figure. */
     label: string
@@ -39,6 +41,8 @@
     title?: string
     /** Makes the tile pressable and runs when it is pressed. */
     onclick?: (event: MouseEvent) => void
+    /** Drawn under the label in the tone of the tile, such as a spark line of the figure's history. */
+    children?: Snippet
   } = $props()
 
   const worded = $derived(String(value).length > 4)
@@ -62,6 +66,8 @@
   {/if}
 
   <span class="dnd-stat-label"><span class="dnd-stat-name">{label}</span></span>
+
+  {#if children}<span class="dnd-stat-extra">{@render children()}</span>{/if}
 
   {#if score !== undefined}
     <span class="dnd-stat-score">{score}</span>
@@ -307,6 +313,13 @@
   }
 
   .dnd-stat-lit .dnd-stat-value {
+    color: var(--stat-light);
+  }
+
+  .dnd-stat-extra {
+    display: flex;
+    align-self: stretch;
+    min-width: 0;
     color: var(--stat-light);
   }
 

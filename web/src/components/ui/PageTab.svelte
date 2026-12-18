@@ -11,12 +11,14 @@
 <script lang="ts">
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
+  import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
     value = null,
     tabs,
     glyph = 'scroll',
     addLabel = '',
+    choices,
     onchange,
     onadd
   }: {
@@ -28,10 +30,12 @@
     glyph?: GlyphName
     /** Tooltip of the trailing add button; its presence adds the button. */
     addLabel?: string
+    /** What the add button offers in a menu in place of adding at once; the pick reaches onadd. */
+    choices?: MenuGroup['items']
     /** Runs with the id of the tab the reader picked. */
     onchange?: (id: string) => void
     /** Runs when the add button is pressed. */
-    onadd?: () => void
+    onadd?: (choice?: string) => void
   } = $props()
 
   let listEl = $state<HTMLElement>()
@@ -101,8 +105,10 @@
     </IconBtn>
   {/if}
 
-  {#if addLabel}
-    <IconBtn title={addLabel} onclick={onadd}>
+  {#if addLabel && choices}
+    <Menu label={addLabel} title={addLabel} glyph="add" groups={[{ title: addLabel, items: choices }]} onpick={(choice) => onadd?.(choice)} />
+  {:else if addLabel}
+    <IconBtn title={addLabel} onclick={() => onadd?.()}>
       <Glyph name="add" />
     </IconBtn>
   {/if}

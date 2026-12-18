@@ -70,7 +70,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-shell-crumb[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title], .user-state[title], .user-link[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')
@@ -185,11 +185,27 @@ import Toast from '$components/ui/Toast.svelte'
     toolsOpen = false
   }
 
+  function isCut(node: Element) {
+    const look = getComputedStyle(node)
+    if (look.textOverflow === 'ellipsis' && node.scrollWidth > node.clientWidth + 1) return true
+    return look.webkitLineClamp !== 'none' && look.webkitLineClamp !== '' && node.scrollHeight > node.clientHeight + 1
+  }
+
+  function getCut(start: Element, inside: boolean): Element | null {
+    for (let at: Element | null = start, depth = 0; at && at !== document.body && depth < 5; at = at.parentElement, depth += 1) {
+      if (isCut(at)) return at
+    }
+    return inside ? [...start.querySelectorAll('*')].find(isCut) ?? null : null
+  }
+
   function showTip(event: Event) {
-    const held = event.target instanceof Element ? event.target.closest(TIPPED) : null
-    const text = held?.getAttribute('title')
+    const start = event.target instanceof Element ? event.target : null
+    const titled = start?.closest(TIPPED) ?? null
+    const cut = titled || !start ? null : getCut(start, event.type === 'focusin')
+    const held = titled ?? cut
+    const text = titled ? titled.getAttribute('title') : cut?.textContent?.trim()
     if (!tipEl || !held || !text || held === tipFor) return
-    if (event.type === 'focusin' && !held.matches(':focus-visible')) return
+    if (event.type === 'focusin' && !start?.matches(':focus-visible')) return
     const at = held.getBoundingClientRect()
     tipFor = held
     tipText = text
@@ -210,8 +226,8 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   function leaveTip(event: FocusEvent | PointerEvent) {
-    if (!tipFor || !(event.target instanceof Node) || !tipFor.contains(event.target)) return
-    if (event.relatedTarget instanceof Node && tipFor.contains(event.relatedTarget)) return
+    if (!tipFor || !(event.target instanceof Node) || !(tipFor.contains(event.target) || event.target.contains(tipFor))) return
+    if (event.relatedTarget instanceof Node && (tipFor.contains(event.relatedTarget) || event.relatedTarget.contains(tipFor))) return
     hideTip()
   }
 
@@ -275,7 +291,7 @@ import Toast from '$components/ui/Toast.svelte'
       <nav class="dnd-shell-trail" aria-label="Where you are">
         {#each trail as step (step.key)}
           {#if step.go}
-            <button type="button" class="dnd-shell-crumb" title={step.title} onclick={step.go}>{step.title}</button>
+            <button type="button" class="dnd-shell-crumb" onclick={step.go}>{step.title}</button>
           {:else}
             <span class="dnd-shell-crumb">{step.title}</span>
           {/if}
@@ -457,7 +473,7 @@ import Toast from '$components/ui/Toast.svelte'
     grid-area: topbar;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     height: var(--size-bar);
     padding: 0 var(--space-4);
     background: var(--ground-raised);
@@ -486,6 +502,7 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-handle-start > :global(.dnd-sigil),
   .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
+    --sigil-d: calc(var(--size-bar) * 0.75);
     background: none;
   }
 
@@ -1019,6 +1036,11 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   @media (max-width: 860px) {
+    .dnd-shell-crumb:not(.dnd-shell-crumb-here),
+    .dnd-shell-crumb-mark {
+      display: none;
+    }
+
     .dnd-shell-player-lines {
       display: none;
     }
@@ -1044,9 +1066,9 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell > :global(.dnd-sidebar-start),
     .dnd-shell > :global(.dnd-sidebar-end) {
-      position: absolute;
-      inset-block: var(--size-bar) 0;
-      z-index: 20;
+      position: fixed;
+      inset-block: 0;
+      z-index: 40;
       box-shadow: var(--shadow-lg);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -1095,28 +1117,23 @@ import Toast from '$components/ui/Toast.svelte'
     }
 
     .dnd-shell-chip {
-      min-height: 2.75rem;
-      padding: 0;
-      background: none;
+      --chip-face: var(--size-face);
+      --chip-tail: 0.7em;
     }
 
-    .dnd-shell-chip::before,
-    .dnd-shell-chip::after {
-      display: none;
+    .dnd-shell-handle > :global(.dnd-crest) {
+      block-size: 1.35rem;
     }
 
-    .dnd-shell-stack > .dnd-shell-chip-round {
-      margin-inline-end: 0;
-      padding-inline-end: 0;
+    button.dnd-shell-handle {
+      inline-size: 2rem;
+      block-size: 2rem;
+      margin-inline: 0;
     }
 
-    .dnd-shell-stack > .dnd-shell-chip:last-child {
-      filter: none;
-    }
-
-    .dnd-shell-chip-face {
-      width: 2.75rem;
-      height: 2.75rem;
+    .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
     }
   }
 

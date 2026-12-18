@@ -34,7 +34,7 @@
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Panel from '$components/ui/Panel.svelte'
+  import Section from '$components/ui/Section.svelte'
   import Picker, { type Pick as Choice } from '$components/ui/Picker.svelte'
   import Pool from '$components/ui/Pool.svelte'
   import Row from '$components/ui/Row.svelte'
@@ -418,7 +418,7 @@
   {/if}
 
   {#if isDm}
-    <Panel title="Encounters">
+    <Section title="Encounters">
       <div class="fray-body">
         {#if encounters.length > 0}
           <Field id="fray-chosen" label="Encounter">
@@ -439,13 +439,13 @@
           <Button variant="secondary" size="sm" disabled={busy || !title.trim()} onclick={create}>Set</Button>
         </div>
       </div>
-    </Panel>
+    </Section>
   {/if}
 
   {#if !encounter}
     <p class="fray-note">No encounter has been set.</p>
   {:else}
-    <Panel title={encounter.title}>
+    <Section title={encounter.title}>
       <div class="fray-body">
         <p class="fray-state">
           <span>Round {encounter.round}</span>
@@ -547,10 +547,10 @@
           </div>
         {/if}
       </div>
-    </Panel>
+    </Section>
 
     {#if isDm}
-      <Panel title="Join the fight">
+      <Section title="Join the fight">
         <div class="fray-body">
           <div class="fray-line">
             <Field id="fray-seat" label="A character of the party">
@@ -594,7 +594,7 @@
             <Button variant="secondary" size="sm" disabled={busy || (!npc && !other.trim())} onclick={joinNpc}>Add</Button>
           </div>
         </div>
-      </Panel>
+      </Section>
     {/if}
   {/if}
 </div>

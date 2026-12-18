@@ -96,7 +96,7 @@ var specOperations = []specOperation{
 	{handler: PutMonster, body: BodyMonster{}, response: db.Monster{}},
 	{handler: DeleteMonster},
 
-	{handler: GetSpells, query: []string{"owner_id", "user_id"}, response: []db.Spell{}, with: true},
+	{handler: GetSpells, query: []string{"owner_id", "user_id", "homebrew"}, response: []db.Spell{}, with: true},
 	{handler: PostSpell, body: BodySpell{}, response: db.Spell{}},
 	{handler: GetSpell, response: db.Spell{}, with: true},
 	{handler: PutSpell, body: BodySpell{}, response: db.Spell{}},
