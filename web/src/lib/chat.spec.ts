@@ -63,7 +63,7 @@ import type { RuleSystem } from './rules/spec.types'
 import { currentCharacterId } from './stores/character.store'
 import { getRollLog, writeRollLog } from './engine'
 import { user, userProfile } from './stores/auth.store'
-import { chatCampaignId, currentCampaignId, userCampaigns } from './stores/campaign.store'
+import { chatCampaignId, currentCampaignId, putChatCampaign } from './stores/campaign.store'
 
 const { rollStore } = getRollLog()
 
@@ -142,7 +142,7 @@ beforeEach(() => {
   wire.stopped.length = 0
   rollStore.set([])
   currentCampaignId.set(null)
-  userCampaigns.set([])
+  putChatCampaign([])
   chatCampaignId.set(null)
   user.set(null)
   userProfile.set(null)
@@ -300,7 +300,7 @@ describe('the shared roll log inside a campaign', () => {
     expect(wire.listeners).toHaveLength(1)
 
     currentCampaignId.set(null)
-    userCampaigns.set([])
+    putChatCampaign([])
     expect(wire.stopped).toEqual(['camp-1'])
     expect(wire.listeners).toHaveLength(1)
   })
@@ -359,7 +359,7 @@ describe('the roll log outside a campaign', () => {
 
     rollStore.set([rolled('2026-09-06T10:04:00.000Z', 'Lars rolls alone')])
     currentCampaignId.set(null)
-    userCampaigns.set([])
+    putChatCampaign([])
 
     expect(items(log.chatStore).map((item) => item.data.text)).toEqual(['Lars rolls alone'])
   })
@@ -381,7 +381,7 @@ describe('the roll log outside a campaign', () => {
     const log = getChatLog()
     close = log.unsubscribeChat
 
-    userCampaigns.set([{ id: 'camp-7' } as unknown as Campaign])
+    putChatCampaign([{ id: 'camp-7' } as unknown as Campaign])
 
     expect(wire.listeners.map((one) => one.campaignId)).toEqual(['camp-7'])
   })

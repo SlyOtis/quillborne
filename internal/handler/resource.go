@@ -546,8 +546,12 @@ func PutResource(ctx *echo.Context) error {
 	}
 	putShareBody(&resource.Share, BodyShare{})
 	if shared {
-		if resource.UserID != actorID {
-			return respond.Error(ctx, http.StatusForbidden, "Only the owner shares a page")
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, resource.ID, db.OBJECT_TYPE_RESOURCE, sdb.ACCESS_OWNER); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Only the owner shares a page")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
+			return respond.ErrorInternal(ctx)
 		}
 		if w == nil {
 			if w, err = postWriter(rctx, actorID, &resource.OwnerID); err != nil {

@@ -71,7 +71,7 @@ Every resource command is `qubo <resource> <verb> [id...] [--data '{...}' | --fi
 
 2. `qubo state export > table.ndjson` writes everything the identity reaches, `--group campaign --group character` a subset, `--blobs` with the bytes of every file inline, `--store` kept as an asset on the server instead of downloaded.
 
-3. `qubo state import table.ndjson` upserts every record by its key: a record seen before is updated, a new one created, in dependency order. `--dry-run` lists every outcome and writes nothing; `--mode sync` also deletes what the targets reach and the file lacks.
+3. `qubo state import table.ndjson` upserts every record by its key: a record seen before is updated, a new one created, in dependency order. `--dry-run` lists every outcome and writes nothing; `--mode sync` also deletes what the targets reach and the file lacks. A file over `--chunk` MiB, 4 by default, goes up in parts through an import session, `/api/state/import/session`, and is committed as one import; the tools `state_import_session`, `state_import_part`, `state_import_commit` and `state_import_session_delete` do the same over mcp.
 
 4. On a local run the import acts as each record's owner, `dm_id`, `author_id` or `user_id`, so a table exported from tst comes up with its players intact; on a deployed server every row is made by the caller.
 

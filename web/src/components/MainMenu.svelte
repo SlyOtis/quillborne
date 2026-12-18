@@ -1,12 +1,11 @@
 <script lang="ts">
   import Loader from '$components/ui/Loader.svelte'
-  import { isNpc, putProfilePreferences } from '$lib/api'
+  import { getCampaignId, getVehiclesQuery, isNpc, putProfilePreferences, getCampaignsQuery, getCharactersQuery } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
   import { user, userDetails, userProfile } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
-  import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
+  import { currentCharacterId, getRecentCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
   import Menu, { type MenuGroup } from '$components/ui/Menu.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
@@ -17,6 +16,9 @@
   import { actionBlocks, getAction, shortcuts } from '$lib/actions'
   import { postNotice, sheetViews, uiStore } from '$lib/stores/ui.store'
   import { putQuery, query } from '$lib/navigation'
+
+  const campaignList = getCampaignsQuery()
+  const characterList = getCharactersQuery()
 
   let loading = $state(false)
   let error = $state<string | null>(null)
@@ -72,7 +74,7 @@
   const campaignId = $derived(
     $currentRoute.path.startsWith('/main/campaign/')
       ? $currentRoute.params.id ?? ''
-      : $userCampaigns[0]?.id ?? ''
+      : campaignList.data.value[0]?.id ?? ''
   )
 
   let scribed = $state<Resource[]>([])
@@ -93,7 +95,8 @@
       { id: 'monsters', title: 'Monsters' },
       { id: 'bestiary', title: 'Bestiary' },
       { id: 'spells', title: 'Spells' },
-      { id: 'items', title: 'Items' }
+      { id: 'items', title: 'Items' },
+      { id: 'vehicles', title: 'Vehicles' }
     ],
     scribe: [
       { id: 'pinned', title: 'Pinned' },
@@ -149,7 +152,7 @@
   function getTotal(id: string) {
     if (id === 'pinned') return pinned.length
     if (id === 'recent') return recent.length
-    if (id === 'campaigns') return $userCampaigns.length
+    if (id === 'campaigns') return campaignList.data.value.length
     return mine.length
   }
 
@@ -213,11 +216,11 @@
     return sort === 'za' ? named.reverse() : named
   }
 
-  const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
+  const mine = $derived(characterList.data.value.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
   const foldOthers = $derived($userProfile?.preferences?.fold_others === true)
   const current = $derived(
-    $userCharacters.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
+    characterList.data.value.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
   )
   const name = $derived($userDetails?.display_name || $userProfile?.display_name || 'Adventurer')
   const initial = $derived(name.charAt(0).toUpperCase())
@@ -272,9 +275,9 @@
   }
 
   const pages = $derived<TreeRow[]>(twigs(getSorted(kept), 'entries', 'scroll'))
-  const shownCampaigns = $derived($userCampaigns.slice(0, counts.campaigns ?? $userCampaigns.length))
+  const shownCampaigns = $derived(campaignList.data.value.slice(0, counts.campaigns ?? campaignList.data.value.length))
   const shownMine = $derived(mine.slice(0, counts.characters ?? mine.length))
-  const pagesTitle = $derived($userCampaigns.find((one) => one.id === campaignId)?.name ?? 'All you reach')
+  const pagesTitle = $derived(campaignList.data.value.find((one) => one.id === campaignId)?.name ?? 'All you reach')
 
   $effect(() => {
     const id = scribeOpen
@@ -316,16 +319,32 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
+  const dockRoom = $derived(current && $userProfile ? getCampaignId(current, $userProfile) || null : null)
+  const fleetRead = getVehiclesQuery(() => dockRoom)
+  const docked = $derived(Boolean(dockRoom) && fleetRead.status.value === 'success' && fleetRead.data.value.length > 0)
+
+  const sheetRows = $derived<TreeRow[]>(
+    current
+      ? [
+          sheetOf(current),
+          ...(views.length > 0
+            ? views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))
+            : docked
+              ? [{ id: 'dock', title: 'Dock', glyph: 'anchor' as const }]
+              : [])
+        ]
+      : []
+  )
   const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
     const view = views.find((one) => one.id === id)
-    if (!view) return openCharacter(id)
+    if (!view) return id === 'dock' ? navigate(`/main/character/${current.id}/dock`) : openCharacter(id)
     navigate(view.id === 'sheet' ? `/main/character/${current.id}` : `/main/character/${current.id}/${view.id}`)
   }
 
-  function sheetOf(entry: (typeof $userCharacters)[number]): TreeRow {
+  function sheetOf(entry: (typeof characterList.data.value)[number]): TreeRow {
     return {
       id: entry.id,
       title: entry.metadata.name,
@@ -367,7 +386,7 @@
     {#if tab === 'table'}
       {#if current}
         <div class="dnd-menu-tree">
-          <Tree rows={[sheetOf(current), ...views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))]} single={foldOthers} on={viewOn} onopen={openView} />
+          <Tree rows={sheetRows} single={foldOthers} on={viewOn} onopen={openView} />
         </div>
       {/if}
       {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
@@ -392,6 +411,9 @@
       {/if}
       {#if !hidden.includes('items')}
         <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
+      {/if}
+      {#if !hidden.includes('vehicles')}
+        <Fold title="Vehicles" glyph="anchor" variant="row" on={steps[0] === 'vehicles'} ontoggle={() => navigate('/main/vehicles')} />
       {/if}
     {:else}
       <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
@@ -472,12 +494,12 @@
 {/snippet}
 
 {#snippet tables()}
-  {#if $userCampaigns.length > 0}
+  {#if campaignList.data.value.length > 0}
     <div class="dnd-scroll dnd-menu-tree">
       <Tree
-        rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
-        on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
-        onopen={(id) => navigate(`/main/campaign/${id}`)}
+        rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: entry.id === campaignId ? [{ id: `vehicles|${entry.id}`, title: 'Vehicles', glyph: 'anchor' as const }] : [] }))}
+        on={steps[0] === 'campaign' ? (steps[2] === 'vehicles' ? `vehicles|${steps[1]}` : steps[1] ?? '') : ''}
+        onopen={(id) => navigate(id.startsWith('vehicles|') ? `/main/campaign/${id.slice('vehicles|'.length)}/vehicles` : `/main/campaign/${id}`)}
       />
     </div>
   {/if}

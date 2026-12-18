@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { getCampaignId, getCampaigns, getCampaignVehiclesStream, getVehicles, postVehicle } from '$lib/api'
-  import type { Campaign, Vehicle } from '$lib/api/types'
+  import { getCampaignId, getCampaignsQuery, getCampaignVehiclesQueryStream, getVehiclesQuery, postVehicle } from '$lib/api'
+  import type { Vehicle } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
@@ -56,10 +56,12 @@
   const campaignId = $derived(dock?.campaignId ?? (steps[1] === 'campaign' ? (steps[2] ?? '') : ''))
 
   const stop = $derived(STOPS.find((entry) => entry.id === $query.get('tab'))?.id ?? 'vessels')
-  let vehicles = $state<Vehicle[]>([])
+  const vehicleRead = getVehiclesQuery(() => campaignId)
+  const campaignList = getCampaignsQuery()
+  const vehicles = $derived(vehicleRead.data.value)
   let systems = $state<VehicleSystem[]>([])
-  let campaigns = $state<Campaign[]>([])
-  let loading = $state(true)
+  const campaigns = $derived(campaignList.data.value)
+  const loading = $derived(vehicleRead.status.value === 'pending')
   let busy = $state(false)
   let error = $state<string | null>(null)
   let building = $state(false)
@@ -73,29 +75,19 @@
 
   $effect(() => {
     if (!$user) return
-    void Promise.all([getVehicleSystems(), getCampaigns()])
-      .then(([loadedSystems, loadedCampaigns]) => {
-        systems = loadedSystems
-        campaigns = loadedCampaigns
-      })
+    void getVehicleSystems()
+      .then((loadedSystems) => (systems = loadedSystems))
       .catch((reason) => (error = reason instanceof Error ? reason.message : String(reason)))
   })
 
   $effect(() => {
     const id = campaignId
-    if (!$user) return
-    loading = true
-    if (id) {
-      const live = getCampaignVehiclesStream(id, (loaded) => {
-        vehicles = loaded
-        loading = false
-      })
-      return () => live()
-    }
-    getVehicles()
-      .then((loaded) => (vehicles = loaded))
-      .catch((reason) => (error = reason instanceof Error ? reason.message : String(reason)))
-      .finally(() => (loading = false))
+    if (id) return getCampaignVehiclesQueryStream(id)
+  })
+
+  $effect(() => {
+    const failed = vehicleRead.error.value ?? campaignList.error.value
+    if (failed) error = failed.message
   })
 
   const campaign = $derived(campaigns.find((entry) => entry.id === campaignId) ?? null)

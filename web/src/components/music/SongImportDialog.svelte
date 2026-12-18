@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getCampaignsQuery } from '$lib/api'
   import { untrack } from 'svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -6,7 +7,8 @@
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Menu from '$components/ui/Menu.svelte'
   import { postSong } from '$lib/music'
-  import { userCampaigns } from '$lib/stores/campaign.store'
+
+  const campaignList = getCampaignsQuery()
 
   type Lot = {
     file: File
@@ -37,7 +39,7 @@
     campaignId ? `Drop or choose audio files; Import adds each one to the campaign's playlist.` : 'Drop or choose audio files; Import adds each one to your own playlist.'
   )
   const title = $derived(
-    campaignId ? `Import songs to ${$userCampaigns.find((one) => one.id === campaignId)?.name ?? 'the campaign'}` : 'Import your own songs'
+    campaignId ? `Import songs to ${campaignList.data.value.find((one) => one.id === campaignId)?.name ?? 'the campaign'}` : 'Import your own songs'
   )
 
   function add(more: FileList | null) {

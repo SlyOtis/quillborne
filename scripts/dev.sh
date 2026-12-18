@@ -28,13 +28,20 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Waiting for database to be ready..."
-until docker logs "$DB_NAME" 2>&1 | grep -q "ready for start up"; do
+until docker logs "$DB_NAME" 2>&1 | grep -qE "ready for start up|Skipping initialization"; do
     sleep 1
 done
 until docker logs "$DB_NAME" 2>&1 | tail -5 | grep -q "database system is ready to accept connections"; do
     sleep 1
 done
 echo "Database ready."
+
+KEPT=""
+if docker logs "$DB_NAME" 2>&1 | grep -q "Skipping initialization"; then
+    KEPT=1
+    echo "Kept table: migrating it with the image's database/..."
+    docker exec "$DB_NAME" sh -c 'export PGHOST=/var/run/postgresql && smig upgrade --yes --schema="$MIGRATE_SCHEMA" --db-dir="$DB_DIR" && smig up --yes --schema="$MIGRATE_SCHEMA" --db-dir="$DB_DIR"'
+fi
 
 just dev-web &
 WEB_PID=$!
@@ -52,6 +59,10 @@ curl -sf --retry 60 --retry-connrefused --retry-delay 1 -o /dev/null "http://loc
 open "http://localhost:$VITE_PORT" || echo "open: exited $?, the stack stays up"
 echo "Service ready."
 
-just seed
+if [ -n "$KEPT" ]; then
+    echo "seed: skipped, the kept table is not seeded; just seed applies local.ndjson to it"
+else
+    just seed || echo "seed: exited $?, the records it names above are not in the table; the stack stays up"
+fi
 
 wait $SERVER_PID

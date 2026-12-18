@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin } from '$lib/api'
-  import { getGuard, getRouteSteps, type GuardedRow } from '$lib/guard'
+  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin, type ServiceFailure } from '$lib/api'
+  import { getGuard, getRouteSteps, routeError, type GuardedRow } from '$lib/guard'
   import type { AccessClaim } from '$lib/api/generated_auth'
   import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
@@ -18,6 +18,13 @@
     get(isAuthenticated) ? null : redirectToLogin();
 
   resolvedRoute.subscribe(() => erroneousRoute.set(null));
+
+  /** What the failed view says happened: a session read answered 404 is a profile this service does not hold, no answer is a service that did not answer, anything else an error it answered with. */
+  function getFailureTitle(failure: ServiceFailure, session: boolean): string {
+    if (session && failure.status === 404) return 'Your profile was not found on this service';
+    if (failure.status === 0) return 'The service did not answer';
+    return 'The service answered with an error';
+  }
 
   function guardRow(at: number, key: (id: string) => string, read: (id: string) => Promise<GuardedRow>, verb: 'read' | 'write' = 'read', away?: (id: string) => string): RouteGuard {
     return async () => {
@@ -273,12 +280,15 @@
   <div class="loading-screen">
     <Loader />
   </div>
-{:else if $authError}
-  <div class="page-broke" role="alert">
-    <h2 class="dnd-heading">The service did not answer</h2>
-    <p class="page-broke-text">{$authError}</p>
-    <p class="page-broke-note">Nothing was signed out. Try again once the service answers.</p>
-    <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
+{:else if $authError || $routeError}
+  {@const failure = ($authError ?? $routeError)!}
+  <div class="page-failed">
+    <div class="page-broke" role="alert">
+      <h2 class="dnd-heading">{getFailureTitle(failure, Boolean($authError))}</h2>
+      <p class="page-broke-said">{failure.message}</p>
+      <p class="page-broke-note">Nothing was signed out.{failure.status === 0 ? ' Try again once the service answers.' : ''}</p>
+      <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
+    </div>
   </div>
 {:else}
   <svelte:boundary>
@@ -329,6 +339,23 @@
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--state-bad);
+    overflow-wrap: anywhere;
+  }
+
+  .page-failed {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--space-6);
+  }
+
+  .page-failed .page-broke {
+    margin: 0;
+  }
+
+  .page-broke-said {
+    margin: 0;
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
