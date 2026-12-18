@@ -9,13 +9,17 @@
   import {addCurrencies, counted, deleteItem, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, putAttunement, putCharges, putCurrency, putEquipped, putIdentified, putInside, putItem, putReplacedAttunement} from "$lib/engine";
   import {navigate} from "sly-svelte-location-router";
   import {Party, getPurseChange, getShiftedPurse, type Purse} from "$lib/party.svelte";
-  import {user} from "$lib/stores/auth.store";
+  import {getCampaignId} from "$lib/api";
+  import {ACCESS_WRITE} from "$lib/api/generated_auth";
+  import type {Owner} from "$lib/api/types";
+  import {user, userProfile} from "$lib/stores/auth.store";
   import {currentCampaignId, userCampaigns} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
   import GalleryDialog from "$components/GalleryDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
+  import ResourceAccess from "$components/campaign/ResourceAccess.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
@@ -231,8 +235,28 @@
   let galleryOpen = $state(false)
   let galleryAt = $state(0)
 
+  let sharing = $state<Item | null>(null)
+  let accessOpen = $state(false)
+  let sharingOwner = $derived<Owner>(sharing && getCampaignId(sharing, $userProfile) ? {at: 'campaign', id: sharing.owner_id} : {at: 'user', id: $user?.user_id ?? ''})
+
   function getOrigin(item: InventoryItem): Item | undefined {
     return item.origin && !item.unidentified ? room?.find(one => one.id === item.origin?.id) : undefined
+  }
+
+  function getShared(item: InventoryItem): Item | undefined {
+    const origin = getOrigin(item)
+    return origin && ((origin.access?.access ?? 0) & ACCESS_WRITE) !== 0 ? origin : undefined
+  }
+
+  function openShare(item: InventoryItem) {
+    sharing = getShared(item) ?? null
+    accessOpen = Boolean(sharing)
+  }
+
+  function putShared() {
+    getItemRoom()
+      .then(items => (room = items))
+      .catch(reason => (roomError = reason instanceof Error ? reason.message : String(reason)))
   }
 
   function getFace(item: InventoryItem): string {
@@ -712,6 +736,9 @@
                 {#if drawn.origin && !drawn.unidentified}
                     <Button variant="ghost" size="sm" title="Open the page of {drawn.title}" onclick={() => { if (drawn) openPage(drawn); drawerOpen = false }}>Open</Button>
                 {/if}
+                {#if getShared(drawn)}
+                    <Button variant="ghost" size="sm" title="Share {drawn.title}" onclick={() => drawn && openShare(drawn)}>Share</Button>
+                {/if}
                 <Button variant="danger" size="sm" title="Remove {drawn.title}" onclick={() => { if (drawn) deleteItem(drawn.id); drawerOpen = false }}>Remove</Button>
             {/snippet}
         </ItemCard>
@@ -720,6 +747,10 @@
 
 {#if pictured}
     <GalleryDialog bind:isOpen={galleryOpen} bind:at={galleryAt} images={getPictures(pictured)} main={getFace(pictured)} alt={pictured.title} />
+{/if}
+
+{#if accessOpen && sharing}
+    <ResourceAccess bind:isOpen={accessOpen} owner={sharingOwner} campaign={$userCampaigns.find(one => one.id === $currentCampaignId) ?? null} kind="items" bind:one={sharing} onChange={putShared} />
 {/if}
 
 {#snippet figure()}
