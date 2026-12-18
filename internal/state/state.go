@@ -462,6 +462,7 @@ func Register(e *echo.Echo, access echo.MiddlewareFunc, version string, operatio
 		MCPAccess:     []echo.MiddlewareFunc{access},
 		State: &nstate.Context{
 			Keys:      resolver{},
+			Caller:    getStateCaller,
 			PostAsset: postStateAsset,
 			GetAsset:  getStateAsset,
 		},
@@ -474,6 +475,14 @@ func Register(e *echo.Echo, access echo.MiddlewareFunc, version string, operatio
 			AuthorizationServer: os.Getenv(envAuthorizationServer),
 		},
 	})
+}
+
+func getStateCaller(ctx *echo.Context) (string, error) {
+	caller, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return "", echo.NewHTTPError(http.StatusUnauthorized, "missing user_id")
+	}
+	return caller.String(), nil
 }
 
 func postStateAsset(ctx *echo.Context, name string, body []byte) (string, error) {
