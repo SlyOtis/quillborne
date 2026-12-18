@@ -2,6 +2,7 @@ import { marDocumentFromJson, type MarBlockGuard, type MarDocument, type MarGuar
 import type { SlashMenu } from '@nimling/marblocks/svelte'
 import { deleteResourceHidden, getResourceHidden, postResourceHidden, putResourceHidden } from '$lib/api'
 import type { Guard } from '$lib/api/types'
+import { getContext, setContext } from 'svelte'
 
 export interface Marks {
   bold?: boolean
@@ -259,4 +260,20 @@ export function putSnapshotContent(snapshot: string, change: (doc: MarDocument) 
   } catch {
     return snapshot
   }
+}
+
+/** What a page hands the blocks drawn in it: whether the reader may write the page, and how a block's change is saved with it. */
+export interface BlockHost {
+  readonly writable: boolean
+  write: (content: string) => void
+}
+
+const BLOCK_HOST = Symbol('block-host')
+
+export function setBlockHost(host: BlockHost) {
+  setContext(BLOCK_HOST, host)
+}
+
+export function getBlockHost(): BlockHost | undefined {
+  return getContext<BlockHost | undefined>(BLOCK_HOST)
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getAssetTab, getCampaign } from '$lib/api'
   import type { Campaign, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
@@ -263,7 +264,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full">
+<Shell loading={loading} drawers title={shape.many} width="full">
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
@@ -328,9 +329,7 @@
         </form>
       {/if}
 
-      {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-      {:else if shown.length === 0 && limbs.length === 0}
+            {#if shown.length === 0 && limbs.length === 0}
         <p class="roll-note">Nothing here yet.</p>
       {:else}
         {@render tree()}
@@ -418,7 +417,7 @@
               </IconBtn>
             </header>
 
-            <div class="roll-group-body" class:roll-group-body-open={open} inert={!open}>
+            <div class="roll-group-body" inert={!open} use:collapse={{ open }}>
               <div class="roll-list" class:roll-list-rows={layout === 'list'}>
                 {#each limb.kids as one (one.id)}
                   {@render leaf(one)}
@@ -574,21 +573,6 @@
   .roll-peek-run {
     flex: 1;
     min-width: 0;
-  }
-
-  .roll-group-body {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows var(--speed) var(--ease);
-  }
-
-  .roll-group-body-open {
-    grid-template-rows: 1fr;
-  }
-
-  .roll-group-body > * {
-    min-height: 0;
-    overflow: hidden;
   }
 
   .roll-group-name {

@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getCampaigns, getMonsters, getObjectTags } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Campaign, type Monster, type Tag } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -419,7 +420,7 @@
         <Glyph name="tree" />
       </IconBtn>
     </ToggleGroup>
-    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
+    <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced} use:collapse={{ open: advanced }}>
       <div class="lair-more">
         <Panel title="Advanced filters" pad="sm">
           <div class="lair-shelves">
@@ -539,7 +540,7 @@
   {/if}
 {/snippet}
 
-<Shell drawers title="Monsters" width="wide">
+<Shell loading={loading} drawers title="Monsters" width="wide">
   {#snippet crown()}
     <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} />
   {/snippet}
@@ -549,9 +550,7 @@
   {/if}
 
   <section class="lair-roll" aria-label="Monsters">
-    {#if loading}
-      <div class="dnd-loading" role="status" aria-label="Rousing the bestiary"><span class="dnd-spinner"></span></div>
-    {:else if lines.length === 0}
+        {#if lines.length === 0}
       <div class="dnd-empty">
         <span class="dnd-empty-mark"><Ornament name="skull" tone="metal" /></span>
         <p class="lair-note">No monster stirs here yet. Make one: it stays your own homebrew until you share it.</p>
@@ -731,28 +730,19 @@
   }
 
   .lair-fold {
-    display: grid;
     flex: 1 1 100%;
-    --fold-open: 0fr;
-    grid-template-rows: var(--fold-open);
     min-width: 0;
     margin-block-start: calc(var(--space-3) * -1);
     opacity: 0;
     transition:
-      grid-template-rows 0.3s var(--ease),
+      max-height var(--speed) var(--ease),
       margin 0.3s var(--ease),
       opacity 0.3s var(--ease);
   }
 
   .lair-fold-open {
-    --fold-open: 1fr;
     margin-block-start: 0;
     opacity: 1;
-  }
-
-  .lair-fold > .lair-more {
-    min-height: 0;
-    overflow: hidden;
   }
 
   @media (prefers-reduced-motion: reduce) {

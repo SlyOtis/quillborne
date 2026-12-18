@@ -275,7 +275,7 @@
   </div>
   {@render body()}
 {:else}
-<Shell drawers title={vehicle?.name ?? 'Vehicle'} width="full">
+<Shell loading={loading || (Boolean(vehicle) && !(problem || (error && !system)) && (!system || !layout || !ctx))} drawers title={vehicle?.name ?? 'Vehicle'} width="full">
   {#snippet nav()}
     <Stops stops={STOPS} {stop} onopen={open} />
   {/snippet}
@@ -286,21 +286,17 @@
 
 {#snippet body()}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if !vehicle}
+  {#if !loading && !vehicle}
     <div class="ves-void">
       <p class="dnd-empty">That vehicle does not exist, or you do not sail with it.</p>
       <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
-  {:else if problem || (error && !system)}
+  {:else if vehicle && (problem || (error && !system))}
     <div class="ves-void">
       <p class="ves-alarm" role="alert">{problem ?? error}</p>
       <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
-  {:else if !system || !layout || !ctx}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {:else if vehicle && system && layout && ctx}
     <div class="ves">
       {#if stop === 'deck'}
         <header class="ves-line">

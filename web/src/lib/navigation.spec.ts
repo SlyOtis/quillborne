@@ -97,6 +97,15 @@ describe('a tab narrowed by its short-hand terms', () => {
     expect(browser.entries.at(-1)).toBe('/main/character/c-1?layout=tree')
     expect(get(query).has('featureTerm')).toBe(false)
   })
+
+  it('keeps a comma inside a term whole across the list', () => {
+    history.replaceState(null, '', '/main/character/c-1')
+    putQueryTerm('spellTerm', 'V, S, M')
+    putQueryTerm('spellTerm', 'Druid')
+    expect(getQueryTerms(get(query), 'spellTerm')).toEqual(['V, S, M', 'Druid'])
+    putQueryTerm('spellTerm', 'V, S, M')
+    expect(getQueryTerms(get(query), 'spellTerm')).toEqual(['Druid'])
+  })
 })
 
 describe('the trail a route sits under', () => {

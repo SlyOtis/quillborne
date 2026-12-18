@@ -180,15 +180,13 @@
   }
 </script>
 
-<Shell drawers title={read?.name ?? 'Monster'} width="wide" onshare={owned && monster && !getCampaignId(monster, $userProfile) && !busy ? () => (sharing = true) : undefined}>
+<Shell loading={!error && !missing && (!read || !system)} drawers title={read?.name ?? 'Monster'} width="wide" onshare={owned && monster && !getCampaignId(monster, $userProfile) && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="beast-alarm" role="alert">{missing}</p>
   {:else if !read || !system}
     {#if error}
       <p class="beast-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Summoning the monster"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="beast-band">
       <div class="dnd-band-line">

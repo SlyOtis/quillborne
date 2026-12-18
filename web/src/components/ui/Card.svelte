@@ -38,8 +38,8 @@
     layout?: 'row' | 'tile' | 'face' | 'square'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
-    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell. */
-    corner?: 'knot' | 'rune'
+    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell, a crown for a player. */
+    corner?: 'knot' | 'rune' | 'crown'
     /** Marks the card as the one being read. */
     on?: boolean
     /** Draws the contour map behind the initial when the card has no picture, the mark of a campaign without a banner. */
@@ -161,6 +161,14 @@
     --card-corner-tr: var(--frame-rune-tr);
     --card-corner-br: var(--frame-rune-br);
     --card-corner-bl: var(--frame-rune-bl);
+  }
+
+  .dnd-card-crown {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-crown-tl);
+    --card-corner-tr: var(--frame-crown-tr);
+    --card-corner-br: var(--frame-crown-br);
+    --card-corner-bl: var(--frame-crown-bl);
   }
 
   .dnd-card::after {

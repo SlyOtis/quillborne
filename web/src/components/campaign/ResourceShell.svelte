@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
   import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
@@ -737,6 +738,7 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
@@ -756,9 +758,7 @@
     />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {#if !loading}
     <input bind:this={picker} class="page-pick" type="file" accept="image/*" aria-label="Add a picture" onchange={addImage} />
 
     <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0}>
@@ -775,7 +775,7 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-7) + var(--space-4))">
+            <div inert={!tabsOpen} use:collapse={{ open: tabsOpen }}>
               <div class="page-gallery-fold">
                 <div class="page-gallery" aria-label="Pictures">
                   {#each one.images as address, index (address)}
@@ -800,7 +800,7 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-8) * 10)">
+        <div inert={!tabsOpen} use:collapse={{ open: tabsOpen }}>
           <div class="page-head">
             {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
             {#if word}<p class="page-word">{word}</p>{/if}
@@ -862,7 +862,7 @@
       {/if}
 
       {#if kids.length > 0}
-        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen} style:--unfold-reach="calc(var(--space-8) * 2)">
+        <div inert={!asideOpen} use:collapse={{ open: asideOpen }}>
           <div class="page-kids">
             {#each kids as kid (kid.id)}
               <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
