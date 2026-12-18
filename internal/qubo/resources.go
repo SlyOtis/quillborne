@@ -230,9 +230,21 @@ func Resources() []cli.Resource {
 					Short: "The maps of a campaign",
 					Verbs: []cli.Verb{
 						getOp("List the maps of a campaign", "", apiPrefix+"/campaign/{campaign_id}/map"),
-						createOp("Draw a map, body {title, image_url, layers, markers, is_visible, plan, parent_map_id}", "", apiPrefix+"/campaign/{campaign_id}/map"),
-						replaceOp("Change a map", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
+						createOp("Draw a map, body {title, image_url, layers, markers, is_visible, plan, parent_map_id, unit, unit_per_px, grid}; is_visible false keeps it from the table", "", apiPrefix+"/campaign/{campaign_id}/map"),
+						replaceOp("Change a map; is_visible shows it to the table or hides it, unit, unit_per_px and grid set its scale", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
 						deleteOp("Delete a map", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
+					},
+					Children: []cli.Resource{
+						{
+							Name:  "mark",
+							Short: "The pins and areas kept under a map as rows of their own: a pin behind a guard, an area behind a guard or read by whoever reads the map",
+							Verbs: []cli.Verb{
+								{Name: verbGet, Short: "List the marks of a map you read, or read one; answers 404 to a reader no claim binds to the mark", Method: http.MethodGet, Paths: []string{"", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Access: mcp.AccessRead, Example: `qubo campaign map mark get <campaign_id> <map_id>`},
+								{Name: verbCreate, Short: "Mark a map, body {kind: pin|area, title, fields, guard_id}; a pin needs guard_id, an area without one is read by whoever reads the map", Method: http.MethodPost, Paths: []string{"", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign map mark create <campaign_id> <map_id> --data '{"kind":"area","title":"The old wood","fields":{"shape":"rect","points":[[0.1,0.1],[0.4,0.3]]}}'`},
+								{Name: verbReplace, Short: "Change a mark's title or fields, or move it behind another guard with guard_id; guard_id null opens an area to whoever reads the map", Method: http.MethodPut, Paths: []string{"", "", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign map mark replace <campaign_id> <map_id> <mark_id> --data '{"guard_id":"<guard_id>"}'`},
+								{Name: verbDelete, Short: "Delete a mark", Method: http.MethodDelete, Paths: []string{"", "", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Access: mcp.AccessDestructive, Example: `qubo campaign map mark delete <campaign_id> <map_id> <mark_id>`},
+							},
+						},
 					},
 				},
 				{

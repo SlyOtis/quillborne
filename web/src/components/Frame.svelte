@@ -7,7 +7,7 @@ import { user, userProfile } from '$lib/stores/auth.store'
 import { campaignPresence, currentCampaignId, getCampaignPresence, putChatCampaign } from '$lib/stores/campaign.store'
 import { currentCharacterId } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
-  import { getRouteCrumbs } from '$lib/navigation'
+  import { getRouteCrumbs, putQuery, query } from '$lib/navigation'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -50,6 +50,13 @@ import Toast from '$components/ui/Toast.svelte'
   const campaign = $derived(campaignList.data.value.find((one) => one.id === ($currentCampaignId ?? character?.owner_id)) ?? campaignList.data.value[0] ?? null)
   const onSheet = $derived(Boolean(character) && $resolvedRoute.path === `/main/character/${character?.id}`)
   const atHome = $derived($resolvedRoute.path === '/main')
+  const docked = $derived(Boolean($shell.side) && $query.get('side') !== null)
+
+  function toggleChat() {
+    if (!docked) return uiStore.toggleChat()
+    putQuery({ side: null })
+    if (!$chatOpen) uiStore.toggleChat()
+  }
   const trail = $derived([
     ...getRouteCrumbs($resolvedRoute.path, campaignList.data.value).map((one) => ({ key: `route:${one.id}:${one.title}`, title: one.title, go: one.id ? () => navigate(one.id) : undefined })),
     ...($shell.crumbs ?? [])
@@ -266,7 +273,7 @@ import Toast from '$components/ui/Toast.svelte'
   class="dnd-shell"
   bind:this={shellEl}
   class:dnd-shell-menu-open={$shell.drawers && $menuOpen}
-  class:dnd-shell-chat-open={$shell.drawers && $chatOpen}
+  class:dnd-shell-chat-open={$shell.drawers && ($chatOpen || docked)}
 >
   <header class="dnd-shell-bar">
     <span class="dnd-shell-handle dnd-shell-handle-start">
@@ -356,7 +363,7 @@ import Toast from '$components/ui/Toast.svelte'
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" active={$chatOpen} onclick={uiStore.toggleChat}>
+        <Sigil title="Toggle the chat" active={$chatOpen && !docked} onclick={toggleChat}>
           <Glyph name="chat" />
         </Sigil>
       </span>
@@ -441,7 +448,7 @@ import Toast from '$components/ui/Toast.svelte'
     </div>
   </div>
 
-  <Sidebar side="end" open={$shell.drawers && $chatOpen} run="var(--size-chat-max)"><Chat /></Sidebar>
+  <Sidebar side="end" open={$shell.drawers && ($chatOpen || docked)} run="var(--size-chat-max)">{#if docked && $shell.side}{@render $shell.side()}{:else}<Chat />{/if}</Sidebar>
   <Toast />
   {#if importOpen}
     <SongImportDialog bind:isOpen={importOpen} campaignId={importTo} files={dropped} />

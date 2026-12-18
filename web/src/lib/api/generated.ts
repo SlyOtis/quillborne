@@ -29,6 +29,9 @@ export const MAP_TOOL_LAYERS = "write";
 export const MAP_TOOL_REVEAL = "write";
 export const MAP_TOOL_PLAN = "write";
 export const MAP_TOOL_DELETE = "owner";
+export const CAMPAIGN_MAP_KIND_MAP = "map";
+export const CAMPAIGN_MAP_KIND_PIN = "pin";
+export const CAMPAIGN_MAP_KIND_AREA = "area";
 export interface Profile {
   user_id: string;
   email: string;
@@ -58,6 +61,7 @@ export interface Campaign {
 }
 export interface CampaignMap {
   id: string;
+  kind: string;
   user_id: string;
   title: string;
   image_url: string;
@@ -67,7 +71,12 @@ export interface CampaignMap {
   min_zoom: number /* float64 */;
   max_zoom: number /* float64 */;
   plan: any;
+  fields: any;
+  unit: string;
+  unit_per_px: number /* float64 */;
+  grid: number /* float64 */;
   parent_map_id?: string;
+  guard?: Guard;
   owner_id: string;
   created_at: string;
   updated_at: string;

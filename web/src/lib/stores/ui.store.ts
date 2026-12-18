@@ -81,6 +81,7 @@ export interface ShellParts {
   crown?: Snippet;
   band?: Snippet;
   tools?: Snippet;
+  side?: Snippet;
   crumbs?: Crumb[];
   oncrumb?: (id: string) => void;
   onshare?: () => void;

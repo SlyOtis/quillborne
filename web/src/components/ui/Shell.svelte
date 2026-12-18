@@ -19,6 +19,7 @@
     crown,
     band,
     tools,
+    side,
     crumbs = [],
     oncrumb,
     onshare,
@@ -43,6 +44,8 @@
     band?: Snippet
     /** Screen actions placed on the bar before the profile chip. */
     tools?: Snippet
+    /** What the page docks in the end drawer in place of the chat while the address holds `side`. */
+    side?: Snippet
     /** The way to this page, drawn on the bar after back and forward; the page itself, its title, ends the trail and is never a crumb. */
     crumbs?: Crumb[]
     /** Runs with the id of the crumb pressed. Without it the crumbs are plain words. */
@@ -56,11 +59,11 @@
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, crumbs, oncrumb, onshare, loading }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, side, crumbs, oncrumb, onshare, loading }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, crumbs: [], oncrumb: undefined, onshare: undefined, loading: false } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, side: undefined, crumbs: [], oncrumb: undefined, onshare: undefined, loading: false } : now
       )
   })
 </script>

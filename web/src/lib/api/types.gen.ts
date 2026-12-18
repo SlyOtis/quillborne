@@ -156,6 +156,7 @@ export interface BodyInventory {
 }
 
 export interface BodyMap {
+  grid?: number | null
   image_url?: string | null
   is_visible?: boolean | null
   layers?: unknown | null
@@ -164,6 +165,15 @@ export interface BodyMap {
   min_zoom?: number | null
   parent_map_id?: string | null
   plan?: unknown | null
+  title?: string | null
+  unit?: string | null
+  unit_per_px?: number | null
+}
+
+export interface BodyMark {
+  fields?: unknown | null
+  guard_id?: string | null
+  kind?: string | null
   title?: string | null
 }
 
@@ -328,9 +338,13 @@ export interface Campaign {
 export interface CampaignMap {
   access?: AccessClaim | null
   created_at: string | Date
+  fields: unknown
+  grid: number
+  guard?: Guard | null
   id: string
   image_url: string
   is_visible: boolean
+  kind: string
   layers: unknown
   markers: unknown
   max_zoom: number
@@ -339,6 +353,8 @@ export interface CampaignMap {
   parent_map_id?: string | null
   plan: unknown
   title: string
+  unit: string
+  unit_per_px: number
   updated_at: string | Date
   user_id: string
 }
@@ -599,20 +615,20 @@ export interface ReturnPagination {
 export interface SamnaUser {
   claim_id?: string | null
   config?: unknown | null
-  created_at?: string | Date
+  created_at: string | Date
   created_by?: string | null
   deleted_at?: string | Date | null
-  email?: string
+  email: string
   external_id?: string | null
   first_name?: string | null
-  id?: string
+  id: string
   last_name?: string | null
   owner_id?: string | null
   phone?: string | null
-  profile?: unknown
+  profile: unknown
   status?: string | null
-  updated_at?: string | Date
-  user_id?: string
+  updated_at: string | Date
+  user_id: string
   user_image?: string | null
   user_name?: string | null
 }
