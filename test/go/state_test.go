@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/db"
+	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/SlyOtis/quillborne/internal/qubo"
 	"github.com/SlyOtis/quillborne/internal/state"
 	"github.com/google/uuid"
@@ -45,8 +47,8 @@ func TestEveryStateGroupIsATableAndEveryRefIsAGroup(t *testing.T) {
 	for _, group := range document.Groups {
 		names[group.Name] = true
 	}
-	if len(names) != 17 {
-		t.Fatalf("state carries %d groups, not 17", len(names))
+	if len(names) != 18 {
+		t.Fatalf("state carries %d groups, not 18", len(names))
 	}
 	for _, group := range document.Groups {
 		for field, target := range group.Refs {
@@ -375,6 +377,53 @@ func TestTheInventoryCurrencyAndStashVerbsReachTheirRoutesAsTools(t *testing.T) 
 	}
 }
 
+func TestTheGuardAndHiddenVerbsReachTheirRoutesAsTools(t *testing.T) {
+	want := map[string]struct {
+		method string
+		path   string
+		access string
+	}{
+		"campaign_guard_get":      {http.MethodGet, "/api/campaign/{campaign_id}/guard", mcp.AccessRead},
+		"campaign_guard_create":   {http.MethodPost, "/api/campaign/{campaign_id}/guard", mcp.AccessWrite},
+		"resource_hidden_get":     {http.MethodGet, "/api/resource/{resource_id}/hidden/{block}", mcp.AccessRead},
+		"resource_hidden_create":  {http.MethodPost, "/api/resource/{resource_id}/hidden", mcp.AccessWrite},
+		"resource_hidden_replace": {http.MethodPut, "/api/resource/{resource_id}/hidden/{block}", mcp.AccessWrite},
+		"resource_hidden_delete":  {http.MethodDelete, "/api/resource/{resource_id}/hidden/{block}", mcp.AccessDestructive},
+	}
+	seen := map[string]bool{}
+	var walk func(parents []string, resources []cli.Resource)
+	walk = func(parents []string, resources []cli.Resource) {
+		for _, resource := range resources {
+			path := append(append([]string{}, parents...), resource.Name)
+			for _, verb := range resource.Verbs {
+				name := strings.Join(append(append([]string{}, path...), verb.Name), "_")
+				expected, ok := want[name]
+				if !ok {
+					continue
+				}
+				seen[name] = true
+				if verb.Method != expected.method || verb.Paths[len(verb.Paths)-1] != expected.path || verb.Access != expected.access || verb.Example == "" || verb.Short == "" {
+					t.Fatalf("%s is %s %v %q with example %q", name, verb.Method, verb.Paths, verb.Access, verb.Example)
+				}
+			}
+			walk(path, resource.Children)
+		}
+	}
+	walk(nil, qubo.Resources())
+	tools := map[string]string{}
+	for _, operation := range qubo.Table().Operations() {
+		tools[operation.Name] = operation.Access
+	}
+	for name, expected := range want {
+		if !seen[name] {
+			t.Fatalf("the verb %s is missing", name)
+		}
+		if access, ok := tools[name]; !ok || access != expected.access {
+			t.Fatalf("the tool %s is served as %q", name, access)
+		}
+	}
+}
+
 func TestQuboAnswersItsLoginOnTheGrovePage(t *testing.T) {
 	cases := []struct {
 		page stream.LoginPage
@@ -434,4 +483,86 @@ func TestAPinThatStandsForAPageImportsWithThePage(t *testing.T) {
 		return
 	}
 	t.Fatalf("the map %s-map is not in the export", key)
+}
+
+func TestAnImportedGuardedBlockFindsItsPageByKeyAndItsGuardByName(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-guard-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Guarded","description":"","is_active":true,"player_ids":["` + player.String() + `"],"guards":[{"name":"Elders","description":"","user_ids":[]}]}}`
+	page := `{"group":"resource","key":"` + key + `-page","data":{"kind":"entries","user_id":"` + dungeonMaster.String() + `","name":"Moonfall","description":"","share_users":[],"share_campaigns":["` + key + `"],"fields":{"content":"{\"root\":[\"g1\"],\"blocks\":{\"g1\":{\"id\":\"g1\",\"kind\":\"guarded\",\"options\":{}}}}"}},"refs":{"owner_id":"` + key + `"}}`
+	hidden := `{"group":"hidden","key":"` + key + `-g1","data":{"user_id":"` + dungeonMaster.String() + `","block":"g1","guard":"Elders","content":{"root":[],"blocks":{}}},"refs":{"parent_id":"` + key + `-page"}}`
+	first := server.importLines(campaign, page, hidden)
+	if first.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, page, hidden)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	found := false
+	for _, line := range server.export(state.GroupHidden) {
+		if line.Key != key+"-g1" {
+			continue
+		}
+		found = true
+		if line.Refs["parent_id"] != key+"-page" || line.Data["guard"] != "Elders" {
+			t.Fatalf("the guarded block does not name its page by key and its guard by name: %v %v", line.Refs, line.Data["guard"])
+		}
+	}
+	if !found {
+		t.Fatalf("the guarded block %s-g1 is not in the export", key)
+	}
+	for _, line := range server.export(state.GroupResource) {
+		if line.Key == key+"-g1" {
+			t.Fatalf("the guarded row travels as a page")
+		}
+	}
+	carried := false
+	campaignID := ""
+	for _, line := range server.export(state.GroupCampaign) {
+		if line.Key != key {
+			continue
+		}
+		campaignID = line.ID
+		guards, _ := line.Data["guards"].([]any)
+		if first, _ := firstOf(guards).(map[string]any); first["name"] == "Elders" {
+			carried = true
+		}
+	}
+	if !carried {
+		t.Fatalf("the campaign record does not carry its guard")
+	}
+	asPlayer := requireStateServer(t, player)
+	for _, line := range asPlayer.export(state.GroupHidden) {
+		if line.Key == key+"-g1" {
+			t.Fatalf("a seated player without the guard exports the guarded block")
+		}
+	}
+	_, listed := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetCampaignGuards)
+	guards := make([]db.Guard, 0)
+	if err := json.Unmarshal(listed.Data, &guards); err != nil || len(guards) != 1 {
+		t.Fatalf("the imported campaign does not list its one guard: %s", string(listed.Data))
+	}
+	grantGuard(t, guards[0].ID.String(), player)
+	exported := false
+	for _, line := range asPlayer.export(state.GroupHidden) {
+		if line.Key == key+"-g1" {
+			exported = true
+		}
+	}
+	if !exported {
+		t.Fatalf("a holder of the guard does not export the guarded block")
+	}
+	for _, line := range asPlayer.export(state.GroupCampaign) {
+		if guards, _ := line.Data["guards"].([]any); line.Key == key && len(guards) > 0 {
+			t.Fatalf("a player's export of the campaign carries its guards")
+		}
+	}
+}
+
+func firstOf(list []any) any {
+	if len(list) == 0 {
+		return nil
+	}
+	return list[0]
 }

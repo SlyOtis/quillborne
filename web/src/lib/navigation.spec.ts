@@ -27,7 +27,7 @@ const browser = vi.hoisted(() => {
 
 vi.mock('sly-svelte-location-router', () => ({ resolvedRoute: writable({ path: '/main/monsters', segments: [], search: '' }) }))
 
-import { getRouteCrumbs, getSlug, putHash, putQuery, query } from './navigation'
+import { getQueryTerms, getRouteCrumbs, getSlug, putHash, putQuery, putQueryTerm, query } from './navigation'
 
 describe('the address', () => {
   it('replaces the entry for a search and pushes one for a layout, and the query store follows', () => {
@@ -64,6 +64,38 @@ describe('the address', () => {
   it('folds accents, marks and edges out of the slug', () => {
     expect(getSlug('  Élan & Rúnes: the Dragon!  ')).toBe('elan-runes-the-dragon')
     expect(getSlug('???')).toBe('')
+  })
+})
+
+describe('a tab narrowed by its short-hand terms', () => {
+  it('reads the chosen terms of its own key from the comma list, trimmed', () => {
+    const params = new URLSearchParams('actionTerm=Rare, Attack&spellTerm=Ritual')
+    expect(getQueryTerms(params, 'actionTerm')).toEqual(['Rare', 'Attack'])
+    expect(getQueryTerms(params, 'spellTerm')).toEqual(['Ritual'])
+  })
+
+  it('reads no term from a missing key or a list of empty entries', () => {
+    expect(getQueryTerms(new URLSearchParams('layout=tree'), 'featureTerm')).toEqual([])
+    expect(getQueryTerms(new URLSearchParams('featureTerm=,%20,'), 'featureTerm')).toEqual([])
+  })
+
+  it('adds a chosen term after the held ones and takes it out when chosen again, each as a new entry', () => {
+    history.replaceState(null, '', '/main/character/c-1?layout=tree')
+    const before = browser.entries.length
+    putQueryTerm('actionTerm', 'Rare')
+    putQueryTerm('actionTerm', 'Always prepared')
+    expect(browser.entries.at(-1)).toBe('/main/character/c-1?layout=tree&actionTerm=Rare%2CAlways+prepared')
+    expect(getQueryTerms(get(query), 'actionTerm')).toEqual(['Rare', 'Always prepared'])
+    putQueryTerm('actionTerm', 'Rare')
+    expect(browser.entries.at(-1)).toBe('/main/character/c-1?layout=tree&actionTerm=Always+prepared')
+    expect(browser.entries.length).toBe(before + 3)
+  })
+
+  it('clears the key from the address when its last term is taken out', () => {
+    history.replaceState(null, '', '/main/character/c-1?featureTerm=Passive&layout=tree')
+    putQueryTerm('featureTerm', 'Passive')
+    expect(browser.entries.at(-1)).toBe('/main/character/c-1?layout=tree')
+    expect(get(query).has('featureTerm')).toBe(false)
   })
 })
 

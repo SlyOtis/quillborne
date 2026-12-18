@@ -7,7 +7,9 @@
   import ChatItem from "./ChatItem.svelte";
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import Menu from "$components/ui/Menu.svelte";
+  import Section from "$components/ui/Section.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Stat from "$components/ui/Stat.svelte";
@@ -18,7 +20,7 @@
   import BaseDialog from "$components/BaseDialog.svelte";
   import { DICE_STYLES, DICE_THROWS, deleteRollView, getAuthor, getFormula, postTestThrow, putRollMode, ROLL_MODES, rollMode, rollHidden, rollTally, rollView, type DiceThrow, type RollMode } from "$lib/engine";
   import { chatOpen, uiStore } from "$lib/stores/ui.store";
-  import { currentCampaignId } from "$lib/stores/campaign.store";
+  import { chatCampaignId } from "$lib/stores/campaign.store";
   import { putQuery, query } from "$lib/navigation";
   import Switch from "$components/ui/Switch.svelte";
   import { availableThemes, getTheme } from "$lib/dialogs/theme";
@@ -64,7 +66,7 @@
   ])
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     encounters = []
     if (pane !== 'order' || !campaignId) return
     return getCampaignEncountersStream(campaignId, (found) => (encounters = found))
@@ -74,7 +76,7 @@
   let joiningAt = $state(10)
 
   function putEncounter(held: Encounter, changes: Partial<Encounter>) {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     if (!campaignId) return
     putCampaignEncounter(campaignId, held.id, changes)
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
@@ -144,16 +146,16 @@
   })
 
   $effect(() => {
-    const campaignId = $currentCampaignId
+    const campaignId = $chatCampaignId
     dmOf = null
     members = []
     rollHidden.set(false)
     if (!campaignId) return
     getCampaign(campaignId).then(async (campaign) => {
-      if ($currentCampaignId !== campaignId) return
+      if ($chatCampaignId !== campaignId) return
       dmOf = campaign?.dm_id ?? null
       const found = campaign ? await getProfiles([campaign.dm_id, ...campaign.player_ids]) : []
-      if ($currentCampaignId === campaignId) members = found.map((one) => ({ id: one.user_id, name: one.display_name || one.email || 'A player' }))
+      if ($chatCampaignId === campaignId) members = found.map((one) => ({ id: one.user_id, name: one.display_name || one.email || 'A player' }))
     })
   })
 
@@ -300,7 +302,7 @@
     stateError = undefined
     stateThinking = "Sending the image"
     try {
-      const campaignId = $currentCampaignId
+      const campaignId = $chatCampaignId
       const asset = await postFile(file, campaignId ? { kind: 'campaignFile', campaignId } : { kind: 'user' })
       postChatMessage('', `![${caption || file.name}](${asset.url})${caption ? `\n\n${caption}` : ''}`)
       chatInput = ''
@@ -319,7 +321,7 @@
             <PillTabs value={pane === 'rolls' ? '' : pane} options={tabs} name="chat" onchange={(next) => openPane(next as 'stats' | 'order')} />
             <span class="head-acts">
                 <IconBtn title="How rolls are shown" tone="ink" active={pane === 'rolls'} expanded={pane === 'rolls'} onclick={() => openPane('rolls')}>
-                    <Glyph name="settings" />
+                    <Glyph name={ACTION_GLYPHS.settings} />
                 </IconBtn>
                 <span class="chat-close"><IconBtn title="Close the chat" onclick={uiStore.toggleChat}><Glyph name="close" /></IconBtn></span>
             </span>
@@ -342,7 +344,7 @@
                                     <Glyph name="next" />
                                 </IconBtn>
                                 <IconBtn title="Clear the order" tone="bane" disabled={order.length === 0} onclick={() => putEncounter(fight, { combatants: [], turn: 0, round: 1, is_active: false })}>
-                                    <Glyph name="trash" />
+                                    <Glyph name={ACTION_GLYPHS.remove} />
                                 </IconBtn>
                             </span>
                         {/if}
@@ -353,9 +355,7 @@
                                 <b class="order-figure">{one.initiative}</b>
                                 <span class="order-name">{one.name}</span>
                                 {#if isDm}
-                                    <IconBtn title="Take {one.name} out of the order" tone="ink" onclick={() => deleteCombatant(fight, one.id)}>
-                                        <Glyph name="close" />
-                                    </IconBtn>
+                                    <Menu label="Actions for {one.name}" glyph="morevert" groups={[{ title: one.name, items: [{ value: 'remove', label: 'Take out of the order' }] }]} onpick={() => deleteCombatant(fight, one.id)} />
                                 {/if}
                             </li>
                         {/each}
@@ -369,18 +369,18 @@
                                 <input id="chat-order-initiative" type="number" bind:value={joiningAt} />
                             </Field>
                             <IconBtn title="Add to the order" tone="ink" disabled={!joining.trim()} onclick={() => postCombatant(fight)}>
-                                <Glyph name="plus" />
+                                <Glyph name={ACTION_GLYPHS.add} />
                             </IconBtn>
                         </form>
                     {/if}
                 {:else}
-                    <p class="order-none">{$currentCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
+                    <p class="order-none">{$chatCampaignId ? 'No fight is running at this table.' : 'Open a campaign to follow its fight.'}</p>
                 {/if}
             </div>
         {:else if pane === 'rolls'}
             <div class="pane pane-rolls" role="group" aria-label="How rolls are shown">
-                <section class="set-part" aria-labelledby="chat-set-rolls">
-                    <h3 class="pane-head" id="chat-set-rolls">Rolls</h3>
+                <Section title="Rolls">
+                    <div class="set-part">
                     {@render switchRow('Formula and dice', 'The formula and each die under a roll', $rollView.detail === 'full', (next) => rollView.update((view) => ({ ...view, detail: next ? 'full' : 'compact' })))}
                     {@render switchRow('Group actions', 'A run of rolls folds behind its latest', $rollView.grouped, (next) => rollView.update((view) => ({ ...view, grouped: next })))}
                     {@render switchRow('Dice from others', 'The rolls of the rest of the table', $rollView.others, (next) => rollView.update((view) => ({ ...view, others: next })))}
@@ -388,9 +388,10 @@
                     {@render switchRow('Times', 'When each roll and message came', $rollView.times, (next) => rollView.update((view) => ({ ...view, times: next })))}
                     {@render switchRow('Open on a new entry', 'The drawer opens when a roll or message arrives', $rollView.follow, (next) => rollView.update((view) => ({ ...view, follow: next })))}
                     {@render switchRow('Hidden entries', 'Show the entries kept hidden from the table', showHidden, (next) => (showHidden = next))}
-                </section>
-                <section class="set-part" aria-labelledby="chat-set-throw">
-                    <h3 class="pane-head" id="chat-set-throw">Rolling</h3>
+                    </div>
+                </Section>
+                <Section title="Rolling">
+                    <div class="set-part">
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Every d20</span><span class="set-hint">The way a d20 rolls unless the tray says otherwise</span></span>
                         <ToggleGroup label="Every d20">
@@ -414,9 +415,10 @@
                             </ToggleGroup>
                         </div>
                     {/if}
-                </section>
-                <section class="set-part" aria-labelledby="chat-set-dice">
-                    <h3 class="pane-head" id="chat-set-dice">Dice</h3>
+                    </div>
+                </Section>
+                <Section title="Dice">
+                    <div class="set-part">
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Dice style</span><span class="set-hint">{DICE_STYLES.find((one) => one.id === $rollView.dice)?.title}</span></span>
                         <ToggleGroup label="Dice style">
@@ -444,26 +446,29 @@
                             <Glyph name="dice" />
                         </IconBtn>
                     </div>
-                </section>
-                <section class="set-part" aria-labelledby="chat-set-table">
-                    <h3 class="pane-head" id="chat-set-table">Table</h3>
+                    </div>
+                </Section>
+                <Section title="Table">
+                    <div class="set-part">
                     {@render switchRow('Sound', 'Sounds on a roll and a hit', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
                     <button type="button" class="set-row set-open" onclick={() => postUIAction('openThemeDialog')}>
                         <span class="set-words"><span class="set-label">Theme</span><span class="set-hint">The colours of the whole app</span></span>
                         <span class="set-value">{themeName}<Glyph name="chevronright" /></span>
                     </button>
-                </section>
-                <section class="set-part" aria-labelledby="chat-set-keep">
-                    <h3 class="pane-head" id="chat-set-keep">On this device</h3>
+                    </div>
+                </Section>
+                <Section title="On this device">
+                    <div class="set-part">
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">Your history</span><span class="set-hint">The rolls and messages you wrote, here and at this table</span></span>
-                        <Button variant="danger" size="sm" onclick={() => deleteChatLog().catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))}>Clear</Button>
+                        <IconBtn title="Clear your history" tone="bane" onclick={() => deleteChatLog().catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
                     </div>
                     <div class="set-row">
                         <span class="set-words"><span class="set-label">These settings</span><span class="set-hint">Back to how the drawer started</span></span>
-                        <Button variant="ghost" size="sm" onclick={deleteRollView}>Reset</Button>
+                        <IconBtn title="Reset these settings" onclick={deleteRollView}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
                     </div>
-                </section>
+                    </div>
+                </Section>
             </div>
         {/if}
         <div class="scroll" bind:this={scroller}>
@@ -477,7 +482,7 @@
                         <ul class="run-items">
                             {#if $rollView.grouped && group.items.length > 1}
                                 <li class="earlier" data-earlier={open ? 0 : group.items.length - 1}>
-                                    <Button variant="plain" size="sm" onclick={() => putOpened(group.key)}>{open ? 'Show the latest only' : `${group.items.length - 1} earlier`}</Button>
+                                    <IconBtn title={open ? 'Show the latest only' : `Show ${group.items.length - 1} earlier`} tone="ink" expanded={open} count={open ? undefined : group.items.length - 1} onclick={() => putOpened(group.key)}><Glyph name={open ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} /></IconBtn>
                                 </li>
                             {/if}
                             {#each open ? group.items : group.items.slice(-1) as logItem}
@@ -559,22 +564,20 @@
                 <input id="chat-own-bonus" type="number" bind:value={ownBonus} />
             </Field>
         </div>
-        <div class="tray-roll">
-            <Button variant="primary" fill onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
-            <ToggleGroup label="Advantage or disadvantage, kept until changed">
-                {#each MODES as mode (mode.id)}
-                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                        <Glyph name={mode.glyph} />
-                    </IconBtn>
-                {/each}
-            </ToggleGroup>
-        </div>
-        {#if isDm}
-            <div class="tray-foot">
-                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
-            </div>
-        {/if}
     </div>
+    {#snippet actions()}
+        {#if isDm}
+            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
+        {/if}
+        <ToggleGroup label="Advantage or disadvantage, kept until changed">
+            {#each MODES as mode (mode.id)}
+                <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                    <Glyph name={mode.glyph} />
+                </IconBtn>
+            {/each}
+        </ToggleGroup>
+        <Button variant="primary" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+    {/snippet}
 </BaseDialog>
 
 <style>
@@ -727,7 +730,7 @@
         grid-area: 1 / 1 / 2 / 2;
         box-sizing: border-box;
         min-width: 0;
-        min-height: 2.375rem;
+        min-height: calc(2lh + var(--space-2) * 2);
         max-height: 7.5rem;
         margin: 0;
         padding: var(--space-2) 0;
@@ -818,31 +821,14 @@
     .pane-rolls {
         flex-direction: column;
         flex-wrap: nowrap;
-        gap: 0;
+        gap: var(--space-4);
         max-height: 55%;
-        padding-block: 0;
     }
 
     .set-part {
         display: flex;
         flex-direction: column;
         min-width: 0;
-        padding-block: var(--space-2);
-    }
-
-    .set-part + .set-part {
-        border-block-start: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-    }
-
-    .pane-head {
-        margin: 0 0 var(--space-1);
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-size: var(--text-xs);
-        font-weight: 500;
-        letter-spacing: var(--tracking-caps);
-        text-transform: uppercase;
-        color: var(--ink-faint);
     }
 
     .set-row {
@@ -1026,7 +1012,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-3);
-        padding: var(--space-2) var(--space-5) var(--space-5);
     }
 
     .tray-last {
@@ -1074,18 +1059,6 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
         align-items: end;
         gap: var(--space-2);
-    }
-
-    .tray-roll {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: stretch;
-        gap: var(--space-2);
-    }
-
-    .tray-foot {
-        display: flex;
-        justify-content: flex-start;
     }
 
     .status {

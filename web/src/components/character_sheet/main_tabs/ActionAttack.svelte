@@ -1,4 +1,27 @@
+<script lang="ts" module>
+  import type {CharacterAction as Act, CharacterSpell} from "$lib/character.types";
+  import type {RuleSystem} from "$lib/rules/spec.types";
+
+  export const ACTION_TYPES = {Action: 'Action', Bonus: 'Bonus action', Reaction: 'Reaction', Other: 'Other'} as const
+
+  /** The short-hand terms an attack is told by at its card's foot, the action type first: its type, at will, its range, its damage types, and to hit or the save. */
+  export function getAttackTerms(action: Act, spells: CharacterSpell[], system: RuleSystem | null | undefined): string[] {
+    const spell = action.spellId ? spells.find(one => one.id === action.spellId) : undefined
+    const save = action.save?.type ?? spell?.save
+    const far = Boolean(action.range && action.range.max > action.range.normal)
+    const reach = action.range ? (far ? `${action.range.normal}/${action.range.max} ft` : `${action.range.normal} ft`) : ''
+    return [
+      ACTION_TYPES[action.type],
+      action.atWill ? 'At will' : '',
+      reach,
+      ...new Set([...(action.damage ?? []), ...(action.alternate?.damage ?? [])].map(damage => damage.type).filter(Boolean)),
+      save ? `${system?.attributes.find(one => one.id === save)?.short ?? save.toUpperCase()} save` : 'To hit'
+    ].filter(Boolean)
+  }
+</script>
+
 <script lang="ts">
+  import { clock, getWhenTitle } from "$lib/dates";
   import type {CharacterAction, Damage} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
   import {
@@ -7,6 +30,7 @@
     getFeatLeft,
     getHeld,
     getSpellCasting,
+    getStatisticLines,
     getUseLine,
     isActionReady,
     postCast,
@@ -26,9 +50,10 @@
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
-  import Button from "$components/ui/Button.svelte";
-  import Chip from "$components/ui/Chip.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Term from "$components/ui/Term.svelte";
+  import {getQueryTerms, putQueryTerm, query} from "$lib/navigation";
+  import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
+  import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
   let {actions, now}: {
@@ -47,7 +72,8 @@
     id: string
     action: CharacterAction
     kind: string
-    range: string
+    glyph: GlyphName
+    terms: string[]
     notes: string
     toHit: number
     save?: {dc: number, word: string}
@@ -65,6 +91,8 @@
   const sign = (value: number) => `${value >= 0 ? '+' : ''}${value}`
   const renderDice = (damage: Damage) => `${damage.amount}d${damage.dice}${damage.bonus ? `${damage.bonus > 0 ? '+' : ''}${damage.bonus}` : ''}`
 
+  const chosen = $derived(getQueryTerms($query, 'actionTerm'))
+  let statted = $state<Record<string, boolean>>({})
   const held = $derived(getHeld($info, now))
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
 
@@ -78,8 +106,6 @@
     const spent = (system?.items?.categories?.find(one => one.id === spends)?.title ?? spends).toLowerCase()
     const ready = isActionReady(action, held)
     const save = action.save ?? (spell?.save ? {dc: casting?.saveDc ?? 0, type: spell.save} : undefined)
-    const far = Boolean(action.range && action.range.max > action.range.normal)
-    const reach = action.range ? (far ? `${action.range.normal} (${action.range.max})` : `${action.range.normal} ft.${weapon ? ' Reach' : ''}`) : ''
     const category = weapon && system?.items?.weaponCategories?.find(one => one.id === weapon.properties?.weapon)?.title
     const leveled = spell && spell.level > 0 ? spell : undefined
     const feat = leveled?.feature ? $feats.find(one => one.id === leveled.feature) : undefined
@@ -88,8 +114,9 @@
       id: action.name,
       action,
       kind: weapon ? `${action.description === 'Ranged attack' ? 'Ranged' : 'Melee'} Weapon` : spell ? 'Spell' : action.description ?? '',
-      range: reach,
-      notes: [...new Set((action.damage ?? []).map(damage => damage.type).filter(Boolean))].map(type => type.charAt(0).toUpperCase() + type.slice(1)).concat(action.properties ?? [], category ?? [], far && action.range ? `Range (${action.range.normal}/${action.range.max})` : '').filter(Boolean).join(', '),
+      glyph: weapon ? 'weapon' : spell ? 'sparkles' : 'bolt',
+      terms: getAttackTerms(action, $spells, system),
+      notes: [...(action.properties ?? []), category ?? ''].filter(Boolean).join(', '),
       toHit: casting && spell?.attack ? casting.attack : action.toHit ?? 0,
       save: save ? {dc: save.dc, word: system?.attributes.find(one => one.id === save.type)?.short ?? save.type.toUpperCase()} : undefined,
       hurts: [
@@ -110,7 +137,9 @@
         free: feat ? {title: feat.title, left: getFeatLeft($feats, feat)} : undefined
       }
     }
-  }).sort((a, b) => (b.counts?.last_used_at ?? '').localeCompare(a.counts?.last_used_at ?? '')))
+  }).filter(row => chosen.every(term => row.terms.includes(term))).sort((a, b) => (b.counts?.last_used_at ?? '').localeCompare(a.counts?.last_used_at ?? '')))
+
+  const putTerm = (term: string) => putQueryTerm('actionTerm', term)
 
   async function rollToHit(row: Attack) {
     window.dispatchEvent(new CustomEvent('playButtonClick'))
@@ -150,37 +179,6 @@
   }
 </script>
 
-{#snippet cell(key: string, row: Attack)}
-    {#if key === 'title'}
-        <span class="title" class:dry={row.dry}>
-            <span class="name" title={row.action.name}>{row.action.name}</span>
-            {#if row.needs}
-                <span class="sub need">Needs {row.needs}</span>
-            {:else if row.kind}
-                <span class="sub">{row.kind}</span>
-            {/if}
-            {#if row.action.atWill}<Chip still>At will</Chip>{/if}
-            {#if $superCrits.includes(row.action.name)}<Chip still on glyph="bolt">Super crit</Chip>{/if}
-        </span>
-    {:else if key === 'notes'}
-        {#if row.notes || row.leveled}
-            <span class="notes" class:dry={row.dry}>
-                {#if row.leveled}
-                    <Button variant="secondary" size="sm" disabled={row.dry || !row.leveled.slotLeft} title="Cast {row.leveled.title} with the lowest slot left" onclick={() => cast(row, false)}>
-                        Cast with a slot
-                    </Button>
-                    {#if row.leveled.free}
-                        <Button variant="ghost" size="sm" disabled={row.dry || row.leveled.free.left === 0} title="Cast {row.leveled.title} free from {row.leveled.free.title}" onclick={() => cast(row, true)}>
-                            Free from {row.leveled.free.title}, {row.leveled.free.left} left
-                        </Button>
-                    {/if}
-                {/if}
-                {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
-            </span>
-        {/if}
-    {/if}
-{/snippet}
-
 {#snippet used(row: Attack)}
     <IconBtn title={row.used ? `Take back ${row.action.name}` : `Mark ${row.action.name} used`} tone="ink" active={row.used} onclick={() => putActionUsed(row.action.name, !row.used)}>
         <Glyph name="check" />
@@ -191,54 +189,62 @@
     {#each rows as row (row.id)}
         <li class="dnd-attack dnd-frame dnd-frame-bracket" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
             <span class="dnd-attack-head">
-                {@render cell('title', row)}
-                {@render used(row)}
+                <span class="dnd-attack-glyph" title={row.kind}><Glyph name={row.glyph} /></span>
+                <span class="name" class:dry={row.dry} title={row.action.name}>{row.action.name}</span>
+                <span class="dnd-attack-acts">
+                    {#if !row.save}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}><Glyph name="bullseye" /></IconBtn>
+                    {/if}
+                    {#each row.hurts as hurt, at (at)}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}><Glyph name="droplet" /></IconBtn>
+                    {/each}
+                    {#if row.leveled}
+                        <IconBtn disabled={row.dry || !row.leveled.slotLeft} title="Cast {row.leveled.title} with the lowest slot left" onclick={() => cast(row, false)}><Glyph name="sparkles" /></IconBtn>
+                        {#if row.leveled.free}
+                            <IconBtn disabled={row.dry || row.leveled.free.left === 0} count={row.leveled.free.left} title="Cast {row.leveled.title} free from {row.leveled.free.title}, {row.leveled.free.left} left" onclick={() => cast(row, true)}><Glyph name="star" /></IconBtn>
+                        {/if}
+                    {/if}
+                    {#if row.hurts.length}
+                        <FrameBtn disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></FrameBtn>
+                    {/if}
+                    {@render used(row)}
+                </span>
             </span>
-            <span class="dnd-attack-figures">
+            <span class="dnd-attack-figure" class:dry={row.dry}>
                 {#if row.save}
-                    <span class="dnd-attack-figure"><b>DC {row.save.dc}</b><small>{row.save.word} save</small></span>
+                    <b>{row.save.dc}</b><small>DC, {row.save.word} save</small>
                 {:else}
-                    <span class="dnd-attack-figure"><b>{sign(row.toHit)}</b><small>to hit</small></span>
+                    <b>{sign(row.toHit)}</b><small>to hit</small>
                 {/if}
-                {#each row.hurts as hurt, at (at)}
-                    <span class="dnd-attack-figure"><b>{hurt.label}</b><small>{hurt.damage.type || 'damage'}</small></span>
-                {/each}
+                {#if $superCrits.includes(row.action.name)}<small class="dnd-attack-crit"><Glyph name="bolt" />Super crit</small>{/if}
             </span>
-            <span class="dnd-attack-acts">
-                {#if !row.save}
-                    <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}>Hit</Button>
-                {/if}
-                {#each row.hurts as hurt, at (at)}
-                    <Button variant="secondary" size="sm" disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}>{row.hurts.length > 1 ? hurt.label : 'Damage'}</Button>
-                {/each}
-                {#if row.hurts.length}
-                    <Button variant="primary" size="sm" disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}>Both</Button>
-                {/if}
+            {#if row.hurts.length}
+                <span class="dnd-attack-damage" class:dry={row.dry}>{row.hurts.map(hurt => hurt.title).join(' or ')}</span>
+            {/if}
+            {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
+            {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
+            <span class="dnd-attack-terms">
+                {#each row.terms as term, at (term)}{#if at > 0}<span class="dnd-attack-dot" aria-hidden="true"> · </span>{/if}<Term label={term} tone={at === 0 ? 'metal' : 'ink'} on={chosen.includes(term)} onclick={() => putTerm(term)} />{/each}
             </span>
-            {#if row.range}<span class="dnd-attack-range">{row.range}</span>{/if}
-            {@render cell('notes', row)}
-            {#if row.counts}<span class="dnd-attack-stamp">{getUseLine(row.counts)}</span>{/if}
+            {#if row.counts}
+                <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
+                <div class="dnd-unfold" class:dnd-unfold-open={statted[row.id] === true} inert={statted[row.id] !== true}>
+                    <dl class="dnd-facts">{#each getStatisticLines(row.counts, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+                </div>
+            {/if}
         </li>
     {/each}
 </ul>
 
 <style>
-    .title {
-        display: grid;
-        justify-items: start;
-        gap: var(--space-0);
-        min-width: 0;
-    }
-
     .name {
-        max-width: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
         font-weight: 600;
-        letter-spacing: var(--tracking-tight);
+        font-size: var(--text-md);
         color: var(--ink);
     }
 
@@ -247,22 +253,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-family: var(--font-body);
         font-size: var(--text-xs);
-        font-weight: 400;
         color: var(--ink-faint);
     }
 
     .need {
         color: var(--ember);
-    }
-
-    .notes {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-1);
-        min-width: 0;
     }
 
     .note {
@@ -272,12 +268,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
+        font-size: var(--text-sm);
+        color: var(--ink-dim);
     }
 
-    .dry,
-    .dry .name {
+    .dry {
         color: var(--ink-faint);
     }
 
@@ -293,9 +288,9 @@
     .dnd-attack {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3);
+        gap: var(--space-2);
         min-width: 0;
-        padding: var(--space-4) var(--space-5);
+        padding: var(--space-3) var(--space-4);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
         font-size: var(--text-sm);
@@ -312,24 +307,44 @@
 
     .dnd-attack-head {
         display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
+        align-items: center;
         gap: var(--space-2);
         min-width: 0;
+        min-block-size: 2.25rem;
     }
 
-    .dnd-attack-figures {
+    .dnd-attack-glyph {
         display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: var(--space-2) var(--space-5);
-        margin-block-start: auto;
-        padding-block-start: var(--space-1);
+        flex: none;
+        color: var(--metal);
+    }
+
+    .dnd-attack-acts {
+        display: flex;
+        flex: none;
+        align-items: center;
+        block-size: 2.25rem;
+    }
+
+    .dnd-attack-terms {
+        min-width: 0;
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        color: var(--ink-faint);
+    }
+
+    .dnd-attack-crit {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        color: var(--ember);
     }
 
     .dnd-attack-figure {
-        display: grid;
-        gap: var(--space-0);
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        margin-block-start: var(--space-1);
     }
 
     .dnd-attack-figure b {
@@ -343,27 +358,31 @@
     }
 
     .dnd-attack-figure small {
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
-        color: var(--ink-faint);
-    }
-
-    .dnd-attack-acts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1);
-    }
-
-    .dnd-attack-range {
-        font-family: var(--font-body);
-        font-size: var(--text-xs);
+        font-size: var(--text-sm);
         color: var(--ink-dim);
     }
 
+    .dnd-attack-damage {
+        min-width: 0;
+        font-size: var(--text-md);
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+
     .dnd-attack-stamp {
-        font-family: var(--font-body);
+        align-self: flex-end;
+        margin-block-start: auto;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
         font-size: var(--text-xs);
         color: var(--ink-faint);
-        text-align: end;
+        cursor: pointer;
+        transition: color var(--speed) var(--ease);
+    }
+
+    .dnd-attack-stamp:hover {
+        color: var(--ink);
     }
 </style>

@@ -8,9 +8,8 @@
   import { navigate } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
-  import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
@@ -143,9 +142,9 @@
 </script>
 
 {#snippet actions()}
-  <Button variant="primary" size="sm" onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" /> New spell
-  </Button>
+  <IconBtn title="Add a spell" onclick={() => navigate(`${HOME}/new`)}>
+    <Glyph name={ACTION_GLYPHS.add} />
+  </IconBtn>
 {/snippet}
 
 {#snippet center()}
@@ -241,12 +240,11 @@
       <div class="dnd-empty">
         <span class="dnd-empty-mark"><Ornament name="tome" tone="metal" /></span>
         <p class="tome-note">No spell is written here yet. Write one: keep it to yourself, give it to a table you run, or share it with every player.</p>
-        <Button variant="ghost" size="sm" onclick={() => navigate(`${HOME}/new`)}>New spell</Button>
       </div>
     {:else if shown.length === 0}
       <div class="dnd-empty">
         <p class="tome-note">No spell answers to these filters.</p>
-        <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
+        <IconBtn title="Reset all filters" onclick={reset}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
       </div>
     {:else}
       <Table

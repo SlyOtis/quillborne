@@ -3,7 +3,7 @@ export type { SamnaUser } from './generated_auth'
 
 import type * as generated from './generated'
 import type { Character as CharacterSheet } from '../character.types'
-import type { DateFormat, TimeFormat } from '../dates'
+import type { DateFormat, TimeFormat, TimeStyle } from '../dates'
 import type { ComponentState, InstalledComponent, Rulings, VehicleOverlay } from '../rules/vehicle.types'
 import type { MonsterStats } from '../rules/monster.types'
 import type { MapDocument } from '../nimap'
@@ -40,6 +40,7 @@ export interface UserPreferences {
   shortcuts?: Shortcut[]
   date_format?: DateFormat
   time_format?: TimeFormat
+  time_style?: TimeStyle
   fold_others?: boolean
 }
 

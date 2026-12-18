@@ -3,18 +3,18 @@ import * as api from './api'
 import type { Character as ApiCharacter, ChatEntry } from './api/types'
 import type {CharacterContext, CharacterStore, RollLog, RollLogItem, RollResult} from "./types";
 import {writable, get, type Unsubscriber, type Writable} from "svelte/store";
-import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
+import type {Character, CharacterAbility, CharacterAction, CharacterCurrency, CharacterHeld, CharacterInfo, CharacterPicture, CharacterSpell, CharacterTrinket, ConditionInfo, Damage, DefenceInfo, Feat, FeatOption, SpellcastingClass, SpellsInfo, Statistics} from "./character.types";
 import { addChangeLogEntry, ChangeActions, createStateSnapshot, type ChangeAction } from "./changelog";
 import { getResolvedCharacter } from "./rules/derive";
 import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getReplacedAttunement, getRestRecharges, getSheet, getSpentInventory, isConsumable } from "./rules/sheet";
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
-import { getDateTimeText } from "./dates";
+import { getWhenText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
-import { currentCampaignId } from "./stores/campaign.store";
+import { chatCampaignId } from "./stores/campaign.store";
 
 const rollStore = writable<RollLog>(JSON.parse(localStorage.getItem('roll_log') || '[]'))
 const sidebarStore = writable(JSON.parse(localStorage.getItem('sidebar') || 'true'))
@@ -507,7 +507,7 @@ export function writeRollLog(
 ) {
   const item: RollLogItem = {type, text, formula, roll, total, details, rolledAt: Date()}
   if (entry) putStatistics(entry, { roll: 1, damage: type === 'damage' ? total : 0, healing: type === 'heal' ? total : 0 })
-  const campaignId = get(currentCampaignId);
+  const campaignId = get(chatCampaignId);
 
   if (campaignId) {
     postCampaignChat(campaignId, asRollEntry(item))
@@ -769,20 +769,19 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
   };
 }
 
-/** The quiet line under an entry: when it was last used and how often, or that it is not used yet. */
-export function getUseLine(entry: Statistics): string {
+/** The quiet line under an entry: when it was last used, or that it is not used yet; the count sits in its detail. */
+export function getUseLine(entry: Statistics, now: Date = new Date()): string {
   if (!entry.last_used_at) return 'Not used yet';
-  const uses = entry.use_count ?? 0;
-  return [`Last used ${getDateTimeText(entry.last_used_at)}`, uses ? `${uses} ${uses === 1 ? 'use' : 'uses'}` : ''].filter(Boolean).join(' · ');
+  return `Last used ${getWhenText(entry.last_used_at, now)}`;
 }
 
-/** The statistics of an entry as the lines of its detail, each one it holds. */
-export function getStatisticLines(entry: Statistics): { label: string, value: string }[] {
-  const stamp = (at: string | undefined) => (at ? getDateTimeText(at) : '');
+/** The statistics of an entry as the lines of its detail, each one it holds; a line that is a moment carries it as `at`. */
+export function getStatisticLines(entry: Statistics, now: Date = new Date()): { label: string, value: string, at?: string }[] {
+  const stamp = (at: string | undefined) => (at ? getWhenText(at, now) : '');
   return [
-    { label: 'Added', value: stamp(entry.created_at) },
-    { label: 'Changed', value: stamp(entry.updated_at) },
-    { label: 'Last used', value: stamp(entry.last_used_at) },
+    { label: 'Added', value: stamp(entry.created_at), at: entry.created_at },
+    { label: 'Changed', value: stamp(entry.updated_at), at: entry.updated_at },
+    { label: 'Last used', value: stamp(entry.last_used_at), at: entry.last_used_at },
     { label: 'Uses', value: entry.use_count ? String(entry.use_count) : '' },
     { label: 'Presses', value: entry.click_count ? String(entry.click_count) : '' },
     { label: 'Rolls', value: entry.roll_count ? String(entry.roll_count) : '' },
@@ -792,8 +791,8 @@ export function getStatisticLines(entry: Statistics): { label: string, value: st
 }
 
 /** The quiet line under a prepared spell: when it was prepared, or nothing when it carries no date. */
-export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>): string {
-  return spell.prepared_at ? `Prepared ${getDateTimeText(spell.prepared_at)}` : '';
+export function getPreparedLine(spell: Pick<CharacterSpell, 'prepared_at'>, now: Date = new Date()): string {
+  return spell.prepared_at ? `Prepared ${getWhenText(spell.prepared_at, now)}` : '';
 }
 
 /** Counts what happened to an entry on the sheet on screen, outside the change log, so it goes out with the next sheet write. */
@@ -1952,11 +1951,11 @@ export async function postScrollRead(item: InventoryItem, spell: ItemSpell, reso
   return cast
 }
 
-/** Keeps the trinkets the character carries from the road, and forgets a rolled one that is gone. */
-export function putTrinkets(trinkets: string[]) {
+/** Keeps the trinkets the character carries from the road, marks the rolled one when one is named or clears it on null, and forgets a rolled one that is gone. */
+export function putTrinkets(trinkets: CharacterTrinket[], rolled?: number | null) {
   updateCharacterWithChangeLog(
     'info',
-    info => ({ ...info, trinkets, trinket: info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined }),
+    info => ({ ...info, trinkets, trinket: rolled === null ? undefined : rolled ?? (info.trinket !== undefined && info.trinket < trinkets.length ? info.trinket : undefined) }),
     ChangeActions.INVENTORY_CHANGE,
     'Changed the trinkets'
   )
@@ -1967,12 +1966,12 @@ export async function postTrinketRoll() {
   const trinkets = get(getCharacterStore().info).trinkets ?? []
   if (!trinkets.length) return
   const res = await rollDie(trinkets.length, 1)
-  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1]}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
+  writeRollLog('trinket', `Rolled a trinket: ${trinkets[res.sum - 1].name}`, `1d${trinkets.length}`, res.sum, res.sum, res.rolls.join(','))
   updateCharacterWithChangeLog(
     'info',
     info => ({ ...info, trinket: res.sum - 1 }),
     ChangeActions.INVENTORY_CHANGE,
-    `Rolled the trinket ${trinkets[res.sum - 1]}`
+    `Rolled the trinket ${trinkets[res.sum - 1].name}`
   )
 }
 

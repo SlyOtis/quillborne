@@ -108,7 +108,6 @@
   .content {
     display: flex;
     flex-direction: column;
-    padding: 0 var(--space-5) var(--space-4);
   }
 
   .set-part {

@@ -157,13 +157,12 @@
     <Field label="Amount" id="hit-point-amount">
       <input id="hit-point-amount" type="number" min="0" inputmode="numeric" placeholder="Amount" bind:value={amount} />
     </Field>
-    <div class="vitals-change-acts">
-      <Button variant="danger" fill onclick={damage}>Damage</Button>
-      <Button variant="secondary" fill onclick={heal}>Heal</Button>
-      <Button variant="secondary" fill onclick={temp}>Temp HP</Button>
-    </div>
-    <Button variant="plain" fill onclick={close}>Close</Button>
   </form>
+  {#snippet actions()}
+    <Button variant="secondary" onclick={heal}>Heal</Button>
+    <Button variant="secondary" onclick={temp}>Temp HP</Button>
+    <Button variant="danger" onclick={damage}>Damage</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -255,7 +254,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-5);
   }
 
   .vitals-change-now {
@@ -274,12 +272,6 @@
 
   .vitals-change-max {
     color: var(--ink-faint);
-  }
-
-  .vitals-change-acts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
   }
 
   .vitals-bar {
@@ -325,10 +317,6 @@
   @media (max-width: 40rem) {
     .vitals-inline {
       min-block-size: 2.75rem;
-    }
-
-    .vitals-change-acts {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

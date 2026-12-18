@@ -10,10 +10,10 @@
   } from '$lib/rules/vehicle'
   import type { ComponentDef, InstalledComponent, Issue, Layout, OverlayKey, VehicleSystem } from '$lib/rules/vehicle.types'
   import BaseDialog from '$components/BaseDialog.svelte'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import Section from '$components/ui/Section.svelte'
   import ComponentBrowser from './ComponentBrowser.svelte'
   import VehicleMap from './VehicleMap.svelte'
 
@@ -201,8 +201,8 @@
       <span class="vd-count">{changes.length} unsaved change{changes.length === 1 ? '' : 's'}</span>
     {/if}
     <span class="vd-run"></span>
-    <Button variant="ghost" size="sm" disabled={!steps.length} onclick={undo}>Undo</Button>
-    <Button variant="ghost" size="sm" disabled={!changes.length} onclick={revert}>Revert all</Button>
+    <IconBtn title="Undo the last change" disabled={!steps.length} onclick={undo}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
+    <IconBtn title="Revert all changes" disabled={!changes.length} onclick={revert}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
   </div>
 
   {#if error}
@@ -210,27 +210,28 @@
   {/if}
 
   <div class="vd-grid">
-    <aside class="vd-slots dnd-inset" aria-label="Deck layout slots">
-      <p class="dnd-label">{layout.name}</p>
-      <ul class="vd-slot-list">
-        {#each layout.slots as entry (entry.code)}
-          {@const held = ctx.components.find((row) => row.slot === entry.code)}
-          <li>
-            <button
-              type="button"
-              class="vd-slot"
-              class:vd-slot-on={held ? held.id === selected : entry.code === slotOn}
-              onclick={() => pickSlot(entry.code)}
-            >
-              <span class="vd-slot-code">{entry.code}</span>
-              <span class="vd-slot-body">
-                <span class="vd-slot-name" class:vd-slot-empty={!held}>{held ? (held.label ?? held.def.name) : 'Empty'}</span>
-                <span class="vd-slot-sub">{entry.acceptedTypes.join(', ')} · max {entry.maxSize ?? '—'}{held?.override ? ' · override' : ''}</span>
-              </span>
-            </button>
-          </li>
-        {/each}
-      </ul>
+    <aside class="vd-slots" aria-label="Deck layout slots">
+      <Section title={layout.name}>
+        <ul class="vd-slot-list">
+          {#each layout.slots as entry (entry.code)}
+            {@const held = ctx.components.find((row) => row.slot === entry.code)}
+            <li>
+              <button
+                type="button"
+                class="vd-slot"
+                class:vd-slot-on={held ? held.id === selected : entry.code === slotOn}
+                onclick={() => pickSlot(entry.code)}
+              >
+                <span class="vd-slot-code">{entry.code}</span>
+                <span class="vd-slot-body">
+                  <span class="vd-slot-name" class:vd-slot-empty={!held}>{held ? (held.label ?? held.def.name) : 'Empty'}</span>
+                  <span class="vd-slot-sub">{entry.acceptedTypes.join(', ')} · max {entry.maxSize ?? '—'}{held?.override ? ' · override' : ''}</span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </Section>
     </aside>
 
     <section class="vd-board" aria-label="Deck">
@@ -279,31 +280,30 @@
     </section>
 
     <aside class="vd-side">
-      <section class="vd-card dnd-inset" aria-label="Selection">
-        {#if chosen}
-          <h3 class="dnd-heading vd-title">{chosen.label ?? chosen.def.name}</h3>
-          <p class="vd-sub">{chosen.def.name}{slot ? ` · Slot ${slot.code}` : ''}</p>
-          <dl class="vd-chips">
-            {#each getComponentSummary(system, chosen.def, vehicle.rulings).slice(0, 6) as chip (chip.label)}
-              <div class="vd-chip"><dt>{chip.label}</dt><dd>{chip.value}</dd></div>
-            {/each}
-          </dl>
-          {#if chosen.override && chosen.overrideReason}
-            <p class="vd-warn">{chosen.overrideReason}</p>
-          {/if}
-          <div class="vd-acts">
-            <Button variant="primary" size="sm" onclick={() => (browsing = { slot: chosen.slot, replacing: chosen.id })}>Change component</Button>
-            <Button variant="danger" size="sm" onclick={() => remove(chosen.id)}>Remove</Button>
-          </div>
-          <Field id="vd-label" label="Label">
-            <input
-              id="vd-label"
-              type="text"
-              maxlength="80"
-              value={chosen.label ?? ''}
-              onchange={(event) => patch(chosen.id, { label: event.currentTarget.value.trim() || null })}
-            />
-          </Field>
+      {#if chosen}
+        <Section title={chosen.label ?? chosen.def.name} note={`${chosen.def.name}${slot ? ` · Slot ${slot.code}` : ''}`}>
+          {#snippet actions()}
+            <IconBtn title="Change this component" onclick={() => (browsing = { slot: chosen.slot, replacing: chosen.id })}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
+            <IconBtn title="Remove this component" tone="bane" onclick={() => remove(chosen.id)}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
+          {/snippet}
+          <div class="vd-card">
+            <dl class="vd-chips">
+              {#each getComponentSummary(system, chosen.def, vehicle.rulings).slice(0, 6) as chip (chip.label)}
+                <div class="vd-chip"><dt>{chip.label}</dt><dd>{chip.value}</dd></div>
+              {/each}
+            </dl>
+            {#if chosen.override && chosen.overrideReason}
+              <p class="vd-warn">{chosen.overrideReason}</p>
+            {/if}
+            <Field id="vd-label" label="Label">
+              <input
+                id="vd-label"
+                type="text"
+                maxlength="80"
+                value={chosen.label ?? ''}
+                onchange={(event) => patch(chosen.id, { label: event.currentTarget.value.trim() || null })}
+              />
+            </Field>
             <div class="vd-rotate">
               <span class="dnd-label">Rotation {chosen.rotation ?? slot?.rotation ?? 0}°</span>
               <IconBtn title="Rotate left" onclick={() => patch(chosen.id, { rotation: ((chosen.rotation ?? slot?.rotation ?? 0) + 315) % 360 })}>
@@ -313,46 +313,53 @@
                 <Glyph name="forward" />
               </IconBtn>
               {#if chosen.x != null || chosen.rotation != null}
-                <Button variant="ghost" size="sm" onclick={() => patch(chosen.id, { x: null, y: null, rotation: null })}>Reset</Button>
+                <IconBtn title="Reset the position and rotation" onclick={() => patch(chosen.id, { x: null, y: null, rotation: null })}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
               {/if}
             </div>
-          {#if chosen.def.category === 'hull'}
-            <p class="vd-sub">A hull is installed or removed only in a dry dock (p. 15).</p>
-          {/if}
-        {:else if slot}
-          <h3 class="dnd-heading vd-title">Slot {slot.code}</h3>
-          <p class="vd-sub">{slot.label}: {slot.acceptedTypes.join(', ')} up to {slot.maxSize ?? 'any size'}.</p>
-          {#if slot.notes}<p class="vd-sub">{slot.notes}</p>{/if}
-          <Button variant="primary" size="sm" onclick={() => (browsing = { slot: slot.code, replacing: null })}>Add component</Button>
-        {:else}
-          <p class="dnd-empty">Choose a component or an empty slot on the deck or in the list.</p>
-        {/if}
-      </section>
+            {#if chosen.def.category === 'hull'}
+              <p class="vd-sub">A hull is installed or removed only in a dry dock (p. 15).</p>
+            {/if}
+          </div>
+        </Section>
+      {:else if slot}
+        <Section title="Slot {slot.code}">
+          {#snippet actions()}
+            <IconBtn title="Add a component to slot {slot.code}" onclick={() => (browsing = { slot: slot.code, replacing: null })}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+          {/snippet}
+          <div class="vd-card">
+            <p class="vd-sub">{slot.label}: {slot.acceptedTypes.join(', ')} up to {slot.maxSize ?? 'any size'}.</p>
+            {#if slot.notes}<p class="vd-sub">{slot.notes}</p>{/if}
+          </div>
+        </Section>
+      {:else}
+        <p class="dnd-empty">Choose a component or an empty slot on the deck or in the list.</p>
+      {/if}
 
-      <section class="vd-card dnd-inset" aria-label="Review and save">
-        <h3 class="dnd-label vd-head">Review and save</h3>
-        {#if changes.length}
-          <ul class="vd-changes">
-            {#each changes as row, index (index)}
-              <li><span class="vd-kind vd-kind-{row.kind}">{row.kind}</span> {row.text}</li>
-            {/each}
-          </ul>
-        {:else}
-          <p class="vd-sub">No unsaved changes.</p>
-        {/if}
-        {#each issues as issue, index (index)}
-          <p class={issue.severity === 'error' ? 'vd-bad' : 'vd-warn'}>{issue.message}</p>
-        {/each}
-        <Field id="vd-note" label="What changed">
-          <input id="vd-note" type="text" maxlength="200" placeholder="Upgraded the port battery" bind:value={note} />
-        </Field>
-        <div class="vd-acts">
-          <Button variant="primary" size="sm" loading={busy} disabled={!canSave} onclick={save}>Save the design</Button>
+      <Section title="Review and save">
+        {#snippet actions()}
+          <IconBtn title="Save the design" disabled={busy || !canSave} onclick={save}><Glyph name={ACTION_GLYPHS.save} /></IconBtn>
+        {/snippet}
+        <div class="vd-card">
+          {#if changes.length}
+            <ul class="vd-changes">
+              {#each changes as row, index (index)}
+                <li><span class="vd-kind vd-kind-{row.kind}">{row.kind}</span> {row.text}</li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="vd-sub">No unsaved changes.</p>
+          {/if}
+          {#each issues as issue, index (index)}
+            <p class={issue.severity === 'error' ? 'vd-bad' : 'vd-warn'}>{issue.message}</p>
+          {/each}
+          <Field id="vd-note" label="What changed">
+            <input id="vd-note" type="text" maxlength="200" placeholder="Upgraded the port battery" bind:value={note} />
+          </Field>
+          {#if blocking.length}
+            <p class="vd-bad">Resolve the compatibility errors before saving.</p>
+          {/if}
         </div>
-        {#if blocking.length}
-          <p class="vd-bad">Resolve the compatibility errors before saving.</p>
-        {/if}
-      </section>
+      </Section>
     </aside>
   </div>
 </div>
@@ -426,7 +433,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-3);
     min-width: 0;
   }
 
@@ -572,17 +578,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4);
-  }
-
-  .vd-title {
-    margin: 0;
-    font-size: var(--text-lg);
-  }
-
-  .vd-head {
-    margin: 0;
-    color: var(--metal-bright);
   }
 
   .vd-sub {
@@ -621,13 +616,6 @@
     margin: 0;
     font-family: var(--font-figures);
     font-size: var(--text-sm);
-  }
-
-  .vd-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    block-size: auto;
   }
 
   .vd-rotate {
@@ -680,10 +668,6 @@
     gap: var(--space-2);
     padding-block: var(--space-2);
     border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-
-  .vd-browse {
-    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 
   @container page (max-width: 1200px) {

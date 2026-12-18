@@ -95,6 +95,7 @@
     .sense {
         display: flex;
         min-width: 0;
+        background: var(--rule-fade) bottom / 100% var(--border-hair) no-repeat;
     }
 
     .sense-roll {

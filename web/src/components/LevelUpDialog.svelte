@@ -9,6 +9,9 @@
   import type { RuleSystem } from '$lib/rules/spec.types';
   import BaseDialog from './BaseDialog.svelte';
   import Button from '$components/ui/Button.svelte';
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte';
+  import IconBtn from '$components/ui/IconBtn.svelte';
+  import Section from '$components/ui/Section.svelte';
   import Stat from '$components/ui/Stat.svelte';
 
   let { isOpen = $bindable(false), levelUpData = $bindable(), onComplete }: {
@@ -134,10 +137,7 @@
       </section>
 
       {#if levelUpData.spellSlotChanges}
-        <section class="ward">
-          <h3 class="ward-title">
-            Spell slots at level {levelUpData.level}
-          </h3>
+        <Section title="Spell slots at level {levelUpData.level}">
           <div class="slots">
             {#each Object.entries(levelUpData.spellSlotChanges) as [level, slots]}
               <div class="slot">
@@ -146,14 +146,11 @@
               </div>
             {/each}
           </div>
-        </section>
+        </Section>
       {/if}
 
       {#if levelUpData.newFeatures.length > 0}
-        <section class="ward ward-boon">
-          <h3 class="ward-title">
-            New features
-          </h3>
+        <Section title="New features">
           <ul class="boons">
             {#each levelUpData.newFeatures as feature}
               <li class="boon">
@@ -162,44 +159,37 @@
               </li>
             {/each}
           </ul>
-        </section>
+        </Section>
       {/if}
 
       {#if levelUpData.choices.length > 0}
-        <section class="ward">
-          <h3 class="ward-title">
-            Choices
-          </h3>
+        <Section title="Choices">
+          <div class="ward">
+            {#each levelUpData.choices as choice, index}
+              <div class="choice">
+                <div class="choice-head">
+                  <h4 class="choice-title">{choice.title}</h4>
+                  <span class="choice-count">{(picks[index] ?? []).length} / {choice.maxSelections}</span>
+                  <IconBtn title="Clear the picks" disabled={(picks[index] ?? []).length === 0} onclick={() => deletePicks(index)}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
+                </div>
+                <p class="choice-note">{choice.description}</p>
 
-          {#each levelUpData.choices as choice, index}
-            <div class="choice">
-              <div class="choice-head">
-                <h4 class="choice-title">{choice.title}</h4>
-                <span class="choice-count">{(picks[index] ?? []).length} / {choice.maxSelections}</span>
+                <div class="raise">
+                  {#each choice.options as id (id)}
+                    <Stat
+                      label={getTitle(id)}
+                      value={getScore(id) + getCount(index, id)}
+                      score={getCount(index, id) > 0 ? `+${getCount(index, id)}` : undefined}
+                      lit={getCount(index, id) > 0}
+                      title="Raise {getTitle(id)} by one"
+                      onclick={() => postPick(index, id)}
+                    />
+                  {/each}
+                </div>
               </div>
-              <p class="choice-note">{choice.description}</p>
-
-              <div class="raise">
-                {#each choice.options as id (id)}
-                  <Stat
-                    label={getTitle(id)}
-                    value={getScore(id) + getCount(index, id)}
-                    score={getCount(index, id) > 0 ? `+${getCount(index, id)}` : undefined}
-                    lit={getCount(index, id) > 0}
-                    title="Raise {getTitle(id)} by one"
-                    onclick={() => postPick(index, id)}
-                  />
-                {/each}
-              </div>
-
-              <div class="choice-acts">
-                <Button variant="ghost" size="sm" disabled={(picks[index] ?? []).length === 0} onclick={() => deletePicks(index)}>
-                  Clear
-                </Button>
-              </div>
-            </div>
-          {/each}
-        </section>
+            {/each}
+          </div>
+        </Section>
       {/if}
 
       {#if errors.length > 0}
@@ -212,12 +202,10 @@
           </ul>
         </section>
       {/if}
-
-      <footer class="actions">
-        <Button variant="ghost" onclick={closeDialog}>Cancel</Button>
-        <Button variant="primary" disabled={!levelled} onclick={confirmLevelUp}>Level up</Button>
-      </footer>
     </div>
+    {#snippet actions()}
+      <Button variant="primary" disabled={!levelled} onclick={confirmLevelUp}>Level up</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -226,7 +214,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-5);
   }
 
   .gains {
@@ -364,12 +351,13 @@
 
   .choice-head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-3);
   }
 
   .choice-title {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: var(--text-md);
     font-weight: 600;
@@ -396,11 +384,6 @@
     gap: var(--space-2);
   }
 
-  .choice-acts {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .banes {
     margin: 0;
     padding-inline-start: var(--space-5);
@@ -408,18 +391,7 @@
     color: var(--ink);
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    justify-content: flex-end;
-  }
-
   @media (max-width: 40rem) {
-    .ledger {
-      padding: var(--space-4);
-    }
-
     .raise {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

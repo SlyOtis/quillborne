@@ -95,6 +95,7 @@
 
   let {
     isOpen = $bindable(false),
+    mode = 'share',
     claims = [],
     selectedClaims = [],
     people = [],
@@ -129,7 +130,6 @@
     emailLabel = 'Email',
     roleLabel = 'Role',
     confirmLabel = 'Give access',
-    cancelLabel = 'Cancel',
     loading = false,
     busy = false,
     error = null,
@@ -138,6 +138,8 @@
   }: {
     /** Whether the dialog is showing. */
     isOpen: boolean
+    /** What the dialog is for: share gives claims to people, guard only makes a claim and shares nothing. */
+    mode?: 'share' | 'guard'
     /** Claims the dialog lists and picks from, as chips and in the one claims tree, each with its access on the object and its holders when the object holds it. */
     claims?: AccessClaim[]
     /** Claims chosen when the dialog opens. */
@@ -206,8 +208,6 @@
     roleLabel?: string
     /** Label of the confirming button. */
     confirmLabel?: string
-    /** Label of the dismissing button. */
-    cancelLabel?: string
     /** Draws the loading line in the claims list and the people table in place of their rows. */
     loading?: boolean
     /** Blocks both buttons while the host writes the grant. */
@@ -512,6 +512,7 @@
 
     <p class="access-lede">{description}</p>
 
+    {#if mode === 'share'}
     <section class="access-part">
       <div class="access-head">
         <Picker
@@ -563,6 +564,7 @@
         </div>
       </div>
     </section>
+    {/if}
 
     {#if peopled}
       <section class="access-part">
@@ -604,19 +606,17 @@
         {@render children()}
       </section>
     {/if}
-
-    <footer class="access-foot">
-      <Button variant="ghost" disabled={busy} onclick={() => (isOpen = false)}>{cancelLabel}</Button>
-      <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
-    </footer>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
   .access {
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-5);
   }
 
   .access-lede {
@@ -761,13 +761,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  .access-foot {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
   }
 
   .access-alarm {

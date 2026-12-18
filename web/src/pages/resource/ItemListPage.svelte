@@ -7,7 +7,7 @@
   import Card from '$components/ui/Card.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
@@ -133,8 +133,8 @@
       {/snippet}
     </ItemFilters>
     {#if isDm}
-      <Button variant="secondary" size="sm" title="Hand an item to a character at the table" onclick={() => openLoot(false)}>Give loot</Button>
-      <Button variant="secondary" size="sm" title="Split coin among the characters at the table" onclick={() => openLoot(true)}>Share coin</Button>
+      <IconBtn title="Give loot to a character at the table" onclick={() => openLoot(false)}><Glyph name={ACTION_GLYPHS.give} /></IconBtn>
+      <IconBtn title="Split coin among the characters at the table" onclick={() => openLoot(true)}><Glyph name={ACTION_GLYPHS.split} /></IconBtn>
     {/if}
   {/snippet}
 
@@ -178,15 +178,12 @@
         {/each}
       </div>
     {/if}
-    <div class="loot-foot">
-      <span class="loot-note" role="status">{told}</span>
-      <Button variant="secondary" size="sm" onclick={() => (giving = false)}>Done</Button>
-    </div>
+    <span class="loot-note" role="status">{told}</span>
   </div>
 </BaseDialog>
 
 <BaseDialog bind:isOpen={sharing} title="Share coin" width="min(36rem, 94vw)">
-  <form class="loot" onsubmit={(event) => { event.preventDefault(); void share() }}>
+  <form id="loot-share" class="loot" onsubmit={(event) => { event.preventDefault(); void share() }}>
     <span class="loot-coins">
       {#each system?.coins ?? [] as coin (coin.id)}
         <Field label={coin.id} id="share-{coin.id}">
@@ -202,11 +199,12 @@
         </Field>
       {/each}
     </span>
-    <div class="loot-foot">
-      <span class="loot-note" role="status">{told}</span>
-      <Button type="submit" size="sm" loading={busy} disabled={busy || party.length === 0}>Split among {party.length} characters</Button>
-    </div>
+    <span class="loot-note" role="status">{told}</span>
   </form>
+
+  {#snippet actions()}
+    <Button size="sm" type="submit" form="loot-share" loading={busy} disabled={busy || party.length === 0}>Split among {party.length} characters</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -214,7 +212,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 
   .loot-list {
@@ -231,19 +228,6 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-2);
-  }
-
-  .loot-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-  }
-
-  .loot-foot > .loot-note {
-    flex: 1;
-    min-width: 0;
   }
 
   .loot-note {

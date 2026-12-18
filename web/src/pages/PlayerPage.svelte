@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAssets, getCharacters, getProfiles, getSpells, postFile, putProfile } from '$lib/api'
+  import { getAssets, getCampaignPicture, getCharacters, getProfiles, getSpells, postFile, putProfile } from '$lib/api'
   import type { Character, Profile, Spell } from '$lib/api/types'
   import { ACCESS_OWNER, ACCESS_WRITE } from '$lib/api/generated_auth'
   import { onDestroy, tick } from 'svelte'
@@ -46,6 +46,18 @@
   const runs = $derived($userCampaigns.filter((one) => one.dm_id === playerId))
   const plays = $derived($userCampaigns.filter((one) => one.player_ids.includes(playerId)))
   const campaigns = $derived([...runs, ...plays.filter((one) => !runs.includes(one))])
+  let pictures = $state<Record<string, string>>({})
+
+  $effect(() => {
+    const held = campaigns
+    let live = true
+    void Promise.all(held.map(async (one) => [one.id, await getCampaignPicture(one.id)] as const)).then((pairs) => {
+      if (live) pictures = Object.fromEntries(pairs)
+    })
+    return () => {
+      live = false
+    }
+  })
   const writable = $derived(Boolean((profile?.access?.access ?? 0) & (ACCESS_WRITE | ACCESS_OWNER)))
   const tab = $derived(writable && $query.get('tab') === 'settings' ? 'settings' : 'content')
   const rolls = $derived(getRollStats($chatStore, name))
@@ -286,7 +298,7 @@
         {:else}
           <div class="player-rows">
             {#each campaigns as one (one.id)}
-              <Card title={one.name} sub={one.dm_id === playerId ? 'Dungeon master' : 'Player'} tone="verdigris" onclick={() => navigate(`/main/campaign/${one.id}`)} />
+              <Card title={one.name} sub={one.dm_id === playerId ? 'Dungeon master' : 'Player'} image={pictures[one.id] || undefined} map tone="verdigris" onclick={() => navigate(`/main/campaign/${one.id}`)} />
             {/each}
           </div>
         {/if}

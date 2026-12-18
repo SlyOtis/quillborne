@@ -184,7 +184,7 @@
     padding: 0 var(--space-1) 0 var(--space-3);
     background: var(--ground-veil);
     border: none;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-md);
     color: var(--ink);
     transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
   }
@@ -194,7 +194,7 @@
   }
 
   .dnd-searchinput:focus-within {
-    box-shadow: var(--focus-ring);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-searchinput-tagged {

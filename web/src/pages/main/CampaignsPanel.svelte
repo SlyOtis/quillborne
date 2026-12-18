@@ -62,6 +62,7 @@
       <Card
         title={entry.name}
         image={pictures[entry.id]}
+        map
         sub="Campaign started {getDateText(entry.created_at)}"
         tone="verdigris"
         members={getMembers(entry)}

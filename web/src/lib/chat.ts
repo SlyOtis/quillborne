@@ -7,10 +7,10 @@ import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeR
 import type {Character} from "./character.types";
 import { ChangeActions, undoLastChange, redoLastChange } from "./changelog";
 import { userDetails, userProfile } from "./stores/auth.store";
-import { currentCampaignId } from "./stores/campaign.store";
+import { chatCampaignId, currentCampaignId } from "./stores/campaign.store";
 import { currentCharacterId } from "./stores/character.store";
 import { getExpressionValue } from "./rules/expression";
-import { getDateTimeText } from "./dates";
+import { getWhenText } from "./dates";
 import type { ResolvedCharacter } from "./rules/spec.types";
 import { getItemLine, getItemRoom, type Item } from "./resources";
 
@@ -193,7 +193,7 @@ function postCampaignScope(): Unsubscriber {
 export async function deleteChatLog() {
   replicateStore.set([]);
   deleteRollLog();
-  const campaignId = get(currentCampaignId);
+  const campaignId = get(chatCampaignId);
   const me = getAuthor().author_id;
   if (!campaignId || !me) return;
   const entries = await getCampaignChat(campaignId);
@@ -231,7 +231,7 @@ export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: U
     render();
   });
 
-  const unsubscribeScope = currentCampaignId.subscribe(campaignId => {
+  const unsubscribeScope = chatCampaignId.subscribe(campaignId => {
     if (campaignId === scope) return;
 
     unsubscribeShared?.();
@@ -601,7 +601,7 @@ export async function detectAction(query: string, modelId?: string) {
     return await aiLevelUp({ explanation: 'Direct level up command', sources: [], func: 'levelUp', args: {} });
   }
 
-  if (!command && get(currentCampaignId) && !query.trim().startsWith('/')) {
+  if (!command && get(chatCampaignId) && !query.trim().startsWith('/')) {
     postChatMessage(query.trim());
     return;
   }
@@ -2430,7 +2430,7 @@ async function aiUndoLastChange(action: AiAction) {
         query: 'Undo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
+        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
         hidden: false
       }]));
     } else {
@@ -2463,7 +2463,7 @@ async function aiRedoLastChange(action: AiAction) {
         query: 'Redo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
+        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
         hidden: false
       }]));
     } else {

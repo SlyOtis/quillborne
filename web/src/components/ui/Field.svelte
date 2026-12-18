@@ -231,6 +231,7 @@
   .dnd-field :global(input:focus),
   .dnd-field :global(textarea:focus) {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 </style>

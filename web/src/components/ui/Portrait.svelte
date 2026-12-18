@@ -7,7 +7,8 @@
     alt,
     frame = 'arch',
     size = 'md',
-    initial
+    initial,
+    map = false
   }: {
     /** The picture to show. A hosted address, a file: record or a local: reference. */
     src?: string
@@ -19,6 +20,8 @@
     size?: 'sm' | 'md' | 'lg' | 'fill'
     /** The letter drawn when there is no picture. */
     initial?: string
+    /** Draws the contour map behind the letter when there is no picture, the mark of a campaign without a banner. */
+    map?: boolean
   } = $props()
 
   const picture = $derived(src && !isDeadFile(src) ? src : '')
@@ -44,7 +47,7 @@
 </script>
 
 <span class="dnd-portrait dnd-portrait-{size} dnd-portrait-{frame}">
-  <span class="dnd-portrait-glass" style:--portrait-mask={CUTS[frame].mask} style:--portrait-radius={CUTS[frame].radius}>
+  <span class="dnd-portrait-glass" class:dnd-map={map && !picture} class:dnd-map-full={map && !picture} style:--portrait-mask={CUTS[frame].mask} style:--portrait-radius={CUTS[frame].radius}>
     {#if picture}
       <StoredImage src={picture} {alt} />
     {:else}

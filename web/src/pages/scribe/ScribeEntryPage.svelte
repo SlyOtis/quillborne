@@ -3,7 +3,7 @@
   import { getAssets, getAssetTab, postFile } from '$lib/api'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader } from '@nimling/marblocks/svelte'
-  import { createPoll, slashCommands } from '$lib/blocks'
+  import { createPoll, getGuardedBlock, slashCommands } from '$lib/blocks'
   import { putOne, type Resource } from '$lib/resources'
   import { postNotice } from '$lib/stores/ui.store'
   import MediaDialog from '$components/MediaDialog.svelte'
@@ -73,9 +73,10 @@
           requestMedia={getMedia}
           uploadFile={postMedia}
           openAsset={getAssetTab}
+          resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)}
         />
       {:else}
-        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} />
+        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)} />
       {/if}
     {/key}
   {/if}
@@ -98,10 +99,6 @@
   .scribe-page {
     min-width: 0;
     padding: var(--space-3) var(--space-6) var(--space-6);
-  }
-
-  .scribe-page :global(.mar-block-editor-readonly .mar-block-surface) {
-    padding-inline: var(--mar-block-inset, 3rem);
   }
 
   .scribe-page :global(.mar-block-editor-readonly .mar-block-edit-block:not(table, tr, td, th, .mar-cb)) {

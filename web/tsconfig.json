@@ -21,7 +21,9 @@
       "$character-sheet/*": ["./src/components/character_sheet/*"],
       "$dialogs/*": ["./src/components/dialogs/*"],
       "$chat/*": ["./src/components/chat/*"],
-      "$pages/*": ["./src/pages/*"]
+      "$pages/*": ["./src/pages/*"],
+      "svelte": ["./node_modules/svelte"],
+      "svelte/*": ["./node_modules/svelte/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]

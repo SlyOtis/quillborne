@@ -292,20 +292,17 @@
       <Row title={campaign.name} mark={holding[campaign.id] ? 'In it' : 'Add'} on={holding[campaign.id]} onclick={() => bind(campaign)} />
     {/each}
     <p class="beast-note" role="status">{added}</p>
-    <div class="beast-doom-acts">
-      <Button variant="secondary" size="sm" onclick={() => (choosing = false)}>Done</Button>
-    </div>
   </div>
 </BaseDialog>
 
 <BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" width="32rem">
   <div class="beast-doom">
     <p class="beast-note">The monster leaves the bestiary for good, for everyone who could read it.</p>
-    <div class="beast-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -392,13 +389,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-5);
-  }
-
-  .beast-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   @container page (max-width: 860px) {
