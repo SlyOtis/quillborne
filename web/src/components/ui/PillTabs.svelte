@@ -71,6 +71,7 @@
 
 <style>
   .dnd-pilltabs {
+    font-size: 0.875rem;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: max-content;

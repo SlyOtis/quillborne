@@ -244,7 +244,6 @@
   --mar-text-2xs: var(--text-xs);
   --mar-text-xs: var(--text-xs);
   --mar-text-sm: var(--text-sm);
-  --mar-text-base: var(--text-md);
   --mar-font-sans: var(--font-prose);
   --mar-font-serif: var(--font-display);
   --mar-font-mono: var(--font-mono);

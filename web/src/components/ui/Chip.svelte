@@ -81,7 +81,7 @@
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     font-family: var(--font-body);
-    font-size: var(--text-xs);
+    font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.45;
     white-space: nowrap;
@@ -115,12 +115,14 @@
   }
 
   .dnd-chip-word {
+    font-size: var(--text-xs);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .dnd-chip-glyph {
+    font-size: var(--text-xs);
     display: flex;
     flex: none;
     color: var(--metal);
@@ -167,6 +169,7 @@
   }
 
   .dnd-chip > :global(.dnd-iconbtn) {
+    font-size: var(--text-xs);
     block-size: 1lh;
   }
 

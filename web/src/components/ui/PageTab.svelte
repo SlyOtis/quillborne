@@ -116,6 +116,7 @@
 
 <style>
   .dnd-pagetab {
+    font-size: 0.875rem;
     container-type: inline-size;
     display: flex;
     align-items: center;

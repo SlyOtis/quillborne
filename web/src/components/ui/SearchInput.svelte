@@ -173,6 +173,7 @@
 
 <style>
   .dnd-searchinput {
+    font-size: 0.875rem;
     position: relative;
     display: flex;
     flex-wrap: wrap;

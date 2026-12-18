@@ -35,11 +35,12 @@
     align-self: center;
     block-size: 2.25rem;
     min-width: 0;
-    font-size: var(--text-sm);
+    font-size: 0.875rem;
   }
 
   .dnd-togglegroup-acts,
   .dnd-togglegroup-toggle {
+    font-size: var(--text-sm);
     display: flex;
     align-items: center;
     min-width: 0;

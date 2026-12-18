@@ -276,6 +276,7 @@
 
 <style>
   .dnd-dropdown {
+    font-size: 0.875rem;
     --dropdown-row: 1.75em;
     position: relative;
     display: inline-flex;

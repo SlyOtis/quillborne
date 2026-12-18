@@ -132,6 +132,7 @@
   }
 
   .dnd-menu-panel {
+    font-size: 0.875rem;
     position: fixed;
     inset: auto;
     left: auto;

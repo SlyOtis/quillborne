@@ -67,6 +67,7 @@
 
 <style>
   .dnd-field {
+    font-size: 0.875rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
