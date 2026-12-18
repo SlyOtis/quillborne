@@ -969,9 +969,9 @@ import Toast from '$components/ui/Toast.svelte'
     container: page / inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
+    gap: var(--space-4);
     min-width: 0;
-    padding: clamp(var(--space-4), 3cqi, var(--space-6)) var(--shell-hold-pad) var(--space-8);
+    padding: clamp(var(--space-3), 3cqi, var(--space-4)) var(--shell-hold-pad) var(--space-8);
     max-width: min(100%, var(--shell-hold-max));
     margin: 0 auto;
   }

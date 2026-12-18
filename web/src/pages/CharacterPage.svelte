@@ -1020,7 +1020,6 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    font-size: var(--text-lg);
   }
 
   .sheet-name::first-letter {
@@ -1197,7 +1196,6 @@
     gap: var(--space-4);
     min-width: 0;
     container-type: inline-size;
-    font-size: var(--text-sm);
   }
 
   .sheet-desk-pane {

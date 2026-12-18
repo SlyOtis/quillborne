@@ -192,6 +192,7 @@
 
 <style>
   .dnd-picker {
+    font-size: 0.875rem;
     position: relative;
     display: grid;
     align-content: start;

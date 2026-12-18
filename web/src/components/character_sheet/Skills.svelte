@@ -134,7 +134,7 @@
         border: none;
         background: none;
         font: inherit;
-        font-size: var(--text-sm);
+        font-size: var(--text-md);
         text-align: start;
         white-space: nowrap;
         text-overflow: ellipsis;

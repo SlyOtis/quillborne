@@ -207,6 +207,7 @@
 
 <style>
   .dnd-accessinput {
+    font-size: 0.875rem;
     display: grid;
     gap: var(--space-2);
     min-width: 0;

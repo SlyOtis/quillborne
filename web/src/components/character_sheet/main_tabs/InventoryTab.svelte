@@ -1208,9 +1208,14 @@
         gap: var(--space-1);
         margin-inline-start: var(--space-2);
         font-family: var(--font-body);
-        font-size: var(--text-xs);
+        font-size: 0.875rem;
         font-weight: 400;
         letter-spacing: 0;
+    }
+
+    .whose-size .whose-word,
+    .whose-size .whose-cut {
+        font-size: var(--text-xs);
     }
 
     .root {

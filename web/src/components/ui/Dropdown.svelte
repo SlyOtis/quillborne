@@ -276,6 +276,7 @@
 
 <style>
   .dnd-dropdown {
+    font-size: 0.875rem;
     --dropdown-row: 1.75em;
     position: relative;
     display: inline-flex;
@@ -286,7 +287,6 @@
     border-radius: var(--radius-pill);
     background: none;
     color: var(--ink-dim);
-    font-size: var(--text-sm);
     transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
@@ -330,7 +330,7 @@
     background: none;
     color: inherit;
     font-family: var(--font-body);
-    font-size: inherit;
+    font-size: var(--text-sm);
     font-weight: 500;
     line-height: 1;
     text-align: start;

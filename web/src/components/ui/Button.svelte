@@ -81,6 +81,7 @@
 
 <style>
   .dnd-button {
+    font-size: 0.875rem;
     position: relative;
     display: inline-flex;
     align-items: center;

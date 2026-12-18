@@ -92,6 +92,7 @@
 
 <style>
   .dnd-stops {
+    font-size: 0.875rem;
     position: relative;
     container-type: inline-size;
     display: flex;

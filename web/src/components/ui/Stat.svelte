@@ -211,7 +211,7 @@
 
   .dnd-stat-value {
     font-family: var(--font-figures);
-    font-size: min(2em, 30cqi);
+    font-size: min(2.25em, 30cqi);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-tight);

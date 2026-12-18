@@ -102,7 +102,6 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
-    font-size: var(--text-sm);
   }
 
   .dnd-fold-bar {

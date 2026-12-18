@@ -333,7 +333,7 @@
     .dnd-story-text {
         --mar-block-pad-x: 0;
         font-family: var(--font-prose);
-        font-size: var(--text-md);
+        font-size: var(--text-xl);
         line-height: 1.7;
     }
 
