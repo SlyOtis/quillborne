@@ -35,35 +35,35 @@ colors:
 typography:
   display:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(2.3rem, 1.9rem + 1vw, 3.2rem)"
+    fontSize: "clamp(1.5rem, 1rem + 1.6vw, 2.125rem)"
     fontWeight: 600
     letterSpacing: "-0.015em"
     fontVariation: "'SOFT' 60, 'WONK' 0"
   headline:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(1.38rem, 1.22rem + 0.38vw, 1.68rem)"
+    fontSize: "1.125rem"
     fontWeight: 600
     letterSpacing: "-0.015em"
     fontVariation: "'SOFT' 60, 'WONK' 0"
   figure:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(1.8rem, 1.56rem + 0.6vw, 2.3rem)"
+    fontSize: "clamp(1.625rem, 1.2rem + 1vw, 2rem)"
     fontWeight: 600
     lineHeight: 1
     fontFeature: "tnum, lnum"
   body:
     fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem)"
+    fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.55
+    lineHeight: 1.5
   prose:
     fontFamily: "Literata, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(0.95rem, 0.88rem + 0.16vw, 1.08rem)"
+    fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.6
   label:
     fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "clamp(0.74rem, 0.68rem + 0.12vw, 0.84rem)"
+    fontSize: "0.75rem"
     fontWeight: 600
     letterSpacing: "0.08em"
   mono:
@@ -216,12 +216,12 @@ The fonts load from Google Fonts in `web/index.html`.
 ### Hierarchy
 - **Hero** (`.dnd-heading-hero`, a page head): Fraunces 600 at `--text-3xl`, line height 1.05.
 - **Heading** (`h1` to `h6`, `.dnd-heading`, a dialog title): Fraunces 600 at `--text-xl`, `--tracking-tight`, sentence case.
-- **Section title:** Fraunces 600 at `--text-xl` in `--ink`; a Section inside another Section's body a step down, at `--text-lg`, its diamond shrinking with it.
+- **Section title:** Fraunces 600 at 1.25em of the text it sits in, in `--ink`, so 17.5px on a page and 16px in a tabbed panel; a Section inside another Section's body a step down, at 1em, its diamond shrinking with it.
 - **Figure** (`.dnd-value`, a stat, hit points, armour class, a level): `--font-figures` 600 at `--text-2xl`, `tabular-nums lining-nums`.
-- **Body:** Figtree 400 at `--text-md`, line height 1.55.
+- **Body:** Figtree 400 at `--text-md`, line height 1.5, set on `body`; the root keeps 16px so a rem stays 16px and the `data-text` preference scales it.
 - **Label** (`.dnd-label`): Figtree 600 at `--text-xs`, uppercase, `--tracking-caps`, `--ink-faint`. Used sparingly.
 
-Sizes run `--text-xs` to `--text-3xl` as fluid clamps; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
+Sizes follow the artifact: `--text-xs` 12px, `--text-sm` 13px, `--text-md` 14px, `--text-lg` 16px, `--text-xl` 18px, and `--text-2xl` (26 to 32px) and `--text-3xl` (24 to 34px) as clamps; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
 
 ### Named Rules
 **The Sentence Case Rule.** Headings, buttons and dialog titles are sentence case. The small label is uppercase in Figtree, and a tab is uppercase in the display face.
@@ -230,7 +230,7 @@ Sizes run `--text-xs` to `--text-3xl` as fluid clamps; tracking is `--tracking-c
 
 ## Layout
 
-Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` or `--space-5`; between sections `--space-6` or `--space-7`. Cards in a grid sit `--space-4` apart on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
+Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-3` or `--space-4`, a `Panel` `--space-4`; a page's parts sit `--space-4` apart under a `--space-3` to `--space-4` top inset. Cards in a grid sit `--space-3` apart on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
@@ -307,7 +307,7 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 - **Setting** (`.dnd-setting`): a settings row as one grid, the title (`.dnd-setting-title`) in `--ink` at `--text-sm` over its hint (`.dnd-setting-hint`) in `--ink-faint` at `--text-xs`, and the control (`.dnd-setting-control`) at the end of the title's line. A hint that follows the choice stacks every choice's words in its one cell with all but the chosen hidden, so it keeps the height of the longest and switching moves neither the title nor the control.
 
 ### Section
-A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
+A titled divide inside a page: the name in Fraunces at 1.25em of the text it sits in, 1em with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
 
 ### What is new
 The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Scribe view ends on it.
