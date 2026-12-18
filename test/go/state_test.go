@@ -835,3 +835,42 @@ func TestAMapImportsAndExportsWhetherTheTableSeesIt(t *testing.T) {
 		t.Fatalf("a seated player does not export the newly shown map alone: %v", visible)
 	}
 }
+
+func TestAChatEntryImportsAndExportsWhetherTheTableReadsIt(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	asPlayer := requireStateServer(t, player)
+	key := "state-whisper-" + uuid.NewString()[:8]
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Whispers","description":"","is_active":true,"player_ids":["` + player.String() + `"]}}`
+	entry := func(name string, hidden bool) string {
+		return `{"group":"chat_entry","key":"` + key + `-` + name + `","data":{"author_id":"` + dungeonMaster.String() + `","author_name":"DM","kind":"message","body":"The ` + name + `","is_hidden":` + fmt.Sprint(hidden) + `,"roll":0,"total":0},"refs":{"owner_id":"` + key + `"}}`
+	}
+	exported := func(from stateServer) map[string]any {
+		hidden := map[string]any{}
+		for _, line := range from.export(state.GroupChatEntry) {
+			if strings.HasPrefix(line.Key, key+"-") {
+				hidden[strings.TrimPrefix(line.Key, key+"-")] = line.Data["is_hidden"]
+			}
+		}
+		return hidden
+	}
+
+	if imported := server.importLines(campaign, entry("toast", false), entry("secret", true)); imported.Counts[nstate.OutcomeCreated] != 3 {
+		t.Fatalf("first import: %+v", imported)
+	}
+	if hidden := exported(server); hidden["toast"] != false || hidden["secret"] != true {
+		t.Fatalf("the export does not keep the shown entry shown and the hidden entry hidden: %v", hidden)
+	}
+	if hidden := exported(asPlayer); hidden["toast"] != false || hidden["secret"] != nil {
+		t.Fatalf("a seated player does not export the shown entry alone: %v", hidden)
+	}
+
+	if imported := server.importLines(campaign, entry("toast", true), entry("secret", false)); imported.Counts[nstate.OutcomeCreated] != 0 || imported.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", imported)
+	}
+	if hidden := exported(server); hidden["toast"] != true || hidden["secret"] != false {
+		t.Fatalf("an import does not hide the shown entry and show the hidden one: %v", hidden)
+	}
+	if hidden := exported(asPlayer); hidden["toast"] != nil || hidden["secret"] != false {
+		t.Fatalf("a seated player does not export the newly shown entry alone: %v", hidden)
+	}
+}
