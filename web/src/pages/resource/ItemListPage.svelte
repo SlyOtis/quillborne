@@ -12,13 +12,13 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
-  import { getCampaignCharacters, getReachedCampaignId, isCampaignPage, isNpc, getCampaignsQuery } from '$lib/api'
+  import { getCampaignCharacters, isNpc, getCampaignsQuery } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import type { CharacterCurrency } from '$lib/character.types'
   import { postCoinShares, postGift } from '$lib/engine'
   import type { RuleSystem } from '$lib/rules/spec.types'
   import { holds } from '$lib/access'
-  import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type ItemFilter, type Rarity, type Resource } from '$lib/resources'
+  import { getEmptyItemFilter, getGivenItem, getItemAddress, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type ItemFilter, type Rarity, type Resource } from '$lib/resources'
 
   const campaignList = getCampaignsQuery()
 
@@ -109,10 +109,7 @@
   }
 
   function address(one: Resource): string | null {
-    const it = one as Item
-    if (it.locked) return null
-    const reached = campaignId && isCampaignPage(it, campaignId) ? campaignId : getReachedCampaignId(it, campaignList.data.value)
-    return reached ? `/main/campaign/${reached}/items/${it.id}` : `/main/items/${it.id}`
+    return getItemAddress(one as Item, campaignList.data.value, campaignId)
   }
 </script>
 

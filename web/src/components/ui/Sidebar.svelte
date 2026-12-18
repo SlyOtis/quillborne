@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { setContext, type Snippet } from 'svelte'
 
   const {
     side = 'start',
@@ -19,6 +19,9 @@
     /** What the drawer holds. */
     children?: Snippet
   } = $props()
+
+  // What a drawer holds is not a page, so a Section in it sets no anchor a hash reaches.
+  setContext('drawer', true)
 </script>
 
 <aside

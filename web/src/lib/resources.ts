@@ -1,5 +1,5 @@
 import { marDocumentFromJson, marDocumentFromMarkdown, marDocumentToMarkdown } from '@nimling/marblocks/core'
-import { deleteFile, deleteResource, getReachedResources, getResource, getResources, getSpells, isStoredFile, postResource, putResource } from './api'
+import { deleteFile, deleteResource, getReachedCampaignId, getReachedResources, getResource, getResources, getSpells, isCampaignPage, isStoredFile, postResource, putResource } from './api'
 import type { AccessClaim } from './api/generated_auth'
 import type { Access, Campaign, Owner, Spell } from './api/types'
 import type { CharacterInventoryItem, CharacterSpell, Damage, Properties } from './character.types'
@@ -417,6 +417,13 @@ export function getItemType(one: Pick<Item, 'category' | 'subtype'>): string {
 export function getItemLine(one: Pick<Item, 'category' | 'subtype' | 'rarity' | 'attunement' | 'attuned_by'>): string {
   const bond = one.attuned_by ? `requires attunement ${one.attuned_by}` : 'requires attunement'
   return `${getItemType(one)}, ${one.rarity}${one.attunement ? ` (${bond})` : ''}`
+}
+
+/** Where an item the reader reaches opens: under the campaign named when it holds the item, else under the first table it is reached through, else on its own; a locked head has no page. */
+export function getItemAddress(one: Pick<Item, 'id' | 'locked' | 'owner_id' | 'share_campaigns'>, campaigns: readonly { id: string }[], campaignId = ''): string | null {
+  if (one.locked) return null
+  const reached = campaignId && isCampaignPage(one, campaignId) ? campaignId : getReachedCampaignId(one, campaigns)
+  return reached ? `/main/campaign/${reached}/items/${one.id}` : `/main/items/${one.id}`
 }
 
 /** What the item room is narrowed by. An empty field narrows nothing. */
