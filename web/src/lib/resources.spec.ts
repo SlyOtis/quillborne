@@ -20,6 +20,12 @@ vi.mock('./api', () => ({
     wire.steps.push(`delete ${id}`)
     return Promise.resolve()
   },
+  isCampaignPage: (row: { owner_id?: string, share_campaigns?: string[] }, campaignId: string) => row.owner_id === campaignId || Boolean(row.share_campaigns?.includes(campaignId)),
+  getReachedCampaignId: (row: { owner_id?: string, share_campaigns?: string[] }, campaigns: { id: string }[]) => {
+    const held = new Set(campaigns.map((one) => one.id))
+    if (row.owner_id && held.has(row.owner_id)) return row.owner_id
+    return row.share_campaigns?.find((id) => held.has(id)) ?? null
+  },
   isStoredFile: (address: string) => address.startsWith('file:'),
   deleteFile: (address: string) => {
     wire.steps.push(`file ${address}`)
@@ -50,6 +56,7 @@ import {
   getEmptySpellFilter,
   getGivenItem,
   getGrantLines,
+  getItemAddress,
   getItemGrants,
   getItemLine,
   getReachedSpells,
@@ -190,6 +197,24 @@ const spell = (fields: Partial<Spell> = {}): Spell => ({
   created_at: '',
   updated_at: '',
   ...fields
+})
+
+describe('getItemAddress', () => {
+  it('opens an item under the campaign named when that campaign holds it', () => {
+    expect(getItemAddress({ id: 'it-1', locked: false, owner_id: 'lars', share_campaigns: ['camp-2'] }, [{ id: 'camp-1' }], 'camp-2')).toBe('/main/campaign/camp-2/items/it-1')
+  })
+
+  it('opens an item under the first table the reader reaches it through when no campaign is named', () => {
+    expect(getItemAddress({ id: 'it-1', locked: false, owner_id: 'lars', share_campaigns: ['camp-3', 'camp-1'] }, [{ id: 'camp-1' }])).toBe('/main/campaign/camp-1/items/it-1')
+  })
+
+  it('opens an item no table of the reader keeps on its own page', () => {
+    expect(getItemAddress({ id: 'it-1', locked: false, owner_id: 'lars', share_campaigns: [] }, [{ id: 'camp-1' }])).toBe('/main/items/it-1')
+  })
+
+  it('gives a locked head no page', () => {
+    expect(getItemAddress({ id: 'it-1', locked: true, owner_id: 'camp-1', share_campaigns: [] }, [{ id: 'camp-1' }])).toBeNull()
+  })
 })
 
 describe('getReachedSpells', () => {
