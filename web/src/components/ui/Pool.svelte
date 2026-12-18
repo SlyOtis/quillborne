@@ -8,6 +8,7 @@
     max,
     current,
     view = 'plate',
+    bare = false,
     onput
   }: {
     /** The name of the pool. */
@@ -20,6 +21,8 @@
     current: number
     /** The design the pool is drawn in: a tile carrying the figure, one row of its name, small pips and the count, or a short run of dots after its mark. */
     view?: 'plate' | 'pips' | 'dots'
+    /** Draws the dots with no name before them; the name stays in the tooltip. */
+    bare?: boolean
     /** Runs with the new count when a pip or a dot is pressed; without it they only show. */
     onput?: (current: number) => void
   } = $props()
@@ -54,7 +57,7 @@
   </div>
 {:else if view === 'dots'}
   <span class="dnd-pool-dots" title="{title}: {current} of {max} left{note ? `, ${note}` : ''}">
-    <span class="dnd-pool-mark">{title}</span>
+    {#if !bare}<span class="dnd-pool-mark">{title}</span>{/if}
     {#each pips as index (index)}
       {#if onput}
         <IconBtn title={`${index < current ? 'Spend' : 'Restore'} ${title} ${index + 1}`} onclick={() => press(index)}>

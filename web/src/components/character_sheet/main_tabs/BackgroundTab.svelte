@@ -331,9 +331,7 @@
     }
 
     .dnd-story-text {
-        --mar-block-inset: 0;
         --mar-block-pad-x: 0;
-        max-width: 80ch;
         font-family: var(--font-prose);
         font-size: var(--text-md);
         line-height: 1.7;

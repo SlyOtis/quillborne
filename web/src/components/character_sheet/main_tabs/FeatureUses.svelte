@@ -106,13 +106,29 @@
     {#if uses && !own.length}{@render use(shared[0])}{/if}
 {/snippet}
 
+{#snippet termChips()}
+    {#each terms as term, at (term)}<Chip outline tone={at === 0 && feat.action ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
+{/snippet}
+
+{#snippet ownDots()}
+    {#if uses && !own.length}<Pool title={feat.title} max={uses.max} current={left} view="dots" bare onput={current => putFeatureSpent(feat.id, uses.max - current)} />{/if}
+{/snippet}
+
+{#snippet termLine()}
+    <span class="dnd-uses-chips">{@render termChips()}</span>
+{/snippet}
+
 {#snippet chips()}
     {#if terms.length || (uses && !own.length)}
         <span class="dnd-uses-chips">
-            {#each terms as term, at (term)}<Chip outline tone={at === 0 && feat.action ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
-            {#if uses && !own.length}<Pool title={feat.title} max={uses.max} current={left} view="dots" onput={current => putFeatureSpent(feat.id, uses.max - current)} />{/if}
+            {@render termChips()}
+            {@render ownDots()}
         </span>
     {/if}
+    {@render optionRows()}
+{/snippet}
+
+{#snippet optionRows()}
     {#each own as option (option.id)}
         <div class="dnd-uses-row">
             <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={current => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
@@ -121,11 +137,12 @@
     {/each}
 {/snippet}
 
-{#snippet tail()}
+{#snippet tail(dotted = false)}
     {#if feat.description}
         <div class="dnd-uses-text"><Marked content={feat.description} /></div>
     {/if}
     <span class="dnd-uses-source" title={sourceTitle}>Source: {source}</span>
+    {#if dotted && uses && !own.length}<span class="dnd-uses-chips">{@render ownDots()}</span>{/if}
     <button type="button" class="dnd-uses-stamp dnd-when" aria-expanded={statted} title={getUseTitle(feat)} onclick={() => (statted = !statted)}>{getUseLine(feat, $clock)}</button>
     <div inert={!statted} use:collapse={{ open: statted }}>
         <dl class="dnd-facts">{#each getStatisticLines(feat, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
@@ -174,19 +191,24 @@
         {variant}
         glyph={ACTION_GLYPHS[feat.action ?? ''] ?? 'star'}
         title={feat.title}
-        count={uses ? `${left} of ${uses.max} left` : terms[0] ?? ''}
+        count={uses ? `${left} of ${uses.max} left` : variant === 'row' ? terms[0] ?? '' : undefined}
         open={shown}
         ontoggle={toggle}
         menu={[{title: feat.title, items: [...shared.slice(1).map(one => ({value: one.id, label: `Use: ${one.title}`})), {value: 'book', label: 'Set the book'}]}]}
         onact={pick}
+        meta={variant === 'band' && terms.length ? termLine : undefined}
     >
         {#snippet acts()}
             {#if uses && !own.length}
                 <IconBtn disabled={left === 0} title={shared[0] ? `Use ${feat.title}: ${shared[0].title}` : `Use ${feat.title} and spend one`} onclick={() => postFeatureUse(feat.id, shared[0]?.id, $rules.system)}><Glyph name="bolt" /></IconBtn>
             {/if}
         {/snippet}
-        {@render chips()}
-        {@render tail()}
+        {#if variant === 'band'}
+            {@render optionRows()}
+        {:else}
+            {@render chips()}
+        {/if}
+        {@render tail(variant === 'band')}
     </Fold>
 {/snippet}
 
