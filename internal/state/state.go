@@ -478,9 +478,9 @@ func Register(e *echo.Echo, access echo.MiddlewareFunc, version string, operatio
 }
 
 func getStateCaller(ctx *echo.Context) (string, error) {
-	caller, ok := ctx.Get("user_id").(uuid.UUID)
-	if !ok {
-		return "", echo.NewHTTPError(http.StatusUnauthorized, "missing user_id")
+	caller, err := getCaller(&nstate.Context{Context: ctx})
+	if err != nil {
+		return "", err
 	}
 	return caller.String(), nil
 }
