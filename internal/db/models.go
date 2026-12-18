@@ -97,9 +97,8 @@ type CampaignMap struct {
 }
 
 type Share struct {
-	ShareUsers     []uuid.UUID `bun:"share_users,array" json:"share_users"`
-	ShareCampaigns []uuid.UUID `bun:"share_campaigns,array" json:"share_campaigns"`
-	ReaderClaimID  *uuid.UUID  `bun:"reader_claim_id" json:"-"`
+	ShareUsers     []uuid.UUID `bun:"-" json:"share_users"`
+	ShareCampaigns []uuid.UUID `bun:"-" json:"share_campaigns"`
 }
 
 type Encounter struct {

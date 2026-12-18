@@ -124,6 +124,9 @@ func TestAnEncounterReachesTheTableOnlyWhenShared(t *testing.T) {
 	}
 	encounterID := id(t, made)
 	encounterParams := map[string]string{"id": campaignID, "encounter_id": encounterID}
+	table := []string{campaignID}
+	pip := []string{player.String()}
+	expectShare(t, "a new encounter", getRow(t, made), []string{}, []string{})
 	if status, _ := call(t, uuid.New(), http.MethodGet, "/", "", params, handler.GetEncounters); status == http.StatusOK {
 		t.Fatalf("a stranger listed the table's encounters")
 	}
@@ -131,13 +134,59 @@ func TestAnEncounterReachesTheTableOnlyWhenShared(t *testing.T) {
 	if listed(t, hidden, encounterID) {
 		t.Fatalf("a player read an encounter the dungeon master kept to themself")
 	}
-	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"],"round":3}`, encounterParams, handler.PutEncounter); status != http.StatusOK {
+	if status, _ := call(t, player, http.MethodGet, "/", "", encounterParams, handler.GetEncounter); status != http.StatusForbidden {
+		t.Fatalf("a player opened an encounter the dungeon master kept to themself: %d", status)
+	}
+	status, opened := call(t, dungeonMaster, http.MethodGet, "/?with=access", "", encounterParams, handler.GetEncounter)
+	if status != http.StatusOK {
+		t.Fatalf("the dungeon master could not open their encounter: %d %+v", status, opened.Error)
+	}
+	if row := getRow(t, opened); row["id"] != encounterID || row["title"] != "Ambush" || row["access"] == nil {
+		t.Fatalf("the dungeon master opened %v", row)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": postCampaign(t), "encounter_id": encounterID}, handler.GetEncounter); status != http.StatusNotFound {
+		t.Fatalf("an encounter was opened through a campaign that does not keep it: %d", status)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": campaignID, "encounter_id": uuid.NewString()}, handler.GetEncounter); status != http.StatusNotFound {
+		t.Fatalf("an unknown encounter answered %d", status)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"],"round":3}`, encounterParams, handler.PutEncounter)
+	if status != http.StatusOK {
 		t.Fatalf("PutEncounter share: %d %+v", status, answer.Error)
 	}
+	expectShare(t, "the share's answer", getRow(t, answer), []string{}, table)
 	_, shared := call(t, player, http.MethodGet, "/", "", params, handler.GetEncounters)
 	if !listed(t, shared, encounterID) {
 		t.Fatalf("a seated player misses an encounter shared with the table")
 	}
+	expectShare(t, "the seated player's list of encounters", found(t, shared, encounterID), []string{}, table)
+	status, seen := call(t, player, http.MethodGet, "/", "", encounterParams, handler.GetEncounter)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused an encounter shared with the table: %d %+v", status, seen.Error)
+	}
+	expectShare(t, "the seated player's read of the encounter", getRow(t, seen), []string{}, table)
+
+	status, named := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, encounterParams, handler.PutEncounter)
+	if status != http.StatusOK {
+		t.Fatalf("PutEncounter share user: %d %+v", status, named.Error)
+	}
+	expectShare(t, "a share of players alone", getRow(t, named), pip, table)
+	status, turned := call(t, dungeonMaster, http.MethodPut, "/", `{"turn":1}`, encounterParams, handler.PutEncounter)
+	if status != http.StatusOK {
+		t.Fatalf("PutEncounter turn: %d %+v", status, turned.Error)
+	}
+	expectShare(t, "a change that names no share", getRow(t, turned), pip, table)
+	status, untabled := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":[]}`, encounterParams, handler.PutEncounter)
+	if status != http.StatusOK {
+		t.Fatalf("PutEncounter unshare campaign: %d %+v", status, untabled.Error)
+	}
+	expectShare(t, "a share of campaigns alone", getRow(t, untabled), pip, []string{})
+	_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetEncounters)
+	expectShare(t, "the dungeon master's list of encounters", found(t, all, encounterID), pip, []string{})
+	if status, _ := call(t, player, http.MethodGet, "/", "", encounterParams, handler.GetEncounter); status != http.StatusOK {
+		t.Fatalf("a player named in the share lost the encounter with the table's share: %d", status)
+	}
+
 	if status, _ := call(t, player, http.MethodPut, "/", `{"round":9}`, encounterParams, handler.PutEncounter); status != http.StatusForbidden {
 		t.Fatalf("a player changed the dungeon master's encounter: %d", status)
 	}
@@ -159,6 +208,9 @@ func TestAnEncounterReachesTheTableOnlyWhenShared(t *testing.T) {
 	if listed(t, after, encounterID) {
 		t.Fatalf("a struck encounter is still listed")
 	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", encounterParams, handler.GetEncounter); status != http.StatusNotFound {
+		t.Fatalf("a struck encounter is still opened: %d", status)
+	}
 }
 
 func TestASongReachesTheTableOnlyWhenShared(t *testing.T) {
@@ -175,6 +227,9 @@ func TestASongReachesTheTableOnlyWhenShared(t *testing.T) {
 	}
 	songID := id(t, made)
 	songParams := map[string]string{"id": songID}
+	table := []string{campaignID}
+	pip := []string{player.String()}
+	expectShare(t, "a new song", getRow(t, made), []string{}, []string{})
 	if status, _ := call(t, uuid.New(), http.MethodGet, target, "", nil, handler.GetSongs); status == http.StatusOK {
 		t.Fatalf("a stranger listed the table's songs")
 	}
@@ -182,13 +237,56 @@ func TestASongReachesTheTableOnlyWhenShared(t *testing.T) {
 	if listed(t, hidden, songID) {
 		t.Fatalf("a player read a song the dungeon master kept to themself")
 	}
-	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"]}`, songParams, handler.PutSong); status != http.StatusOK {
+	if status, _ := call(t, player, http.MethodGet, "/", "", songParams, handler.GetSong); status != http.StatusForbidden {
+		t.Fatalf("a player opened a song the dungeon master kept to themself: %d", status)
+	}
+	status, opened := call(t, dungeonMaster, http.MethodGet, "/?with=access", "", songParams, handler.GetSong)
+	if status != http.StatusOK {
+		t.Fatalf("the dungeon master could not open their song: %d %+v", status, opened.Error)
+	}
+	if row := getRow(t, opened); row["id"] != songID || row["title"] != "Dirge" || row["access"] == nil {
+		t.Fatalf("the dungeon master opened %v", row)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": uuid.NewString()}, handler.GetSong); status != http.StatusNotFound {
+		t.Fatalf("an unknown song answered %d", status)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"]}`, songParams, handler.PutSong)
+	if status != http.StatusOK {
 		t.Fatalf("PutSong share: %d %+v", status, answer.Error)
 	}
+	expectShare(t, "the share's answer", getRow(t, answer), []string{}, table)
 	_, shared := call(t, player, http.MethodGet, target, "", nil, handler.GetSongs)
 	if !listed(t, shared, songID) {
 		t.Fatalf("a seated player misses a song shared with the table")
 	}
+	expectShare(t, "the seated player's list of songs", found(t, shared, songID), []string{}, table)
+	status, seen := call(t, player, http.MethodGet, "/", "", songParams, handler.GetSong)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused a song shared with the table: %d %+v", status, seen.Error)
+	}
+	expectShare(t, "the seated player's read of the song", getRow(t, seen), []string{}, table)
+
+	status, named := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, songParams, handler.PutSong)
+	if status != http.StatusOK {
+		t.Fatalf("PutSong share user: %d %+v", status, named.Error)
+	}
+	expectShare(t, "a share of players alone", getRow(t, named), pip, table)
+	status, retitled := call(t, dungeonMaster, http.MethodPut, "/", `{"title":"Dirge of the vale"}`, songParams, handler.PutSong)
+	if status != http.StatusOK {
+		t.Fatalf("PutSong title: %d %+v", status, retitled.Error)
+	}
+	expectShare(t, "a change that names no share", getRow(t, retitled), pip, table)
+	status, untabled := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":[]}`, songParams, handler.PutSong)
+	if status != http.StatusOK {
+		t.Fatalf("PutSong unshare campaign: %d %+v", status, untabled.Error)
+	}
+	expectShare(t, "a share of campaigns alone", getRow(t, untabled), pip, []string{})
+	_, all := call(t, dungeonMaster, http.MethodGet, target, "", nil, handler.GetSongs)
+	expectShare(t, "the dungeon master's list of songs", found(t, all, songID), pip, []string{})
+	if status, _ := call(t, player, http.MethodGet, "/", "", songParams, handler.GetSong); status != http.StatusOK {
+		t.Fatalf("a player named in the share lost the song with the table's share: %d", status)
+	}
+
 	if status, _ := call(t, player, http.MethodPut, "/", `{"title":"Mine"}`, songParams, handler.PutSong); status != http.StatusForbidden {
 		t.Fatalf("a player changed the dungeon master's song: %d", status)
 	}
@@ -201,6 +299,9 @@ func TestASongReachesTheTableOnlyWhenShared(t *testing.T) {
 	_, after := call(t, dungeonMaster, http.MethodGet, target, "", nil, handler.GetSongs)
 	if listed(t, after, songID) {
 		t.Fatalf("a removed song is still listed")
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", songParams, handler.GetSong); status != http.StatusNotFound {
+		t.Fatalf("a removed song is still opened: %d", status)
 	}
 }
 

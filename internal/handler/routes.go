@@ -95,6 +95,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 	for _, route := range []echo.Route{
 		{Method: http.MethodGet, Path: "", Handler: GetSongs},
 		{Method: http.MethodPost, Path: "", Handler: PostSong},
+		{Method: http.MethodGet, Path: "/:id", Handler: GetSong},
 		{Method: http.MethodPut, Path: "/:id", Handler: PutSong},
 		{Method: http.MethodDelete, Path: "/:id", Handler: DeleteSong},
 	} {
@@ -123,6 +124,7 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodDelete, Path: "/:id/map/:map_id", Handler: DeleteMap},
 		{Method: http.MethodGet, Path: "/:id/encounter", Handler: GetEncounters},
 		{Method: http.MethodPost, Path: "/:id/encounter", Handler: PostEncounter},
+		{Method: http.MethodGet, Path: "/:id/encounter/:encounter_id", Handler: GetEncounter},
 		{Method: http.MethodPut, Path: "/:id/encounter/:encounter_id", Handler: PutEncounter},
 		{Method: http.MethodDelete, Path: "/:id/encounter/:encounter_id", Handler: DeleteEncounter},
 		{Method: http.MethodGet, Path: "/:id/chat", Handler: GetChatEntries},

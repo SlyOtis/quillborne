@@ -68,9 +68,6 @@ CREATE TABLE IF NOT EXISTS encounter (
     round             INTEGER NOT NULL DEFAULT 1,
     turn              INTEGER NOT NULL DEFAULT 0,
     is_active         BOOLEAN NOT NULL DEFAULT FALSE,
-    share_users       UUID[] NOT NULL DEFAULT '{}',
-    share_campaigns   UUID[] NOT NULL DEFAULT '{}',
-    reader_claim_id   UUID,
     sa_owner_id       UUID NOT NULL,
     sa_created_by     UUID,
     sa_created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -88,9 +85,6 @@ COMMENT ON COLUMN encounter.combatants IS 'Every combatant with its kind, initia
 COMMENT ON COLUMN encounter.round IS 'The current round';
 COMMENT ON COLUMN encounter.turn IS 'The index of the combatant whose turn it is';
 COMMENT ON COLUMN encounter.is_active IS 'Whether the encounter is running';
-COMMENT ON COLUMN encounter.share_users IS 'The players it is shared with by name';
-COMMENT ON COLUMN encounter.share_campaigns IS 'The campaigns whose tables read it';
-COMMENT ON COLUMN encounter.reader_claim_id IS 'The claim the players it is shared with by name hold';
 COMMENT ON COLUMN encounter.sa_owner_id IS 'The organization that owns the encounter, the organization of the campaign it is played in';
 COMMENT ON COLUMN encounter.sa_created_by IS 'The user_claim of the creator';
 COMMENT ON COLUMN encounter.sa_created_at IS 'When the row was created';
@@ -146,9 +140,6 @@ CREATE TABLE IF NOT EXISTS song (
     title             TEXT NOT NULL DEFAULT '',
     address           TEXT NOT NULL DEFAULT '',
     duration          DOUBLE PRECISION NOT NULL DEFAULT 0,
-    share_users       UUID[] NOT NULL DEFAULT '{}',
-    share_campaigns   UUID[] NOT NULL DEFAULT '{}',
-    reader_claim_id   UUID,
     sa_owner_id       UUID NOT NULL,
     sa_created_by     UUID,
     sa_created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -164,9 +155,6 @@ COMMENT ON COLUMN song.user_id IS 'The player who added it';
 COMMENT ON COLUMN song.title IS 'The song title';
 COMMENT ON COLUMN song.address IS 'The stored address of the audio file';
 COMMENT ON COLUMN song.duration IS 'The length in seconds';
-COMMENT ON COLUMN song.share_users IS 'The players it is shared with by name';
-COMMENT ON COLUMN song.share_campaigns IS 'The campaigns whose tables hear it';
-COMMENT ON COLUMN song.reader_claim_id IS 'The claim the players it is shared with by name hold';
 COMMENT ON COLUMN song.sa_owner_id IS 'The organization that owns the song, the organization of the campaign whose library holds it';
 COMMENT ON COLUMN song.sa_created_by IS 'The user_claim of the creator';
 COMMENT ON COLUMN song.sa_created_at IS 'When the row was created';

@@ -197,8 +197,18 @@ func GetResources(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(resources))
+	for _, resource := range resources {
+		ids = append(ids, resource.ID)
+	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_RESOURCE, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	records := make([]map[string]any, 0, len(resources))
 	for _, resource := range resources {
+		resource.Share = shares[resource.ID].Share
 		records = append(records, getResourceRecord(resource))
 	}
 	return respond.JSON(ctx, http.StatusOK, records, len(records))
@@ -217,11 +227,19 @@ func getReachedResources(ctx *echo.Context, actorID uuid.UUID, kind string, with
 		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	records := make([]map[string]any, 0, len(resources))
 	read := make([]uuid.UUID, 0, len(resources))
 	for _, resource := range resources {
-		records = append(records, getResourceRecord(resource))
 		read = append(read, resource.ID)
+	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_RESOURCE, read)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResources: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	records := make([]map[string]any, 0, len(resources))
+	for _, resource := range resources {
+		resource.Share = shares[resource.ID].Share
+		records = append(records, getResourceRecord(resource))
 	}
 	if head, ok := lockedHeads[kind]; ok {
 		locked, err := getLockedResources(rctx, actorID, kind, read)
@@ -294,6 +312,12 @@ func GetResource(ctx *echo.Context) error {
 	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_RESOURCE, []uuid.UUID{resource.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetResource: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	resource.Share = shares[resource.ID].Share
 	if withAccess {
 		resource.Access = uc
 	}
@@ -386,7 +410,7 @@ func PostResource(ctx *echo.Context) error {
 	resource.OwnerID = w.OwnerID
 	resource.CreatedBy = w.Access.UserClaimID
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewInsert().Model(&resource).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at", "reader_claim_id").Returning("*").Exec(tctx); err != nil {
+		if _, err := tx.NewInsert().Model(&resource).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
 			return err
 		}
 		if err := sdb.Write(tctx, tx, "PostResource", "create", db.OBJECT_TYPE_RESOURCE, resource.ID, resource.OwnerID, w.Access.UserClaimID, resource.Name); err != nil {
@@ -439,11 +463,17 @@ func PutResource(ctx *echo.Context) error {
 	if resource.ParentID == resource.ID {
 		return respond.Error(ctx, http.StatusNotFound, "Not found")
 	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_RESOURCE, []uuid.UUID{resource.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutResource: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	resource.Share = shares[resource.ID].Share
 	shared, err := putResourceRecord(&resource, body)
 	if err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
-	columns := []string{"name", "description", "fields", "share_users", "share_campaigns", "sa_updated_at"}
+	columns := []string{"name", "description", "fields", "sa_updated_at"}
 	var w *Writer
 	if raw, found := body["parent_id"]; found {
 		text, ok := raw.(string)
@@ -748,7 +778,7 @@ func putResourceRoot(ctx context.Context, w *Writer, userID uuid.UUID) (uuid.UUI
 	root = db.Resource{ID: root.ID, Kind: "entries", UserID: userID, Fields: json.RawMessage(`{"group":true}`), OwnerID: w.OwnerID, ParentID: root.ID, RootID: root.ID, CreatedBy: w.Access.UserClaimID}
 	putShareBody(&root.Share, BodyShare{})
 	err = db.Instance().RunInTx(ctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewInsert().Model(&root).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at", "reader_claim_id").Exec(tctx); err != nil {
+		if _, err := tx.NewInsert().Model(&root).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at").Exec(tctx); err != nil {
 			return err
 		}
 		if err := sdb.Write(tctx, tx, "PostResource", "create", db.OBJECT_TYPE_RESOURCE, root.ID, root.OwnerID, w.Access.UserClaimID, root.Name); err != nil {

@@ -10,9 +10,6 @@ CREATE TABLE IF NOT EXISTS resource (
     name              TEXT NOT NULL DEFAULT '',
     description       TEXT NOT NULL DEFAULT '',
     fields            JSONB NOT NULL DEFAULT '{}'::jsonb,
-    share_users       UUID[] NOT NULL DEFAULT '{}',
-    share_campaigns   UUID[] NOT NULL DEFAULT '{}',
-    reader_claim_id   UUID,
     sa_owner_id       UUID NOT NULL,
     sa_parent_id      UUID NOT NULL,
     sa_root_id        UUID NOT NULL,
@@ -35,9 +32,6 @@ COMMENT ON COLUMN resource.user_id IS 'The player who wrote it down';
 COMMENT ON COLUMN resource.name IS 'The name shown at the head, what a list sorts by and what the shared search finds';
 COMMENT ON COLUMN resource.description IS 'The lede under the name, searched with it';
 COMMENT ON COLUMN resource.fields IS 'Everything else the page carries: lede, tags, facts, pictures, frame, block document, grouping and the fields of its own kind';
-COMMENT ON COLUMN resource.share_users IS 'The players it is shared with by name';
-COMMENT ON COLUMN resource.share_campaigns IS 'The campaigns whose tables read it';
-COMMENT ON COLUMN resource.reader_claim_id IS 'The claim the players it is shared with by name hold';
 COMMENT ON COLUMN resource.sa_owner_id IS 'The organization that owns the resource: the organization of the campaign that keeps it, Knights of the Cauldron for a player''s own';
 COMMENT ON COLUMN resource.sa_parent_id IS 'The resource this one is a sub page of: the root for a top resource, itself for a root';
 COMMENT ON COLUMN resource.sa_root_id IS 'The root of the tree, the row that holds every page of one campaign or of one player';

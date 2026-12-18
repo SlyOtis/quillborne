@@ -55,6 +55,13 @@ func exportResources(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[R
 		return nil, err
 	}
 	rows = slices.DeleteFunc(rows, func(row db.Resource) bool { return row.ParentID == row.ID })
+	for i := range rows {
+		share, err := getRowShare(ctx, "/api/resource/"+rows[i].ID.String())
+		if err != nil {
+			return nil, err
+		}
+		rows[i].Share = share
+	}
 	return getRecords(ctx, GroupResource, query, rows, func(row db.Resource) uuid.UUID { return row.ID }, func(row db.Resource) ResourceData {
 		data := ResourceData{
 			Kind:           row.Kind,

@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -294,6 +296,71 @@ func TestASheetIsReadByTheTableOnlyOnceItJoins(t *testing.T) {
 	}
 }
 
+func expectShare(t *testing.T, what string, row map[string]any, users, campaigns []string) {
+	t.Helper()
+	if row == nil {
+		t.Fatalf("%s: no row", what)
+	}
+	for key, wanted := range map[string][]string{"share_users": users, "share_campaigns": campaigns} {
+		values, ok := row[key].([]any)
+		if !ok {
+			t.Fatalf("%s: %s is %v, not a list", what, key, row[key])
+		}
+		held := make([]string, 0, len(values))
+		for _, value := range values {
+			held = append(held, fmt.Sprint(value))
+		}
+		slices.Sort(held)
+		want := slices.Sorted(slices.Values(wanted))
+		if !slices.Equal(held, want) {
+			t.Fatalf("%s: %s is %v, not %v", what, key, held, want)
+		}
+	}
+}
+
+func getReadersClaims(t *testing.T, objectType, objectID string) []string {
+	t.Helper()
+	ctx := context.Background()
+	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.ObjectType(objectType), ObjectIDs: []uuid.UUID{uuid.MustParse(objectID)}})
+	if err != nil {
+		t.Fatalf("GetBindings: %v", err)
+	}
+	bound := make([]uuid.UUID, 0)
+	for _, binding := range bindings {
+		if binding.DeletedAt == nil && !slices.Contains(bound, binding.ClaimID) {
+			bound = append(bound, binding.ClaimID)
+		}
+	}
+	readers := make([]string, 0)
+	if len(bound) == 0 {
+		return readers
+	}
+	claims, err := sdb.Instance().GetClaimsMany(ctx, bound, nil)
+	if err != nil {
+		t.Fatalf("GetClaimsMany: %v", err)
+	}
+	for _, claim := range claims {
+		if claim.DeletedAt == nil && claim.Name == "Readers" {
+			readers = append(readers, claim.ID.String())
+		}
+	}
+	return readers
+}
+
+func getReadingClaim(t *testing.T, actor uuid.UUID, resourceID string) string {
+	t.Helper()
+	status, answer := call(t, actor, http.MethodGet, "/?with=access", "", map[string]string{"id": resourceID}, handler.GetResource)
+	if status != http.StatusOK {
+		t.Fatalf("a reader was refused the page: %d %+v", status, answer.Error)
+	}
+	access, _ := getRow(t, answer)["access"].(map[string]any)
+	claimID, _ := access["claim_id"].(string)
+	if claimID == "" {
+		t.Fatalf("the page answers no claim it is read through: %v", access)
+	}
+	return claimID
+}
+
 func TestAPageIsReadByThoseItIsSharedWith(t *testing.T) {
 	requireStack(t)
 	ensureProfile(t, player, "pip@quillborne.local")
@@ -303,24 +370,99 @@ func TestAPageIsReadByThoseItIsSharedWith(t *testing.T) {
 	}
 	resourceID := id(t, made)
 	params := map[string]string{"id": resourceID}
+	expectShare(t, "a new page", getRow(t, made), []string{}, []string{})
 
 	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
 		t.Fatalf("a player read an unshared page")
 	}
-	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, params, handler.PutResource); status != http.StatusOK {
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, params, handler.PutResource)
+	if status != http.StatusOK {
 		t.Fatalf("PutResource share: %d %+v", status, answer.Error)
 	}
-	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+	pip := []string{player.String()}
+	expectShare(t, "the share's answer", getRow(t, answer), pip, []string{})
+	_, read := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the owner's read of the page", getRow(t, read), pip, []string{})
+	_, own := call(t, dungeonMaster, http.MethodGet, "/api/resource?kind=entries", "", nil, handler.GetResources)
+	expectShare(t, "the owner's list of pages", found(t, own, resourceID), pip, []string{})
+	status, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetResource)
+	if status != http.StatusOK {
 		t.Fatalf("a player named in the share was refused: %d", status)
 	}
+	expectShare(t, "the reader's read of the page", getRow(t, seen), pip, []string{})
 	if status, _ := call(t, player, http.MethodPut, "/", `{"title":"Mine now"}`, params, handler.PutResource); status != http.StatusForbidden {
 		t.Fatalf("a reader changed the page: %d", status)
+	}
+	status, renamed := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Secret lore, revised"}`, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource rename: %d %+v", status, renamed.Error)
+	}
+	expectShare(t, "a change that names no share", getRow(t, renamed), pip, []string{})
+	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("a change that names no share took the page from its reader: %d", status)
 	}
 	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":[]}`, params, handler.PutResource); status != http.StatusOK {
 		t.Fatalf("PutResource unshare: %d", status)
 	}
+	_, unshared := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the owner's read of an unshared page", getRow(t, unshared), []string{}, []string{})
 	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
 		t.Fatalf("a player read a page no longer shared")
+	}
+}
+
+func TestASecondShareKeepsTheOneShareClaimAndAnswersTheSameLists(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	resourceID := postResource(t, dungeonMaster, `{"kind":"entries","name":"Twice told"}`)
+	params := map[string]string{"id": resourceID}
+	pip := []string{player.String()}
+	share := `{"share_users":["` + player.String() + `"]}`
+
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", share, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource share: %d %+v", status, answer.Error)
+	}
+	first := getReadersClaims(t, db.OBJECT_TYPE_RESOURCE, resourceID)
+	if len(first) != 1 {
+		t.Fatalf("a shared page carries %d share claims, not one", len(first))
+	}
+	if claimID := getReadingClaim(t, player, resourceID); claimID != first[0] {
+		t.Fatalf("the reader reads through %s, not the share claim %s", claimID, first[0])
+	}
+
+	status, again := call(t, dungeonMaster, http.MethodPut, "/", share, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource share again: %d %+v", status, again.Error)
+	}
+	expectShare(t, "the second share's answer", getRow(t, again), pip, []string{})
+	_, read := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the read after a second share", getRow(t, read), pip, []string{})
+	if second := getReadersClaims(t, db.OBJECT_TYPE_RESOURCE, resourceID); !slices.Equal(second, first) {
+		t.Fatalf("a second share made share claims %v over %v", second, first)
+	}
+
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource unshare: %d", status)
+	}
+	_, emptied := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the read of a share emptied", getRow(t, emptied), []string{}, []string{})
+	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
+		t.Fatalf("a player read a page whose share was emptied")
+	}
+	if kept := getReadersClaims(t, db.OBJECT_TYPE_RESOURCE, resourceID); !slices.Equal(kept, first) {
+		t.Fatalf("an emptied share left share claims %v, not %v", kept, first)
+	}
+
+	status, back := call(t, dungeonMaster, http.MethodPut, "/", share, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource share back: %d %+v", status, back.Error)
+	}
+	expectShare(t, "the share given back", getRow(t, back), pip, []string{})
+	if returned := getReadersClaims(t, db.OBJECT_TYPE_RESOURCE, resourceID); !slices.Equal(returned, first) {
+		t.Fatalf("a share given back made share claims %v over %v", returned, first)
+	}
+	if claimID := getReadingClaim(t, player, resourceID); claimID != first[0] {
+		t.Fatalf("the share given back is read through %s, not the first share claim %s", claimID, first[0])
 	}
 }
 
@@ -383,11 +525,48 @@ func TestAPageSharedWithACampaignReachesItsTable(t *testing.T) {
 	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
 		t.Fatalf("a player read a page the dungeon master kept to themself")
 	}
-	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"]}`, params, handler.PutResource); status != http.StatusOK {
-		t.Fatalf("PutResource share campaign: %d", status)
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"]}`, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource share campaign: %d %+v", status, answer.Error)
 	}
-	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+	table := []string{campaignID}
+	pip := []string{player.String()}
+	expectShare(t, "the share's answer", getRow(t, answer), []string{}, table)
+	_, read := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the dungeon master's read of the page", getRow(t, read), []string{}, table)
+	_, kept := call(t, dungeonMaster, http.MethodGet, "/api/resource?kind=entries&owner_id="+campaignID, "", nil, handler.GetResources)
+	expectShare(t, "the campaign's list of pages", found(t, kept, resourceID), []string{}, table)
+	status, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetResource)
+	if status != http.StatusOK {
 		t.Fatalf("a seated player was refused a page shared with the table: %d", status)
+	}
+	expectShare(t, "the seated player's read of the page", getRow(t, seen), []string{}, table)
+	_, reached := call(t, player, http.MethodGet, "/api/resource?kind=entries&reach=all", "", nil, handler.GetResources)
+	expectShare(t, "the seated player's reach of pages", found(t, reached, resourceID), []string{}, table)
+
+	status, named := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+player.String()+`"]}`, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource share user: %d %+v", status, named.Error)
+	}
+	expectShare(t, "a share of players alone", getRow(t, named), pip, table)
+	_, both := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the read after a share of players alone", getRow(t, both), pip, table)
+
+	status, untabled := call(t, dungeonMaster, http.MethodPut, "/", `{"share_campaigns":[]}`, params, handler.PutResource)
+	if status != http.StatusOK {
+		t.Fatalf("PutResource unshare campaign: %d %+v", status, untabled.Error)
+	}
+	expectShare(t, "a share of campaigns alone", getRow(t, untabled), pip, []string{})
+	_, left := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource)
+	expectShare(t, "the read after a share of campaigns alone", getRow(t, left), pip, []string{})
+	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("a player named in the share lost the page with the table's share: %d", status)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource unshare user: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
+		t.Fatalf("a seated player read a page shared with neither them nor the table")
 	}
 }
 
