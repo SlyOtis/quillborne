@@ -9,6 +9,7 @@
   import { ACCESS_READ } from '$lib/api/generated_auth'
   import AccessDialog, { type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
+  import Button from '$components/ui/Button.svelte'
   import Dropdown from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
   import Fold from '$components/ui/Fold.svelte'
@@ -17,7 +18,7 @@
   import Tree from '$components/ui/Tree.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import MapCanvas from './MapCanvas.svelte'
-  import MapTools, { KINDS } from '$components/ui/MapTools.svelte'
+  import MapTools, { getPinEditing, KINDS } from '$components/ui/MapTools.svelte'
   import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import DocumentEditor from '$components/nimap/DocumentEditor.svelte'
   import MapView from '$components/nimap/MapView.svelte'
@@ -319,9 +320,9 @@
     const record = getRecord(pin)
     const child = pin.link_map_id ? visible.find((one) => one.id === pin.link_map_id) : null
     const lines = [
+      getExcerpt(record?.body || pin.description || ''),
       record ? `${record.word}: ${record.title}.` : '',
-      child ? `Opens the map ${child.title}.` : '',
-      getExcerpt(record?.body || pin.description || '')
+      child ? `Opens the map ${child.title}.` : ''
     ]
     return {
       name: pin.title,
@@ -337,14 +338,10 @@
     if (card.href) navigate(card.href)
   }
 
-  function follow(pin: MapMarker) {
-    if (pin.link_map_id && visible.some((map) => map.id === pin.link_map_id)) {
-      selectedId = pin.link_map_id
-      editing = null
-      return
-    }
-    if (!may.pins) return
-    editing = pin.id
+  function descend(pin: MapMarker) {
+    if (!pin.link_map_id || !visible.some((map) => map.id === pin.link_map_id)) return
+    selectedId = pin.link_map_id
+    editing = null
   }
 
   function pickLayer(action: string, layerId: string) {
@@ -395,8 +392,9 @@
       addressed
       {placing}
       onPlace={place}
-      onSelect={follow}
-      onDescend={follow}
+      onEdit={may.pins ? (pin) => (editing = pin.id) : undefined}
+      edits={may.pins && Boolean(selected) && getPinEditing($query, selected.id)}
+      onDescend={descend}
       {lookup}
       onOpen={open}
       {controls}
@@ -422,10 +420,14 @@
         {/if}
       {/snippet}
 
+      {#snippet foot(pin: MapMarker)}
+        <Button variant="secondary" size="sm" onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>{pin.is_visible ? 'Hide from the players' : 'Reveal to the players'}</Button>
+      {/snippet}
+
       {#snippet editor(pin: MapMarker)}
         {#if selected}
           <Field label="Opens map" id="pin-link">
-            <Dropdown id="pin-link" label="Opens map" glyph="link" value={pin.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(pin.id, next)} />
+            <Dropdown id="pin-link" label="Opens map" value={pin.link_map_id ?? ''} options={[{ value: '', label: 'None' }, ...maps.filter((entry) => entry.id !== selected.id).map((entry) => ({ value: entry.id, label: entry.title }))]} onchange={(next) => linkMap(pin.id, next)} />
           </Field>
           <Field label="Stands for" id="pin-record">
             <Dropdown
@@ -443,17 +445,13 @@
               }}
             />
           </Field>
-          <div class="dnd-maps-pair">
-            <Field label="Appears from zoom" id="pin-min">
-              <input id="pin-min" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.min_zoom} onchange={(e) => putMarker(pin.id, { min_zoom: Number(e.currentTarget.value) })} />
-            </Field>
-            <Field label="Gone past zoom" id="pin-max">
-              <input id="pin-max" type="number" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.max_zoom} onchange={(e) => putMarker(pin.id, { max_zoom: Number(e.currentTarget.value) })} />
-            </Field>
+          <div class="dnd-maps-zoom" role="group" aria-label="Shown between zooms">
+            <span class="dnd-label">Shown between zooms</span>
+            <div class="dnd-maps-pair">
+              <input class="dnd-num" type="number" aria-label="Appears from zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.min_zoom} onchange={(e) => putMarker(pin.id, { min_zoom: Number(e.currentTarget.value) })} />
+              <input class="dnd-num" type="number" aria-label="Gone past zoom" step="0.1" min={selected.min_zoom} max={selected.max_zoom} value={pin.max_zoom} onchange={(e) => putMarker(pin.id, { max_zoom: Number(e.currentTarget.value) })} />
+            </div>
           </div>
-          <IconBtn title={pin.is_visible ? 'Hide this pin from the players' : 'Reveal this pin to the players'} onclick={() => putMarker(pin.id, { is_visible: !pin.is_visible })}>
-            <Glyph name={pin.is_visible ? ACTION_GLYPHS.conceal : ACTION_GLYPHS.reveal} />
-          </IconBtn>
         {/if}
       {/snippet}
 
@@ -655,6 +653,12 @@
 
   .dnd-maps-drawing[open] {
     display: flex;
+  }
+
+  .dnd-maps-zoom {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
 
   .dnd-maps-pair {

@@ -192,7 +192,7 @@
         {#if rows.length === 0}
       <p class="player-note">{empty}</p>
     {:else}
-      <div class="dnd-cards">
+      <div class="dnd-cards" class:dnd-cards-wide={corner === 'knot'}>
         {#each rows as one (one.id)}
           <Card title={one.title} sub={one.description} image={one.image || undefined} tone={corner ? 'ember' : 'metal'} {corner} onclick={open ? () => open(one) : undefined} />
         {/each}
@@ -312,7 +312,7 @@
                 {#if spells.length === 0}
           <p class="player-note">No spell of their own making is open to you.</p>
         {:else}
-          <div class="dnd-cards">
+          <div class="dnd-cards dnd-cards-wide">
             {#each spells as one (one.id)}
               <Card
                 title={one.name}
