@@ -24,7 +24,7 @@
     LEGENDARY
   } from '$lib/rules/monster'
   import type { MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
-  import { user } from '$lib/stores/auth.store'
+  import { holds } from '$lib/access'
   import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
@@ -79,7 +79,7 @@
   let count = $state(1)
   let mode = $state('average')
 
-  const isDm = $derived(Boolean($user && campaign.dm_id === $user.user_id))
+  const writes = $derived(holds(campaign.access, 'write'))
   const encounter = $derived(getRunningEncounter(encounters, chosen))
   const combatants = $derived(encounter ? getCombatantOrder(encounter.combatants) : [])
   const turn = $derived(encounter && combatants.length > 0 ? encounter.turn % combatants.length : -1)
@@ -135,7 +135,7 @@
   $effect(() => getCampaignEncountersQueryStream(campaign.id))
 
   $effect(() => {
-    const running = isDm
+    const running = writes
     let live = true
     Promise.all([getMonsterSystems(), getMonsterSources(), running ? getMonsters() : Promise.resolve([] as Monster[])])
       .then(([loadedSystems, loadedSources, loadedRows]) => {
@@ -414,7 +414,7 @@
     <p class="fray-alarm" role="alert">{error}</p>
   {/if}
 
-  {#if isDm}
+  {#if writes}
     <Section title="Encounters">
       {#snippet actions()}
         <IconBtn title="Set a new encounter" disabled={busy || !title.trim()} onclick={create}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
@@ -444,7 +444,7 @@
   {:else}
     <Section title={encounter.title}>
       {#snippet actions()}
-        {#if isDm && encounter}
+        {#if writes && encounter}
           <IconBtn title="Next turn" disabled={busy || combatants.length === 0 || !encounter.is_active} onclick={step}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
           {#if encounter.is_active}
             <IconBtn title="End the encounter" disabled={busy} onclick={end}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
@@ -465,7 +465,7 @@
           <span>Round {encounter.round}</span>
           <span>{combatants.length} in it</span>
           <span>{encounter.is_active ? 'Running' : 'Ended'}</span>
-          {#if isDm && system && difficulty?.difficulty && band}
+          {#if writes && system && difficulty?.difficulty && band}
             <span class="fray-difficulty">
               {system.labels.difficulty} {difficulty.difficulty.name}, {difficulty.xp.toLocaleString('en-US')} of {band.value.toLocaleString('en-US')} {system.labels.experience}
             </span>
@@ -482,11 +482,11 @@
                 <span class="fray-initiative">{entry.initiative}</span>
                 <span class="fray-who">
                   <span class="fray-name">{entry.name}</span>
-                  {#if isDm && entry.armor_class !== undefined && system}
+                  {#if writes && entry.armor_class !== undefined && system}
                     <span class="fray-armor">{system.labels.armorClass} {entry.armor_class}</span>
                   {/if}
                 </span>
-                {#if isDm}
+                {#if writes}
                   <Field id="fray-hp-{entry.id}" label="Hit points of {entry.max_hit_points}">
                     <input
                       id="fray-hp-{entry.id}"
@@ -547,20 +547,20 @@
           </ol>
         {/if}
 
-        {#if isDm && current}
+        {#if writes && current}
           {@const rules = getSystem(current.beast)}
           {#if rules}
             <MonsterBlock system={rules} monster={{ ...current.beast, name: current.entry.name }} layout="compact" rolls />
           {/if}
         {/if}
 
-        {#if isDm}
+        {#if writes}
           <p class="fray-note" role="status">{noted}</p>
         {/if}
       </div>
     </Section>
 
-    {#if isDm}
+    {#if writes}
       <Section title="Join the fight">
         {#snippet actions()}
           <IconBtn title="Add monsters from the bestiary" disabled={busy || !system} onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>

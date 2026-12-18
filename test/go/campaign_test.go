@@ -145,13 +145,8 @@ func TestAnEncounterReachesTheTableOnlyWhenShared(t *testing.T) {
 	if status, _ := call(t, player, http.MethodDelete, "/", "", encounterParams, handler.DeleteEncounter); status != http.StatusForbidden {
 		t.Fatalf("a player struck the dungeon master's encounter: %d", status)
 	}
-	status, own := call(t, player, http.MethodPost, "/", `{"title":"Pip's skirmish"}`, params, handler.PostEncounter)
-	if status != http.StatusCreated {
-		t.Fatalf("a seated player could not open an encounter: %d %+v", status, own.Error)
-	}
-	ownParams := map[string]string{"id": campaignID, "encounter_id": id(t, own)}
-	if status, _ := call(t, player, http.MethodPut, "/", `{"turn":2}`, ownParams, handler.PutEncounter); status != http.StatusOK {
-		t.Fatalf("a player could not change their own encounter: %d", status)
+	if status, _ := call(t, player, http.MethodPost, "/", `{"title":"Pip's skirmish"}`, params, handler.PostEncounter); status != http.StatusForbidden {
+		t.Fatalf("a seated player opened an encounter at the table: %d", status)
 	}
 	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", encounterParams, handler.DeleteEncounter); status != http.StatusOK {
 		t.Fatalf("the dungeon master could not strike their encounter: %d", status)

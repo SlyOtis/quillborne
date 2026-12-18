@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaignId, getTags, postSearch, type SearchHit, getCampaignsQuery } from '$lib/api'
+  import { getCampaignId, getReachedCampaignId, getResource, getTags, postSearch, type SearchHit, getCampaignsQuery } from '$lib/api'
   import BaseDialog from "../BaseDialog.svelte";
   import Glyph, { type GlyphName } from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
@@ -236,7 +236,8 @@
     }
     const kind = (one.kind === 'locations' ? 'places' : one.kind ?? 'entries') as ResourceKind;
     const campaignId = getCampaignId(one, $userProfile);
-    const under = campaignId ? `/main/campaign/${campaignId}` : '/main';
+    const reached = getReachedCampaignId(one, campaignList.data.value);
+    const under = reached ? `/main/campaign/${reached}` : '/main';
     return {
       id: `${under}/${kind}/${one.id}`,
       title: name,
@@ -248,8 +249,18 @@
       tags: [],
       token: '',
       hay,
-      run: () => navigate(`${under}/${kind}/${one.id}`)
+      run: () => void openPage(one.id, kind, reached || !campaignId ? under : null)
     };
+  }
+
+  /** Opens a page a hit names; a page of a campaign the reader does not sit at is read first, since the hit carries no share list, and opens under the campaign it is shared into. */
+  async function openPage(id: string, kind: ResourceKind, under: string | null): Promise<void> {
+    if (under === null) {
+      const row = await getResource<{ id: string; owner_id?: string; share_campaigns?: string[] }>(id).catch(() => null);
+      const reached = row ? getReachedCampaignId(row, campaignList.data.value) : null;
+      under = reached ? `/main/campaign/${reached}` : '/main';
+    }
+    navigate(`${under}/${kind}/${id}`);
   }
 
   function getWorldHit(one: Item): Hit {

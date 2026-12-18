@@ -231,11 +231,15 @@ export async function getGuardedBlock(pageId: string, block: string): Promise<Ma
   return { guard: getGuardOptions([hidden.guard])[0], content: hidden.content as MarDocument }
 }
 
-/** Keeps blocks hidden behind a guard under the page by the id of the guarded block that takes their place, or moves a guarded block the page already keeps behind another guard. */
-export async function putGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument, kept: boolean): Promise<boolean> {
-  if (kept) await putResourceHidden(pageId, block, { guard_id: guard.id, content })
-  else await postResourceHidden(pageId, { block, guard_id: guard.id, content })
+/** Keeps blocks hidden behind a guard under the page by the id of the guarded block that takes their place. */
+export async function postGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
+  await postResourceHidden(pageId, { block, guard_id: guard.id, content })
   return true
+}
+
+/** Moves a guarded block the page keeps behind another guard. */
+export async function putGuardedBlock(pageId: string, block: string, guard: MarBlockGuard, content: MarDocument): Promise<void> {
+  await putResourceHidden(pageId, block, { guard_id: guard.id, content })
 }
 
 /** Hands back the content of a guarded block and deletes its row, so the blocks return to the page. */
@@ -304,7 +308,7 @@ export function getMentionTargets(words: string, pages: Resource[], maps: Campai
   return all.filter((one) => kinds.includes(one.kind) && named(one.label))
 }
 
-/** The markdown a mention of the target is written as. */
+/** The markdown a mention of the target is written as, its brackets escaped so the name reads back whole. */
 export function getMentionLink(target: Pick<MentionTarget, 'label' | 'href'>): string {
-  return `[@${target.label}](${target.href})`
+  return `[@${target.label.replace(/[\\[\]]/g, '\\$&')}](${target.href})`
 }

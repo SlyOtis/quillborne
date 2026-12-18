@@ -422,11 +422,6 @@
         grid-row: span 2;
     }
 
-    .dnd-story-picture-main {
-        outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 70%, transparent);
-        outline-offset: calc(var(--border-hair) * -1);
-    }
-
     .dnd-story-picture-face {
         position: absolute;
         inset: 0;
@@ -548,14 +543,11 @@
         gap: var(--space-2);
         padding: var(--space-2);
         border: none;
-        outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 30%, transparent);
-        outline-offset: calc(var(--border-hair) * -1);
-        background: color-mix(in srgb, var(--metal) 5%, transparent);
         font: inherit;
         font-size: var(--text-sm);
         color: var(--ink-faint);
         cursor: pointer;
-        transition: color var(--speed) var(--ease), outline-color var(--speed) var(--ease);
+        transition: color var(--speed) var(--ease);
     }
 
     .dnd-story-picture-mark {
@@ -568,7 +560,6 @@
     }
 
     .dnd-story-picture-add:hover:not(:disabled) {
-        outline-color: var(--metal);
         color: var(--ink);
     }
 

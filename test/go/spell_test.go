@@ -135,27 +135,8 @@ func TestACampaignsSpellIsReadByItsTableAndWrittenByItsDungeonMasterAlone(t *tes
 		t.Fatalf("a seated player deleted the campaign's spell: %d", status)
 	}
 
-	playerSpellID := postSpell(t, player, `{"name":"Pip's Glimmer","owner_id":"`+campaignID+`"}`)
-	playerParams := map[string]string{"id": playerSpellID}
-	if status, answer := call(t, dungeonMaster, http.MethodGet, "/", "", playerParams, handler.GetSpell); status != http.StatusOK {
-		t.Fatalf("the dungeon master was refused a spell a player wrote at the table: %d %+v", status, answer.Error)
-	}
-	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Pip's Glimmer, Tamed","level":1}`, playerParams, handler.PutSpell); status != http.StatusOK {
-		t.Fatalf("the dungeon master could not change a spell a player wrote at the table: %d %+v", status, answer.Error)
-	}
-	_, changed := call(t, player, http.MethodGet, "/", "", playerParams, handler.GetSpell)
-	var after struct {
-		Name  string `json:"name"`
-		Level int    `json:"level"`
-	}
-	if err := json.Unmarshal(changed.Data, &after); err != nil || after.Name != "Pip's Glimmer, Tamed" || after.Level != 1 {
-		t.Fatalf("the next read did not answer the dungeon master's change: %s", string(changed.Data))
-	}
-	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", playerParams, handler.DeleteSpell); status != http.StatusOK {
-		t.Fatalf("the dungeon master could not delete a spell a player wrote at the table: %d", status)
-	}
-	if status, _ := call(t, player, http.MethodGet, "/", "", playerParams, handler.GetSpell); status != http.StatusNotFound {
-		t.Fatalf("a deleted spell was still read: %d", status)
+	if status, _ := call(t, player, http.MethodPost, "/api/spell", `{"name":"Pip's Glimmer","owner_id":"`+campaignID+`"}`, nil, handler.PostSpell); status != http.StatusForbidden {
+		t.Fatalf("a seated player wrote a spell into the campaign: %d", status)
 	}
 	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", params, handler.DeleteSpell); status != http.StatusOK {
 		t.Fatalf("the dungeon master could not delete the campaign's spell: %d", status)

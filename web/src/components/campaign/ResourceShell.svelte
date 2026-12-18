@@ -27,7 +27,7 @@
   import { insertBlock, makeBlock, marDocumentFromJson, putGuarded, takeGuarded, updateBlock, type MarBlockGuard, type MarBlockMention, type MarDocument, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader, type BlockEngine, type SlashCommand } from '@nimling/marblocks/svelte'
   import { createYBinding } from '@nimling/marblocks/collab'
-  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, putGuardedBlock, putSnapshotContent, slashCommands } from '$lib/blocks'
+  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, postGuardedBlock, putGuardedBlock, putSnapshotContent, slashCommands } from '$lib/blocks'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
   import AccessDialog from '$components/AccessDialog.svelte'
   import Field from '$components/ui/Field.svelte'
@@ -575,7 +575,7 @@
     guardAsked = null
   })
 
-  const guardHost = $derived(guarding ? { guards: getGuardOptions(guards), requestGuard, hideBlocks, showBlocks } : {})
+  const guardHost = $derived(guarding ? { guards: getGuardOptions(guards), requestGuard, createGuarded, updateGuarded, deleteGuarded } : {})
 
   function requestGuard(): Promise<MarBlockGuard | null> {
     guardAsked?.(null)
@@ -602,21 +602,16 @@
     }
   }
 
-  const kept = new Set<string>()
-
-  async function loadGuarded(block: string) {
-    const found = await getGuardedBlock(recordId, block)
-    if (found) kept.add(block)
-    return found
+  function resolveGuarded(block: string) {
+    return getGuardedBlock(recordId, block)
   }
 
-  async function hideBlocks(block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
-    const stored = await putGuardedBlock(recordId, block, guard, content, kept.has(block)).catch((reason) => {
+  async function createGuarded(block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
+    const stored = await postGuardedBlock(recordId, block, guard, content).catch((reason) => {
       fail(reason)
       return false
     })
     if (!stored) return false
-    kept.add(block)
     const guarded = { ...makeBlock('guarded'), id: block }
     const ids = Object.keys(content.blocks)
     setTimeout(() => {
@@ -626,17 +621,23 @@
     return true
   }
 
+  async function updateGuarded(block: string, patch: { guard: MarBlockGuard; content: MarDocument }) {
+    await putGuardedBlock(recordId, block, patch.guard, patch.content).catch((reason) => {
+      fail(reason)
+      throw reason
+    })
+  }
+
   async function keepHidden() {
     await putResource(recordId, { body: one.content })
     await session?.fold()
   }
 
-  async function showBlocks(block: string) {
+  async function deleteGuarded(block: string) {
     const content = await deleteGuardedBlock(recordId, block).catch((reason) => {
       fail(reason)
       return null
     })
-    if (content) kept.delete(block)
     if (content) setTimeout(() => putSnapshots((doc) => takeGuarded(doc, block, content)), 0)
     return content
   }
@@ -898,7 +899,7 @@
             onopenmention={follow}
             {createPageBlock}
             onopenpageblock={openPageBlock}
-            {loadGuarded}
+            {resolveGuarded}
             {...guardHost}
           />
         {/if}
@@ -912,7 +913,7 @@
         </Sidebar>
         </div>
       {:else}
-        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} {loadGuarded} />
+        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} {resolveGuarded} />
       {/if}
     </section>
 

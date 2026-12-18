@@ -1,5 +1,6 @@
 <script lang="ts">
   import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
   import { getAssets, getAssetTab, getCampaigns, getSpell, postFile, postSpell, putSpell } from '$lib/api'
   import type { Campaign, Spell, SpellFields } from '$lib/api/types'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
@@ -90,7 +91,7 @@
     busy = false
     void (async () => {
       try {
-        const held = await getCampaigns()
+        const held = await getCampaigns(true)
         const [found, reached] = await Promise.all([id === 'new' ? null : (takeGuardRow<Spell>(`spell/${id}`) ?? getSpell(id)), getReachedSpells(held)])
         if (!live) return
         campaigns = held
@@ -121,7 +122,7 @@
   })
 
   const kept = $derived(Boolean(spell && campaigns.some((one) => one.id === spell?.owner_id)))
-  const runs = $derived(campaigns.filter((one) => one.dm_id === me || one.id === spell?.owner_id))
+  const runs = $derived(campaigns.filter((one) => holds(one.access, 'write') || one.id === spell?.owner_id))
   const unnamed = $derived(tried && !draft?.name.trim())
   const tagOptions = $derived(getSpellWords(known, 'tags').map(getPick('tag')))
   const classOptions = $derived(getSpellWords(known, 'classes').map(getPick('class')))
