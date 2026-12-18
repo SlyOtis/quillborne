@@ -835,3 +835,49 @@ func TestAMapImportsAndExportsWhetherTheTableSeesIt(t *testing.T) {
 		t.Fatalf("a seated player does not export the newly shown map alone: %v", visible)
 	}
 }
+
+func TestAHiddenMapOfAnOlderExportLeavesTheTableByItsRowKey(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	valeID := postMap(t, campaignID, `{"title":"The vale","is_visible":true}`)
+	cryptID := postMap(t, campaignID, `{"title":"The crypt","is_visible":true}`)
+	exported := func(id, title string, visible bool) string {
+		return `{"group":"campaign_map","key":"` + id + `","id":"` + id + `","data":{"user_id":"` + dungeonMaster.String() + `","title":"` + title + `","image_url":"","layers":[],"markers":[],"is_visible":` + fmt.Sprint(visible) + `,"min_zoom":1,"max_zoom":8},"refs":{"owner_id":"` + campaignID + `"}}`
+	}
+	if !getMarkRead(t, player, cryptID) {
+		t.Fatalf("a seated player does not hold read on the crypt before the import")
+	}
+
+	imported := server.importLines(exported(valeID, "The vale", true), exported(cryptID, "The crypt", false))
+	outcomes := map[string]string{}
+	for _, result := range imported.Results {
+		if result.ID != result.Key {
+			t.Fatalf("%s was written as %s, not in place", result.Key, result.ID)
+		}
+		outcomes[result.Key] = result.Outcome
+	}
+	if imported.Counts[nstate.OutcomeCreated] != 0 || imported.Counts[nstate.OutcomeRefused] != 0 || outcomes[cryptID] != nstate.OutcomeUpdated {
+		t.Fatalf("the import created, refused or left the crypt as it was: %+v", imported)
+	}
+
+	if getMarkRead(t, player, cryptID) {
+		t.Fatalf("a seated player holds read on the crypt the import hid")
+	}
+	if !getMarkRead(t, player, valeID) {
+		t.Fatalf("a seated player lost read on the vale")
+	}
+	_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+	if listed(t, seen, cryptID) || !listed(t, seen, valeID) {
+		t.Fatalf("a seated player does not list the vale alone: %s", string(seen.Data))
+	}
+	_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps)
+	maps := make([]map[string]any, 0)
+	if err := json.Unmarshal(all.Data, &maps); err != nil || len(maps) != 2 {
+		t.Fatalf("the dungeon master lists %d maps, not the two there were: %s", len(maps), string(all.Data))
+	}
+	if row := found(t, all, cryptID); row == nil || row["is_visible"] != false {
+		t.Fatalf("the dungeon master does not list the crypt as hidden: %v", row)
+	}
+}
