@@ -883,3 +883,123 @@ func TestAPlayerWhoReadsAMapCanNeitherPinNorRevealNorDeleteIt(t *testing.T) {
 		t.Fatalf("the owner could not delete the map: %d", status)
 	}
 }
+
+func TestASeatedPlayerMakesAnItemOfTheirOwnThatNoOneElseReads(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	itemID := postResource(t, player, `{"kind":"items","name":"Pip's lucky knucklebone"}`)
+	params := map[string]string{"id": itemID}
+
+	if status, answer := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("the maker was refused their own item: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("the dungeon master read a player's own item: %d", status)
+	}
+	if status, _ := call(t, uuid.New(), http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("another player read a player's own item: %d", status)
+	}
+}
+
+func TestAPlayerSharesTheirItemWithTheDungeonMasterAndTheNextShareReplacesIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	itemID := postResource(t, player, `{"kind":"items","name":"Borrowed lockpicks"}`)
+	params := map[string]string{"id": itemID}
+
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"],"share_campaigns":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the maker could not share their item with the dungeon master: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("the dungeon master was refused an item shared with them: %d", status)
+	}
+
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":["`+uuid.NewString()+`"],"share_campaigns":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the maker could not share their item with one other player: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("the dungeon master still read an item now shared with another player alone: %d", status)
+	}
+}
+
+func TestAPlayerSharesTheirItemWithThePartyAndAPlayerAwayFromTheTableReadsNone(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	itemID := postResource(t, player, `{"kind":"items","name":"Party tent"}`)
+	params := map[string]string{"id": itemID}
+
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":[],"share_campaigns":["`+campaignID+`"]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the maker could not share their item with the party: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("the dungeon master was refused an item shared with the party: %d", status)
+	}
+
+	status, other := call(t, player, http.MethodPost, "/api/campaign", `{"name":"Pip's table `+uuid.NewString()[:8]+`"}`, nil, handler.PostCampaign)
+	if status != http.StatusCreated {
+		t.Fatalf("PostCampaign: %d %+v", status, other.Error)
+	}
+	otherID := id(t, other)
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":[],"share_campaigns":["`+otherID+`"]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the maker could not share their item with their other party: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusForbidden && status != http.StatusNotFound {
+		t.Fatalf("a player away from the table read an item shared with it: %d", status)
+	}
+	if status, answer := call(t, player, http.MethodPost, "/", `{"email":"testy@quillborne.local"}`, map[string]string{"id": otherID}, handler.PostCampaignPlayer); status != http.StatusCreated {
+		t.Fatalf("PostCampaignPlayer: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("a player seated at the party was refused an item shared with it: %d", status)
+	}
+}
+
+func TestAPlayerAnItemIsSharedWithCannotShareItOn(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	itemID := postResource(t, player, `{"kind":"items","name":"Signet of the Ferryman"}`)
+	params := map[string]string{"id": itemID}
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"],"share_campaigns":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource share: %d %+v", status, answer.Error)
+	}
+
+	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"],"share_campaigns":["`+campaignID+`"]}`, params, handler.PutResource); status != http.StatusForbidden {
+		t.Fatalf("a player the item is shared with shared it on: %d", status)
+	}
+	status, answer := call(t, player, http.MethodGet, "/", "", params, handler.GetResource)
+	if status != http.StatusOK {
+		t.Fatalf("the maker was refused their item: %d", status)
+	}
+	if shared := getRow(t, answer)["share_campaigns"].([]any); len(shared) != 0 {
+		t.Fatalf("a refused share reached the party: %v", shared)
+	}
+}
+
+func TestTheReachedItemsAnswerTheMakerWriteAndAPlayerItIsSharedWithReadAlone(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	itemID := postResource(t, player, `{"kind":"items","name":"Waterskin of the Long Road"}`)
+	params := map[string]string{"id": itemID}
+	if status, answer := call(t, player, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"],"share_campaigns":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource share: %d %+v", status, answer.Error)
+	}
+	reach := "/api/resource?kind=items&reach=all&with=access"
+
+	status, mine := call(t, player, http.MethodGet, reach, "", nil, handler.GetResources)
+	row := found(t, mine, itemID)
+	if status != http.StatusOK || row == nil {
+		t.Fatalf("the maker's reached items lack their item: %d", status)
+	}
+	wantAccess(t, "the maker", getAccess(t, row), true)
+	status, theirs := call(t, dungeonMaster, http.MethodGet, reach, "", nil, handler.GetResources)
+	if row = found(t, theirs, itemID); status != http.StatusOK || row == nil {
+		t.Fatalf("the reached items of the player it is shared with lack the item: %d", status)
+	}
+	wantAccess(t, "a player it is shared with", getAccess(t, row), false)
+}

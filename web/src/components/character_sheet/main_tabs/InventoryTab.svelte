@@ -9,8 +9,9 @@
   import type {RulesState} from "$lib/rules/store";
   import type {ItemSpell} from "$lib/rules/item.types";
   import type {MarMediaAsset} from "@nimling/marblocks/core";
-  import {getAssets, getCampaignCharactersQuery, getCampaignCharactersQueryStream, postFile, getCampaignsQuery} from "$lib/api";
-  import type {Character as SheetRow} from "$lib/api/types";
+  import {getAssets, getCampaignCharactersQuery, getCampaignCharactersQueryStream, getCampaignId, postFile, getCampaignsQuery} from "$lib/api";
+  import {ACCESS_WRITE} from "$lib/api/generated_auth";
+  import type {Character as SheetRow, Owner} from "$lib/api/types";
   import {getArmorClassBreakdown, getAttunement, getInventoryValue, getChargesLeft, getCoinValue, getContainer, getContainerLoad, getContainers, getItemFilter, getItemSlot, getRecharging, getSlotPins, getWornSlots, isConsumable, isItemApplied} from "$lib/rules/sheet";
   import {getCarriedItem, getCarriedItems, getEmptyItemFilter, getGrantLines, getItemRoom, getRarityInk, isItemShown, type Item, type ItemFilter} from "$lib/resources";
   import {addCurrencies, counted, deleteItem, getHighestSlot, getScrollDc, getStatisticLines, getUseLine, postItem, postItemUse, postRecharge, postScrollRead, postTrinketRoll, putTrinkets, putAttunement, putCharges, putEquipped, putIdentified, putInside, putCurrency, putItem, putReplacedAttunement} from "$lib/engine";
@@ -20,13 +21,14 @@
   import {getTagMarks} from "$lib/tags";
   import {currentCharacterId} from "$lib/stores/character.store";
   import {Party, getPurseChange, getShiftedPurse, type Purse as PurseChange} from "$lib/party.svelte";
-  import {user} from "$lib/stores/auth.store";
+  import {user, userProfile} from "$lib/stores/auth.store";
   import {currentCampaignId} from "$lib/stores/campaign.store";
   import {postNotice} from "$lib/stores/ui.store";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
   import ItemFilters from "$components/campaign/ItemFilters.svelte";
   import ItemRow from "$components/campaign/ItemRow.svelte";
+  import ResourceAccess from "$components/campaign/ResourceAccess.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
@@ -336,8 +338,28 @@
   let drawnId = $state('')
   let drawn = $derived($inventory.find(item => item.id === drawnId) ?? null)
 
+  let sharing = $state<Item | null>(null)
+  let accessOpen = $state(false)
+  let sharingOwner = $derived<Owner>(sharing && getCampaignId(sharing, $userProfile) ? {at: 'campaign', id: sharing.owner_id} : {at: 'user', id: $user?.user_id ?? ''})
+
   function getOrigin(item: InventoryItem): Item | undefined {
     return item.origin && !item.unidentified ? room?.find(one => one.id === item.origin?.id) : undefined
+  }
+
+  function getShared(item: InventoryItem): Item | undefined {
+    const origin = getOrigin(item)
+    return origin && ((origin.access?.access ?? 0) & ACCESS_WRITE) !== 0 ? origin : undefined
+  }
+
+  function openShare(item: InventoryItem) {
+    sharing = getShared(item) ?? null
+    accessOpen = Boolean(sharing)
+  }
+
+  function putShared() {
+    getItemRoom()
+      .then(items => (room = items))
+      .catch(reason => (roomError = reason instanceof Error ? reason.message : String(reason)))
   }
 
   function getFace(item: InventoryItem): string {
@@ -918,6 +940,10 @@
 </Drawer>
 
 
+{#if accessOpen && sharing}
+    <ResourceAccess bind:isOpen={accessOpen} owner={sharingOwner} kind="items" bind:one={sharing} onChange={putShared} />
+{/if}
+
 {#snippet figure()}
     <svg class="figure" viewBox="0 0 360 560" role="group" aria-label="Equipment slots around a figure">
         <path class="figure-arch" d="M52 560V156A128 128 0 0 1 308 156V560Z" />
@@ -1104,7 +1130,7 @@
                 </IconBtn>
             {/if}
             <span class="card-more" class:card-more-detail={detail}>
-                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [...(shared ? [] : [{value: 'picture', label: 'Picture prompt'}]), {value: 'remove', label: shared ? 'Remove from the party' : 'Remove'}]}]} onpick={(value) => { if (value === 'picture') { openImaging(item); return } if (shared) void removeParty(item); else deleteItem(item.id); if (detail) drawerOpen = false }} />
+                <Menu label="More" glyph="morevert" title="Act on {item.title}" groups={[{title: item.title, items: [...(shared ? [] : [{value: 'picture', label: 'Picture prompt'}]), ...(!shared && getShared(item) ? [{value: 'share', label: 'Share'}] : []), {value: 'remove', label: shared ? 'Remove from the party' : 'Remove'}]}]} onpick={(value) => { if (value === 'picture') { openImaging(item); return } if (value === 'share') { openShare(item); return } if (shared) void removeParty(item); else deleteItem(item.id); if (detail) drawerOpen = false }} />
             </span>
         </span>
     </div>
