@@ -55,8 +55,7 @@ func GetProfile(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetProfile: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -67,7 +66,13 @@ func GetProfile(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
-		profile.Access = uc
+		if err := db.Instance().NewSelect().Model(&profile).WherePK().Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)).Scan(rctx); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			ctx.Logger().Error(fmt.Sprintf("GetProfile: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
 	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }
@@ -134,8 +139,7 @@ func GetProfileUser(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetProfileUser: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, profile.ID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -143,7 +147,13 @@ func GetProfileUser(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
-		profile.Access = uc
+		if err := db.Instance().NewSelect().Model(&profile).WherePK().Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_PROFILE, sdb.ACCESS_READ)).Scan(rctx); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			ctx.Logger().Error(fmt.Sprintf("GetProfileUser: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
 	}
 	return respond.JSON(ctx, http.StatusOK, profile, 1)
 }

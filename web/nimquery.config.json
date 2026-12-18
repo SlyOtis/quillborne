@@ -1,0 +1,4 @@
+{
+  "outDir": "src/lib/api",
+  "spec": "src/lib/api/spec.json"
+}

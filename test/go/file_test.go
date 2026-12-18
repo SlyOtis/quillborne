@@ -532,3 +532,32 @@ func TestAnImageTakenOffAPageIsNoLongerSharedWithIt(t *testing.T) {
 		t.Fatalf("an image taken off a shared page was still read by its table: %d", rec.Code)
 	}
 }
+
+func TestAnAssetAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/asset", `{"name":"Ledger","mime_type":"application/vnd.mar.document+json","document":{"blocks":[{"kind":"text","text":"Owed"}]}}`, nil, handler.PostAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostAsset document: %d %+v", status, made.Error)
+	}
+	assetID := id(t, made)
+	params := map[string]string{"id": assetID}
+
+	if status, _ := call(t, player, http.MethodGet, "/api/asset/"+assetID+"?with=access", "", params, handler.GetAsset); status != http.StatusNotFound {
+		t.Fatalf("another member read the asset with its access: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodGet, "/api/file/"+assetID+"?with=access", "", params, handler.GetFile); status != http.StatusNotFound {
+		t.Fatalf("another member read the file with its access: %d", status)
+	}
+	status, asset := call(t, dungeonMaster, http.MethodGet, "/api/asset/"+assetID+"?with=access", "", params, handler.GetAsset)
+	if status != http.StatusOK {
+		t.Fatalf("the uploader was refused their asset: %d %+v", status, asset.Error)
+	}
+	wantAccess(t, "the uploader's asset", getAccess(t, getRow(t, asset)), true)
+	status, file := call(t, dungeonMaster, http.MethodGet, "/api/file/"+assetID+"?with=access", "", params, handler.GetFile)
+	if status != http.StatusOK {
+		t.Fatalf("the uploader was refused their file: %d %+v", status, file.Error)
+	}
+	wantAccess(t, "the uploader's file", getAccess(t, getRow(t, file)), true)
+}

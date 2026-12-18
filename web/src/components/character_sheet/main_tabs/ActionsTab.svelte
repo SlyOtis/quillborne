@@ -17,6 +17,11 @@
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
+  let {view = 'cards'}: {
+    /** The design the tab is drawn in: cards, or one row for every attack, use and item that opens under itself, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
+  } = $props()
+
   const {actions, info, feats, inventory, proficients, spells} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
@@ -48,19 +53,20 @@
   const usable = $derived($rules.system ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!)) && carries(getItemTerms(item))) : [])
   const combat = $derived($rules.system?.combat ?? [])
   let reading = $state<Record<string, boolean>>({})
+  let unfolded = $state<Record<string, boolean>>({})
   const formOf = (id?: string) => id ? $rules.system?.forms?.find(one => id === one.id) : undefined
 </script>
 
 {#snippet uses()}
-    <ul class="uses">
+    <ul class={view === 'rows' ? 'rows' : 'uses dnd-cards dnd-cards-wide'}>
         {#each limited as feat (feat.id)}
-            <FeatureUses {feat} />
+            <FeatureUses {feat} view={view === 'rows' ? 'row' : 'card'} />
         {/each}
     </ul>
 {/snippet}
 
 {#snippet others()}
-    <ul class="special">
+    <ul class="special dnd-cards dnd-cards-wide">
         {#each specials as action (action.name)}
             <ActionSpecial {action}/>
         {/each}
@@ -90,16 +96,45 @@
     {/each}
 {/snippet}
 
+{#snippet itemUse(item: CharacterInventoryItem)}
+    <IconBtn title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
+        <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
+    </IconBtn>
+{/snippet}
+
 {#snippet items()}
-    <ul class="usable">
+    {#if view === 'rows'}
+    <ul class="rows">
+        {#each usable as item (item.id)}
+            {@const open = unfolded[item.id] === true}
+            {@const terms = getItemTerms(item)}
+            <li>
+                {#if item.description || terms.length}
+                    <Fold variant="row" glyph="backpack" title={item.title} count="x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}" {open} ontoggle={() => (unfolded = {...unfolded, [item.id]: !open})}>
+                        {#snippet acts()}{@render itemUse(item)}{/snippet}
+                        {#if item.description}<p class="usable-text">{item.description}</p>{/if}
+                        {#if terms.length}
+                            <span class="terms">
+                                {#each terms as term (term)}<Chip outline on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>{/each}
+                            </span>
+                        {/if}
+                    </Fold>
+                {:else}
+                    <Fold variant="row" glyph="backpack" title={item.title} count="x{item.quantity}{item.properties?.use?.roll ? ` · ${item.properties.use.roll}` : ''}">
+                        {#snippet acts()}{@render itemUse(item)}{/snippet}
+                    </Fold>
+                {/if}
+            </li>
+        {/each}
+    </ul>
+    {:else}
+    <ul class="usable dnd-cards dnd-cards-wide">
         {#each usable as item (item.id)}
             <li class="usable-card dnd-frame dnd-frame-bracket">
                 <span class="usable-head">
                     <span class="usable-name" title={item.title}>{item.title}</span>
                     <span class="usable-count">x{item.quantity}</span>
-                    <IconBtn title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
-                        <Glyph name={item.properties?.use?.roll ? 'dice' : 'bolt'} />
-                    </IconBtn>
+                    {@render itemUse(item)}
                 </span>
                 {#if item.description}<p class="usable-text">{item.description}</p>{/if}
                 {#if getItemTerms(item).length}
@@ -110,6 +145,7 @@
             </li>
         {/each}
     </ul>
+    {/if}
 {/snippet}
 
 {#snippet omen()}
@@ -145,7 +181,7 @@
         <div class="groups">
             {#each groups as group (group.type)}
                 <Section title={group.title} fold>
-                    <ActionAttack actions={group.attacks} {now} />
+                    <ActionAttack actions={group.attacks} {now} {view} />
                 </Section>
             {:else}
                 {#if !specials.length && !limited.length}<p class="note">{chosen.length ? `Nothing here is ${chosen.join(' and ')}.` : 'No actions yet.'}</p>{/if}
@@ -220,10 +256,6 @@
     }
 
     .uses, .special, .usable {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-        gap: var(--space-3);
-        min-width: 0;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -368,5 +400,13 @@
         .main {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    .rows {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 </style>

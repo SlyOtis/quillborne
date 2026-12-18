@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { deleteMonster, getAssetTab, getCampaignId, getCampaigns, getMonster, getMonsters, getObjectTags, postMonster, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Campaign, type Monster, type Tag } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -71,7 +72,7 @@
           missing = ''
           return
         }
-        const found = await getMonster(id)
+        const found = takeGuardRow<Monster>(`monster/${id}`) ?? (await getMonster(id))
         if (!live) return
         if (!found) {
           monster = null
@@ -284,7 +285,7 @@
   />
 {/if}
 
-<BaseDialog isOpen={choosing} onClose={() => (choosing = false)} title="Add {read?.name ?? 'this monster'} to a bestiary" width="32rem">
+<BaseDialog isOpen={choosing} onClose={() => (choosing = false)} title="Add {read?.name ?? 'this monster'} to a bestiary" description="Pick a campaign you run; a copy of the monster is written into its bestiary." width="32rem">
   <div class="beast-doom">
     {#each ruled as campaign (campaign.id)}
       <Row title={campaign.name} mark={holding[campaign.id] ? 'In it' : 'Add'} on={holding[campaign.id]} onclick={() => bind(campaign)} />
@@ -293,11 +294,7 @@
   </div>
 </BaseDialog>
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" width="32rem">
-  <div class="beast-doom">
-    <p class="beast-note">The monster leaves the bestiary for good, for everyone who could read it.</p>
-  </div>
-
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" description="The monster leaves the bestiary for good, for everyone who could read it." width="32rem">
   {#snippet actions()}
     <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
   {/snippet}

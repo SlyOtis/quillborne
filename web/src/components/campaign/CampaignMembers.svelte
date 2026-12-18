@@ -214,7 +214,7 @@
         <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
       {/if}
     {/snippet}
-    <div class="table-tiles">
+    <div class="dnd-cards dnd-cards-tiles">
       {#each players as player (player.user_id)}
         {@const seated = player.user_id !== campaign.dm_id}
         <Card
@@ -245,7 +245,7 @@
     {#if characters.length === 0}
       <p class="table-note">No character has been brought to the campaign.</p>
     {:else}
-      <div class="table-tiles">
+      <div class="dnd-cards dnd-cards-tiles">
         {#each characters as entry (entry.id)}
           {@render tile(entry)}
         {/each}
@@ -262,7 +262,7 @@
     {#if npcs.length === 0}
       <p class="table-note">Nobody has been met yet.</p>
     {:else}
-      <div class="table-tiles">
+      <div class="dnd-cards dnd-cards-tiles">
         {#each npcs as entry (entry.id)}
           {@render tile(entry)}
         {/each}
@@ -343,7 +343,7 @@
 </div>
 
 {#if seating}
-  <BaseDialog bind:isOpen={seating} title="Seat a player">
+  <BaseDialog bind:isOpen={seating} title="Seat a player" description="Type the email of someone you play with; Seat gives them a place at {campaign.name}.">
     <div class="table-drop">
       <Field id="campaign-invite" label="Their email">
         <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
@@ -357,7 +357,7 @@
 {/if}
 
 {#if bringing}
-  <BaseDialog bind:isOpen={bringing} title="Bring a character">
+  <BaseDialog bind:isOpen={bringing} title="Bring a character" description="The character you bring joins {campaign.name} and plays at its table from then on.">
     <div class="table-drop">
       <Field id="campaign-bring" label="One of yours" help="One of yours that is not in a campaign yet.">
         <Dropdown
@@ -377,14 +377,7 @@
 {/if}
 
 {#if dropOpen}
-  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}">
-    <div class="table-drop">
-      <p class="table-note">
-        The campaign goes for good, with its maps, its encounters and everything you wrote in it. Every character
-        sheet stays with its player.
-      </p>
-    </div>
-
+  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}" description="The campaign goes for good, with its maps, its encounters and everything you wrote in it; every character sheet stays with its player.">
     {#snippet actions()}
       <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
     {/snippet}
@@ -402,18 +395,6 @@
     display: grid;
     gap: var(--space-4);
     min-width: 0;
-  }
-
-  .table-tiles {
-    --table-tile: calc(var(--space-8) * 2);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--table-tile), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .table-tiles :global(.dnd-card-tile) {
-    width: auto;
   }
 
   .table-owner {
@@ -448,10 +429,4 @@
     color: var(--ink);
   }
 
-  @container page (max-width: 44rem) {
-    .table-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
-  }
 </style>

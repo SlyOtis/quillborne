@@ -169,7 +169,8 @@
     flex: 0 0 auto;
     min-width: 0;
     position: relative;
-    padding: var(--space-1) var(--space-3);
+    isolation: isolate;
+    padding: var(--space-2) var(--space-3);
     border: none;
     border-radius: 0;
     background: transparent;
@@ -186,9 +187,23 @@
     transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
+  .dnd-pagetab-item::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-1) var(--space-0);
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    transition: background-color var(--speed) var(--ease);
+  }
+
   .dnd-pagetab-item:hover {
-    background: var(--ground-lift);
+    background: none;
     color: var(--ink);
+  }
+
+  .dnd-pagetab-item:hover::before {
+    background: var(--ground-veil);
   }
 
   .dnd-pagetab-item:active {
@@ -198,20 +213,12 @@
   .dnd-pagetab-item-on,
   .dnd-pagetab-item-on:hover {
     background: none;
-    color: var(--metal);
+    color: var(--metal-bright);
   }
 
-  .dnd-pagetab-item-on::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--space-2);
-    inset-block-end: var(--border-hair);
-    block-size: 0.5rem;
-    background: var(--metal);
-    opacity: 0.85;
-    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    pointer-events: none;
+  .dnd-pagetab-item-on::before,
+  .dnd-pagetab-item-on:hover::before {
+    background: var(--metal-wash);
   }
 
   .dnd-pagetab-item:focus-visible {

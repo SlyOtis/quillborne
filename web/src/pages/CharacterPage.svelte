@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from "$lib/guard";
   import * as api from '$lib/api'
   import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character, UserPreferences } from '$lib/api/types'
@@ -32,7 +33,7 @@
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
   import { putQuery, query, sidebarStore } from "$lib/navigation";
-  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
+  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
@@ -48,8 +49,8 @@
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
-  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
   import PillTabs from "$components/ui/PillTabs.svelte";
+  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
@@ -93,12 +94,6 @@
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
   const view = $derived(tail[0] === 'dock' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
-  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || Boolean(fleet)));
-
-  $effect(() => {
-    sheetViews.set({ characterId, views: views.length > 1 ? [...views] : [] });
-  });
-
   function openView(next: string) {
     if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
@@ -140,22 +135,35 @@
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
-  const paged = $derived(loaded && view === 'sheet' && !missing);
+  const paged = $derived(loaded && !missing);
   const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
   const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
   const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
-  const crowned = $derived(carved || leaf === PAGES[0].id);
+  const crowned = $derived(leaf === PAGES[0].id);
   const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const limited = $derived($feats.filter((feat) => feat.uses && !feat.uses.pool && feat.uses.max > 0));
   const counters = $derived($rules.resolved?.pools.filter((pool) => !['hitPoints', 'hitDice', 'inspiration'].includes(pool.id) && pool.max > 0) ?? []);
 
 
   const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
-  const desk = $derived(DESK.find((one) => one.value === leaf)?.value ?? DESK[0].value);
+  const desk = $derived(DESK.find((one) => one.value === $query.get('panel'))?.value ?? DESK[0].value);
+
+  function openPanel(next: string) {
+    putQuery({ panel: next === DESK[0].value ? null : next }, 'push');
+  }
 
   function openLeaf(next: string) {
     putQuery({ tab: next === PAGES[0].id ? null : next }, 'push');
+  }
+
+  const bandTabs = $derived<PageTabItem[]>([...PAGES, ...(fleet ? [{ id: 'dock', label: 'Dock', glyph: 'anchor' as const }] : [])]);
+  const bandTab = $derived(view === 'dock' ? 'dock' : leaf);
+
+  function openBand(next: string) {
+    if (next === 'dock') openView('dock');
+    else if (view !== 'sheet') navigate(next === PAGES[0].id ? sheetPath : `${sheetPath}?tab=${next}`);
+    else openLeaf(next);
   }
 
   async function putPreferences(next: Partial<UserPreferences>) {
@@ -169,7 +177,7 @@
   onMount(() => {
     setTheme(getTheme());
 
-    getCharacter(characterId)
+    Promise.resolve(takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`) ?? getCharacter(characterId))
       .then((document) => {
         if (!document?.character) {
           missing = "That character does not exist, or it is not shared with you.";
@@ -234,7 +242,6 @@
   onDestroy(() => {
     currentCharacterId.set(null);
     soundBoard.set(null);
-    sheetViews.set(null);
     unsubscribe();
     unsubscribeSidebar();
   });
@@ -424,19 +431,19 @@
 
 <Overlay />
 
-{#snippet saves()}<SavingThrows/>{/snippet}
+{#snippet saves()}<SavingThrows />{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
-{#snippet skills()}<Skills/>{/snippet}
+{#snippet skills()}<Skills />{/snippet}
 {#snippet defences()}<DefensesNConditions part="defences" />{/snippet}
 {#snippet conditions()}<DefensesNConditions part="conditions" />{/snippet}
 {#snippet senses()}<Senses />{/snippet}
 {#snippet proficiencies()}<Proficiencies />{/snippet}
 {#snippet tabs()}
   <section class="sheet-desk" aria-label="Actions and inventory">
-    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openLeaf} />
+    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openPanel} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
-        {@render part(desk)}
+        {@render part(desk, true)}
       </div>
     {/key}
   </section>
@@ -458,7 +465,7 @@
     <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
   {/each}
 {/snippet}
-{#snippet part(id: string)}
+{#snippet part(id: string, rows = false)}
   {#if id === 'overview'}
     <Held />
     <div class="sheet-vitals">{@render vitals()}</div>
@@ -480,14 +487,14 @@
     <DefensesNConditions part="conditions" />
     {@render ruleBlocks()}
   {:else if id === 'actions'}
-    <ActionsTab/>
+    <ActionsTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'spells'}
-    <SpellsTab/>
+    <SpellsTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'features'}
-    <FeaturesTab/>
+    <FeaturesTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'items'}
-    {#if !carved}<Carried />{/if}
-    <InventoryTab/>
+    {#if !rows}<Carried />{/if}
+    <InventoryTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'story'}
     <BackgroundTab />
   {/if}
@@ -597,9 +604,7 @@
 
 {#snippet nav()}
   <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages">
-    {#if !carved}
-      <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
-    {/if}
+    <span class="sheet-nav-tabs"><PageTab value={bandTab} tabs={bandTabs} onchange={openBand} /></span>
     <span class="sheet-pills" aria-label="Hit points and armor class">
       <span class="sheet-pill sheet-pill-life" title="Hit points">
         <Glyph name="heart" />
@@ -770,7 +775,7 @@
 
     {@render alarm()}
 
-    {#if carved}
+    {#if carved && leaf === PAGES[0].id}
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         <Held />
@@ -875,13 +880,7 @@
 
 <Definition bind:open={armorOpen} title="Armor class" kind="Defence" glyph="shield" score sum={armor ?? undefined} notes={(armor?.categories ?? []).filter(category => category.description).map(category => ({term: category.title, text: category.description ?? ''}))} />
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
-  <div class="sheet-doom">
-    <p class="sheet-doom-note">
-      The sheet and the source material stored with it are removed for good. A copy made earlier stays.
-    </p>
-  </div>
-
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" description="The sheet and the source material stored with it are removed for good; a copy made earlier stays." width="32rem">
   {#snippet actions()}
     <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
   {/snippet}
@@ -1001,18 +1000,6 @@
     gap: var(--space-2);
     min-width: 0;
     font-size: var(--text-lg);
-  }
-
-  .sheet-doom {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .sheet-doom-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .sheet-name::first-letter {
@@ -1189,6 +1176,7 @@
     gap: var(--space-4);
     min-width: 0;
     container-type: inline-size;
+    font-size: var(--text-sm);
   }
 
   .sheet-desk-pane {
@@ -1237,6 +1225,7 @@
 
   .sheet-pills {
     position: relative;
+    container: pills / inline-size;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -1245,6 +1234,7 @@
     flex: 1 1 auto;
     max-inline-size: 36rem;
     margin-inline-start: auto;
+    margin-inline-end: auto;
     padding: var(--space-1) var(--space-5);
     background:
       linear-gradient(color-mix(in srgb, var(--metal) 38%, transparent), color-mix(in srgb, var(--metal) 38%, transparent)) left var(--space-3) top 0 / calc(100% - 2 * var(--space-3)) var(--border-hair) no-repeat,
@@ -1323,11 +1313,37 @@
 
   .sheet-pill-life {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .sheet-pill-bar {
     flex: 1 1 auto;
-    min-inline-size: var(--space-7);
+    min-inline-size: var(--space-4);
+  }
+
+  @media (max-width: 90rem) {
+    .sheet-pills {
+      max-inline-size: 30rem;
+    }
+  }
+
+  @media (max-width: 64rem) {
+    .sheet-pills {
+      max-inline-size: 24rem;
+    }
+  }
+
+  @container pills (width < 18rem) {
+    .sheet-pill {
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+    }
+  }
+
+  @container pills (width < 12rem) {
+    .sheet-pill-bar {
+      display: none;
+    }
   }
 
   .sheet-pill-sep {
@@ -1454,11 +1470,9 @@
   }
 
   .sheet-tool-choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     cursor: default;
-  }
-
-  .sheet-tool-choice > :global(.dnd-togglegroup) {
-    margin-inline-start: auto;
   }
 
 

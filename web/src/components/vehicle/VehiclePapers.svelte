@@ -308,11 +308,7 @@
 </div>
 
 {#if scuttling}
-  <BaseDialog bind:isOpen={scuttling} title="Scuttle {vehicle.name}">
-    <div class="vp-drop">
-      <p class="vp-quiet">The vessel goes for good, with its history. The crew keep their sheets and their perks.</p>
-    </div>
-
+  <BaseDialog bind:isOpen={scuttling} title="Scuttle {vehicle.name}" description="The vessel goes for good, with its history; the crew keep their sheets and their perks.">
     {#snippet actions()}
       <Button variant="danger" loading={busy} onclick={scuttle}>Scuttle</Button>
     {/snippet}
@@ -388,10 +384,5 @@
 
   .vp-wide {
     grid-column: 1 / -1;
-  }
-
-  .vp-drop {
-    display: grid;
-    gap: var(--space-4);
   }
 </style>

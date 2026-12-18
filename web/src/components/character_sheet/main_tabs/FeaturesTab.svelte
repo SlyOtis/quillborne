@@ -10,11 +10,10 @@
   import Marked from "$components/Marked.svelte";
   import Special from "../Special.svelte";
   import FeatureUses from "./FeatureUses.svelte";
-  import {getFeatLeft, getStatisticLines, postFeatureUse, putFeatureBook} from "$lib/engine";
+  import {getFeatLeft, getStatisticLines, postFeatureUse} from "$lib/engine";
   import Chip from "$components/ui/Chip.svelte";
   import Term from "$components/ui/Term.svelte";
   import Dropdown, {type DropdownOption} from "$components/ui/Dropdown.svelte";
-  import Field from "$components/ui/Field.svelte";
   import Fold from "$components/ui/Fold.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
@@ -64,7 +63,11 @@
   const table = $derived($query.get('layout') === 'table')
   const chosen = $derived(getQueryTerms($query, 'featureTerm'))
   let shut = $state<Record<string, boolean>>({})
-  let booking = $state('')
+
+  let {view = 'cards'}: {
+    /** The design the tab is drawn in: cards in columns, or one row per feature that opens under itself, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
+  } = $props()
 
   const {feats, special, senses} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -141,20 +144,6 @@
   function putOpened(id: string) {
     shut = {...shut, [id]: shut[id] !== false ? false : true}
   }
-
-  function putBook(feat: Feat, event: Event) {
-    putFeatureBook(feat.id, (event.target as HTMLInputElement).value)
-    booking = ''
-  }
-
-  function keyBook(event: KeyboardEvent) {
-    if (event.key === 'Enter') (event.target as HTMLInputElement).blur()
-    if (event.key === 'Escape') booking = ''
-  }
-
-  function focusBook(node: HTMLInputElement) {
-    node.focus()
-  }
 </script>
 
 {#snippet cell(key: string, row: TableRow)}
@@ -192,16 +181,7 @@
 {#snippet body(feat: Feat)}
   <div class="dnd-features-text">
     <Marked content={feat.description} />
-    <span class="dnd-features-book">
-      {#if booking === feat.id}
-        <Field label="Book" id="feature-book-{feat.id}">
-          <input id="feature-book-{feat.id}" type="text" value={feat.book ?? ''} placeholder="The book it is printed in" onchange={(event) => putBook(feat, event)} onblur={() => (booking = '')} onkeydown={keyBook} use:focusBook />
-        </Field>
-      {:else}
-        <span>Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
-        <IconBtn title="Set the book {feat.title} is printed in" tone="ink" onclick={() => (booking = feat.id)}><Glyph name="edit" /></IconBtn>
-      {/if}
-    </span>
+    <span class="dnd-features-book">Source: {getTitled(feat.source)}{feat.book ? ` · ${feat.book}` : ''}</span>
     {#if feat.uses && feat.uses.max > 0}
       <FeatureUses {feat} view="uses" />
     {/if}
@@ -259,7 +239,7 @@
                 <Dropdown label="Recovers" glyph="timer" values={recovers} options={[{value: '', label: 'Any recovery'}, ...RECOVERS.map((one) => ({value: one.id, label: one.title}))]} onpick={(next) => putPicks('featureRecovers', next)} />
                 <Dropdown label="Group by" glyph="group" value={grouping} options={GROUPINGS} onchange={(next) => putQuery({featureGroup: next || null})} />
                 <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({featureSort: next || null})} />
-                <IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>
+                {#if table}<IconBtn title={unfolded ? "Fold every feature" : "Open every feature"} onclick={() => putShut(unfolded)}><Glyph name={unfolded ? "fold" : "unfold"} /></IconBtn>{/if}
             {/snippet}
             <IconBtn title="List" active={!table} onclick={() => putQuery({layout: null}, 'push')}>
                 <Glyph name="list" />
@@ -305,18 +285,11 @@
     {:else}
     {#each groups as group (group.title)}
         <Section title={group.title} note={`${group.feats.length} ${group.feats.length === 1 ? 'feature' : 'features'}`} fold>
-            <div class="dnd-features-grid">
+            <ul class={view === 'rows' ? 'dnd-features-cards' : 'dnd-features-grid dnd-features-cards'}>
                 {#each group.feats as feat (feat.id)}
-                    <Fold
-                        title={feat.title}
-                        count={feat.uses && feat.uses.max > 0 ? `${getFeatLeft($feats, feat)} of ${feat.uses.max} left` : `Level ${feat.level}`}
-                        open={shut[feat.id] !== true}
-                        ontoggle={() => (shut = {...shut, [feat.id]: shut[feat.id] !== true})}
-                    >
-                        {@render body(feat)}
-                    </Fold>
+                    <FeatureUses {feat} termKey="featureTerm" view={view === 'rows' ? 'row' : 'card'} />
                 {/each}
-            </div>
+            </ul>
         </Section>
     {:else}
         <p class="dnd-features-none">{$feats.length ? 'No features match.' : 'No features yet.'}</p>
@@ -379,6 +352,12 @@
     .dnd-features-grid {
         columns: 3 20rem;
         column-gap: var(--space-3);
+    }
+
+    .dnd-features-cards {
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
     .dnd-features-grid > :global(*) {

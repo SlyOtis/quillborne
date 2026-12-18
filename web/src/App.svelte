@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { redirectToLogin } from '$lib/api'
-  import {Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
+  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin } from '$lib/api'
+  import { getGuard, getRouteSteps, type GuardedRow } from '$lib/guard'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
   import { get } from "svelte/store";
-  import { initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
+  import { authError, initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
-  import Aura from "$components/ui/Aura.svelte";
-  import Ornament from "$components/ui/Ornament.svelte";
+  import Loader from "$components/ui/Loader.svelte";
   import Search from "$components/search/Search.svelte";
   import Dialogs from "$dialogs/Dialogs.svelte";
   import SoundManager from "$components/SoundManager.svelte";
@@ -15,6 +16,27 @@
 
   const requireSignIn: RouteGuard = async () =>
     get(isAuthenticated) ? null : redirectToLogin();
+
+  resolvedRoute.subscribe(() => erroneousRoute.set(null));
+
+  function guardRow(at: number, key: (id: string) => string, read: (id: string) => Promise<GuardedRow>, verb: 'read' | 'write' = 'read', away?: (id: string) => string): RouteGuard {
+    return async () => {
+      if (!get(isAuthenticated)) return redirectToLogin();
+      const id = getRouteSteps()[at] ?? '';
+      if (!id || id === 'create') return null;
+      return getGuard(key(id), () => read(id), verb, away?.(id));
+    };
+  }
+
+  const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
+  const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, getVehicle);
+
+  const guardPlayer: RouteGuard = async () => {
+    if (!get(isAuthenticated)) return redirectToLogin();
+    const id = getRouteSteps()[2] ?? '';
+    const settings = new URLSearchParams(get(resolvedRoute).search ?? '').get('tab') === 'settings';
+    return getGuard(`profile/${id}`, () => getProfile(id, { access: true }), settings ? 'write' : 'read', `/main/player/${id}`);
+  };
 
   const loaders: (() => Promise<unknown>)[] = [];
 
@@ -66,7 +88,7 @@
     "/main/character/:id": {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
     },
     "/main/scribe": {
       name: "scribe",
@@ -86,7 +108,7 @@
     "/main/player/:id": {
       name: "player-view",
       component: page("PlayerPage", () => import("./pages/PlayerPage.svelte")),
-      guard: requireSignIn
+      guard: guardPlayer
     },
     "/main/campaign": "/main/campaigns",
     "/main/campaigns": {
@@ -97,7 +119,7 @@
     "/main/campaign/:id": {
       name: "campaign-view",
       component: page("CampaignPage", () => import("./pages/CampaignPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicle": "/main/vehicles",
     "/main/vehicles": {
@@ -108,12 +130,12 @@
     "/main/campaign/:id/vehicles": {
       name: "campaign-vehicles",
       component: page("VehiclesPage", () => import("./pages/VehiclesPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicles/:id": {
       name: "vehicle-view",
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: requireSignIn
+      guard: guardVehicle
     },
     "/main/bestiary": {
       name: "bestiary",
@@ -134,12 +156,12 @@
     "/main/monsters/:id": {
       name: "monster-view",
       component: page("MonsterPage", () => import("./pages/MonsterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, getMonster)
     },
     "/main/monsters/:id/build": {
       name: "monster-build",
       component: page("MonsterBuildPage", () => import("./pages/MonsterBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, (id) => getMonster(id, true), 'write', (id) => `/main/monsters/${id}`)
     },
     "/main/spell": "/main/spells",
     "/main/spells": {
@@ -155,12 +177,12 @@
     "/main/spells/:id": {
       name: "spell-view",
       component: page("SpellPage", () => import("./pages/SpellPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, getSpell)
     },
     "/main/spells/:id/build": {
       name: "spell-build",
       component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, (id) => getSpell(id, true), 'write', (id) => `/main/spells/${id}`)
     }
   }
 
@@ -168,7 +190,7 @@
     routes[`/main/character/:id/${tail}`] = {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
     }
   }
 
@@ -176,7 +198,7 @@
     routes[`/main/vehicles/:id/${stop}`] = {
       name: `vehicle-${stop}`,
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: requireSignIn
+      guard: guardVehicle
     }
   }
 
@@ -213,12 +235,12 @@
       routes[under] = {
         name: `${kind}-list`,
         component: page(`${held.name}ListPage`, held.roll),
-        guard: requireSignIn
+        guard: under.startsWith('/main/campaign/') ? guardCampaign : requireSignIn
       };
       routes[`${under}/:resourceId`] = {
         name: `${kind}-view`,
         component: page(`${held.name}Page`, held.one),
-        guard: requireSignIn
+        guard: guardRow(under.split('/').length - 1, (id) => `resource/${id}`, (id) => getResource<{ id: string; access?: AccessClaim }>(id, true))
       };
     }
   }
@@ -249,23 +271,20 @@
 
 {#if $isLoading}
   <div class="loading-screen">
-    <Aura variant="motes" tone="ember" density="thick" />
-    <Aura variant="runes" tone="verdigris" />
-
-    <div class="loading-content">
-      <img class="loading-mark" src="/favicon.svg" alt="" />
-      <h2 class="dnd-heading dnd-heading-hero">Quillborne</h2>
-      <span class="loading-rule">
-        <Ornament name="divider" tone="metal" />
-      </span>
-      <p class="dnd-label loading-note">Lighting the braziers</p>
-    </div>
+    <Loader />
+  </div>
+{:else if $authError}
+  <div class="page-broke" role="alert">
+    <h2 class="dnd-heading">The service did not answer</h2>
+    <p class="page-broke-text">{$authError}</p>
+    <p class="page-broke-note">Nothing was signed out. Try again once the service answers.</p>
+    <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
   </div>
 {:else}
   <svelte:boundary>
     <Frame>
       <Router {routes} fallback={() => import("./pages/NotFoundPage.svelte")}>
-        <div class="dnd-loading" role="status" aria-label="Turning the page"><span class="dnd-spinner"></span></div>
+        <Loader />
       </Router>
     </Frame>
 
@@ -288,44 +307,8 @@
     position: fixed;
     inset: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
     background: var(--backdrop);
     z-index: 9999;
-  }
-
-  .loading-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    text-align: center;
-    padding: var(--space-7);
-  }
-
-  .loading-mark {
-    display: block;
-    inline-size: clamp(4rem, 12vw, 7rem);
-    aspect-ratio: 100 / 120;
-    object-fit: cover;
-    -webkit-mask: var(--mask-shield) center / 100% 100% no-repeat;
-    mask: var(--mask-shield) center / 100% 100% no-repeat;
-    margin-bottom: var(--space-2);
-    filter: drop-shadow(0 0 1.5rem var(--ember-glow));
-  }
-
-  .loading-rule {
-    display: block;
-    width: min(21.25rem, 70vw);
-  }
-
-  .loading-note {
-    margin: 0;
-    color: var(--ink-dim);
-    font-style: italic;
   }
 
   .page-broke {

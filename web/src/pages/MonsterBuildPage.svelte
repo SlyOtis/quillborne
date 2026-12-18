@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { collapse } from '$lib/collapse'
   import { deleteTagObject, getAssets, getAssetTab, getCampaignId, getMonster, getObjectTags, postFile, postMonster, postTag, postTagObject, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Monster, type Tag } from '$lib/api/types'
@@ -96,7 +97,7 @@
           start(null)
           return
         }
-        const found = await getMonster(id)
+        const found = takeGuardRow<Monster>(`monster/${id}`) ?? (await getMonster(id))
         if (!live) return
         if (!found) {
           missing = 'That monster does not exist, or it is someone else\'s homebrew.'

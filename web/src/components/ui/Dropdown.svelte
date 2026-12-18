@@ -6,6 +6,8 @@
     disabled?: boolean
     /** The heading the option is listed under. */
     group?: string
+    /** A round portrait drawn before the label, the first letter standing in when it is empty; a person's face in a list of people. */
+    image?: string
   }
 
   const SEEK_FROM = 8
@@ -16,6 +18,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import Glyph, { type GlyphName } from './Glyph.svelte'
+  import Portrait from './Portrait.svelte'
 
   let {
     label,
@@ -257,6 +260,9 @@
             onclick={() => choose(option)}
             onkeydown={onListKey}
           >
+            {#if option.image !== undefined}
+              <span class="dnd-dropdown-row-face"><Portrait src={option.image} alt="" frame="round" size="fill" initial={option.label.charAt(0).toUpperCase()} /></span>
+            {/if}
             <span class="dnd-dropdown-row-label">{option.label}</span>
             <span class="dnd-dropdown-row-mark">{#if held(option)}<Glyph name="check" />{/if}</span>
           </li>
@@ -456,7 +462,20 @@
     cursor: default;
   }
 
+  .dnd-dropdown-row-face {
+    display: flex;
+    flex: none;
+    block-size: calc(var(--size-icon) - var(--space-1));
+    aspect-ratio: 1;
+  }
+
+  .dnd-dropdown-row-face :global(.dnd-portrait) {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+
   .dnd-dropdown-row-label {
+    flex: 1;
     white-space: nowrap;
   }
 

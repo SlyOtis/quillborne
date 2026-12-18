@@ -135,12 +135,13 @@ components:
     backgroundColor: "{colors.metal-wash}"
     textColor: "{colors.metal-bright}"
   pill-tabs:
-    backgroundColor: "{colors.ground-veil}"
-    textColor: "{colors.ink-dim}"
-    rounded: "{rounded.pill}"
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-faint}"
+    rounded: "{rounded.sm}"
   pill-tabs-on:
-    backgroundColor: "{colors.ground-lift}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.metal-wash}"
+    textColor: "{colors.metal-bright}"
+    rounded: "{rounded.sm}"
   page-tab-on:
     backgroundColor: "{colors.metal-wash}"
     textColor: "{colors.metal-bright}"
@@ -229,7 +230,7 @@ Sizes run `--text-xs` to `--text-3xl` as fluid clamps; tracking is `--tracking-c
 
 ## Layout
 
-Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` or `--space-5`; between sections `--space-6` or `--space-7`. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
+Spacing is `--space-0` to `--space-8` (2px to 72px). Inside a card `--space-4` or `--space-5`; between sections `--space-6` or `--space-7`. Cards in a grid sit `--space-4` apart on the one card grid `.dnd-cards` (`repeat(auto-fill, minmax(--cards-min, 1fr))`, `--cards-row` by default, `.dnd-cards-tiles` for tiles and `.dnd-cards-wide` for wide sheet cards), whose cards grow from their minimum so a full row always meets both edges. A layout is relative: flexbox or grid, `fr`, percentages and `clamp()`; the only measured pixel size is `--border-hair`.
 
 The app frame is a grid: the bar on top, the menu drawer on the start edge, the page in the middle and the chat drawer on the end edge. The page holds to `--size-page-max`, reading text to `--size-read-max`.
 
@@ -244,13 +245,13 @@ Small marks borrowed from old maps and manuscripts, never a skin over everything
 - **The setting** (`.dnd-frame-setting`, `--frame-setting`): a chamfered double rule with a small diamond at the middle of each edge, worn by the equipment slots beside the figure only, quiet at rest and gold on hover and when chosen.
 - **The corner flourish** (`.dnd-frame`, `--frame-tl` to `--frame-bl`): a leaf-vine corner on the sheet's crown, the hit points, the sheet's blocks and stat tiles; `.dnd-frame-sm` gives small leaf corners on ability tiles and roll entries, and `.dnd-frame-bracket` brackets on attack cards and uses. Every corner sits on its surface's own edge, never inset.
 - **The leaf edge** (`--frame-leaf-tl` to `--frame-leaf-bl`): every card carries a solid leaf in each corner joined by a hairline, in its tone, always drawn on its own edge; a chosen card inks it in full.
+- **The seal** (`--frame-seal-tl` to `--frame-seal-bl`): every dialog's edge, a double rule that turns each corner around a diamond holding a diamond, its inner rule ending in a small diamond and a dot, the corners joined by a hairline, in `--metal` at 55 percent; with the flourishes off the dialog keeps a plain hairline.
 - **The diamond rule** (`--mark-diamond`): a section title's run, the prose divider and `.dnd-rule` end in a small diamond on a fading gold hairline.
 - **The graticule**: the backdrop carries a faint map grid in gold.
-- **The marked tab**: the chosen tab turns `--metal` and draws the vine under its word.
 - **The scale meter**: a meter's track is cut into tenths like a map's scale bar, and its fill is lit from above.
 - **The rubricated name and initial**: the first letter of a sheet's name turns gold with the display face's swash axes, and the first paragraph of a lore page opens on an ember drop cap.
 - **The neatline**: a plain pressable stat carries a faint gold line on its edge; a framed stat carries the corner flourish, or is cut as a shield inside a gold line (`--shape-shield`).
-- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs, under a chosen tab and over the chat composer.
+- **The vine rail** (`.dnd-rail`, `--mark-vine`): under the sheet's page tabs and over the chat composer.
 - **The parchment grain** (`.dnd-grain`, `--mark-grain`): on the chat composer.
 - **The fading rule** (`--rule-fade`): every row divider fades at both ends.
 - **The attuned mark**: an item the character is attuned to carries the link glyph, and the word Attuned where a line has room, wherever the sheet lists it; nothing glows, not the name, the row or the card.
@@ -270,11 +271,11 @@ The page is flat. Depth is tone: `--ground` under `--ground-raised` under `--gro
 ### Named Rules
 **The Floating Rule.** A shadow is only for something that floats above the page. A card, a panel, a drawer and a control cast none.
 
-**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the diamond rule, the marked tab, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
+**The Nothing Glows Rule.** No text shadow, no studs and no rivets. The one glow follows a shape: the crest glows along its shield when it is hovered or home is the page, and a glyph control glows along its glyph on hover and when chosen. The one texture is the parchment grain; the clip-path frames are the shield stat and the bar's banner chips. A gradient on a surface is the lamp light, the graticule or the lit fill of the scale meter, and a gold line is the corner flourish, the seal, the diamond rule, the neatline, the shield's line or the vine rail; The Fantasy Touches names where each sits, and none is drawn anywhere else. An element whose only job was a frame, a rim, a sheen or a finial does not exist.
 
 ## Shapes
 
-The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs and wells `md`; dialogs and the drawers' inner top corners `xl`; buttons, chips and glyph controls are pills, a button with an image `md`, a tab `sm`. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
+The radius scale is `--radius-sm` 0.5rem, `--radius-md` 0.75rem, `--radius-lg` 1rem, `--radius-xl` 1.5rem and `--radius-pill`. Cards, panels and stats take `lg`; inputs, wells and dialogs `md`; the drawers' inner top corners `xl`; buttons, chips and glyph controls are pills, a button with an image `md`, a tab `sm`. Portraits are cut by `--mask-arch` or `--mask-shield`, or are round or square.
 
 ## Components
 
@@ -299,10 +300,11 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 
 ### Cards / Containers
 - **Panel** (`.dnd-panel`): `--ground-raised`, `--radius-lg`, no border. **Inset** (`.dnd-inset`): `--ground-veil` at `--radius-md`.
-- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and square, with a `--ground-lift` medallion or the title's first letter, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
+- **Card:** a pressable `--ground-raised` plate at `--radius-lg` in the layouts row, tile, face and banner, with a `--ground-lift` medallion or the title's first letter; a banner (a campaign's card) lays its picture, or the contour map with the initial at its top end, under the whole 16:9 card beneath the scrim, with the words over its foot and the people seated and the role chip at its bottom left, and the leaf edge on its own edge. Hover lays a 6 percent ink step over it; heavy and on lay `--metal-wash` over it, and on inks the edge in full.
 - **Row:** a pressable line that takes a veil on hover and `--metal-wash` when current.
 - **Fold:** a titled row that opens and closes its body, over a hairline when it sits in a list.
 - **Tree:** rows a step of indent apart per level, a hair of gap between them; an open group, its row and its children, sits on `--ground-veil` at `--radius-sm`, each nested open group inset a little inside the one around it, so the tone deepens per level.
+- **Setting** (`.dnd-setting`): a settings row as one grid, the title (`.dnd-setting-title`) in `--ink` at `--text-sm` over its hint (`.dnd-setting-hint`) in `--ink-faint` at `--text-xs`, and the control (`.dnd-setting-control`) at the end of the title's line. A hint that follows the choice stacks every choice's words in its one cell with all but the chosen hidden, so it keeps the height of the longest and switching moves neither the title nor the control.
 
 ### Section
 A titled divide inside a page: the name in Fraunces at `--text-xl`, `--text-lg` with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
@@ -314,7 +316,7 @@ The changelog shipped in `web/public/changelog.json`, read through the block rea
 A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
 
 ### Tabs
-Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-lift` hover at `--radius-sm`, and the chosen tab `--metal` with the vine under it. Page tabs run along the bottom of a page head.
+Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-veil` hover at `--radius-sm`, and the chosen tab a simple rounded ground, `--metal-wash` at `--radius-sm`, with `--metal-bright` ink; no underline, no corner marks. Page tabs run along the bottom of a page head.
 
 ### Dropdown, Menu and Toggle Group
 A dropdown is quiet text with a chevron that takes a veil on hover, and opens a `--ground-raised` list under `--shadow-lg`. A menu is the same floating surface. A toggle group is drawn as Mar draws it: its actions on one `--ground-veil` surface with a hairline, slipped under the toggles by one radius, and the toggles in a box of their own on `--ground-lift` with an inset top light, the chosen toggle on `--metal-wash` with `--metal-bright` ink; it shares `--radius-md` with the search, never stretches with its row, and keeps one size wherever it sits.
@@ -325,11 +327,13 @@ The bar is `--ground`, no ledge and no rule. From the start edge: the menu sigil
 ### Drawers
 The menu and chat drawers are `Sidebar`s: raised `--ground-raised` panels with an `--radius-xl` inner top corner, set apart from the page by tone alone. They slide in over 250ms and lay their content out at the full run width whatever they are squeezed to.
 
+Every detail, an item, a term, a vital and its sum, opens through `Drawer`: a panel that slides in from the end edge and back out by `transform`, or a dialog over the page, by the reader's `detail_view` preference; the content and its head are the same in both. A vital's sum is a `Tally`, an equation on a line under a figure or a row per part with its glyph and the total under the diamond rule.
+
 ### Page Head
 The band that opens a page: the hero heading with a count, the actions at the end, then crumbs, the search, a one-line description and a content row, with the page tabs on its bottom edge. A banner picture sits behind it under a 62 percent `--ground` scrim. It collapses on scroll to the title row and the tabs.
 
 ### Dialogs
-One shell: a `--ground-raised` surface at `--radius-xl` under `--shadow-lg`, over a `--shade` backdrop with a slight blur. The title is Fraunces 600 at `--text-xl`, sentence case.
+One shell: a `--ground-raised` surface at `--radius-md` under `--shadow-lg`, framed by the seal, over a `--shade` backdrop with a slight blur. The title is Fraunces 600 at `--text-xl`, sentence case, and every dialog carries a one-sentence description in `--ink-dim` at `--text-sm` close under it, saying what the dialog is for. The actions sit in one foot under the body, aligned to the end with the confirming action last.
 
 ### Toast and Tooltip
 A toast is a `--ground-lift` surface under `--shadow-lg` at the bottom end corner. The one tooltip is drawn top most by the Frame: a `--ground-lift` plate at `--radius-sm` under `--shadow-md`, Figtree at `--text-xs`, sentence case on one line.

@@ -148,7 +148,7 @@
   {/if}
 </div>
 
-<BaseDialog isOpen={changing} onClose={close} title="Change hit points" width="min(22.5rem, 100%)">
+<BaseDialog isOpen={changing} onClose={close} title="Change hit points" description="Type an amount, then heal, add temporary hit points or take damage; nothing changes until you do." width="min(22.5rem, 100%)">
   <form class="vitals-change" onsubmit={(event) => { event.preventDefault(); damage() }}>
     <span class="vitals-change-now">
       <span class="vitals-change-figure">{hp.current}</span>

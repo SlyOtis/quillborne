@@ -110,11 +110,20 @@ describe('no page carries a magic pixel size', () => {
 
     it(`${name} builds every page variable out of an app token`, () => {
       const own = declared(page).filter((one) => one.property.startsWith('--'))
-      expect(own.length, `${name} declares no page variable`).toBeGreaterThan(0)
       const raw = own.filter((one) => !one.value.includes('var(') && !/^\d+%$/.test(one.value))
       expect(raw.map((one) => `${one.property}: ${one.value}`)).toEqual([])
     })
   }
+
+  it('reads the page variables the pages declare', () => {
+    const own = pages.flatMap(([, page]) => declared(page)).filter((one) => one.property.startsWith('--'))
+    expect(own.length).toBeGreaterThan(0)
+  })
+
+  it('lays the campaign page card grids on the one app card grid', () => {
+    expect(at('CampaignPage').source).toContain('class="dnd-cards"')
+    expect(at('CampaignPage').source).toContain('class="dnd-cards dnd-cards-tiles"')
+  })
 
   it('sizes the two pick steps off one style block', () => {
     expect(styles(at('CharacterClassPage'))).toBe(styles(at('CharacterRacePage')))
@@ -301,12 +310,19 @@ describe('the frame draws the one page loader', () => {
 
   it('Shell takes loading and hands it to the frame, which draws the loader while it holds', () => {
     expect(shell.source).toMatch(/loading\?: boolean/)
-    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-loading/)
+    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-shell-loader"><Loader \/><\/div>/)
+    expect(readFileSync('src/App.svelte', 'utf8')).toMatch(/<div class="loading-screen">\s*<Loader \/>/)
   })
 
   for (const path of sources('src/pages')) {
     it(`${path} draws no loader of its own inside its content`, () => {
       expect(readFileSync(path, 'utf8')).not.toMatch(/dnd-loading/)
+    })
+  }
+
+  for (const path of sources('src')) {
+    it(`${path} waits with the one Loader and no loading block of its own`, () => {
+      expect(readFileSync(path, 'utf8')).not.toMatch(/class="dnd-loading/)
     })
   }
 

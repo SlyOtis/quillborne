@@ -86,6 +86,11 @@
     aspect-ratio: 3 / 4;
   }
 
+  .dnd-portrait-fill.dnd-portrait-square {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+
   .dnd-portrait-glass {
     position: absolute;
     inset: 0;

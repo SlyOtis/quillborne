@@ -33,6 +33,9 @@
   let picker = $state<HTMLInputElement>()
 
   const left = $derived(lots.filter((lot) => lot.state !== 'done').length)
+  const description = $derived(
+    campaignId ? `Drop or choose audio files; Import adds each one to the campaign's playlist.` : 'Drop or choose audio files; Import adds each one to your own playlist.'
+  )
   const title = $derived(
     campaignId ? `Import songs to ${$userCampaigns.find((one) => one.id === campaignId)?.name ?? 'the campaign'}` : 'Import your own songs'
   )
@@ -80,7 +83,7 @@
   }
 </script>
 
-<BaseDialog bind:isOpen {title} width="560px" closeOnBackdropClick={!busy} closeOnEscape={!busy}>
+<BaseDialog bind:isOpen {title} {description} width="560px" closeOnBackdropClick={!busy} closeOnEscape={!busy}>
   <div class="dnd-songimport">
     <div
       class="dnd-songimport-drop"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { getCampaign, getCampaignCharacters, getCampaignEncounters, getCampaignPicture, getCampaignCharactersStream, getCampaignMaps, getCampaignMapsStream, getProfiles, isNpc, NPC_TAG, postCharacter } from '$lib/api'
   import type { Campaign, CampaignMap, Character, Encounter } from '$lib/api/types'
   import { onDestroy, onMount, setContext } from 'svelte'
@@ -123,7 +124,7 @@
     }
 
     try {
-      campaign = await getCampaign(campaignId, true)
+      campaign = takeGuardRow<Campaign>(`campaign/${campaignId}`) ?? (await getCampaign(campaignId, true))
       picture = await getCampaignPicture(campaignId)
       if (!campaign) {
         error = 'That campaign does not exist, or you are not part of it.'
@@ -250,7 +251,7 @@
           {#if party.length === 0}
             <p class="camp-note">No character sits at the table yet.</p>
           {:else}
-            <div class="camp-tiles">
+            <div class="dnd-cards dnd-cards-tiles">
               {#each party as entry (entry.id)}
                 {@render tile(entry)}
               {/each}
@@ -265,7 +266,7 @@
           {#if npcs.length === 0}
             <p class="camp-note">Nobody has been met yet.</p>
           {:else}
-            <div class="camp-tiles">
+            <div class="dnd-cards dnd-cards-tiles">
               {#each npcs as npc (npc.id)}
                 {@render tile(npc)}
               {/each}
@@ -281,7 +282,7 @@
           {#if places.length === 0}
             <p class="camp-note">No place has been written down yet.</p>
           {:else}
-            <div class="camp-cards">
+            <div class="dnd-cards">
               {#each places.slice(0, 6) as one (one.id)}
                 <Card title={one.title} sub={one.description} image={one.image} badge={one.category || undefined} tone="verdigris" onclick={() => navigate(`/main/campaign/${campaignId}/places/${one.id}`)} />
               {/each}
@@ -297,7 +298,7 @@
           {#if sessions.length === 0}
             <p class="camp-note">No session has been written up yet.</p>
           {:else}
-            <div class="camp-cards">
+            <div class="dnd-cards">
               {#each sessions.slice(0, 4) as one (one.id)}
                 <Card title={one.title} sub={one.description} image={one.image} onclick={() => navigate(`/main/campaign/${campaignId}/sessions/${one.id}`)}>
                   <span>Session {one.number}{one.played_at ? `, ${one.played_at}` : ''}</span>
@@ -314,7 +315,7 @@
           {#if visibleMaps.length === 0}
             <p class="camp-note">No map has been charted.</p>
           {:else}
-            <div class="camp-cards">
+            <div class="dnd-cards">
               {#each visibleMaps.slice(0, 6) as one (one.id)}
                 <Card
                   title={one.title}
@@ -338,7 +339,7 @@
             {#if encounters.length === 0}
               <p class="camp-note">No encounter has been prepared.</p>
             {:else}
-              <div class="camp-cards">
+              <div class="dnd-cards">
                 {#each encounters.slice(0, 6) as one (one.id)}
                   <Card
                     title={one.title || 'Untitled encounter'}
@@ -361,7 +362,7 @@
           {#if items.length === 0}
             <p class="camp-note">No item is kept by the campaign.</p>
           {:else}
-            <div class="camp-cards">
+            <div class="dnd-cards">
               {#each items.slice(0, 6) as one (one.id)}
                 <Card title={one.title} sub={getItemLine(one)} image={one.image} tone="metal" onclick={() => navigate(`/main/campaign/${campaignId}/items/${one.id}`)} />
               {/each}
@@ -416,11 +417,6 @@
     border-radius: var(--radius-lg);
   }
 
-  .camp-hero-cover :global(.dnd-portrait) {
-    width: 100%;
-    aspect-ratio: auto;
-  }
-
   .camp-hero-words {
     display: flex;
     flex-direction: column;
@@ -465,26 +461,6 @@
     min-width: 0;
   }
 
-  .camp-tiles {
-    --camp-tile: calc(var(--space-8) * 2);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-tile), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .camp-tiles :global(.dnd-card-tile) {
-    width: auto;
-  }
-
-  .camp-cards {
-    --camp-card: calc(var(--space-8) * 4);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--camp-card), 100%), 1fr));
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
   .camp-owner {
     flex-basis: 100%;
     color: var(--ink-faint);
@@ -523,11 +499,6 @@
   @container page (max-width: 44rem) {
     .camp-hero-covered {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .camp-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
     }
   }
 </style>

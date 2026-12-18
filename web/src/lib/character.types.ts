@@ -554,7 +554,7 @@ export interface CharacterPicture {
 }
 
 /** Character's currency amounts */
-export interface CharacterCurrency {
+export type CharacterCurrency = {
   gp?: number    // Gold pieces
   sp?: number    // Silver pieces
   cp?: number    // Copper pieces

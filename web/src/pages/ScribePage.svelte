@@ -50,7 +50,9 @@
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
   import { getSlug, putQuery, query } from '$lib/navigation'
   import { getDateText } from '$lib/dates'
-  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
+  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getCampaigns, getObjectAssets, getResource, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import { getGuard, getRouteSteps } from '$lib/guard'
   import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
@@ -89,10 +91,15 @@
     { key: 'actions', label: '' }
   ]
 
+  function guardPage(verb: 'read' | 'write'): Promise<string | null> {
+    const id = getRouteSteps()[2] ?? ''
+    return getGuard(`resource/${id}`, () => getResource<{ id: string; access?: AccessClaim }>(id, true), verb, `${HOME}/${id}`)
+  }
+
   const routes: Routes = {
     '/': { name: 'scribe-pages', component: () => import('./scribe/ScribeListPage.svelte') },
-    '/:page': { name: 'scribe-page', component: () => import('./scribe/ScribeEntryPage.svelte') },
-    '/:page/edit': { name: 'scribe-page-edit', component: () => import('./scribe/ScribeEntryPage.svelte') }
+    '/:page': { name: 'scribe-page', component: () => import('./scribe/ScribeEntryPage.svelte'), guard: () => guardPage('read') },
+    '/:page/edit': { name: 'scribe-page-edit', component: () => import('./scribe/ScribeEntryPage.svelte'), guard: () => guardPage('write') }
   }
 
   let ready = $state(false)

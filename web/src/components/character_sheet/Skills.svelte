@@ -6,7 +6,6 @@
     import Definition from "./Definition.svelte";
     import {getContext} from "svelte";
     import type {Readable} from "svelte/store";
-    import Section from "$components/ui/Section.svelte";
 
     const rules = getContext<Readable<RulesState>>('rules')
     const {info, inventory} = getContext<CharacterContext>('character')
@@ -55,28 +54,28 @@
         const least = $rules.system ? getLeast($rules.system, getHeld($info, Date.now()), `check.${attribute}`, $rules.resolved?.scope ?? {}) : 0
         await rollSkill(name, modifier, proficiency, rect.left + rect.width / 2, rect.top + rect.height / 2, least);
     }
-
 </script>
 
 <div class="root dnd-frame">
-    <Section title="Skills">
-        <div class="skills">
-            {#each resolved as skill (skill.id)}
-                <div class="skill">
-                    <span class="pip" class:pip-lit={skill.proficiency > 0}></span>
-                    <button type="button" class="name" title="What {skill.name} is" aria-expanded={showing && opened === skill.id} onclick={() => openSkill(skill.id)}>{skill.name}</button>
-                    <span class="ability">{skill.ability}</span>
-                    <button
-                        type="button"
-                        class="bonus"
-                        class:bonus-lit={skill.proficiency > 0}
-                        title="Roll {skill.name}"
-                        onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency, skill.attribute)}
-                    >{skill.modifier < 0 ? '' : '+'}{skill.modifier}</button>
-                </div>
-            {/each}
-        </div>
-    </Section>
+    <header class="head">
+        <h3 class="dnd-heading">Skills</h3>
+    </header>
+    <div class="skills">
+        {#each resolved as skill (skill.id)}
+            <div class="skill">
+                <span class="pip" class:pip-lit={skill.proficiency > 0}></span>
+                <button type="button" class="name" title="What {skill.name} is" aria-expanded={showing && opened === skill.id} onclick={() => openSkill(skill.id)}>{skill.name}</button>
+                <span class="ability">{skill.ability}</span>
+                <button
+                    type="button"
+                    class="bonus"
+                    class:bonus-lit={skill.proficiency > 0}
+                    title="Roll {skill.name}"
+                    onclick={event => rollSkillCheck(event, skill.name, skill.modifier, skill.proficiency, skill.attribute)}
+                >{skill.modifier < 0 ? '' : '+'}{skill.modifier}</button>
+            </div>
+        {/each}
+    </div>
 </div>
 
 {#if shown}
@@ -87,9 +86,16 @@
     .root {
         container-type: inline-size;
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
     }
 
     .skills {
@@ -195,4 +201,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+
+
+
 </style>

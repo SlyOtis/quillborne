@@ -1,4 +1,5 @@
-import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
+import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getVehicle, postCampaignChat } from './api'
+import { guardedFetch } from "@nimling/samna-auth-middleware";
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
@@ -396,10 +397,10 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
   const url = "/api/ai/models/" + model + "/predictions";
   console.log('Making Replicate API call to:', url);
   
-  const req = await fetch(url, {
+  const req = await guardedFetch(url, {
     method: "POST",
     headers: {
-      ...getCsrfHeaders(), "Content-Type": "application/json",
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       stream: false,
@@ -440,7 +441,7 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
       try {
         console.log(`Polling Replicate result, attempt ${currentRetries}`);
         
-        const res = await fetch(getUrl, {
+        const res = await guardedFetch(getUrl, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -3160,10 +3161,10 @@ ${itemsList}
 
 Return only the index number of the best match, or -1 if no good match exists.`;
 
-    const response = await fetch("/api/ai/models/meta/meta-llama-3-8b-instruct/predictions", {
+    const response = await guardedFetch("/api/ai/models/meta/meta-llama-3-8b-instruct/predictions", {
       method: "POST",
       headers: {
-        ...getCsrfHeaders(), "Content-Type": "application/json",
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         stream: false,
@@ -3190,7 +3191,7 @@ Return only the index number of the best match, or -1 if no good match exists.`;
     for (let i = 0; i < 15; i++) {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const res = await fetch(getUrl, {
+      const res = await guardedFetch(getUrl, {
         headers: {}
       });
 
@@ -3224,10 +3225,10 @@ async function generateItemImage(item: any): Promise<string> {
   try {
     const prompt = `A detailed fantasy ${item.type} called "${item.title}". ${item.description || ''}. High quality digital art, fantasy style, isolated on white background, D&D item illustration`;
 
-    const response = await fetch("/api/ai/models/black-forest-labs/flux-1.1-pro/predictions", {
+    const response = await guardedFetch("/api/ai/models/black-forest-labs/flux-1.1-pro/predictions", {
       method: "POST",
       headers: {
-        ...getCsrfHeaders(), "Content-Type": "application/json",
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         stream: false,
@@ -3258,7 +3259,7 @@ async function generateItemImage(item: any): Promise<string> {
     for (let i = 0; i < 30; i++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const res = await fetch(getUrl, {
+      const res = await guardedFetch(getUrl, {
         headers: {}
       });
 

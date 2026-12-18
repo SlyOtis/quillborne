@@ -25,7 +25,7 @@
   const total = $derived(sum ? (score ? String(sum.total) : sum.total < 0 ? `−${Math.abs(sum.total)}` : `+${sum.total}`) : '')
 </script>
 
-<Drawer bind:open {title}>
+<Drawer bind:open {title} description={sum ? `What ${title} means, and how your sheet comes to its figure.` : `What ${title} means at the table.`}>
   {#snippet head()}
     <span class="dnd-definition-head">
       {#if glyph}<span class="dnd-definition-glyph"><Glyph name={glyph as GlyphName} /></span>{/if}

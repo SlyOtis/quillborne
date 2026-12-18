@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from "$components/ui/Loader.svelte"
   import { getAssets, postFile } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import { onMount } from "svelte";
@@ -461,7 +462,7 @@
         </div>
 
         {#if reading}
-          <p class="make-reading"><span class="dnd-spinner make-reading-mark"></span>Reading {reading}…</p>
+          <Loader />
         {/if}
 
         {#if sources.length > 0}
@@ -808,21 +809,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .make-reading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
-  .make-reading-mark {
-    width: var(--space-4);
-    height: var(--space-4);
-    flex: none;
   }
 
   .make-scores {

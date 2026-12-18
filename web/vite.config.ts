@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { config } from 'dotenv'
@@ -38,10 +39,22 @@ export default defineConfig({
   optimizeDeps: {
     include: ['pdfjs-dist', 'yjs', 'mermaid']
   },
+  test: {
+    server: {
+      deps: {
+        inline: ['@nimling/samna-auth-middleware']
+      }
+    }
+  },
   build: {
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
-      external: []
+      external: [],
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'api', test: /src[\\/]lib[\\/]api[\\/]paths\.gen|@nimling[\\/]nimquery|@nimling[\\/]samna-auth-middleware/ }]
+        }
+      }
     }
   }
 })

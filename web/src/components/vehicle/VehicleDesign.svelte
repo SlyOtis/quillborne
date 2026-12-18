@@ -369,6 +369,7 @@
     isOpen={true}
     onClose={() => (browsing = null)}
     title={browsingCurrent ? `Change ${browsingCurrent.name}` : `Add to ${browsingSlot?.code ?? 'the deck'}`}
+    description={browsingCurrent ? `Pick the component that takes the place of ${browsingCurrent.name}; nothing is kept until you save the design.` : 'Pick a component to fit here; nothing is kept until you save the design.'}
     width="min(72rem, 94vw)"
     maxHeight="88vh"
   >

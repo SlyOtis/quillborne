@@ -135,3 +135,26 @@ func getRole(t *testing.T, answer envelope) any {
 	}
 	return placed.Properties["role"]
 }
+
+func TestATagAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/tag", `{"name":"omen `+uuid.NewString()[:8]+`"}`, nil, handler.PostTag)
+	if status != http.StatusCreated {
+		t.Fatalf("PostTag: %d %+v", status, made.Error)
+	}
+	tagID := id(t, made)
+	params := map[string]string{"id": tagID}
+	target := "/api/tag/" + tagID + "?with=access"
+
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetTag)
+	if status != http.StatusOK {
+		t.Fatalf("the maker was refused their tag: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the maker", getAccess(t, getRow(t, own)), true)
+	status, read := call(t, player, http.MethodGet, target, "", params, handler.GetTag)
+	if status != http.StatusOK {
+		t.Fatalf("another member was refused the tag: %d %+v", status, read.Error)
+	}
+	wantAccess(t, "another member", getAccess(t, getRow(t, read)), false)
+}

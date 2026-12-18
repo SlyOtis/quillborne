@@ -75,8 +75,10 @@ A claim, a binding or a grant is made only through the claim helpers the handler
 - Beside the routes the service mounts nimbody's common set: status, the cli's resource table served as MCP tools, and the state export and import. A state group, one per table, exports through the access predicate and imports by calling the handlers in process; `cli.md`.
 - Every list is filtered by query parameters, and a row's owner is filtered as `owner_id`.
 - `GET /api/status/spec/spec.json` answers the OpenAPI 3 document of the api, built by `handler.GetSpec` from the routes as mounted and the operation table in `internal/handler/spec.go`; a route without its entry there fails `just test`.
-- Every list and row read takes `?with=access` and answers each row with `access`, the claim claimius answers for the caller on it: a list through `db.ApplyWithAccess` in place of `sdb.ObjectWhere`, a row read through the claim `MutationAccess` answered, bookable_server's shape.
-- On the web the api layer is `web/src/lib/api/`: one file for the session and the request, one where every call is a plain exported function, and the types `just gen-types` writes from the Go models. A new read or write is one more function there, never a helper of its own, and no type the Go models carry is written by hand.
+- Every list and row read takes `?with=access` and answers each row with `access`, the mask of every grant the caller holds on it and one grant id, through `db.ApplyWithAccess`: a list in place of `sdb.ObjectWhere`, a row read joined onto its select after its `MutationAccess` read, bookable_server's shape.
+- On the web the api layer is `web/src/lib/api/`: `core.ts` for the session, the client and the stream, `index.ts` where every call is a plain exported function, and the types `just gen-types` writes from the Go models. A new read or write is one more function there, never a helper of its own, and no type the Go models carry is written by hand.
+- The web reaches the api through the client nimquery generates from the served spec: `just gen-api` reads `GET /api/status/spec/spec.json` from the running local service, keeps the copy in `web/src/lib/api/spec.json` and writes `paths.gen.ts`, `types.gen.ts` and `schemas.gen.ts` beside it through `web/nimquery.config.json`. A call is `getData(getApi().<verb>(path, { path, query, body }))`, so the path, its parameters and its body are the spec's; a route changed in Go is regenerated before the web uses it.
+- Auth on the web is the middleware's package `@nimling/samna-auth-middleware`, configured once in `core.ts` in BFF mode on `/api/auth`: its CSRF header on every write, and its login on a 401 only. A refused connection or a 5xx is an error, never signed out. What the generated client cannot carry goes through the package's `guardedFetch`: the upload, which the client would send without the CSRF header; the stream topic routes, whose topic the client would send encoded; and `/api/ai/*`.
 - Function names start with `get`, `post`, `put` or `delete`, in Go and in TypeScript.
 
 ## Live events
@@ -101,4 +103,4 @@ The service is the one way to Replicate. It opens the calling player's own key, 
 
 ## Sign in
 
-The app has no sign in form of its own. A guarded route sends a visitor without a session straight to Samna Auth. A local run signs in as `SAUTH_DEBUG_USER_ID` with no browser login.
+The app has no sign in form of its own. Only a 401 from the service sends the visitor to Samna Auth, through the package's `startLogin`; a session read that fails any other way shows that failure and signs no one out. A local run signs in as `SAUTH_DEBUG_USER_ID` with no browser login, and the service never answers it 401, so it never reaches a login.

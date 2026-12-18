@@ -201,3 +201,31 @@ func TestAClosedCampaignClosesItsBestiary(t *testing.T) {
 		t.Fatalf("a closed campaign's monster was still read: %d", status)
 	}
 }
+
+func TestAMonsterAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	privateID := postMonster(t, `{"system":"dnd5e","name":"Hollow Hound","type":"beast","challenge":1}`)
+	publicID := postMonster(t, `{"system":"dnd5e","name":"Lantern Moth","type":"beast","challenge":0.5,"is_public":true}`)
+	private := map[string]string{"id": privateID}
+	public := map[string]string{"id": publicID}
+
+	if status, _ := call(t, player, http.MethodGet, "/api/monster/"+privateID+"?with=access", "", private, handler.GetMonster); status != http.StatusNotFound {
+		t.Fatalf("another player read the homebrew with its access: %d", status)
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, "/api/monster/"+privateID+"?with=access", "", private, handler.GetMonster)
+	if status != http.StatusOK {
+		t.Fatalf("the creator was refused their homebrew: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the creator of a homebrew", getAccess(t, getRow(t, own)), true)
+	status, made := call(t, dungeonMaster, http.MethodGet, "/api/monster/"+publicID+"?with=access", "", public, handler.GetMonster)
+	if status != http.StatusOK {
+		t.Fatalf("the creator was refused their public monster: %d %+v", status, made.Error)
+	}
+	wantAccess(t, "the creator of a public monster", getAccess(t, getRow(t, made)), true)
+	status, read := call(t, player, http.MethodGet, "/api/monster/"+publicID+"?with=access", "", public, handler.GetMonster)
+	if status != http.StatusOK {
+		t.Fatalf("another player was refused the public monster: %d %+v", status, read.Error)
+	}
+	wantAccess(t, "another player", getAccess(t, getRow(t, read)), false)
+}

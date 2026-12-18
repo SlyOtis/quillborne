@@ -41,18 +41,26 @@ vi.mock('./core', async (original) => {
     if (path in wire.answers) return Promise.resolve(wire.answers[path])
     return Promise.resolve(path.includes('?') ? [] : { id: 'a1', name: 'theme.mp3', mime_type: 'audio/mpeg', size_bytes: 3, etag: 'tag-a', uploaded_by: 'lars' })
   }
+  const call =
+    (method: string) =>
+    (template: string, init: { path?: Record<string, string>; query?: Record<string, unknown>; body?: unknown } = {}) => {
+      const search = new URLSearchParams()
+      for (const [key, value] of Object.entries(init.query ?? {})) {
+        if (value === undefined || value === null) continue
+        for (const one of [value].flat()) search.append(key, String(one))
+      }
+      const filled = template.replace(/\{(\w+)\}/g, (_, key: string) => init.path?.[key] ?? '').replace(/^\/api\//, '')
+      const url = search.size > 0 ? `${filled}?${search}` : filled
+      return answer(method, url, init.body).then(
+        (data) => ({ data, error: null }),
+        (error: InstanceType<typeof real.ApiError>) => ({ data: null, error: { status: error.status, message: error.message } })
+      )
+    }
   return {
     ...real,
     getSession: () => ({ user_id: 'lars', email: '' }),
     getSessionId: () => 'lars',
-    unwrap: (url: string, options: { method?: string; body?: unknown } = {}) => {
-      if (options.body instanceof FormData) return real.unwrap(url, options as Parameters<typeof real.unwrap>[1])
-      return answer(options.method ?? 'GET', url, options.body)
-    },
-    request: async (url: string, options: { method?: string } = {}) => {
-      await answer(options.method ?? 'GET', url)
-      return new Response(null)
-    },
+    getApi: () => ({ get: call('GET'), post: call('POST'), put: call('PUT'), delete: call('DELETE') }),
     getStream: (path: string, kind: string, load: (heard: StreamEvent[]) => Promise<unknown>, onChange: (value: unknown) => void) => {
       const poll = { path: `/${path}`, kind, stopped: false }
       wire.polls.push(poll)
@@ -84,9 +92,10 @@ import {
   getCharacter,
   getCharacterMetadata,
   getCharacters,
+  getMonster,
   getProfile,
-  getProfiles,
   getResources,
+  getSpell,
   postCampaignCharacter,
   postCampaignChat,
   postCampaignPlayer,
@@ -598,11 +607,20 @@ describe('the profile', () => {
     expect(wire.calls.map((call) => call.path)).toEqual(['/profile', '/profile/dis'])
   })
 
-  it('asks what the reader may do with the profiles it lists only when told to', async () => {
-    await getProfiles(['dis'], { access: true })
-    await getProfiles(['dis'])
+  it('asks what the reader may do with one profile only when told to', async () => {
+    await getProfile('dis', { access: true })
+    await getProfile('dis')
 
-    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/list?ids=dis&with=access', '/profile/list?ids=dis'])
+    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/dis?with=access', '/profile/dis'])
+  })
+
+  it('asks what the reader may do with one monster or spell only when told to', async () => {
+    await getMonster('imp', true)
+    await getMonster('imp')
+    await getSpell('bolt', true)
+    await getSpell('bolt')
+
+    expect(wire.calls.map((call) => call.path)).toEqual(['/monster/imp?with=access', '/monster/imp', '/spell/bolt?with=access', '/spell/bolt'])
   })
 
   it('adds and drops a friend', async () => {

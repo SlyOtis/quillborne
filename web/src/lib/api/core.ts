@@ -1,4 +1,7 @@
-import type { ReturnObject, SamnaUser, StreamEvent } from './types'
+import { createClient, type Client } from '@nimling/nimquery/svelte'
+import { configureEdge, csrfHeader, EDGE_MODE_BFF, guardedFetch, handleUnauthenticated } from '@nimling/samna-auth-middleware'
+import { operations, type Paths } from './paths.gen'
+import type { SamnaUser, StreamEvent } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -12,13 +15,7 @@ export class ApiError extends Error {
 
 export const baseURL = '/api/'
 
-export interface ApiOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  body?: unknown
-  headers?: Record<string, string>
-}
-
-export type QueryValue = string | number | boolean | undefined | null
+configureEdge({ endpoint: '', clientSlug: 'quillborne', mode: EDGE_MODE_BFF, bffPath: `${baseURL}auth` })
 
 let session: SamnaUser | null = null
 
@@ -35,65 +32,30 @@ export function getSessionId(): string {
   return session.user_id
 }
 
-function getCookie(name: string): string | null {
-  const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : null
-}
+let client: Client<Paths> | null = null
 
-export function getCsrfHeaders(): Record<string, string> {
-  const csrf = getCookie('sauth_csrf_token')
-  return csrf ? { 'SAuth-CSRF-Token': csrf } : {}
-}
-
-export function path(base: string, params?: Record<string, QueryValue>): string {
-  if (!params) return base
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === '') continue
-    search.set(key, String(value))
-  }
-  const query = search.toString()
-  return query ? `${base}?${query}` : base
-}
-
-export async function request(url: string, options: ApiOptions = {}): Promise<Response> {
-  const { method = 'GET', body, headers = {} } = options
-  const isFormData = body instanceof FormData
-
-  const config: RequestInit = {
-    method,
+/** The client nimquery generates from the service's spec: every call carries the session cookie, a write carries the middleware's CSRF header, and only a 401 starts the middleware's login. */
+export function getApi(): Client<Paths> {
+  client ??= createClient<Paths>({
+    baseURL: location.origin,
     credentials: 'include',
-    headers: {
-      ...(method === 'GET' ? {} : getCsrfHeaders()),
-      Accept: 'application/json',
-      ...(isFormData || body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...headers
+    operations,
+    headers: { Accept: 'application/json' },
+    onRequest: ({ init }) => Object.assign(init.headers as Record<string, string>, csrfHeader(init.method ?? 'GET')),
+    onResponse: (response) => {
+      if (response.status === 401) handleUnauthenticated(location.pathname + location.search)
     }
-  }
-  if (body !== undefined && method !== 'GET') {
-    config.body = isFormData || typeof body === 'string' ? (body as BodyInit) : JSON.stringify(body)
-  }
-
-  const response = await fetch(url.startsWith('/') ? url : `${baseURL}${url}`, config).catch(() => {
-    throw new ApiError(0, 'Network error')
   })
-
-  if (!response.ok) {
-    const detail = await response
-      .clone()
-      .json()
-      .then((held: ReturnObject<unknown>) => held.error?.message ?? '')
-      .catch(() => '')
-    throw new ApiError(response.status, detail || `${method} ${url} answered ${response.status}`)
-  }
-
-  return response
+  return client
 }
 
-export async function unwrap<T>(url: string, options?: ApiOptions): Promise<T> {
-  const response = await request(url, options)
-  const json = (await response.json().catch(() => null)) as ReturnObject<T> | null
-  return (json?.data ?? null) as T
+type Answer = { data: unknown; error: null } | { data: null; error: { status: number | null; message: string } }
+
+/** The data a call answered, or an ApiError with the status the service answered, 0 when it answered nothing. */
+export async function getData<T = void>(pending: Promise<Answer>): Promise<T> {
+  const { data, error } = await pending
+  if (error) throw new ApiError(error.status ?? 0, error.message)
+  return data as T
 }
 
 interface Watcher {
@@ -151,15 +113,21 @@ function getSource(): Stream {
   return held
 }
 
+/** Follows or leaves a topic on the one stream through the middleware's fetch, not the generated client: the client sends `{topic}` encoded, and the service reads a path param as sent, so `campaign:id` would reach it as `campaign%3Aid`. */
+async function putTopicFollow(id: string, topic: string, method: 'PUT' | 'DELETE'): Promise<void> {
+  const answer = await guardedFetch(`${baseURL}stream/${id}/topic/${topic}`, { method, headers: { Accept: 'application/json' } })
+  if (!answer.ok) throw new ApiError(answer.status, `${method} ${topic} answered ${answer.status}`)
+}
+
 function putTopic(held: Stream, topic: string): void {
-  request(`stream/${held.id}/topic/${topic}`, { method: 'PUT' }).catch((error: unknown) => {
+  putTopicFollow(held.id, topic, 'PUT').catch((error: unknown) => {
     for (const watcher of held.topics.get(topic)?.watchers ?? []) watcher.fail(error)
   })
 }
 
 function deleteTopic(held: Stream, topic: string): void {
   if (!held.id) return
-  request(`stream/${held.id}/topic/${topic}`, { method: 'DELETE' }).catch((error: unknown) => console.error(`${topic} was not left:`, error))
+  putTopicFollow(held.id, topic, 'DELETE').catch((error: unknown) => console.error(`${topic} was not left:`, error))
 }
 
 export function getStream<T>(

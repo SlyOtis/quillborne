@@ -6,7 +6,6 @@
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
   import Button from "$components/ui/Button.svelte";
-  import Section from "$components/ui/Section.svelte";
   import Definition from "./Definition.svelte";
 
   const {senses} = getContext<CharacterContext>('character')
@@ -46,7 +45,9 @@
 
 
 <div class="root dnd-frame">
-<Section title="Senses">
+    <header class="head">
+        <h3 class="dnd-heading">Senses</h3>
+    </header>
     <div class="senses">
         {#each resolved as sense}
             <div class="sense">
@@ -71,7 +72,6 @@
             {/each}
         </div>
     {/if}
-</Section>
 </div>
 
 {#if shown}
@@ -81,9 +81,16 @@
 <style>
     .root {
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
     }
 
     .senses {
@@ -173,4 +180,7 @@
         font-variant-numeric: tabular-nums lining-nums;
         color: var(--ink-dim);
     }
+
+
+
 </style>

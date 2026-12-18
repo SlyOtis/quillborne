@@ -193,3 +193,20 @@ func TestTheVehicleStreamsCarryChangesToThoseWhoReadIt(t *testing.T) {
 		}
 	}
 }
+
+func TestAVehicleAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	vehicleID := postVehicle(t, `{"system":"voidsea","layout":"jaws-deck","name":"Tern","components":[{"id":"hull"}]}`)
+	params := map[string]string{"id": vehicleID}
+	target := "/api/vehicle/" + vehicleID + "?with=access"
+
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetVehicle); status != http.StatusNotFound {
+		t.Fatalf("a stranger read the vehicle with its access: %d", status)
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetVehicle)
+	if status != http.StatusOK {
+		t.Fatalf("the builder was refused their vehicle: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the builder", getAccess(t, getRow(t, own)), true)
+}

@@ -196,15 +196,16 @@ func GetAsset(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	var asset db.Asset
-	if err := db.Instance().NewSelect().Model(&asset).ColumnExpr("asset.*").ColumnExpr(assetBannerProperties).Where("asset.id = ?", id).Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&asset).ColumnExpr("asset.*").ColumnExpr(assetBannerProperties).Where("asset.id = ?", id)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetAsset: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		asset.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
@@ -959,15 +960,16 @@ func GetFile(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	file := db.Asset{ID: id}
-	if err := db.Instance().NewSelect().Model(&file).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&file).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetFile: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		file.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, file, 1)
 }
@@ -1349,15 +1351,16 @@ func GetTag(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{ID: id}
-	if err := db.Instance().NewSelect().Model(&tag).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&tag).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetTag: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		tag.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }

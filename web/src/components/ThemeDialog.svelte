@@ -40,11 +40,11 @@
   }
 </script>
 
-{#snippet row(label: string, hint: string)}
-  <span class="set-words"><span class="set-label">{label}</span><span class="set-hint">{hint}</span></span>
+{#snippet row(label: string, hints: string[], chosen = 0)}
+  <span class="dnd-setting-title">{label}</span><span class="dnd-setting-hint">{#each hints as hint, at (at)}<span aria-hidden={at !== chosen}>{hint}</span>{/each}</span>
 {/snippet}
 
-<BaseDialog bind:isOpen title="Appearance" width="min(30rem, 94vw)">
+<BaseDialog bind:isOpen title="Appearance" description="Choose how Quillborne looks and reads; each choice takes hold the moment you make it." width="min(30rem, 94vw)">
   <div class="content">
     <section class="set-part" aria-labelledby="look-theme">
       <h3 class="set-head" id="look-theme">Theme</h3>
@@ -68,37 +68,45 @@
 
     <section class="set-part" aria-labelledby="look-reading">
       <h3 class="set-head" id="look-reading">Reading</h3>
-      <div class="set-row">
-        {@render row('Text size', 'Every word and figure in the app')}
-        <Dropdown
-          id="look-text"
-          label="Text size"
-          value={display.text}
-          options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
-          onchange={(next) => putDisplay({ text: next as Display['text'] })}
-        />
+      <div class="dnd-setting">
+        {@render row('Text size', ['Every word and figure in the app'])}
+        <div class="dnd-setting-control">
+          <Dropdown
+            id="look-text"
+            label="Text size"
+            value={display.text}
+            options={TEXT_SIZES.map((one) => ({ value: one.id, label: one.title }))}
+            onchange={(next) => putDisplay({ text: next as Display['text'] })}
+          />
+        </div>
       </div>
     </section>
 
     <section class="set-part" aria-labelledby="look-marks">
       <h3 class="set-head" id="look-marks">Marks and motion</h3>
-      <div class="set-row">
-        {@render row('Flourishes', 'The leaf corners and the vine rails')}
-        <Switch label="Flourishes" on={display.flourish} onchange={(next) => putDisplay({ flourish: next })} />
+      <div class="dnd-setting">
+        {@render row('Flourishes', ['The leaf corners and the vine rails'])}
+        <div class="dnd-setting-control">
+          <Switch label="Flourishes" on={display.flourish} onchange={(next) => putDisplay({ flourish: next })} />
+        </div>
       </div>
-      <div class="set-row">
-        {@render row('Motion', 'Fades, slides and hover changes')}
-        <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
+      <div class="dnd-setting">
+        {@render row('Motion', ['Fades, slides and hover changes'])}
+        <div class="dnd-setting-control">
+          <Switch label="Motion" on={display.motion} onchange={(next) => putDisplay({ motion: next })} />
+        </div>
       </div>
-      <div class="set-row">
-        {@render row('Layout', SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note ?? '')}
-        <ToggleGroup label="Sheet layout">
-          {#each SHEET_LAYOUTS as one (one.id)}
-            <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
-              <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
-            </IconBtn>
-          {/each}
-        </ToggleGroup>
+      <div class="dnd-setting">
+        {@render row('Layout', SHEET_LAYOUTS.map((one) => one.note), SHEET_LAYOUTS.findIndex((one) => one.id === $sheetLayout))}
+        <div class="dnd-setting-control">
+          <ToggleGroup label="Sheet layout">
+            {#each SHEET_LAYOUTS as one (one.id)}
+              <IconBtn title={one.title} active={$sheetLayout === one.id} onclick={() => putLayout(one.id)}>
+                <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+              </IconBtn>
+            {/each}
+          </ToggleGroup>
+        </div>
       </div>
     </section>
   </div>
@@ -130,26 +138,6 @@
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-faint);
-  }
-
-  .set-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-width: 0;
-    padding-block: var(--space-1);
-  }
-
-  .set-words {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .set-label {
-    font-size: var(--text-sm);
-    color: var(--ink);
   }
 
   .set-hint {

@@ -114,7 +114,7 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: min(88%, 40rem);
+    width: 88%;
     height: auto;
     transform: translate(-50%, -50%);
     opacity: 0.5;

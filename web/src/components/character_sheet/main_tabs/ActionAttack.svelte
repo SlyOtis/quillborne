@@ -56,12 +56,16 @@
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Fold from "$components/ui/Fold.svelte";
+  import type {MenuGroup} from "$components/ui/Menu.svelte";
 
-  let {actions, now}: {
+  let {actions, now, view = 'cards'}: {
     /** The attacks of one action type, one row each. */
     actions: CharacterAction[]
     /** The time held spells and forms are read against. */
     now: number
+    /** The design they are drawn in: a card each, or one row each whose chips, notes and use stats open under it, for the one page layout's panel. */
+    view?: 'cards' | 'rows'
   } = $props()
 
   const {inventory, info, spells, feats} = getContext<CharacterContext>('character')
@@ -94,6 +98,7 @@
 
   const chosen = $derived(getQueryTerms($query, 'actionTerm'))
   let statted = $state<Record<string, boolean>>({})
+  let unfolded = $state<Record<string, boolean>>({})
   const held = $derived(getHeld($info, now))
   const lines = $derived($rules.resolved ? getCastingLines($info.spells, $rules.resolved) : [])
 
@@ -178,37 +183,117 @@
     if (slot === undefined) return
     if (await postCast(spell, slot, $rules.resolved, withFree)) putActionUsed(row.action.name, true)
   }
+
+  function getRowMenu(row: Attack): MenuGroup[] {
+    if (row.dry) return []
+    const items = [
+      ...(!row.save ? [{value: 'hit', label: 'Roll to hit'}] : []),
+      ...row.hurts.map((hurt, at) => ({value: `hurt:${at}`, label: `Roll ${hurt.name} damage`})),
+      ...(row.leveled?.slotLeft ? [{value: 'cast', label: `Cast ${row.leveled.title} with the lowest slot left`}] : []),
+      ...(row.leveled?.free && row.leveled.free.left > 0 ? [{value: 'free', label: `Cast free from ${row.leveled.free.title}, ${row.leveled.free.left} left`}] : [])
+    ]
+    return items.length ? [{title: row.action.name, items}] : []
+  }
+
+  function actRow(row: Attack, value: string) {
+    if (value === 'hit') rollToHit(row)
+    else if (value === 'cast') cast(row, false)
+    else if (value === 'free') cast(row, true)
+    else if (value.startsWith('hurt:')) rollHurt(row, row.hurts[Number(value.slice(5))])
+  }
 </script>
 
-<ul class="dnd-attacks">
+{#snippet named(row: Attack)}
+    <span class="name" class:dry={row.dry} title={row.action.name}>{row.action.name}</span>
+{/snippet}
+
+{#snippet noted(row: Attack)}
+    {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
+    {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
+{/snippet}
+
+{#snippet acts(row: Attack)}
+    <span class="dnd-attack-acts">
+        {#if !row.save}
+            <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}><Glyph name="bullseye" /></IconBtn>
+        {/if}
+        {#each row.hurts as hurt, at (at)}
+            <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}><Glyph name="flame" /></IconBtn>
+        {/each}
+        {#if row.leveled}
+            <IconBtn disabled={row.dry || !row.leveled.slotLeft} title="Cast {row.leveled.title} with the lowest slot left" onclick={() => cast(row, false)}><Glyph name="sparkles" /></IconBtn>
+            {#if row.leveled.free}
+                <IconBtn disabled={row.dry || row.leveled.free.left === 0} count={row.leveled.free.left} title="Cast {row.leveled.title} free from {row.leveled.free.title}, {row.leveled.free.left} left" onclick={() => cast(row, true)}><Glyph name="star" /></IconBtn>
+            {/if}
+        {/if}
+        {#if row.hurts.length}
+            <FrameBtn filled disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></FrameBtn>
+        {/if}
+    </span>
+{/snippet}
+
+{#snippet chips(row: Attack)}
+    <span class="dnd-attack-chips">
+        {#each row.terms.filter(term => term !== 'To hit' && !term.endsWith(' save')) as term, at (term)}
+            <Chip outline tone={at === 0 ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>
+        {/each}
+    </span>
+{/snippet}
+
+{#snippet stamp(row: Attack)}
+    {#if row.counts}
+        <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
+        <div inert={statted[row.id] !== true} use:collapse={{ open: statted[row.id] === true }}>
+            <dl class="dnd-facts">{#each getStatisticLines(row.counts, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
+        </div>
+    {/if}
+{/snippet}
+
+{#if view === 'rows'}
+<ul class="dnd-attack-rows">
+    {#each rows as row (row.id)}
+        {@const open = unfolded[row.id] === true}
+        {@const crit = $superCrits.includes(row.action.name)}
+        <li use:counted={row.entry}>
+            <Fold
+                variant="row"
+                glyph={row.glyph}
+                title={row.action.name}
+                count={`${row.save ? `DC ${row.save.dc} ${row.save.word}` : `${sign(row.toHit)} to hit`}${row.hurts.length ? ` · ${row.hurts.map(hurt => hurt.title).join(' or ')}` : ''}`}
+                {open}
+                ontoggle={() => (unfolded = {...unfolded, [row.id]: !open})}
+                folds={row.terms.length > 0 || Boolean(row.needs || row.notes || row.counts)}
+                used={row.used}
+                menu={getRowMenu(row)}
+                onact={(value) => actRow(row, value)}
+            >
+                {#snippet acts()}
+                    {#if row.hurts.length}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></IconBtn>
+                    {:else if !row.save}
+                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}><Glyph name="bullseye" /></IconBtn>
+                    {/if}
+                {/snippet}
+                {#if row.terms.length || crit || row.needs || row.notes || row.counts}
+                    {@render chips(row)}
+                    {#if crit}<small class="dnd-attack-crit"><Glyph name="bolt" />Super crit</small>{/if}
+                    {@render noted(row)}
+                    {@render stamp(row)}
+                {/if}
+            </Fold>
+        </li>
+    {/each}
+</ul>
+{:else}
+<ul class="dnd-attacks dnd-cards">
     {#each rows as row (row.id)}
         <li class="dnd-attack dnd-frame dnd-frame-bracket" class:dnd-attack-dry={row.dry} class:dnd-attack-used={row.used} use:counted={row.entry}>
             <span class="dnd-attack-head">
                 <span class="dnd-attack-glyph" title={row.kind}><Glyph name={row.glyph} /></span>
-                <span class="name" class:dry={row.dry} title={row.action.name}>{row.action.name}</span>
-                <span class="dnd-attack-acts">
-                    {#if !row.save}
-                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${row.action.name} to hit`} onclick={() => rollToHit(row)}><Glyph name="bullseye" /></IconBtn>
-                    {/if}
-                    {#each row.hurts as hurt, at (at)}
-                        <IconBtn disabled={row.dry} title={row.dryTitle || `Roll ${hurt.name} damage, ${hurt.title}`} onclick={() => rollHurt(row, hurt)}><Glyph name="flame" /></IconBtn>
-                    {/each}
-                    {#if row.leveled}
-                        <IconBtn disabled={row.dry || !row.leveled.slotLeft} title="Cast {row.leveled.title} with the lowest slot left" onclick={() => cast(row, false)}><Glyph name="sparkles" /></IconBtn>
-                        {#if row.leveled.free}
-                            <IconBtn disabled={row.dry || row.leveled.free.left === 0} count={row.leveled.free.left} title="Cast {row.leveled.title} free from {row.leveled.free.title}, {row.leveled.free.left} left" onclick={() => cast(row, true)}><Glyph name="star" /></IconBtn>
-                        {/if}
-                    {/if}
-                    {#if row.hurts.length}
-                        <FrameBtn filled disabled={row.dry} title={row.dryTitle || (row.save ? `Call the DC ${row.save.dc} ${row.save.word} save and roll the damage` : `Roll ${row.action.name} to hit and the damage`)} onclick={() => rollBoth(row)}><Glyph name="dice" /></FrameBtn>
-                    {/if}
-                </span>
+                {@render named(row)}
+                {@render acts(row)}
             </span>
-            <span class="dnd-attack-chips">
-                {#each row.terms.filter(term => term !== 'To hit' && !term.endsWith(' save')) as term, at (term)}
-                    <Chip outline tone={at === 0 ? 'metal' : undefined} on={chosen.includes(term)} onclick={() => putTerm(term)}>{term}</Chip>
-                {/each}
-            </span>
+            {@render chips(row)}
             <span class="dnd-attack-figure" class:dry={row.dry}>
                 {#if row.save}
                     <b>{row.save.dc}</b><small>DC, {row.save.word} save</small>
@@ -220,17 +305,12 @@
             {#if row.hurts.length}
                 <span class="dnd-attack-damage" class:dry={row.dry}>{row.hurts.map(hurt => hurt.title).join(' or ')}</span>
             {/if}
-            {#if row.needs}<span class="sub need">Needs {row.needs}</span>{/if}
-            {#if row.notes}<span class="note" title={row.notes}>{row.notes}</span>{/if}
-            {#if row.counts}
-                <button type="button" class="dnd-attack-stamp dnd-when" aria-expanded={statted[row.id] === true} title={getWhenTitle(row.counts.last_used_at ?? '', $clock)} onclick={() => (statted = {...statted, [row.id]: statted[row.id] !== true})}>{getUseLine(row.counts, $clock)}</button>
-                <div inert={statted[row.id] !== true} use:collapse={{ open: statted[row.id] === true }}>
-                    <dl class="dnd-facts">{#each getStatisticLines(row.counts, $clock) as line (line.label)}<dt>{line.label}</dt><dd>{line.value}</dd>{/each}</dl>
-                </div>
-            {/if}
+            {@render noted(row)}
+            {@render stamp(row)}
         </li>
     {/each}
 </ul>
+{/if}
 
 <style>
     .name {
@@ -273,9 +353,6 @@
     }
 
     .dnd-attacks {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: var(--space-3);
         margin: 0;
         padding: 0;
         list-style: none;
@@ -380,5 +457,13 @@
 
     .dnd-attack-stamp:hover {
         color: var(--ink);
+    }
+
+    .dnd-attack-rows {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 </style>

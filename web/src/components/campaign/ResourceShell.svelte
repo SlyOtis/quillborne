@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
+  import type { AccessClaim } from '$lib/api/generated_auth'
   import { collapse } from '$lib/collapse'
   import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
   import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
@@ -112,9 +115,13 @@
 
   const traced = $derived(PORTRAIT_FRAMES.find((choice) => choice.id === one.frame)?.id ?? null)
 
-  const canWrite = $derived(
-    fixed ? false : fresh || !one.user_id ? Boolean($user) : Boolean($user && one.user_id === $user.user_id)
-  )
+  let answered = $state<AccessClaim | null | undefined>(undefined)
+
+  $effect(() => {
+    answered = takeGuardRow<{ access?: AccessClaim | null }>(`resource/${recordId}`)?.access
+  })
+
+  const canWrite = $derived(fixed ? false : fresh ? Boolean($user) : holds(answered, 'write'))
   let editing = $state(false)
   const writing = $derived(editing || fresh)
 
@@ -723,8 +730,8 @@
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
-    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? ACTION_GLYPHS.fold : ACTION_GLYPHS.unfold} />
+    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} expanded={tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
+      <Glyph name={ACTION_GLYPHS.fold} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -961,11 +968,7 @@
     {/if}
 
     {#if dropOpen}
-      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}">
-        <div class="page-drop">
-          <p class="page-drop-lede">{one.title} goes for good, with its pictures and every edit written into it. Its sub pages stay on the roll.</p>
-        </div>
-
+      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}" description="{one.title} goes for good, with its pictures and every edit written into it; its sub pages stay on the roll.">
         {#snippet actions()}
           <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
         {/snippet}
@@ -1280,17 +1283,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ember);
-  }
-
-  .page-drop {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .page-drop-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .page-alarm {

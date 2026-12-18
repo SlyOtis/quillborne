@@ -81,13 +81,14 @@
 </script>
 
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { Snippet } from 'svelte'
   import { collapse } from '$lib/collapse'
   import { ACCESS_READ } from '$lib/api/generated_auth'
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick } from '$components/ui/Picker.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -107,7 +108,7 @@
     getPerson,
     pending = false,
     title = 'Access',
-    description = 'Share through claims that decide who reads it.',
+    description = '',
     holdersLabel = 'Holders',
     accessLabel = 'Access',
     viaLabel = 'Via',
@@ -250,6 +251,7 @@
   const everyone = $derived([...people, ...known])
   const heldIds = $derived(claims.filter((claim) => isHeld(claim) && !claim.readonly).map((claim) => claim.id))
   const peopled = $derived(people.length > 0 || Boolean(getPerson))
+  const lede = $derived(description || (mode === 'guard' ? 'Make a claim of your own; only the people you give it read what it guards.' : 'Share through claims that decide who reads it.'))
   const hasVia = $derived(claims.some((claim) => Boolean(claim.via)))
   const roots = $derived(claims.filter((claim) => !claim.parentId || !claims.some((other) => other.id === claim.parentId)))
 
@@ -505,13 +507,11 @@
   {/if}
 {/snippet}
 
-<BaseDialog bind:isOpen {title} width="42rem">
+<BaseDialog bind:isOpen {title} description={lede} width="42rem">
   <div class="access">
     {#if error}
       <p class="access-alarm" role="alert">{error}</p>
     {/if}
-
-    <p class="access-lede">{description}</p>
 
     {#if mode === 'share'}
     <section class="access-part">
@@ -529,8 +529,8 @@
         />
         <span class="access-tools">
           {#if pickedClaims.length}<span class="access-count">{pickedClaims.length}</span>{/if}
-          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} active={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
-            <Glyph name={claimsOpen ? 'fold' : 'unfold'} />
+          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} expanded={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
+            <Glyph name={ACTION_GLYPHS.fold} />
           </IconBtn>
         </span>
       </div>
@@ -539,7 +539,7 @@
         <div class="access-fold">
           <div class="access-list dnd-scroll">
             {#if loading}
-              <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+              <Loader />
             {:else if roots.length === 0}
               <p class="access-empty">{claimsEmptyMessage}</p>
             {:else}
@@ -586,8 +586,8 @@
           />
           <span class="access-tools">
             {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
-            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
-              <Glyph name={peopleOpen ? 'fold' : 'unfold'} />
+            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} expanded={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
+              <Glyph name={ACTION_GLYPHS.fold} />
             </IconBtn>
           </span>
         </div>
@@ -618,12 +618,6 @@
   .access {
     display: grid;
     gap: var(--space-4);
-  }
-
-  .access-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
   }
 
   .access-part {

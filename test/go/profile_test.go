@@ -151,3 +151,28 @@ func TestAFriendIsAddedByAddressAndRemovedById(t *testing.T) {
 		}
 	}
 }
+
+func TestAProfileAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+
+	status, own := call(t, player, http.MethodGet, "/api/profile?with=access", "", nil, handler.GetProfile)
+	if status != http.StatusOK {
+		t.Fatalf("a player was refused their own profile: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the player on their own profile", getAccess(t, getRow(t, own)), true)
+	status, self := call(t, player, http.MethodGet, "/api/profile/"+player.String()+"?with=access", "", map[string]string{"user_id": player.String()}, handler.GetProfileUser)
+	if status != http.StatusOK {
+		t.Fatalf("a player was refused their own profile by id: %d %+v", status, self.Error)
+	}
+	wantAccess(t, "the player on their own profile by id", getAccess(t, getRow(t, self)), true)
+	status, other := call(t, player, http.MethodGet, "/api/profile/"+dungeonMaster.String()+"?with=access", "", map[string]string{"user_id": dungeonMaster.String()}, handler.GetProfileUser)
+	if status != http.StatusOK {
+		t.Fatalf("a player was refused another's profile: %d %+v", status, other.Error)
+	}
+	wantAccess(t, "another player", getAccess(t, getRow(t, other)), false)
+	if _, plain := call(t, player, http.MethodGet, "/api/profile", "", nil, handler.GetProfile); getRow(t, plain)["access"] != nil {
+		t.Fatalf("a read without with=access carries the access")
+	}
+}

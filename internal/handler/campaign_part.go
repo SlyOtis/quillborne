@@ -1472,8 +1472,7 @@ func GetStash(ctx *echo.Context) error {
 		empty := db.Stash{Items: json.RawMessage(`[]`), Coin: coin, OwnerID: campaignID}
 		return respond.JSON(ctx, http.StatusOK, empty, 1)
 	}
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -1484,7 +1483,13 @@ func GetStash(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
-		stash.Access = uc
+		if err := db.Instance().NewSelect().Model(&stash).WherePK().Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ)).Scan(rctx); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			ctx.Logger().Error(fmt.Sprintf("GetStash: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
 	}
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }

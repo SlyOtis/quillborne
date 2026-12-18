@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { getMonsters } from '$lib/api'
   import type { Monster } from '$lib/api/types'
   import { getChallenge, getEntryName, getMonsterOrigins, getMonsterSystems, MINE } from '$lib/rules/monster'
@@ -49,9 +50,9 @@
   {#if error}
     <p class="foot" role="alert">{error}</p>
   {:else if loading}
-    <div class="dnd-loading" role="status" aria-label="Opening the bestiary"><span class="dnd-spinner"></span></div>
+    <Loader />
   {:else if monsters.length}
-    <div class="pages">
+    <div class="pages dnd-cards dnd-cards-tiles">
       {#each monsters as monster (monster.id)}
         <Card layout="tile" title={monster.name} sub={getSub(monster)} image={monster.image || undefined} tone="verdigris" onclick={() => navigate(`/main/monsters/${monster.id}`)} />
       {/each}
@@ -90,14 +91,6 @@
   }
 
   .pages {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-8) * 2.5), 100%), 1fr));
-    gap: var(--space-5);
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pages :global(.dnd-card-tile) {
     width: 100%;
   }
 

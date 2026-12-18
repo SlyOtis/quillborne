@@ -269,7 +269,7 @@
       {:else}
         {#each groups as group (group.id)}
           <Section title={group.title} note="{group.vehicles.length} moored">
-            <div class="dock-grid">
+            <div class="dnd-cards">
               {#each group.vehicles as entry (entry.id)}
                 <Card
                   title={entry.name}
@@ -325,7 +325,7 @@
 {/snippet}
 
 {#if building}
-  <BaseDialog bind:isOpen={building} title="Build a vessel">
+  <BaseDialog bind:isOpen={building} title="Build a vessel" description="Name her, pick the plan she is built from and the waters she sails in; Build launches her and takes you aboard.">
     <div class="dock-build">
       <Field id="build-name" label="What she is called" required>
         <input id="build-name" type="text" maxlength="120" placeholder="The Gull’s Revenge" bind:value={name} disabled={busy} />
@@ -411,13 +411,6 @@
 
   .dock-file {
     display: none;
-  }
-
-  .dock-grid {
-    --dock-card: calc(var(--space-8) * 3.5);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--dock-card), 100%), 1fr));
-    gap: var(--space-4);
   }
 
   .dock-perks {

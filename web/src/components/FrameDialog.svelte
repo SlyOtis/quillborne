@@ -21,43 +21,27 @@
   const taken = $derived<PortraitFrame>(PORTRAIT_FRAMES.find((choice) => choice.id === frame)?.id ?? 'arch');
 </script>
 
-<BaseDialog bind:isOpen title="Portrait frame" width="40rem">
-  <div class="content">
-    <p class="description">Choose the shape your portrait is shown in.</p>
-
-    <div class="traces">
-      {#each PORTRAIT_FRAMES as choice (choice.id)}
-        <button
-          type="button"
-          class="trace"
-          class:trace-lit={taken === choice.id}
-          aria-pressed={taken === choice.id}
-          onclick={() => (frame = choice.id)}
-        >
-          <Portrait {src} {alt} frame={choice.id} size="sm" />
-          <span class="trace-name">
-            {choice.title}
-            {#if taken === choice.id}<span class="trace-mark" aria-hidden="true"></span>{/if}
-          </span>
-        </button>
-      {/each}
-    </div>
+<BaseDialog bind:isOpen title="Portrait frame" description="Choose the shape your portrait is shown in; it takes the new frame the moment you pick one." width="40rem">
+  <div class="traces">
+    {#each PORTRAIT_FRAMES as choice (choice.id)}
+      <button
+        type="button"
+        class="trace"
+        class:trace-lit={taken === choice.id}
+        aria-pressed={taken === choice.id}
+        onclick={() => (frame = choice.id)}
+      >
+        <Portrait {src} {alt} frame={choice.id} size="sm" />
+        <span class="trace-name">
+          {choice.title}
+          {#if taken === choice.id}<span class="trace-mark" aria-hidden="true"></span>{/if}
+        </span>
+      </button>
+    {/each}
   </div>
 </BaseDialog>
 
 <style>
-  .content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-  }
-
-  .description {
-    margin: 0;
-    color: var(--ink-dim);
-    font-size: var(--text-sm);
-  }
-
   .traces {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));

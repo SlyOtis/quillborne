@@ -3,32 +3,21 @@
   import type { CharacterInventoryItem } from '$lib/character.types'
   import { getChargesLine, getDamageLine, getGrantLines } from '$lib/resources'
   import type { RuleSystem } from '$lib/rules/spec.types'
-  import Chip from '$components/ui/Chip.svelte'
-  import StoredImage from '$components/ui/StoredImage.svelte'
 
   const {
     item,
     system,
-    type,
-    face = '',
     charges,
-    facts,
-    acts
+    facts
   }: {
     /** The item as a sheet carries it. */
     item: CharacterInventoryItem
     /** The rule system whose names its grants and damage are written in. */
     system: RuleSystem | null
-    /** The type line under the picture. */
-    type: string
-    /** A picture drawn square at the head of the card. */
-    face?: string
     /** Drawn in place of the plain charge count, such as a stepper that spends them. */
     charges?: Snippet
     /** Facts about this one copy written before the item's own, such as where it is stored. */
     facts?: Snippet
-    /** The buttons at the foot of the card. */
-    acts?: Snippet
   } = $props()
 
   const grants = $derived(item.grants)
@@ -47,14 +36,6 @@
 </script>
 
 <div class="dnd-item-card">
-  {#if face}
-    <span class="item-card-face"><StoredImage src={face} alt={item.title} /></span>
-  {/if}
-  <span class="item-card-line">
-    <span>{type}</span>
-    <Chip still rarity={item.rarity}>{item.rarity}</Chip>
-    {#if item.unidentified}<Chip still glyph="conceal">Unidentified</Chip>{/if}
-  </span>
   {#if grants && grants.charges.max > 0 && system}
     <div class="item-card-charges">
       {#if charges}
@@ -96,7 +77,6 @@
     <p class="item-card-prose">{#if feature.name}<b>{feature.name}.</b>{' '}{/if}{feature.text}</p>
   {/each}
   {#if item.description}<p class="item-card-prose">{item.description}</p>{/if}
-  {#if acts}<span class="item-card-acts">{@render acts()}</span>{/if}
 </div>
 
 <style>
@@ -108,6 +88,21 @@
 
   .item-card-facts {
     grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+    gap: 0 var(--space-4);
+  }
+
+  .item-card-facts :global(dt),
+  .item-card-facts :global(dd) {
+    display: flex;
+    align-items: center;
+    min-block-size: 1.75em;
+    padding-block: var(--space-1);
+    background: linear-gradient(color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 8%, transparent)) bottom / 100% var(--border-hair) no-repeat;
+  }
+
+  .item-card-facts :global(dd) {
+    font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .item-card-label {
@@ -151,37 +146,11 @@
     color: var(--ink-dim);
   }
 
-  .item-card-face {
-    display: block;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-  }
-
-  .item-card-face :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .item-card-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--ink-dim);
-  }
-
   .item-card-prose {
     margin: 0;
-    font-family: var(--font-prose);
+    max-inline-size: var(--size-read-max);
+    line-height: 1.6;
+    font-family: var(--font-body);
     color: var(--ink);
-  }
-
-  .item-card-acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
   }
 </style>

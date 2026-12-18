@@ -1,17 +1,7 @@
 import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
+import { getLogoutUrl, guardedFetch, startLogin } from '@nimling/samna-auth-middleware'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
-import {
-  ApiError,
-  baseURL,
-  getCsrfHeaders,
-  getSession,
-  getSessionId,
-  getStream,
-  path,
-  putSession,
-  request,
-  unwrap
-} from './core'
+import { ApiError, baseURL, getApi, getData, getSession, getSessionId, getStream, putSession } from './core'
 import type {
   Tag,
   Asset,
@@ -30,6 +20,7 @@ import type {
   Owner,
   Profile,
   ResourceUpdate,
+  ReturnObject,
   SamnaUser,
   Song,
   Spell,
@@ -40,42 +31,40 @@ import type {
   VehicleFields
 } from './types'
 
-export { ApiError, baseURL, getCsrfHeaders, getSession, getSessionId, getStream, path }
+export { ApiError, baseURL, getSession, getSessionId, getStream }
 
 export type Unsubscribe = () => void
 
 type Row = { id: string }
 
-const apiGet = <T>(url: string) => unwrap<T>(url)
-const apiPost = <T = void>(url: string, data: unknown = {}) => unwrap<T>(url, { method: 'POST', body: data })
-const apiPut = <T = void>(url: string, data: unknown = {}) => unwrap<T>(url, { method: 'PUT', body: data })
-const apiDelete = async (url: string, data?: unknown) => {
-  await request(url, { method: 'DELETE', body: data })
-}
+/** The `with` a read sends: `access` when the caller asks what it may do with the rows, nothing otherwise. */
+const getWith = (access: boolean) => (access ? ['access' as const] : undefined)
 
-function getAbsent<T>(error: unknown, absent: T): T {
+/** What a read answers for a row the api lacks (404) or refuses (403); any other failure, a 5xx or no answer, is thrown. */
+export function getAbsent<T>(error: unknown, absent: T): T {
   if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return absent
   throw error
 }
 
+/** Sends the reader to the Samna Auth login, back to this page after; the route waits on it rather than opening. */
 export function redirectToLogin(): Promise<never> {
-  const back = window.location.pathname + window.location.search
-  window.location.assign(path('/api/auth/login', { next: back }))
+  startLogin(undefined, window.location.pathname + window.location.search)
   return new Promise<never>(() => undefined)
 }
 
 export function deleteSession(): void {
   putSession(null)
-  window.location.assign('/api/auth/logout')
+  window.location.assign(getLogoutUrl())
 }
 
 export function getUserName(user: SamnaUser): string {
   return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.user_name || user.email || ''
 }
 
+/** The signed in player, or null when the service answers 401; any other failure, a refused connection or a 5xx, is thrown and never read as signed out. */
 export async function getMe(): Promise<SamnaUser | null> {
-  const me = await apiGet<SamnaUser>('auth/me').catch((error) => {
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null
+  const me = await getData<SamnaUser>(getApi().get('/api/auth/me')).catch((error) => {
+    if (error instanceof ApiError && error.status === 401) return null
     throw error
   })
   const found = me?.user_id ? me : null
@@ -86,51 +75,56 @@ export async function getMe(): Promise<SamnaUser | null> {
   return found
 }
 
-export const postProfile = (fields: Pick<Profile, 'email' | 'display_name' | 'photo_url'>) => apiPost('profile', fields)
+export const postProfile = (fields: Pick<Profile, 'email' | 'display_name' | 'photo_url'>) => getData(getApi().post('/api/profile', { body: fields }))
 
-export function getProfile(userId?: string): Promise<Profile | null> {
-  const url = userId && userId !== getSession()?.user_id ? `profile/${userId}` : 'profile'
-  return apiGet<Profile>(url).catch((error) => getAbsent(error, null))
+export function getProfile(userId?: string, { access = false }: { access?: boolean } = {}): Promise<Profile | null> {
+  const query = { with: getWith(access) }
+  const pending =
+    userId && userId !== getSession()?.user_id
+      ? getApi().get('/api/profile/{user_id}', { path: { user_id: userId }, query })
+      : getApi().get('/api/profile', { query })
+  return getData<Profile>(pending).catch((error) => getAbsent(error, null))
 }
 
-export const putProfile = (updates: Partial<Profile>) => apiPut('profile', updates)
+export const putProfile = (updates: Partial<Profile>) => getData(getApi().put('/api/profile', { body: updates }))
 
-export const putProfilePreferences = (preferences: Partial<UserPreferences>) => apiPut('profile', { preferences })
+export const putProfilePreferences = (preferences: Partial<UserPreferences>) => getData(getApi().put('/api/profile', { body: { preferences } }))
 
 export async function putProfileRecentCharacters(recent: string[]): Promise<void> {
   const profile = await getProfile()
-  await apiPut('profile', { preferences: { ...(profile?.preferences ?? {}), recent_characters: recent } })
+  await getData(getApi().put('/api/profile', { body: { preferences: { ...(profile?.preferences ?? {}), recent_characters: recent } } }))
 }
 
 export const getProfileStream = (onChange: (profile: Profile | null) => void): Unsubscribe =>
   getStream(`profile:${getSessionId()}`, 'profile', () => getProfile(), onChange, () => onChange(null))
 
 export const getProfileDetails = () =>
-  apiGet<Record<string, unknown>>('profile/details').catch((error) => getAbsent(error, null))
+  getData<Record<string, unknown>>(getApi().get('/api/profile/details')).catch((error) => getAbsent(error, null))
 
-export const putProfileDetails = (details: Record<string, unknown>) => apiPut('profile/details', details)
+export const putProfileDetails = (details: Record<string, unknown>) =>
+  getData(getApi().put('/api/profile/details', { body: details as Record<string, string> }))
 
 export async function getProfileEmail(email: string): Promise<Profile | null> {
-  const found = await apiGet<Profile[]>(path('profile/list', { email: email.trim().toLowerCase() }))
+  const found = await getData<Profile[]>(getApi().get('/api/profile/list', { query: { email: email.trim().toLowerCase() } }))
   return found[0] ?? null
 }
 
-export async function getProfiles(userIds: string[], { access = false }: { access?: boolean } = {}): Promise<Profile[]> {
+export async function getProfiles(userIds: string[]): Promise<Profile[]> {
   const unique = Array.from(new Set(userIds)).filter(Boolean)
   if (unique.length === 0) return []
-  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(','), with: access ? 'access' : undefined }))
+  return getData<Profile[]>(getApi().get('/api/profile/list', { query: { ids: unique.join(',') } }))
 }
 
-export const postProfileFriend = (email: string) => apiPost<Profile>('profile/friend', { email })
+export const postProfileFriend = (email: string) => getData<Profile>(getApi().post('/api/profile/friend', { body: { email } }))
 
-export const deleteProfileFriend = (friendId: string) => apiDelete(`profile/friend/${friendId}`)
+export const deleteProfileFriend = (friendId: string) => getData(getApi().delete('/api/profile/friend/{user_id}', { path: { user_id: friendId } }))
 
 function deleteDeadPortrait(character: Character): void {
   const info = character.character?.info
   if (!info?.imageUrl || !isDeadFile(info.imageUrl)) return
 
   info.imageUrl = ''
-  apiPut(`character/${character.id}`, { character: character.character }).catch(() => undefined)
+  getData(getApi().put('/api/character/{id}', { path: { id: character.id }, body: { character: character.character } })).catch(() => undefined)
 }
 
 export function getCharacterStatus(sheet: CharacterSheet): CharacterStatus {
@@ -172,23 +166,29 @@ export async function postCharacter(
   metadata?: Partial<CharacterMetadata>,
   campaignId?: string
 ): Promise<string> {
-  const created = await apiPost<Character>('character', {
-    character: sheet,
-    owner_id: campaignId || undefined,
-    metadata: {
-      ...getCharacterMetadata(sheet),
-      version: '1.0.0',
-      tags: [],
-      is_template: false,
-      is_public: false,
-      ...metadata
-    }
-  })
+  const created = await getData<Character>(
+    getApi().post('/api/character', {
+      body: {
+        character: sheet,
+        owner_id: campaignId || undefined,
+        metadata: {
+          ...getCharacterMetadata(sheet),
+          version: '1.0.0',
+          tags: [],
+          is_template: false,
+          is_public: false,
+          ...metadata
+        }
+      }
+    })
+  )
   return created.id
 }
 
 export async function getCharacter(characterId: string): Promise<Character | null> {
-  const character = await apiGet<Character>(`character/${characterId}`).catch((error) => getAbsent(error, null))
+  const character = await getData<Character>(getApi().get('/api/character/{id}', { path: { id: characterId } })).catch((error) =>
+    getAbsent(error, null)
+  )
   if (!character) return null
 
   deleteDeadPortrait(character)
@@ -200,13 +200,15 @@ export const getCharacterStream = (characterId: string, onChange: (character: Ch
     console.error('Character did not load:', error)
   )
 
-export const putCharacterPlayed = (characterId: string) => apiPut(`character/${characterId}/played`)
+export const putCharacterPlayed = (characterId: string) => getData(getApi().put('/api/character/{id}/played', { path: { id: characterId } }))
 
 export const putCharacterLayout = (characterId: string, layout: CharacterMetadata['layout']) =>
-  apiPut(`character/${characterId}`, { metadata: { layout } })
+  getData(getApi().put('/api/character/{id}', { path: { id: characterId }, body: { metadata: { layout } } }))
 
 export const putCharacter = (characterId: string, sheet: CharacterSheet, revision: number) =>
-  apiPut<Character>(`character/${characterId}`, { character: sheet, metadata: getCharacterMetadata(sheet), revision })
+  getData<Character>(
+    getApi().put('/api/character/{id}', { path: { id: characterId }, body: { character: sheet, metadata: getCharacterMetadata(sheet), revision } })
+  )
 
 /** What a write to one carried item changes; each field left out stays as it is. */
 export interface InventoryChange {
@@ -220,16 +222,18 @@ export interface InventoryChange {
 }
 
 export const postCharacterInventory = (characterId: string, item: CharacterInventoryItem, revision: number) =>
-  apiPost<Character>(`character/${characterId}/inventory`, { item, revision })
+  getData<Character>(getApi().post('/api/character/{id}/inventory', { path: { id: characterId }, body: { item, revision } }))
 
 export const putCharacterInventory = (characterId: string, itemId: string, change: InventoryChange, revision: number) =>
-  apiPut<Character>(`character/${characterId}/inventory/${encodeURIComponent(itemId)}`, { ...change, revision })
+  getData<Character>(
+    getApi().put('/api/character/{id}/inventory/{item_id}', { path: { id: characterId, item_id: itemId }, body: { ...change, revision } })
+  )
 
 export const deleteCharacterInventory = (characterId: string, itemId: string, revision: number) =>
-  apiDelete(`character/${characterId}/inventory/${encodeURIComponent(itemId)}`, { revision })
+  getData(getApi().delete('/api/character/{id}/inventory/{item_id}', { path: { id: characterId, item_id: itemId }, body: { revision } }))
 
 export const putCharacterCurrency = (characterId: string, currency: CharacterCurrency, revision: number) =>
-  apiPut<Character>(`character/${characterId}/currency`, { currency, revision })
+  getData<Character>(getApi().put('/api/character/{id}/currency', { path: { id: characterId }, body: { currency, revision } }))
 
 /** A campaign's stash: the items and coin of its party, with the revision every write sends back. */
 export interface PartyStash extends Omit<Stash, 'items' | 'coin'> {
@@ -246,7 +250,7 @@ export interface StashMove {
   coin?: CharacterCurrency
 }
 
-export const getStash = (campaignId: string) => apiGet<PartyStash>(`campaign/${campaignId}/stash`)
+export const getStash = (campaignId: string) => getData<PartyStash>(getApi().get('/api/campaign/{id}/stash', { path: { id: campaignId } }))
 
 export const getStashStream = (campaignId: string, onChange: (stash: PartyStash) => void): Unsubscribe =>
   getStream(`campaign:${campaignId}`, 'stash', () => getStash(campaignId), onChange, (error) =>
@@ -254,22 +258,22 @@ export const getStashStream = (campaignId: string, onChange: (stash: PartyStash)
   )
 
 export const putStash = (campaignId: string, stash: Pick<PartyStash, 'items' | 'coin'>, revision: number) =>
-  apiPut<PartyStash>(`campaign/${campaignId}/stash`, { ...stash, revision })
+  getData<PartyStash>(getApi().put('/api/campaign/{id}/stash', { path: { id: campaignId }, body: { ...stash, revision } }))
 
 export const postStashItem = (campaignId: string, item: CharacterInventoryItem, revision: number) =>
-  apiPost<PartyStash>(`campaign/${campaignId}/stash/items`, { item, revision })
+  getData<PartyStash>(getApi().post('/api/campaign/{id}/stash/items', { path: { id: campaignId }, body: { item, revision } }))
 
 export const deleteStashItem = (campaignId: string, itemId: string, revision: number) =>
-  unwrap<PartyStash>(`campaign/${campaignId}/stash/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', body: { revision } })
+  getData<PartyStash>(getApi().delete('/api/campaign/{id}/stash/items/{item_id}', { path: { id: campaignId, item_id: itemId }, body: { revision } }))
 
 export const putStashCoin = (campaignId: string, coin: CharacterCurrency, revision: number) =>
-  apiPut<PartyStash>(`campaign/${campaignId}/stash/coin`, { coin, revision })
+  getData<PartyStash>(getApi().put('/api/campaign/{id}/stash/coin', { path: { id: campaignId }, body: { coin, revision } }))
 
 export const postStashTake = (campaignId: string, move: StashMove, revision: number) =>
-  apiPost<PartyStash>(`campaign/${campaignId}/stash/take`, { ...move, revision })
+  getData<PartyStash>(getApi().post('/api/campaign/{id}/stash/take', { path: { id: campaignId }, body: { ...move, revision } }))
 
 export const postStashGive = (campaignId: string, move: StashMove, revision: number) =>
-  apiPost<PartyStash>(`campaign/${campaignId}/stash/give`, { ...move, revision })
+  getData<PartyStash>(getApi().post('/api/campaign/{id}/stash/give', { path: { id: campaignId }, body: { ...move, revision } }))
 
 export async function postCharacterCopy(characterId: string): Promise<string> {
   const held = await getCharacter(characterId)
@@ -290,10 +294,10 @@ export async function postCharacterCopy(characterId: string): Promise<string> {
   return copyId
 }
 
-export const deleteCharacter = (characterId: string) => apiDelete(`character/${characterId}`)
+export const deleteCharacter = (characterId: string) => getData(getApi().delete('/api/character/{id}', { path: { id: characterId } }))
 
 export async function getCharacters(userId?: string): Promise<Character[]> {
-  const found = await apiGet<Character[]>(path('character', { user_id: userId }))
+  const found = await getData<Character[]>(getApi().get('/api/character', { query: { user_id: userId || undefined } }))
 
   for (const character of found) {
     deleteDeadPortrait(character)
@@ -303,22 +307,22 @@ export async function getCharacters(userId?: string): Promise<Character[]> {
     if (!stale) continue
 
     character.metadata = { ...character.metadata, ...derived }
-    apiPut(`character/${character.id}`, { metadata: derived }).catch(() => undefined)
+    getData(getApi().put('/api/character/{id}', { path: { id: character.id }, body: { metadata: derived } })).catch(() => undefined)
   }
 
   return found
 }
 
 export const putCharacterSources = (characterId: string, sources: string[]) =>
-  apiPut(`character/${characterId}/sources`, { sources })
+  getData(getApi().put('/api/character/{id}/sources', { path: { id: characterId }, body: { sources } }))
 
 export const getCharacterSources = (characterId: string) =>
-  apiGet<string[]>(`character/${characterId}/sources`).catch((error) => getAbsent(error, [] as string[]))
+  getData<string[]>(getApi().get('/api/character/{id}/sources', { path: { id: characterId } })).catch((error) => getAbsent(error, [] as string[]))
 
-export const getVehicles = (campaignId?: string) => apiGet<Vehicle[]>(path('vehicle', { owner_id: campaignId }))
+export const getVehicles = (campaignId?: string) => getData<Vehicle[]>(getApi().get('/api/vehicle', { query: { owner_id: campaignId || undefined } }))
 
 export const getVehicle = (vehicleId: string) =>
-  apiGet<Vehicle>(`vehicle/${vehicleId}`).catch((error) => getAbsent(error, null))
+  getData<Vehicle>(getApi().get('/api/vehicle/{id}', { path: { id: vehicleId } })).catch((error) => getAbsent(error, null))
 
 export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle | null) => void): Unsubscribe =>
   getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
@@ -330,48 +334,62 @@ export const getCampaignVehiclesStream = (campaignId: string, onChange: (vehicle
     console.error('Campaign vehicles did not load:', error)
   )
 
-export const postVehicle = (fields: VehicleFields) => apiPost<Vehicle>('vehicle', fields)
+export const postVehicle = (fields: VehicleFields) => getData<Vehicle>(getApi().post('/api/vehicle', { body: fields }))
 
-export const putVehicle = (vehicleId: string, updates: VehicleFields) => apiPut<Vehicle>(`vehicle/${vehicleId}`, updates)
+export const putVehicle = (vehicleId: string, updates: VehicleFields) =>
+  getData<Vehicle>(getApi().put('/api/vehicle/{id}', { path: { id: vehicleId }, body: updates }))
 
-export const deleteVehicle = (vehicleId: string) => apiDelete(`vehicle/${vehicleId}`)
+export const deleteVehicle = (vehicleId: string) => getData(getApi().delete('/api/vehicle/{id}', { path: { id: vehicleId } }))
 
-export const getMonsters = (campaignId?: string) => apiGet<Monster[]>(path('monster', { owner_id: campaignId }))
+export const getMonsters = (campaignId?: string) => getData<Monster[]>(getApi().get('/api/monster', { query: { owner_id: campaignId || undefined } }))
 
-export const getMonster = (monsterId: string) =>
-  apiGet<Monster>(`monster/${monsterId}`).catch((error) => getAbsent(error, null))
+export const getMonster = (monsterId: string, access = false) =>
+  getData<Monster>(getApi().get('/api/monster/{id}', { path: { id: monsterId }, query: { with: getWith(access) } })).catch((error) =>
+    getAbsent(error, null)
+  )
 
-export const postMonster = (fields: MonsterFields) => apiPost<Monster>('monster', fields)
+export const postMonster = (fields: MonsterFields) => getData<Monster>(getApi().post('/api/monster', { body: fields }))
 
-export const putMonster = (monsterId: string, updates: MonsterFields) => apiPut<Monster>(`monster/${monsterId}`, updates)
+export const putMonster = (monsterId: string, updates: MonsterFields) =>
+  getData<Monster>(getApi().put('/api/monster/{id}', { path: { id: monsterId }, body: updates }))
 
-export const deleteMonster = (monsterId: string) => apiDelete(`monster/${monsterId}`)
+export const deleteMonster = (monsterId: string) => getData(getApi().delete('/api/monster/{id}', { path: { id: monsterId } }))
 
-export const getSpells = (filter: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) => apiGet<Spell[]>(path('spell', filter))
+export const getSpells = ({ owner_id, user_id, homebrew }: { owner_id?: string; user_id?: string; homebrew?: boolean } = {}) =>
+  getData<Spell[]>(
+    getApi().get('/api/spell', { query: { owner_id: owner_id || undefined, user_id: user_id || undefined, homebrew: homebrew === undefined ? undefined : String(homebrew) } })
+  )
 
-export const getSpell = (spellId: string) =>
-  apiGet<Spell>(`spell/${spellId}`).catch((error) => getAbsent(error, null))
+export const getSpell = (spellId: string, access = false) =>
+  getData<Spell>(getApi().get('/api/spell/{id}', { path: { id: spellId }, query: { with: getWith(access) } })).catch((error) => getAbsent(error, null))
 
-export const postSpell = (fields: SpellFields) => apiPost<Spell>('spell', fields)
+export const postSpell = (fields: SpellFields) => getData<Spell>(getApi().post('/api/spell', { body: fields }))
 
-export const putSpell = (spellId: string, updates: SpellFields) => apiPut<Spell>(`spell/${spellId}`, updates)
+export const putSpell = (spellId: string, updates: SpellFields) =>
+  getData<Spell>(getApi().put('/api/spell/{id}', { path: { id: spellId }, body: updates }))
 
-export const deleteSpell = (spellId: string) => apiDelete(`spell/${spellId}`)
+export const deleteSpell = (spellId: string) => getData(getApi().delete('/api/spell/{id}', { path: { id: spellId } }))
 
 export async function postCampaign(fields: Omit<Campaign, 'id' | 'owner_id' | 'created_at' | 'updated_at'>): Promise<string> {
-  const created = await apiPost<Campaign>('campaign', {
-    name: fields.name,
-    description: fields.description,
-    is_active: fields.is_active,
-    settings: fields.settings
-  })
+  const created = await getData<Campaign>(
+    getApi().post('/api/campaign', {
+      body: {
+        name: fields.name,
+        description: fields.description,
+        is_active: fields.is_active,
+        settings: fields.settings
+      }
+    })
+  )
   return created.id
 }
 
 export const getCampaign = (campaignId: string, access = false) =>
-  apiGet<Campaign>(path(`campaign/${campaignId}`, { with: access ? 'access' : undefined })).catch((error) => getAbsent(error, null))
+  getData<Campaign>(getApi().get('/api/campaign/{id}', { path: { id: campaignId }, query: { with: getWith(access) } })).catch((error) =>
+    getAbsent(error, null)
+  )
 
-export const getCampaigns = () => apiGet<Campaign[]>('campaign')
+export const getCampaigns = () => getData<Campaign[]>(getApi().get('/api/campaign'))
 
 export async function getCampaignPicture(campaignId: string): Promise<string> {
   const held = (await getObjectAssets('campaign', campaignId)) ?? []
@@ -379,7 +397,8 @@ export async function getCampaignPicture(campaignId: string): Promise<string> {
   return picture ? getMediaUrl(picture.asset_id) : ''
 }
 
-export const putCampaign = (campaignId: string, updates: Partial<Campaign>) => apiPut(`campaign/${campaignId}`, updates)
+export const putCampaign = (campaignId: string, updates: Partial<Campaign>) =>
+  getData(getApi().put('/api/campaign/{id}', { path: { id: campaignId }, body: updates }))
 
 export async function deleteCampaign(campaignId: string): Promise<void> {
   const self = getSessionId()
@@ -391,22 +410,23 @@ export async function deleteCampaign(campaignId: string): Promise<void> {
   ].filter(isStoredFile)
 
   await Promise.all(addresses.map((address) => deleteFile(address)))
-  await apiDelete(`campaign/${campaignId}`)
+  await getData(getApi().delete('/api/campaign/{id}', { path: { id: campaignId } }))
 }
 
 export const postCampaignPlayer = (campaignId: string, email: string) =>
-  apiPost<Profile>(`campaign/${campaignId}/player`, { email })
+  getData<Profile>(getApi().post('/api/campaign/{id}/player', { path: { id: campaignId }, body: { email } }))
 
 export const deleteCampaignPlayer = (campaignId: string, playerId: string) =>
-  apiDelete(`campaign/${campaignId}/player/${playerId}`)
+  getData(getApi().delete('/api/campaign/{id}/player/{user_id}', { path: { id: campaignId, user_id: playerId } }))
 
 export const postCampaignCharacter = (campaignId: string, characterId: string) =>
-  apiPost(`campaign/${campaignId}/character/${characterId}`)
+  getData(getApi().post('/api/campaign/{id}/character/{character_id}', { path: { id: campaignId, character_id: characterId } }))
 
 export const deleteCampaignCharacter = (campaignId: string, characterId: string) =>
-  apiDelete(`campaign/${campaignId}/character/${characterId}`)
+  getData(getApi().delete('/api/campaign/{id}/character/{character_id}', { path: { id: campaignId, character_id: characterId } }))
 
-export const getCampaignCharacters = (campaignId: string) => apiGet<Character[]>(`campaign/${campaignId}/character`)
+export const getCampaignCharacters = (campaignId: string) =>
+  getData<Character[]>(getApi().get('/api/campaign/{id}/character', { path: { id: campaignId } }))
 
 export const getCampaignCharactersStream = (campaignId: string, onChange: (characters: Character[]) => void): Unsubscribe =>
   getStream(`campaign:${campaignId}`, 'character', () => getCampaignCharacters(campaignId), onChange, (error) =>
@@ -414,76 +434,89 @@ export const getCampaignCharactersStream = (campaignId: string, onChange: (chara
   )
 
 export const getCampaignMaps = (campaignId: string, access = false) =>
-  apiGet<CampaignMap[]>(path(`campaign/${campaignId}/map`, { with: access ? 'access' : undefined }))
+  getData<CampaignMap[]>(getApi().get('/api/campaign/{id}/map', { path: { id: campaignId }, query: { with: getWith(access) } }))
 
 export async function postCampaignMap(
   campaignId: string,
   map: Pick<CampaignMap, 'title' | 'image_url'> & { parent_map_id?: string }
 ): Promise<string> {
-  const created = await apiPost<CampaignMap>(`campaign/${campaignId}/map`, {
-    title: map.title,
-    image_url: map.image_url,
-    parent_map_id: map.parent_map_id || undefined,
-    is_visible: false,
-    min_zoom: 1,
-    max_zoom: 8
-  })
+  const created = await getData<CampaignMap>(
+    getApi().post('/api/campaign/{id}/map', {
+      path: { id: campaignId },
+      body: {
+        title: map.title,
+        image_url: map.image_url,
+        parent_map_id: map.parent_map_id || undefined,
+        is_visible: false,
+        min_zoom: 1,
+        max_zoom: 8
+      }
+    })
+  )
   return created.id
 }
 
 export const putCampaignMap = (campaignId: string, mapId: string, updates: Partial<CampaignMap>) =>
-  apiPut(`campaign/${campaignId}/map/${mapId}`, updates)
+  getData(getApi().put('/api/campaign/{id}/map/{map_id}', { path: { id: campaignId, map_id: mapId }, body: updates }))
 
-export const deleteCampaignMap = (campaignId: string, mapId: string) => apiDelete(`campaign/${campaignId}/map/${mapId}`)
+export const deleteCampaignMap = (campaignId: string, mapId: string) =>
+  getData(getApi().delete('/api/campaign/{id}/map/{map_id}', { path: { id: campaignId, map_id: mapId } }))
 
 export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
   getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId, true), onChange, (error) =>
     console.error('Campaign maps did not load:', error)
   )
 
-export const getSongs = (campaignId?: string) => apiGet<Song[]>(path('song', { owner_id: campaignId }))
+export const getSongs = (campaignId?: string) => getData<Song[]>(getApi().get('/api/song', { query: { owner_id: campaignId || undefined } }))
 
-export const postSong = async (song: Partial<Song>): Promise<string> => (await apiPost<Row>('song', song)).id
+export const postSong = async (song: Partial<Song>): Promise<string> => (await getData<Row>(getApi().post('/api/song', { body: song }))).id
 
 export const getCampaignSongsStream = (campaignId: string, onChange: (songs: Song[]) => void): Unsubscribe =>
   getStream(`campaign:${campaignId}`, 'song', () => getSongs(campaignId), onChange, (error) =>
     console.error('Campaign songs did not load:', error)
   )
 
-export const getCampaignEncounters = (campaignId: string) => apiGet<Encounter[]>(`campaign/${campaignId}/encounter`)
+export const getCampaignEncounters = (campaignId: string) =>
+  getData<Encounter[]>(getApi().get('/api/campaign/{id}/encounter', { path: { id: campaignId } }))
 
 export async function postCampaignEncounter(campaignId: string, encounter: Partial<Encounter>): Promise<string> {
-  const created = await apiPost<Encounter>(`campaign/${campaignId}/encounter`, {
-    title: encounter.title ?? 'Untitled encounter',
-    combatants: encounter.combatants ?? [],
-    round: encounter.round ?? 1,
-    turn: encounter.turn ?? 0,
-    is_active: encounter.is_active ?? false,
-    share_campaigns: encounter.share_campaigns ?? [],
-    share_users: encounter.share_users ?? []
-  })
+  const created = await getData<Encounter>(
+    getApi().post('/api/campaign/{id}/encounter', {
+      path: { id: campaignId },
+      body: {
+        title: encounter.title ?? 'Untitled encounter',
+        combatants: encounter.combatants ?? [],
+        round: encounter.round ?? 1,
+        turn: encounter.turn ?? 0,
+        is_active: encounter.is_active ?? false,
+        share_campaigns: encounter.share_campaigns ?? [],
+        share_users: encounter.share_users ?? []
+      }
+    })
+  )
   return created.id
 }
 
 export const putCampaignEncounter = (campaignId: string, id: string, updates: Partial<Encounter>) =>
-  apiPut(`campaign/${campaignId}/encounter/${id}`, updates)
+  getData(getApi().put('/api/campaign/{id}/encounter/{encounter_id}', { path: { id: campaignId, encounter_id: id }, body: updates }))
 
 export const deleteCampaignEncounter = (campaignId: string, id: string) =>
-  apiDelete(`campaign/${campaignId}/encounter/${id}`)
+  getData(getApi().delete('/api/campaign/{id}/encounter/{encounter_id}', { path: { id: campaignId, encounter_id: id } }))
 
 export const getCampaignEncountersStream = (campaignId: string, onChange: (encounters: Encounter[]) => void): Unsubscribe =>
   getStream(`campaign:${campaignId}`, 'encounter', () => getCampaignEncounters(campaignId), onChange, (error) =>
     console.error('Campaign encounters did not load:', error)
   )
 
-export const getCampaignChat = (campaignId: string) => apiGet<ChatEntry[]>(`campaign/${campaignId}/chat`)
-export const deleteCampaignChat = (campaignId: string, entryId: string) => apiDelete(`campaign/${campaignId}/chat/${entryId}`)
+export const getCampaignChat = (campaignId: string) => getData<ChatEntry[]>(getApi().get('/api/campaign/{id}/chat', { path: { id: campaignId } }))
+export const deleteCampaignChat = (campaignId: string, entryId: string) =>
+  getData(getApi().delete('/api/campaign/{id}/chat/{entry_id}', { path: { id: campaignId, entry_id: entryId } }))
 
 export async function postCampaignChat(
   campaignId: string,
   entry: Omit<ChatEntry, 'id' | 'owner_id' | 'created_at' | 'updated_at'>
 ): Promise<string> {
-  const created = await apiPost<ChatEntry>(`campaign/${campaignId}/chat`, entry)
+  const created = await getData<ChatEntry>(getApi().post('/api/campaign/{id}/chat', { path: { id: campaignId }, body: entry }))
   return created.id
 }
 
@@ -508,12 +541,12 @@ export const getCampaignPresenceStream = (campaignId: string, onChange: (userIds
     (error) => console.error('Who is online did not load:', error)
   )
 
-function getOwnerQuery(owner: Owner, kind: string): Record<string, string> {
+function getOwnerQuery(owner: Owner, kind: string): { kind: string; owner_id?: string; user_id?: string } {
   return owner.at === 'campaign' ? { kind, owner_id: owner.id } : { kind, user_id: owner.id }
 }
 
 export async function getResources<T extends Row>(owner: Owner, kind: string, access = false): Promise<T[]> {
-  const entries = await apiGet<T[]>(path('resource', { ...getOwnerQuery(owner, kind), with: access ? 'access' : undefined }))
+  const entries = await getData<T[]>(getApi().get('/api/resource', { query: { ...getOwnerQuery(owner, kind), with: getWith(access) } }))
   return entries.sort((a, b) =>
     String((a as Record<string, unknown>).title ?? (a as Record<string, unknown>).name ?? '').localeCompare(
       String((b as Record<string, unknown>).title ?? (b as Record<string, unknown>).name ?? '')
@@ -522,51 +555,60 @@ export async function getResources<T extends Row>(owner: Owner, kind: string, ac
 }
 
 /** Every page of a kind the reader reads, wherever it is kept, and the head of each item a table they sit at keeps locked from them. */
-export const getReachedResources = <T extends Row>(kind: string) => apiGet<T[]>(path('resource', { kind, reach: 'all' }))
+export const getReachedResources = <T extends Row>(kind: string) => getData<T[]>(getApi().get('/api/resource', { query: { kind, reach: 'all' } }))
 
 export async function postResource(owner: Owner, kind: string, values: Record<string, unknown>): Promise<string> {
-  const created = await apiPost<Row>('resource', {
-    ...values,
-    kind,
-    owner_id: owner.at === 'campaign' ? owner.id : undefined
-  })
+  const created = await getData<Row>(
+    getApi().post('/api/resource', {
+      body: {
+        ...values,
+        kind,
+        owner_id: owner.at === 'campaign' ? owner.id : undefined
+      }
+    })
+  )
   return created.id
 }
 
-export const getResource = <T extends Row>(id: string) => apiGet<T>(`resource/${id}`)
+export const getResource = <T extends Row>(id: string, access = false) =>
+  getData<T>(getApi().get('/api/resource/{id}', { path: { id }, query: { with: getWith(access) } }))
 
-export const putResource = (id: string, values: Record<string, unknown>) => apiPut(`resource/${id}`, values)
+export const putResource = (id: string, values: Record<string, unknown>) => getData(getApi().put('/api/resource/{id}', { path: { id }, body: values }))
 
-export const deleteResource = (id: string) => apiDelete(`resource/${id}`)
+export const deleteResource = (id: string) => getData(getApi().delete('/api/resource/{id}', { path: { id } }))
 
-export const getResourceUpdates = (resourceId: string) => apiGet<ResourceUpdate[]>(`resource/${resourceId}/update`)
+export const getResourceUpdates = (resourceId: string) =>
+  getData<ResourceUpdate[]>(getApi().get('/api/resource/{id}/update', { path: { id: resourceId } }))
 
 export const postResourceUpdate = (resourceId: string, body: string) =>
-  apiPost<ResourceUpdate>(`resource/${resourceId}/update`, { by: getSession()?.user_id ?? 'nobody', body })
+  getData<ResourceUpdate>(getApi().post('/api/resource/{id}/update', { path: { id: resourceId }, body: { body } }))
 
 export const putResourceUpdates = (resourceId: string, body: string) =>
-  apiPut<ResourceUpdate>(`resource/${resourceId}/update`, { body })
+  getData<ResourceUpdate>(getApi().put('/api/resource/{id}/update', { path: { id: resourceId }, body: { body } }))
 
-export const deleteResourceUpdates = (resourceId: string) => apiDelete(`resource/${resourceId}/update`)
+export const deleteResourceUpdates = (resourceId: string) => getData(getApi().delete('/api/resource/{id}/update', { path: { id: resourceId } }))
 
 export const getResourceUpdatesStream = (resourceId: string, onChange: (updates: ResourceUpdate[]) => void): Unsubscribe =>
   getStream(`resource:${resourceId}`, 'update', () => getResourceUpdates(resourceId), onChange)
 
-export const getCampaignGuards = (campaignId: string) => apiGet<Guard[]>(`campaign/${campaignId}/guard`)
+export const getCampaignGuards = (campaignId: string) => getData<Guard[]>(getApi().get('/api/campaign/{id}/guard', { path: { id: campaignId } }))
 
 export const postCampaignGuard = (campaignId: string, guard: { name: string; description: string }) =>
-  apiPost<Guard>(`campaign/${campaignId}/guard`, guard)
+  getData<Guard>(getApi().post('/api/campaign/{id}/guard', { path: { id: campaignId }, body: guard }))
 
 export const getResourceHidden = (pageId: string, block: string) =>
-  apiGet<Hidden>(`resource/${pageId}/hidden/${encodeURIComponent(block)}`).catch((error) => getAbsent<Hidden | null>(error, null))
+  getData<Hidden>(getApi().get('/api/resource/{id}/hidden/{block}', { path: { id: pageId, block } })).catch((error) =>
+    getAbsent<Hidden | null>(error, null)
+  )
 
 export const postResourceHidden = (pageId: string, hidden: { block: string; guard_id: string; content: unknown }) =>
-  apiPost<Hidden>(`resource/${pageId}/hidden`, hidden)
+  getData<Hidden>(getApi().post('/api/resource/{id}/hidden', { path: { id: pageId }, body: hidden }))
 
 export const putResourceHidden = (pageId: string, block: string, hidden: { guard_id?: string; content?: unknown }) =>
-  apiPut<Hidden>(`resource/${pageId}/hidden/${encodeURIComponent(block)}`, hidden)
+  getData<Hidden>(getApi().put('/api/resource/{id}/hidden/{block}', { path: { id: pageId, block }, body: hidden }))
 
-export const deleteResourceHidden = (pageId: string, block: string) => apiDelete(`resource/${pageId}/hidden/${encodeURIComponent(block)}`)
+export const deleteResourceHidden = (pageId: string, block: string) =>
+  getData(getApi().delete('/api/resource/{id}/hidden/{block}', { path: { id: pageId, block } }))
 
 const LOCAL_PREFIX = 'local:'
 const FILE_PREFIX = 'file:'
@@ -643,8 +685,8 @@ export async function getAssets(query: string, kind: MarMediaKind, scope: Upload
   const named = words.filter((word) => !word.startsWith('#')).join(' ')
 
   const [found, folders] = await Promise.all([
-    apiGet<Asset[]>(path('asset', { q: named, mime_type: MEDIA_TYPES[kind] })),
-    apiGet<Asset[]>(path('asset', { mime_type: FOLDER_TYPE }))
+    getData<Asset[]>(getApi().get('/api/asset', { query: { q: named || undefined, mime_type: MEDIA_TYPES[kind] } })),
+    getData<Asset[]>(getApi().get('/api/asset', { query: { mime_type: FOLDER_TYPE } }))
   ])
 
   const home = scope.kind === 'user' ? `user-${getUploaderId()}` : `campaign-${scope.campaignId}`
@@ -669,7 +711,7 @@ export async function getAssets(query: string, kind: MarMediaKind, scope: Upload
 export async function getAsset(address: string): Promise<Asset | null> {
   if (!isFileRecord(address)) return null
 
-  return apiGet<Asset>(`asset/${getAssetId(address)}`).catch(() => null)
+  return getData<Asset>(getApi().get('/api/asset/{id}', { path: { id: getAssetId(address) } })).catch(() => null)
 }
 
 export async function getBlockHash(bytes: ArrayBuffer): Promise<string> {
@@ -704,9 +746,12 @@ export async function postFile(file: File, scope: UploadScope): Promise<MarMedia
   if (scope.kind !== 'user') form.set('owner_id', scope.campaignId)
   form.set('file', file)
 
-  const created = await apiPost<Asset>('asset', form).catch((error) => {
-    throw new UploadError(error instanceof ApiError ? error.message : 'The file was refused (no answer).')
+  const answer = await guardedFetch(`${baseURL}asset`, { method: 'POST', headers: { Accept: 'application/json' }, body: form }).catch(() => {
+    throw new UploadError('The file was refused (no answer).')
   })
+  const held = (await answer.json().catch(() => null)) as ReturnObject<Asset> | null
+  if (!answer.ok) throw new UploadError(held?.error?.message || `The file was refused (${answer.status}).`)
+  const created = held?.data
   if (!created?.id) throw new UploadError('The file was refused.')
 
   return getMediaAsset(created)
@@ -715,7 +760,7 @@ export async function postFile(file: File, scope: UploadScope): Promise<MarMedia
 export async function deleteFile(address: string): Promise<void> {
   if (!isFileRecord(address)) return
 
-  await apiDelete(`asset/${getAssetId(address)}`)
+  await getData(getApi().delete('/api/asset/{id}', { path: { id: getAssetId(address) } }))
 }
 
 function getBlockAssets(content: string): string[] {
@@ -728,14 +773,16 @@ function getBlockAssets(content: string): string[] {
 }
 
 export const getObjectAssets = (objectType: string, objectId: string) =>
-  apiGet<ObjectAsset[]>(path('asset/object', { object_type: objectType, object_id: objectId }))
+  getData<ObjectAsset[]>(getApi().get('/api/asset/object', { query: { object_type: objectType, object_id: objectId } }))
 
 export const postObjectAsset = (assetId: string, objectType: string, objectId: string) =>
-  apiPost<ObjectAsset>(`asset/${assetId}/object`, { object_type: objectType, object_id: objectId })
+  getData<ObjectAsset>(getApi().post('/api/asset/{id}/object', { path: { id: assetId }, body: { object_type: objectType, object_id: objectId } }))
 
-export const deleteObjectAsset = (assetId: string, linkId: string) => apiDelete(`asset/${assetId}/object/${linkId}`)
+export const deleteObjectAsset = (assetId: string, linkId: string) =>
+  getData(getApi().delete('/api/asset/{id}/object/{object_id}', { path: { id: assetId, object_id: linkId } }))
 
-export const putAsset = (assetId: string, updates: Partial<Asset>) => apiPut<Asset>(`asset/${assetId}`, updates)
+export const putAsset = (assetId: string, updates: Partial<Asset>) =>
+  getData<Asset>(getApi().put('/api/asset/{id}', { path: { id: assetId }, body: updates }))
 
 export const assetBannerUrl = (bannerId?: string) => (bannerId ? getMediaUrl(bannerId) : null)
 
@@ -751,12 +798,14 @@ export async function putAttachments(resourceId: string, content: string): Promi
   ])
 }
 
-export const getCatalogEntry = <T>(kind: string, id: string) => apiGet<T>(`catalog/${kind}/${encodeURIComponent(id)}`)
+export const getCatalogEntry = <T>(kind: string, id: string) =>
+  getData<T>(getApi().get('/api/catalog/{kind}/{slug}', { path: { kind, slug: id } }))
 
-export const getCatalog = <T>(kind: string, digest?: string) => apiGet<T[]>(path(`catalog/${kind}`, { digest }))
+export const getCatalog = <T>(kind: string, digest?: string) =>
+  getData<T[]>(getApi().get('/api/catalog/{kind}', { path: { kind }, query: { digest: digest || undefined } }))
 
-export const putCatalogEntry = (kind: string, id: string, entry: unknown) =>
-  apiPut(`catalog/${kind}/${encodeURIComponent(id)}`, entry)
+export const putCatalogEntry = (kind: string, id: string, entry: Record<string, unknown>) =>
+  getData(getApi().put('/api/catalog/{kind}/{slug}', { path: { kind, slug: id }, body: entry }))
 
 export interface SearchHit {
   id: string
@@ -779,16 +828,16 @@ export interface SearchBody {
   limit?: number
 }
 
-export const postSearch = (body: SearchBody) => apiPost<SearchHit[]>('search', body)
+export const postSearch = (body: SearchBody) => getData<SearchHit[]>(getApi().post('/api/search', { body }))
 
-export const getTags = (q: string) => apiGet<Tag[]>(path('tag', { q, limit: '10' }))
+export const getTags = (q: string) => getData<Tag[]>(getApi().get('/api/tag', { query: { q, limit: '10' } }))
 
-export const getObjectTags = (objectType: string) => apiGet<Tag[]>(path('tag', { object_type: objectType }))
+export const getObjectTags = (objectType: string) => getData<Tag[]>(getApi().get('/api/tag', { query: { object_type: objectType } }))
 
-export const postTag = (name: string) => apiPost<Tag>('tag', { name })
+export const postTag = (name: string) => getData<Tag>(getApi().post('/api/tag', { body: { name } }))
 
 export const postTagObject = (tagId: string, objectType: string, objectId: string) =>
-  apiPost(`tag/${tagId}/object`, { object_type: objectType, object_id: objectId })
+  getData(getApi().post('/api/tag/{id}/object', { path: { id: tagId }, body: { object_type: objectType, object_id: objectId } }))
 
 export const deleteTagObject = (tagId: string, objectType: string, objectId: string) =>
-  apiDelete(path(`tag/${tagId}/object`, { object_type: objectType, object_id: objectId }))
+  getData(getApi().delete('/api/tag/{id}/object', { path: { id: tagId }, query: { object_type: objectType, object_id: objectId } }))

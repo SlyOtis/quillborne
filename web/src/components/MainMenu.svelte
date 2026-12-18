@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { isNpc, putProfilePreferences } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
@@ -395,7 +396,7 @@
     {:else}
       <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
       {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+        <Loader />
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
@@ -445,7 +446,7 @@
     empty={count === 0 || hidden.includes(id)}
     open={open.includes(id)}
     ontoggle={() => toggle(id)}
-    acts={TUNED.includes(id) ? getSectionActs(id) : undefined}
+    menu={TUNED.includes(id) ? getSectionActs(id) : undefined}
     onact={(value, step) => pickSectionAct(id, value, step)}
   >
     {@render body()}

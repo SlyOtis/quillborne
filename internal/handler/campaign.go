@@ -151,8 +151,7 @@ func GetCampaign(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -163,7 +162,11 @@ func GetCampaign(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	campaign := db.Campaign{ID: campaignID}
-	if err := getCampaign(rctx, &campaign); err != nil {
+	q := db.Instance().NewSelect().Model(&campaign).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -174,9 +177,6 @@ func GetCampaign(ctx *echo.Context) error {
 	if err := getCampaignView(rctx, campaigns); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetCampaign: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		campaigns[0].Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, campaigns[0], 1)
 }

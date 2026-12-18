@@ -5,7 +5,6 @@
   import Definition from "./Definition.svelte";
   import SavingThrow from './SavingThrow.svelte'
   import Glyph, {ACTION_GLYPHS} from "$components/ui/Glyph.svelte";
-  import Section from "$components/ui/Section.svelte";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
 
@@ -50,7 +49,9 @@
 </script>
 
 <div class="root dnd-frame">
-  <Section title="Saving throws">
+    <header class="head">
+        <h3 class="dnd-heading">Saving throws</h3>
+    </header>
     <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}
             <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient} open={showing && opened === save.id} oninfo={() => openSave(save.id)}/>
@@ -71,7 +72,6 @@
             {/each}
         </ul>
     {/if}
-  </Section>
 </div>
 
 {#if shown}
@@ -82,9 +82,16 @@
     .root {
         container-type: inline-size;
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
     }
 
     .saves {
@@ -126,4 +133,6 @@
             grid-auto-flow: row;
         }
     }
+
+
 </style>
