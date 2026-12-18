@@ -307,10 +307,10 @@
             <div class="vd-rotate">
               <span class="dnd-label">Rotation {chosen.rotation ?? slot?.rotation ?? 0}°</span>
               <IconBtn title="Rotate left" onclick={() => patch(chosen.id, { rotation: ((chosen.rotation ?? slot?.rotation ?? 0) + 315) % 360 })}>
-                <Glyph name="back" size="sm" />
+                <Glyph name="back" />
               </IconBtn>
               <IconBtn title="Rotate right" onclick={() => patch(chosen.id, { rotation: ((chosen.rotation ?? slot?.rotation ?? 0) + 45) % 360 })}>
-                <Glyph name="forward" size="sm" />
+                <Glyph name="forward" />
               </IconBtn>
               {#if chosen.x != null || chosen.rotation != null}
                 <Button variant="ghost" size="sm" onclick={() => patch(chosen.id, { x: null, y: null, rotation: null })}>Reset</Button>

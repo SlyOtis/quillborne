@@ -3,6 +3,7 @@
   import type { Campaign, Vehicle } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { getSlug, putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import {
     getContext as getVehicleContext,
@@ -23,6 +24,7 @@
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stops from '$components/ui/Stops.svelte'
@@ -51,7 +53,7 @@
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean))
   const campaignId = $derived(dock?.campaignId ?? (steps[1] === 'campaign' ? (steps[2] ?? '') : ''))
 
-  let stop = $state('vessels')
+  const stop = $derived(STOPS.find((entry) => entry.id === $query.get('tab'))?.id ?? 'vessels')
   let vehicles = $state<Vehicle[]>([])
   let systems = $state<VehicleSystem[]>([])
   let campaigns = $state<Campaign[]>([])
@@ -62,7 +64,7 @@
   let name = $state('')
   let plan = $state('')
   let harbour = $state('')
-  let systemOn = $state('')
+  const systemOn = $derived($query.get('system') ?? '')
   let openTrees = $state<string[]>([])
   let file = $state<HTMLInputElement | null>(null)
 
@@ -74,7 +76,6 @@
       .then(([loadedSystems, loadedCampaigns]) => {
         systems = loadedSystems
         campaigns = loadedCampaigns
-        systemOn ||= loadedSystems[0]?.id ?? ''
       })
       .catch((reason) => (error = reason instanceof Error ? reason.message : String(reason)))
   })
@@ -211,6 +212,10 @@
     openStop(SECTIONS.find((entry) => entry.id === id)?.under[0]?.id ?? id)
   }
 
+  function openTab(next: string) {
+    putQuery({ tab: next === 'vessels' ? null : next }, 'push')
+  }
+
   function toggleTree(key: string) {
     openTrees = openTrees.includes(key) ? openTrees.filter((entry) => entry !== key) : [...openTrees, key]
   }
@@ -224,7 +229,7 @@
     {#if campaignId}
       <Stops stops={SECTIONS} stop={getSection('vehicles')} onopen={openSection} />
     {:else}
-      <Stops stops={STOPS} {stop} onopen={(next) => (stop = next)} />
+      <Stops stops={STOPS} {stop} onopen={openTab} />
     {/if}
   {/snippet}
 
@@ -245,7 +250,7 @@
       <h1 class="dock-name">{STOPS.find((entry) => entry.id === stop)?.label ?? 'Vessels'}</h1>
       {#if campaignId}
         <div class="dock-tabs">
-          <Stops stops={STOPS} {stop} onopen={(next) => (stop = next)} />
+          <Stops stops={STOPS} {stop} onopen={openTab} />
         </div>
       {/if}
     </header>
@@ -269,7 +274,7 @@
         {#each groups as group (group.id)}
           <section class="dock-part" aria-label={group.title}>
             <header class="dock-divide">
-              <h2 class="dock-divide-name">{group.title}</h2>
+              <h2 class="dock-divide-name" id={getSlug(group.title)}>{group.title}</h2>
               <span class="dock-divide-note">{group.vehicles.length} moored</span>
             </header>
             <div class="dock-grid">
@@ -289,11 +294,13 @@
     {:else if stop === 'components' && system && browseCtx}
       {#if systems.length > 1}
         <Field id="dock-system" label="Vehicle system">
-          <select id="dock-system" bind:value={systemOn}>
-            {#each systems as entry (entry.id)}
-              <option value={entry.id}>{entry.title}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="dock-system"
+            label="Vehicle system"
+            value={system.id}
+            options={systems.map((entry) => ({ value: entry.id, label: entry.title }))}
+            onchange={(next) => putQuery({ system: next })}
+          />
         </Field>
       {/if}
       <ComponentBrowser ctx={browseCtx} />
@@ -330,19 +337,16 @@
         <input id="build-name" type="text" maxlength="120" placeholder="The Gull’s Revenge" bind:value={name} disabled={busy} />
       </Field>
       <Field id="build-plan" label="Built from">
-        <select id="build-plan" bind:value={plan} disabled={busy}>
-          {#each plans as entry (entry.id)}
-            <option value={entry.id}>{entry.label}</option>
-          {/each}
-        </select>
+        <Dropdown id="build-plan" label="Built from" bind:value={plan} disabled={busy} options={plans.map((entry) => ({ value: entry.id, label: entry.label }))} />
       </Field>
       <Field id="build-harbour" label="Sails in" help="A campaign’s vessel belongs to its whole table: everyone seated there can change it.">
-        <select id="build-harbour" bind:value={harbour} disabled={busy}>
-          <option value="">Your own waters</option>
-          {#each campaigns as entry (entry.id)}
-            <option value={entry.id}>{entry.name}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="build-harbour"
+          label="Sails in"
+          bind:value={harbour}
+          disabled={busy}
+          options={[{ value: '', label: 'Your own waters' }, ...campaigns.map((entry) => ({ value: entry.id, label: entry.name }))]}
+        />
       </Field>
       <div class="dock-acts dock-acts-end">
         <Button variant="ghost" disabled={busy} onclick={() => (building = false)}>Not yet</Button>

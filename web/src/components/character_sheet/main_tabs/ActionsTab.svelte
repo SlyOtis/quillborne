@@ -3,8 +3,9 @@
   import type {Readable} from "svelte/store";
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
-  import {getCastingLines, getFeatLeft, getHeld, postFeatureUse, postTurn} from "$lib/engine";
-  import {getAttackActions, isActionShown} from "$lib/rules/sheet";
+  import {getCastingLines, getFeatLeft, getHeld, getRestOmens, postFeatureUse, postItemUse, postOmens, postTurn} from "$lib/engine";
+  import {getAttackActions, isActionShown, isConsumable} from "$lib/rules/sheet";
+  import {putQuery, query} from "$lib/navigation";
   import type {ActionType} from "$lib/character.types";
   import ActionAttack from "./ActionAttack.svelte";
   import ActionSpecial from "./ActionSpecial.svelte";
@@ -13,6 +14,7 @@
   import Chip from "$components/ui/Chip.svelte";
   import Row from "$components/ui/Row.svelte";
   import Section from "$components/ui/Section.svelte";
+  import Fold from "$components/ui/Fold.svelte";
 
   const {actions, info, feats, inventory, proficients} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -32,10 +34,10 @@
     {id: 'limited', title: 'Limited use'}
   ]
 
-  let filter = $state('')
+  const filter = $derived($query.get('actionKind') ?? '')
 
   function putFilter(id: string) {
-    filter = id
+    putQuery({actionKind: id || null})
   }
 
   let now = $state(Date.now())
@@ -50,7 +52,11 @@
   const groups = $derived(TYPES.map(one => ({...one, attacks: attacks.filter(a => a.type === one.type)})).filter(one => one.attacks.length))
   const specials = $derived($actions.filter(a => a.layout !== 'Attack' && isActionShown(filter, 'special', a.type)))
   const shaping = $derived($feats.filter(feat => feat.uses?.options?.length && feat.uses.options.every(one => one.form)))
-  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat) && isActionShown(filter, 'limited', feat.action)))
+  const limited = $derived($feats.filter(feat => feat.uses && !shaping.includes(feat) && isActionShown(filter, 'limited', feat.action)).sort((a, b) => (b.last_used_at ?? '').localeCompare(a.last_used_at ?? '')))
+  const omens = $derived($rules.system ? getRestOmens($rules.system, 'long', $feats).concat(getRestOmens($rules.system, 'short', $feats)) : [])
+  const usable = $derived($rules.system && isActionShown(filter, 'special', 'Action') ? $inventory.filter(item => item.quantity > 0 && (item.properties?.use || isConsumable(item, $rules.system!))) : [])
+  const combat = $derived(filter ? [] : $rules.system?.combat ?? [])
+  let reading = $state<Record<string, boolean>>({})
   const casting = $derived.by(() => {
     if (!$rules.resolved) return ''
     const lines = getCastingLines($info.spells, $rules.resolved)
@@ -101,6 +107,46 @@
     {/each}
 {/snippet}
 
+{#snippet items()}
+    <ul class="usable">
+        {#each usable as item (item.id)}
+            <li class="usable-card dnd-frame dnd-frame-bracket">
+                <span class="usable-head">
+                    <span class="usable-name">{item.title}</span>
+                    <span class="usable-count">x{item.quantity}</span>
+                </span>
+                <span class="usable-note">{[item.rarity, item.properties?.use?.roll].filter(Boolean).join(' · ')}</span>
+                {#if item.description}<p class="usable-text">{item.description}</p>{/if}
+                <span class="usable-acts">
+                    <Button variant="secondary" size="sm" title={item.properties?.use?.roll ? `Use ${item.title} and roll ${item.properties.use.roll}` : `Use ${item.title}`} onclick={() => { if ($rules.system) void postItemUse(item, $rules.system) }}>
+                        {item.properties?.use?.roll ? `Use and roll ${item.properties.use.roll}` : 'Use'}
+                    </Button>
+                </span>
+            </li>
+        {/each}
+    </ul>
+{/snippet}
+
+{#snippet omen()}
+    {#each omens as one (one.id)}
+        {@const reading = held.find(entry => entry.kind === 'omen' && entry.id === one.id)}
+        <div class="omen">
+            <span class="omen-word" class:omen-good={reading?.tone === 'good'} class:omen-bad={reading?.tone === 'bad'}>{reading?.title ?? `${one.title}: not rolled`}</span>
+            <Button variant="ghost" size="sm" title="{one.title} rolls by itself after a {one.rest} rest. Roll it now if you forgot." onclick={() => { if ($rules.system) void postOmens($rules.system, one.rest) }}>Roll omen</Button>
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet moves()}
+    <div class="moves">
+        {#each combat as move (move.id)}
+            <Fold title={move.title} variant="row" open={reading[move.id] === true} ontoggle={() => (reading = {...reading, [move.id]: reading[move.id] !== true})}>
+                <p class="move-text">{move.description}</p>
+            </Fold>
+        {/each}
+    </div>
+{/snippet}
+
 <div class="root">
     <header class="head">
         <span class="casting">{casting}</span>
@@ -128,6 +174,16 @@
                     {@render others()}
                 </Section>
             {/if}
+            {#if usable.length}
+                <Section title="Usable items">
+                    {@render items()}
+                </Section>
+            {/if}
+            {#if combat.length}
+                <Section title="Actions in combat">
+                    {@render moves()}
+                </Section>
+            {/if}
         </div>
 
         {#if shaping.length || limited.length}
@@ -135,6 +191,7 @@
                 {@render forms()}
                 {#if limited.length}
                     <Section title="Limited use features">
+                        {@render omen()}
                         {@render uses()}
                     </Section>
                 {/if}
@@ -231,6 +288,113 @@
         margin: 0;
         font-size: var(--text-sm);
         color: var(--ink-faint);
+    }
+
+    .usable {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+        gap: var(--space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .usable-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        min-width: 0;
+        padding: var(--space-4);
+        border-radius: var(--radius-lg);
+        background: var(--ground-raised);
+    }
+
+    .usable-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .usable-name {
+        min-width: 0;
+        overflow: hidden;
+        font-family: var(--font-display);
+        font-variation-settings: var(--font-display-axes);
+        font-size: var(--text-md);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+
+    .usable-count {
+        flex: none;
+        font-family: var(--font-figures);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums lining-nums;
+        color: var(--metal);
+    }
+
+    .usable-note {
+        font-size: var(--text-xs);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--ink-faint);
+    }
+
+    .usable-text {
+        margin: 0;
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
+        line-height: 1.6;
+        color: var(--ink-dim);
+    }
+
+    .usable-acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-block-start: auto;
+    }
+
+    .omen {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
+    }
+
+    .omen-word {
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--ink-dim);
+    }
+
+    .omen-good {
+        color: var(--state-good);
+    }
+
+    .omen-bad {
+        color: var(--state-bad);
+    }
+
+    .moves {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+        gap: 0 var(--space-4);
+    }
+
+    .move-text {
+        margin: 0;
+        padding-block: var(--space-1) var(--space-3);
+        font-family: var(--font-prose);
+        font-size: var(--text-sm);
+        line-height: 1.6;
+        color: var(--ink-dim);
     }
 
     @container page (max-width: 900px) {

@@ -167,7 +167,7 @@
   {@const one = pageOf(row)}
   {#if one}
     <IconBtn title="Open in lore" onclick={(event) => { event.stopPropagation(); navigate(scribe.loreOf(one)) }}>
-      <Glyph name="forward" size="sm" />
+      <Glyph name="forward" />
     </IconBtn>
   {/if}
 {/snippet}

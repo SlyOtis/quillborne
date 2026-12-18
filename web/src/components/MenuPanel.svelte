@@ -3,6 +3,7 @@
   import { uiStore, menuView, soundBoard } from '$lib/stores/ui.store'
   import { currentCampaignId } from '$lib/stores/campaign.store'
   import { openLibrary } from '$lib/music'
+  import { putQuery, query } from '$lib/navigation'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -17,7 +18,7 @@
 
   const soundBoardStore = $derived($soundBoard)
 
-  let search = $state('')
+  const search = $derived($query.get('songSearch') ?? '')
 
   const scope = $derived($currentCampaignId ?? '')
 
@@ -40,7 +41,7 @@
     {@render head()}
     <div class="dnd-menupanel-body">
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Glyph name="sound" size="lg" /></span>
+        <span class="dnd-empty-mark"><Glyph name="sound" /></span>
         <p class="dnd-menupanel-note">Open a character to use their sound board.</p>
       </div>
     </div>
@@ -48,7 +49,7 @@
     <header class="dnd-menupanel-rail">
       {@render back()}
     </header>
-    <SearchInput bind:value={search} placeholder="Search the songs..." label="Search songs" variant="band" />
+    <SearchInput value={search} onsearch={(next) => putQuery({ songSearch: next || null })} placeholder="Search the songs..." label="Search songs" variant="band" />
     <div class="dnd-menupanel-body dnd-menupanel-body-flush">
       <Playlist campaignId={scope} {search} {onimport} />
     </div>
@@ -59,7 +60,7 @@
 
 {#snippet back()}
   <IconBtn title="Back to the navigator" onclick={uiStore.openMenu}>
-    <Glyph name="back" size="sm" />
+    <Glyph name="back" />
   </IconBtn>
 {/snippet}
 

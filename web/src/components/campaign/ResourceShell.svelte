@@ -31,15 +31,14 @@
   import MediaDialog from '$components/MediaDialog.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte'
-  import { unfold } from '$lib/unfold'
   import BlockSidebar from '$components/ui/BlockSidebar.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
-  import Shell from '$components/ui/Shell.svelte'
+  import PageHead from '$components/ui/PageHead.svelte'
+  import Shell, { type Crumb } from '$components/ui/Shell.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
 
@@ -147,8 +146,6 @@
   const trail = $derived(fresh ? [] : getTrail(all, recordId))
   const twigs = $derived(getRoots(all).map(limb))
   const crumbs = $derived<Crumb[]>([
-    { id: campaignId ? `/main/campaign/${campaignId}` : '/main', title: campaign ? campaign.name : 'Your own' },
-    { id: under, title: shape.many },
     ...trail.filter((step) => step.id !== recordId).map((step) => ({ id: `${under}/${step.id}`, title: step.title }))
   ])
   const names = $derived<MarBlockMention[]>(all.map((entry) => ({ id: entry.id, label: entry.title, href: entry.id, image: entry.image || undefined })))
@@ -581,51 +578,48 @@
 {#snippet actions()}
   {#if writing}
     <IconBtn title="Back" disabled={past.length === 0} onclick={stepBack}>
-      <Glyph name="back" size="md" />
+      <Glyph name="back" />
     </IconBtn>
     <IconBtn title="Forward" disabled={ahead.length === 0} onclick={stepForward}>
-      <Glyph name="forward" size="md" />
+      <Glyph name="forward" />
     </IconBtn>
     <IconBtn title="Revert" disabled={!changed} onclick={revert}>
-      <Glyph name="revert" size="md" />
+      <Glyph name="revert" />
     </IconBtn>
     <IconBtn title="Save" tone="verdigris" disabled={busy || !named} onclick={save}>
-      <Glyph name="save" size="md" />
+      <Glyph name="save" />
     </IconBtn>
     {#if fresh}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
     {/if}
   {:else}
     {#if !fixed}
       <IconBtn title={picture ? 'Change banner' : 'Set banner'} disabled={!canWrite} onclick={() => (picking = true)}>
-        <Glyph name="image" size="md" />
+        <Glyph name="image" />
       </IconBtn>
       {#if picture}
         <IconBtn title="Clear banner" disabled={!canWrite} onclick={clearBanner}>
-          <Glyph name="cross" size="md" />
+          <Glyph name="cross" />
         </IconBtn>
       {/if}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={!canWrite || busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
       <IconBtn title={canWrite ? 'Edit' : 'Only the owner may edit this'} disabled={!canWrite} onclick={openWriting}>
-        <Glyph name="edit" size="md" />
-      </IconBtn>
-      <IconBtn title="Access" disabled={!canWrite} onclick={() => (accessOpen = true)}>
-        <Glyph name="key" size="md" />
+        <Glyph name="edit" />
       </IconBtn>
       <IconBtn title="Choose the frame" disabled={!canWrite || !one.image} onclick={openFrame}>
-        <Glyph name="gear" size="md" />
+        <Glyph name="gear" />
       </IconBtn>
       <IconBtn title={canWrite ? `Delete this ${shape.word}` : 'Only the owner may delete this'} disabled={!canWrite || busy} onclick={() => (dropOpen = true)}>
-        <Glyph name="remove" size="md" />
+        <Glyph name="remove" />
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
     <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? 'fold' : 'unfold'} size="md" />
+      <Glyph name={tabsOpen ? 'fold' : 'unfold'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -643,12 +637,13 @@
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
   backdrop={ground}
+  {crumbs}
+  oncrumb={navigate}
+  onshare={canWrite ? () => (accessOpen = true) : undefined}
 >
   {#snippet crown()}
     <PageHead
       title={one.title}
-      {crumbs}
-      oncrumb={navigate}
       heading={writing ? heading : undefined}
       {actions}
       center={!writing && line ? center : undefined}
@@ -676,19 +671,21 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="page-gallery-fold" use:unfold={tabsOpen}>
-              <div class="page-gallery" aria-label="Pictures">
-                {#each one.images as address, index (address)}
-                  <button
-                    type="button"
-                    class="page-shot"
-                    class:page-shot-on={one.image === address}
-                    title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
-                    onclick={() => openGallery(address)}
-                  >
-                    <StoredImage src={address} alt="" />
-                  </button>
-                {/each}
+            <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-7) + var(--space-4))">
+              <div class="page-gallery-fold">
+                <div class="page-gallery" aria-label="Pictures">
+                  {#each one.images as address, index (address)}
+                    <button
+                      type="button"
+                      class="page-shot"
+                      class:page-shot-on={one.image === address}
+                      title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
+                      onclick={() => openGallery(address)}
+                    >
+                      <StoredImage src={address} alt="" />
+                    </button>
+                  {/each}
+                </div>
               </div>
             </div>
           {/if}
@@ -699,51 +696,53 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="page-head" use:unfold={tabsOpen}>
-          {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
-          {#if word}<p class="page-word">{word}</p>{/if}
+        <div class="dnd-unfold" class:dnd-unfold-open={tabsOpen} inert={!tabsOpen} style:--unfold-reach="calc(var(--space-8) * 10)">
+          <div class="page-head">
+            {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
+            {#if word}<p class="page-word">{word}</p>{/if}
 
-          <section class="page-part" aria-label="What it is">
-            {#if writing}
-              <dl class="dnd-facts">
-                {@render form?.(one)}
-                <dt><label for="field-tags">Tags</label></dt>
-                <dd>
-                  <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
-                </dd>
-                {#each one.facts as fact, index (index)}
-                  <dt>
-                    <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
-                  </dt>
-                  <dd class="page-fact-line">
-                    <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
-                    <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
-                      <Glyph name="remove" size="sm" />
-                    </IconBtn>
+            <section class="page-part" aria-label="What it is">
+              {#if writing}
+                <dl class="dnd-facts">
+                  {@render form?.(one)}
+                  <dt><label for="field-tags">Tags</label></dt>
+                  <dd>
+                    <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
                   </dd>
-                {/each}
-              </dl>
-              <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
-                <Glyph name="add" size="sm" />
-              </IconBtn>
-            {:else}
-              <dl class="dnd-facts">
-                {@render facts?.(one)}
-                {#each one.facts as fact (fact)}
-                  {#if fact.label}
-                    <dt>{fact.label}</dt>
-                    <dd>{fact.value}</dd>
-                  {/if}
-                {/each}
-              </dl>
+                  {#each one.facts as fact, index (index)}
+                    <dt>
+                      <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
+                    </dt>
+                    <dd class="page-fact-line">
+                      <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
+                      <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
+                        <Glyph name="remove" />
+                      </IconBtn>
+                    </dd>
+                  {/each}
+                </dl>
+                <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
+                  <Glyph name="add" />
+                </IconBtn>
+              {:else}
+                <dl class="dnd-facts">
+                  {@render facts?.(one)}
+                  {#each one.facts as fact (fact)}
+                    {#if fact.label}
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    {/if}
+                  {/each}
+                </dl>
 
-              {#if one.tags.length > 0}
-                <div class="page-tags">
-                  {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
-                </div>
+                {#if one.tags.length > 0}
+                  <div class="page-tags">
+                    {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
+                  </div>
+                {/if}
               {/if}
-            {/if}
-          </section>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -753,18 +752,20 @@
         <header class="page-divide">
           <span class="page-divide-run"></span>
           <IconBtn title={asideOpen ? 'Hide the pages' : 'Show the pages'} active={asideOpen} onclick={() => (asideOpen = !asideOpen)}>
-            <Glyph name="sources" size="sm" />
+            <Glyph name="sources" />
           </IconBtn>
         </header>
       {/if}
 
       {#if kids.length > 0}
-        <div class="page-kids" use:unfold={asideOpen}>
-          {#each kids as kid (kid.id)}
-            <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
-              {kid.title}
-            </button>
-          {/each}
+        <div class="dnd-unfold" class:dnd-unfold-open={asideOpen} inert={!asideOpen} style:--unfold-reach="calc(var(--space-8) * 2)">
+          <div class="page-kids">
+            {#each kids as kid (kid.id)}
+              <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
+                {kid.title}
+              </button>
+            {/each}
+          </div>
         </div>
       {/if}
 
@@ -1074,7 +1075,7 @@
     grid-template-columns: minmax(0, 1fr) var(--page-blocks);
     align-items: stretch;
     min-width: 0;
-    transition: grid-template-columns 250ms var(--ease);
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .page-write-blocks {

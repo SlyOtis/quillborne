@@ -1,12 +1,9 @@
 <script lang="ts">
   const {
-    name,
-    size = 'md'
+    name
   }: {
-    /** Picks which mark is drawn. */
+    /** Picks which mark is drawn; it is 1em of the place it sits in. */
     name: GlyphName
-    /** Scales the mark against the type scale. */
-    size?: 'sm' | 'md' | 'lg'
   } = $props()
 
   const drawn = $derived(icons.get(name))
@@ -131,7 +128,7 @@
 </script>
 
 <svg
-  class="dnd-glyph dnd-glyph-{size}"
+  class="dnd-glyph"
   {...attrs}
   aria-hidden="true"
   focusable="false"
@@ -181,8 +178,8 @@
     <path d="M9 11h6" opacity="0.7" />
 
   {:else if name === 'send'}
-    <path d="M4 12 20 6l-4 6 4 6Z" />
-    <path d="M4 12h9" opacity="0.75" />
+    <path d="M20 12 4 6l4 6-4 6Z" />
+    <path d="M20 12h-9" opacity="0.75" />
 
   {:else if name === 'export'}
     <path d="M12 4v10" />
@@ -382,12 +379,12 @@
     <path d="M7 7l1 13h8l1-13" />
 
   {:else if name === 'back'}
-    <path d="M9 8 5 12l4 4" />
-    <path d="M5 12h9a5 5 0 0 1 0 10h-2" />
+    <path d="M9 5 5 9l4 4" />
+    <path d="M5 9h9a5 5 0 0 1 0 10h-2" />
 
   {:else if name === 'forward'}
-    <path d="M15 8l4 4-4 4" />
-    <path d="M19 12h-9a5 5 0 0 0 0 10h2" />
+    <path d="M15 5l4 4-4 4" />
+    <path d="M19 9h-9a5 5 0 0 0 0 10h2" />
 
   {:else if name === 'revert'}
     <path d="M4 5v5h5" />
@@ -469,20 +466,9 @@
 <style>
   .dnd-glyph {
     display: block;
-    width: var(--glyph-d);
-    height: var(--glyph-d);
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-sm {
-    --glyph-d: 0.9375rem;
-  }
-
-  .dnd-glyph-md {
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-lg {
-    --glyph-d: 1.625rem;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    max-block-size: 100%;
   }
 </style>

@@ -21,16 +21,17 @@
   import { onDestroy, onMount } from 'svelte'
   import { get } from 'svelte/store'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Fold from '$components/ui/Fold.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
+  import Panel from '$components/ui/Panel.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -101,8 +102,13 @@
   ]
   const TREE_COLUMNS: TableColumn[] = LIST_COLUMNS.filter((one) => one.key !== 'type')
 
+  const SHELVES: { title: string; keys: Facet[] }[] = [
+    { title: 'Nature', keys: ['habitat', 'alignment', 'subtype', 'tag'] },
+    { title: 'Defences', keys: ['resistance', 'immunity', 'conditionImmunity', 'vulnerability', 'save'] },
+    { title: 'Abilities', keys: ['sense', 'language', 'movement', 'skill'] }
+  ]
+
   const HOME = '/main/monsters'
-  const SAVE_DELAY = 600
 
   let systems = $state<MonsterSystem[]>(kept.systems)
   let monsters = $state<Monster[]>(kept.monsters)
@@ -111,17 +117,12 @@
   let campaigns = $state<Campaign[]>(kept.campaigns)
   let loading = $state(kept.key === '')
   let error = $state<string | null>(null)
-  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
-  let huntTimer: ReturnType<typeof setTimeout> | undefined
-  let unfolded = $state(new Set<string>())
-  let advanced = $state(false)
-  let inspected = $state(new Set<string>())
+  const advanced = $derived($query.get('filters') === 'advanced')
   let strip = $state<HTMLElement>()
 
   onMount(() => setTheme(getTheme()))
 
   onDestroy(() => {
-    clearTimeout(huntTimer)
     if (get(resolvedRoute).path !== HOME) kept = { key: '', systems: [], monsters: [], tags: [], sources: [], campaigns: [] }
   })
 
@@ -150,19 +151,20 @@
 
   const system = $derived(systems[0] ?? null)
 
-  let query = $state(new URLSearchParams(location.search))
-  const tree = $derived(query.get('view') === 'tree')
+  const hunt = $derived($query.get('q') ?? '')
+  const inspected = $derived(new Set(($query.get('inspect') ?? '').split(',').filter(Boolean)))
+  const tree = $derived($query.get('layout') === 'tree')
   const sort = $derived<{ by: Column; down: boolean }>({
-    by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'name',
-    down: query.get('desc') === '1'
+    by: COLUMNS.find((one) => one.id === $query.get('sort'))?.id ?? 'name',
+    down: $query.get('direction') === 'descending'
   })
-  const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
+  const hidden = $derived(($query.get('hide') ?? '').split(',').filter(Boolean))
 
   const filter = $derived<MonsterFilter>({
     ...getEmptyFilter(),
-    ...Object.fromEntries(FACETS.map((key) => [key, query.get(key) ?? ''])),
+    ...Object.fromEntries(FACETS.map((key) => [key, $query.get(key) ?? ''])),
     name: hunt,
-    type: query.get('type') ?? '',
+    type: $query.get('type') ?? '',
     challengeMin: getFigure('challengeMin'),
     challengeMax: getFigure('challengeMax'),
     acMin: getFigure('acMin'),
@@ -171,34 +173,19 @@
     hpMax: getFigure('hpMax'),
     flags: Object.fromEntries(
       (system?.flags ?? []).flatMap((flag) => {
-        const choice = query.get(`flag.${flag.id}`)
+        const choice = $query.get(`flag.${flag.id}`)
         return choice === 'yes' || choice === 'no' ? [[flag.id, choice]] : []
       })
     )
   })
 
   function getFigure(key: string): number | null {
-    const held = query.get(key)
+    const held = $query.get(key)
     return held === null || held === '' || Number.isNaN(Number(held)) ? null : Number(held)
   }
 
-  function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    query = next
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
-
   function seek(text: string) {
-    hunt = text
-    clearTimeout(huntTimer)
-    huntTimer = setTimeout(() => {
-      if (text !== (query.get('q') ?? '')) put({ q: text || null })
-    }, SAVE_DELAY)
+    putQuery({ q: text || null })
   }
 
   const campaignIds = $derived(campaigns.map((one) => one.id))
@@ -277,17 +264,20 @@
       .filter((one) => one.key !== 'actions')
       .map((one) => ({ value: one.key, label: one.label, disabled: one.key === 'name' }))
   )
-  const groups = $derived<{ id: string; title: string; glyph: GlyphName; rows: TableRow[] }[]>([
+  const groups = $derived<TableRow[]>([
     ...systems.flatMap((one) =>
       one.types.flatMap((type) => {
         const kids = shown.filter((line) => line.system.id === one.id && line.monster.type === type.id)
         if (kids.length === 0) return []
-        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, rows: kids.map((line) => ({ id: line.id })) }]
+        return [{ id: `${one.id}/${type.id}`, title: type.name, glyph: (type.glyph ?? one.typeGlyph) as GlyphName, kids: kids.map(getLeaf) }]
       })
-    )
+    ),
+    ...shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map(getLeaf)
   ])
 
-  const strays = $derived<TableRow[]>(shown.filter((line) => !line.system.types.some((type) => type.id === line.monster.type)).map((line) => ({ id: line.id })))
+  function getLeaf(line: Line): TableRow {
+    return { id: line.id, glyph: line.monster.image ? undefined : line.glyph }
+  }
 
   const listed = $derived<TableRow[]>(shown.map((line) => ({ id: line.id })))
 
@@ -343,13 +333,11 @@
 
   function sortBy(by: Column) {
     const down = sort.by === by ? !sort.down : by === 'challenge'
-    put({ order: by === 'name' ? null : by, desc: down ? '1' : null })
+    putQuery({ sort: by === 'name' ? null : by, direction: down ? 'descending' : null })
   }
 
   function reset() {
-    clearTimeout(huntTimer)
-    hunt = ''
-    put(
+    putQuery(
       Object.fromEntries(
         ['q', 'type', 'challengeMin', 'challengeMax', 'acMin', 'acMax', 'hpMin', 'hpMax', ...FACETS, ...(system?.flags ?? []).map((flag) => `flag.${flag.id}`)].map(
           (key) => [key, null]
@@ -359,17 +347,7 @@
   }
 
   function inspect(id: string) {
-    const next = new Set(inspected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    inspected = next
-  }
-
-  function unfold(id: string) {
-    const next = new Set(unfolded)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    unfolded = next
+    putQuery({ inspect: (inspected.has(id) ? [...inspected].filter((one) => one !== id) : [...inspected, id]).join(',') || null })
   }
 
   function slide(way: number) {
@@ -378,9 +356,8 @@
 </script>
 
 {#snippet actions()}
-  {@render views()}
   <Button variant="primary" size="sm" disabled={!system} onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New monster
+    <Glyph name="add" /> New monster
   </Button>
 {/snippet}
 
@@ -388,17 +365,17 @@
   {#if system}
     <div class="lair-kinds">
       <IconBtn title="Earlier types" onclick={() => slide(-1)}>
-        <Glyph name="chevronleft" size="sm" />
+        <Glyph name="chevronleft" />
       </IconBtn>
       <div class="lair-strip" bind:this={strip} role="group" aria-label="Monster types">
-        <span class="lair-kind"><Chip glyph="blocks" on={!filter.type} onclick={() => put({ type: null })}>All monsters</Chip></span>
+        <span class="lair-kind"><Chip glyph="blocks" on={!filter.type} onclick={() => putQuery({ type: null })}>All monsters</Chip></span>
         {#each system.types as type (type.id)}
           {@const on = filter.type === type.id}
-          <span class="lair-kind"><Chip glyph={(type.glyph ?? system.typeGlyph) as GlyphName} {on} onclick={() => put({ type: on ? null : type.id })}>{type.name}</Chip></span>
+          <span class="lair-kind"><Chip glyph={(type.glyph ?? system.typeGlyph) as GlyphName} {on} onclick={() => putQuery({ type: on ? null : type.id })}>{type.name}</Chip></span>
         {/each}
       </div>
       <IconBtn title="Later types" onclick={() => slide(1)}>
-        <Glyph name="chevronright" size="sm" />
+        <Glyph name="chevronright" />
       </IconBtn>
     </div>
   {/if}
@@ -409,58 +386,85 @@
     <span class="lair-hunt">
       <SearchInput value={hunt} label="Monster name" placeholder="Search the bestiary..." autofocus={Boolean(hunt)} onsearch={seek} />
     </span>
-    <span class="lair-order">{@render order()}</span>
-    <Dropdown
-      label="Challenge min"
-      value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
-      options={getOptions('Challenge min', challenges)}
-      onchange={(next) => put({ challengeMin: next || null })}
-    />
-    <Dropdown
-      label="Challenge max"
-      value={filter.challengeMax === null ? '' : String(filter.challengeMax)}
-      options={getOptions('Challenge max', challenges)}
-      onchange={(next) => put({ challengeMax: next || null })}
-    />
-    {#each basics as facet (facet.key)}
-      <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
-    {/each}
-    <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-      <Glyph name="revert" size="md" />
-    </IconBtn>
+    <ToggleGroup label="View">
+      {#snippet actions()}
+        {@render order()}
+        <Dropdown label="Type" glyph="blocks" value={filter.type} options={getOptions('All monsters', system?.types ?? [])} onchange={(next) => putQuery({ type: next || null })} />
+        <Dropdown
+          label="Challenge min"
+          value={filter.challengeMin === null ? '' : String(filter.challengeMin)}
+          options={getOptions('Challenge min', challenges)}
+          onchange={(next) => putQuery({ challengeMin: next || null })}
+        />
+        <Dropdown
+          label="Challenge max"
+          value={filter.challengeMax === null ? '' : String(filter.challengeMax)}
+          options={getOptions('Challenge max', challenges)}
+          onchange={(next) => putQuery({ challengeMax: next || null })}
+        />
+        {#each basics as facet (facet.key)}
+          <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
+        {/each}
+        <IconBtn title={advanced ? 'Hide advanced filters' : 'Show advanced filters'} active={advanced} expanded={advanced} count={picked > 0 ? picked : undefined} onclick={() => putQuery({ filters: advanced ? null : 'advanced' })}>
+          <Glyph name="slidersh" />
+        </IconBtn>
+        <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
+          <Glyph name="revert" />
+        </IconBtn>
+      {/snippet}
+      <IconBtn title="List" active={!tree} onclick={() => putQuery({ layout: null }, 'push')}>
+        <Glyph name="list" />
+      </IconBtn>
+      <IconBtn title="Tree" active={tree} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
+        <Glyph name="tree" />
+      </IconBtn>
+    </ToggleGroup>
     <div class="lair-fold" class:lair-fold-open={advanced} inert={!advanced}>
       <div class="lair-more">
-      {#each facets as facet (facet.key)}
-        <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => put({ [facet.key]: next || null })} />
-      {/each}
-      {#each system.flags as flag (flag.id)}
-        <Dropdown
-          label={flag.name}
-          value={filter.flags[flag.id] ?? ''}
-          options={getOptions(flag.name, [
-            { id: 'yes', name: 'Yes' },
-            { id: 'no', name: 'No' }
-          ])}
-          onchange={(next) => put({ [`flag.${flag.id}`]: next || null })}
-        />
-      {/each}
-      <Field id="lair-ac-min" label="Armor class" inline>
-        <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => put({ acMin: event.currentTarget.value || null })} />
-        <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => put({ acMax: event.currentTarget.value || null })} />
-      </Field>
-      <Field id="lair-hp-min" label="Average hit points" inline>
-        <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => put({ hpMin: event.currentTarget.value || null })} />
-        <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => put({ hpMax: event.currentTarget.value || null })} />
-      </Field>
+        <Panel title="Advanced filters" pad="sm">
+          <div class="lair-shelves">
+            {#each SHELVES as shelf (shelf.title)}
+              <section class="lair-shelf" aria-label={shelf.title}>
+                <h3 class="dnd-label lair-shelf-title">{shelf.title}</h3>
+                <div class="lair-shelf-row">
+                  {#each shelf.keys.flatMap((key) => facets.filter((one) => one.key === key)) as facet (facet.key)}
+                    <Dropdown label={facet.label} value={filter[facet.key]} options={getOptions(facet.label, facet.entries)} onchange={(next) => putQuery({ [facet.key]: next || null })} />
+                  {/each}
+                </div>
+              </section>
+            {/each}
+            <section class="lair-shelf" aria-label="Legend">
+              <h3 class="dnd-label lair-shelf-title">Legend</h3>
+              <div class="lair-shelf-row">
+                {#each system.flags as flag (flag.id)}
+                  <Dropdown
+                    label={flag.name}
+                    value={filter.flags[flag.id] ?? ''}
+                    options={getOptions(flag.name, [
+                      { id: 'yes', name: 'Yes' },
+                      { id: 'no', name: 'No' }
+                    ])}
+                    onchange={(next) => putQuery({ [`flag.${flag.id}`]: next || null })}
+                  />
+                {/each}
+              </div>
+            </section>
+            <section class="lair-shelf" aria-label="Figures">
+              <h3 class="dnd-label lair-shelf-title">Figures</h3>
+              <Field id="lair-ac-min" label="Armor class" inline>
+                <input id="lair-ac-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.acMin} onchange={(event) => putQuery({ acMin: event.currentTarget.value || null })} />
+                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Armor class, highest" value={filter.acMax} onchange={(event) => putQuery({ acMax: event.currentTarget.value || null })} />
+              </Field>
+              <Field id="lair-hp-min" label="Average hit points" inline>
+                <input id="lair-hp-min" class="lair-range" type="number" min="0" placeholder="Min" value={filter.hpMin} onchange={(event) => putQuery({ hpMin: event.currentTarget.value || null })} />
+                <input class="lair-range" type="number" min="0" placeholder="Max" aria-label="Average hit points, highest" value={filter.hpMax} onchange={(event) => putQuery({ hpMax: event.currentTarget.value || null })} />
+              </Field>
+            </section>
+          </div>
+        </Panel>
       </div>
     </div>
   {/if}
-{/snippet}
-
-{#snippet more()}
-  <Button variant="plain" size="sm" onclick={() => (advanced = !advanced)}>
-    {advanced ? 'Hide advanced filters' : 'Show advanced filters'}{#if picked > 0}<span class="lair-picked">{picked}</span>{/if}
-  </Button>
 {/snippet}
 
 {#snippet order()}
@@ -469,25 +473,20 @@
     glyph="table"
     values={columns.map((column) => column.key)}
     options={columnOptions}
-    onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
+    onpick={(picked) => putQuery({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
   />
-{/snippet}
-
-{#snippet views()}
-  <ToggleGroup label="View">
-    <IconBtn title="List" active={!tree} onclick={() => put({ view: null })}>
-      <Glyph name="list" size="md" />
-    </IconBtn>
-    <IconBtn title="Tree" active={tree} onclick={() => put({ view: 'tree' })}>
-      <Glyph name="tree" size="md" />
-    </IconBtn>
-  </ToggleGroup>
 {/snippet}
 
 {#snippet cell(key: string, row: TableRow)}
   {@const line = held.get(row.id)}
   {#if line}
-    {#if key === 'name'}
+    {#if key === 'name' && tree}
+      <span class="lair-line">
+        {#if line.monster.image}<span class="lair-thumb"><StoredImage src={line.monster.image} alt="" /></span>{/if}
+        <a class="lair-title" href="{HOME}/{line.id}">{line.monster.name}</a>
+        <span class="lair-under" class:lair-under-lit={line.homebrew}>{line.under}</span>
+      </span>
+    {:else if key === 'name'}
       <span class="lair-named">
         <span class="lair-face">
           {#if line.monster.image}
@@ -529,7 +528,7 @@
         inspect(row.id)
       }}
     >
-      <Glyph name={open ? 'minus' : 'add'} size="md" />
+      <Glyph name={open ? 'minus' : 'add'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -543,7 +542,7 @@
 
 <Shell drawers title="Monsters" width="wide">
   {#snippet crown()}
-    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} tab={system ? more : undefined} />
+    <PageHead title="Monsters" {actions} center={system ? kinds : undefined} tools={system ? tools : undefined} />
   {/snippet}
 
   {#if error}
@@ -555,7 +554,7 @@
       <div class="dnd-loading" role="status" aria-label="Rousing the bestiary"><span class="dnd-spinner"></span></div>
     {:else if lines.length === 0}
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Ornament name="skull" size="sm" tone="metal" /></span>
+        <span class="dnd-empty-mark"><Ornament name="skull" tone="metal" /></span>
         <p class="lair-note">No monster stirs here yet. Make one: it stays your own homebrew until you share it.</p>
       </div>
     {:else if shown.length === 0}
@@ -564,14 +563,7 @@
         <Button variant="ghost" size="sm" onclick={reset}>Reset all filters</Button>
       </div>
     {:else if tree}
-      {#each groups as group (group.id)}
-        <Fold title={group.title} glyph={group.glyph} size="lg" open={unfolded.has(group.id)} ontoggle={() => unfold(group.id)}>
-          {@render listing(group.rows)}
-        </Fold>
-      {/each}
-      {#if strays.length > 0}
-        {@render listing(strays)}
-      {/if}
+      {@render listing(groups)}
     {:else}
       {@render listing(listed)}
     {/if}
@@ -628,38 +620,13 @@
   }
 
   .lair-more {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+    display: grid;
     min-width: 0;
     transition: padding 0.3s var(--ease);
   }
 
   .lair-fold-open > .lair-more {
     padding-block: var(--space-3) var(--space-1);
-  }
-
-  .lair-picked {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-inline-size: 1.5em;
-    margin-inline-start: var(--space-2);
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--metal);
-    font-family: var(--font-figures);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--ink-on);
-  }
-
-  .lair-order {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
   }
 
   .lair-hunt {
@@ -673,8 +640,38 @@
     min-width: 0;
   }
 
+  .lair-range {
+    inline-size: calc(var(--space-7) + var(--space-3));
+  }
+
   .lair-range + .lair-range {
     margin-inline-start: var(--space-2);
+  }
+
+  .lair-shelves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 4)), 1fr));
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .lair-shelf {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .lair-shelf-title {
+    margin: 0;
+  }
+
+  .lair-shelf-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    min-width: 0;
   }
 
   .lair-note {
@@ -703,10 +700,46 @@
     min-width: 0;
   }
 
+  .lair-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .lair-line .lair-title {
+    flex: none;
+    font-size: inherit;
+  }
+
+  .lair-line .lair-under {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lair-thumb {
+    display: flex;
+    flex: none;
+    block-size: 1lh;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+  }
+
+  .lair-thumb :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .lair-fold {
     display: grid;
     flex: 1 1 100%;
-    grid-template-rows: 0fr;
+    --fold-open: 0fr;
+    grid-template-rows: var(--fold-open);
     min-width: 0;
     margin-block-start: calc(var(--space-3) * -1);
     opacity: 0;
@@ -717,7 +750,7 @@
   }
 
   .lair-fold-open {
-    grid-template-rows: 1fr;
+    --fold-open: 1fr;
     margin-block-start: 0;
     opacity: 1;
   }
@@ -740,12 +773,17 @@
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
-    text-decoration: none;
+    text-decoration: underline transparent;
+    text-decoration-thickness: var(--border-hair);
+    text-underline-offset: 0.2em;
     overflow-wrap: anywhere;
+    transition: color var(--speed) var(--ease), text-decoration-color var(--speed) var(--ease);
   }
 
-  .lair-title:hover {
+  .lair-title:hover,
+  .lair-title:focus-visible {
     color: var(--metal-bright);
+    text-decoration-color: currentColor;
   }
 
   .lair-title:focus-visible {
@@ -778,6 +816,7 @@
   }
 
   .lair-face {
+    font-size: var(--text-lg);
     display: flex;
     flex: none;
     align-items: center;

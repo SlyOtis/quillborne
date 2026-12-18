@@ -21,15 +21,6 @@
       ]
     },
     {
-      id: 'world',
-      label: 'World',
-      under: [
-        { id: 'maps', label: 'Maps' },
-        { id: 'places', label: 'Places' },
-        { id: 'vehicles', label: 'Vehicles' }
-      ]
-    },
-    {
       id: 'gear',
       label: 'Gear',
       under: [
@@ -50,19 +41,14 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte'
-
   const {
     stop,
-    onopen,
-    tail
+    onopen
   }: {
     /** The sub navigation entry the page is showing. */
     stop: string
     /** Runs with the stop the reader picked. */
     onopen: (stop: string) => void
-    /** Controls placed at the end of the bar. */
-    tail?: Snippet
   } = $props()
 
   const section = $derived(getSection(stop))
@@ -82,10 +68,6 @@
       {entry.label}
     </button>
   {/each}
-
-  <span class="camp-bar-run"></span>
-
-  {#if tail}{@render tail()}{/if}
 </nav>
 {/if}
 
@@ -136,10 +118,5 @@
   .camp-jump:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
-  }
-
-  .camp-bar-run {
-    flex: 1;
-    min-width: 0;
   }
 </style>

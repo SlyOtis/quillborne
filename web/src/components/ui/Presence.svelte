@@ -36,14 +36,21 @@
     image?: string
     /** Marks the reader's own disc in ember and names it as theirs. */
     self?: boolean
+    /** Whether the person holds the table open now; given, a dot at the disc's foot shows it, green online and grey away. */
+    online?: boolean
   }
 </script>
 
 {#snippet face(user: PresenceUser)}
-  {#if user.image}
-    <StoredImage src={user.image} alt="" />
-  {:else}
-    <span class="dnd-presence-initials">{getInitials(user.name)}</span>
+  <span class="dnd-presence-face">
+    {#if user.image}
+      <StoredImage src={user.image} alt="" />
+    {:else}
+      <span class="dnd-presence-initials">{getInitials(user.name)}</span>
+    {/if}
+  </span>
+  {#if user.online !== undefined}
+    <span class="dnd-presence-dot" class:dnd-presence-dot-online={user.online}></span>
   {/if}
 {/snippet}
 
@@ -84,7 +91,6 @@
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
-    overflow: hidden;
     background: var(--ground-lift);
     box-shadow: 0 0 0 var(--border-width) var(--presence-ring);
     font-family: var(--font-body);
@@ -92,7 +98,7 @@
     font-weight: 600;
     color: var(--ink-dim);
     user-select: none;
-    transition: transform var(--speed) var(--ease), color var(--speed) var(--ease);
+    transition: color var(--speed) var(--ease);
   }
 
   .dnd-presence-item ~ .dnd-presence-item {
@@ -106,7 +112,6 @@
   button.dnd-presence-item:hover {
     z-index: 3;
     color: var(--ink);
-    transform: translateY(calc(var(--space-0) * -1));
   }
 
   button.dnd-presence-item:focus-visible {
@@ -118,6 +123,32 @@
   .dnd-presence-item-self {
     color: var(--ember-core);
     background: color-mix(in srgb, var(--ember) 28%, var(--ground-lift));
+  }
+
+  .dnd-presence-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .dnd-presence-dot {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    inline-size: 30%;
+    block-size: 30%;
+    border-radius: var(--radius-pill);
+    background: var(--ink-faint);
+    box-shadow: 0 0 0 var(--border-width) var(--presence-ring);
+    pointer-events: none;
+  }
+
+  .dnd-presence-dot-online {
+    background: var(--state-good);
   }
 
   .dnd-presence-overflow {

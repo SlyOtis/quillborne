@@ -3,6 +3,7 @@ export type { SamnaUser } from './generated_auth'
 
 import type * as generated from './generated'
 import type { Character as CharacterSheet } from '../character.types'
+import type { DateFormat, TimeFormat } from '../dates'
 import type { ComponentState, InstalledComponent, Rulings, VehicleOverlay } from '../rules/vehicle.types'
 import type { MonsterStats } from '../rules/monster.types'
 import type { MapDocument } from '../nimap'
@@ -15,6 +16,13 @@ export interface ReturnObject<T> {
 
 export interface ReturnError {
   message: string
+}
+
+export interface StreamEvent {
+  topic: string
+  kind: string
+  op: 'create' | 'update' | 'delete'
+  id: string
 }
 
 export interface Profile extends Omit<generated.Profile, 'preferences'> {
@@ -30,6 +38,8 @@ export interface UserPreferences {
   recent_characters: string[]
   active_characters?: Record<string, string>
   shortcuts?: Shortcut[]
+  date_format?: DateFormat
+  time_format?: TimeFormat
 }
 
 export type SheetLayout = 'sheet' | 'tabs'
@@ -146,7 +156,7 @@ export interface CampaignMap extends Omit<generated.CampaignMap, 'layers' | 'mar
   plan?: MapDocument | null
 }
 
-export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session'
+export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session' | 'entry'
 
 export type ChatKind = 'message' | 'roll'
 

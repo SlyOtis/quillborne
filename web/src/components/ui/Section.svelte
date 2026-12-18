@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
-  import { unfold } from '$lib/unfold'
 
   const {
     title,
     note,
     count = 0,
+    seat,
     actions,
     children
   }: {
@@ -16,54 +17,49 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. Anything there can be folded to its first row under a fade, with Show all under it. */
+    /** How many things the body lists. A grid of them that runs past its first row opens on that row and a sliver of the next under a fade, with Show all under it. */
     count?: number
+    /** The narrowest a card in its grid stands, a length on the space scale; the columns it gives decide whether the grid runs past its first row. */
+    seat?: string
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
     /** What the section holds. */
     children: Snippet
   } = $props()
 
-  let open = $state(true)
-  let fold = $state<HTMLElement>()
-  let row = $state(0)
+  const mark = $derived(getSlug(title))
+  let seen: boolean | null = null
 
   $effect(() => {
-    const box = fold
-    if (!box || count === 0) return
-    const watch = new ResizeObserver(() => (row = getRow(box)))
-    watch.observe(box)
-    return () => watch.disconnect()
+    const now = open
+    if (seen === false && now) putHash(mark)
+    seen = now
   })
 
-  function getRow(box: HTMLElement) {
-    const list = box.firstElementChild
-    if (!(list instanceof HTMLElement)) return 0
-    const items = [...list.children].filter((one): one is HTMLElement => one instanceof HTMLElement)
-    if (items.length === 0) return list.offsetHeight
-    const top = items[0].offsetTop
-    const base = items[0].offsetParent === list ? 0 : list.offsetTop
-    return Math.max(...items.filter((one) => one.offsetTop === top).map((one) => one.offsetTop + one.offsetHeight)) - base
-  }
+  let open = $state(false)
 </script>
 
-<section class="dnd-section" aria-label={title}>
+<section class="dnd-section" class:dnd-section-folds={count > 0} aria-label={title} style:--section-count={count} style:--section-seat={seat}>
   <header class="dnd-section-divide">
-    <h2 class="dnd-section-title">{title}</h2>
+    <h2 class="dnd-section-title" id={mark}>{title}</h2>
     {#if note}<span class="dnd-section-note">{note}</span>{/if}
     <span class="dnd-section-run"></span>
     {#if count > 0}
-      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} size="sm" /></IconBtn>
+      <span class="dnd-section-more dnd-section-more-head" class:dnd-section-more-on={open}>
+        <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} /></IconBtn>
+      </span>
     {/if}
     {@render actions?.()}
   </header>
 
-  <div bind:this={fold} class="dnd-section-fold" class:dnd-section-shut={!open} style:--section-row="{row}px" use:unfold={open}>
+  <div class="dnd-section-fold" class:dnd-section-shut={count > 0 && !open}>
     {@render children()}
   </div>
 
-  {#if !open}
-    <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
+  {#if count > 0 && !open}
+    <span class="dnd-section-more dnd-section-more-foot">
+      <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
+    </span>
   {/if}
 </section>
 
@@ -133,18 +129,83 @@
     --icon-tone: var(--ink);
   }
 
+  .dnd-section-folds {
+    container-type: inline-size;
+  }
+
+  .dnd-section-folds > * {
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--section-seat, 100cqi) + var(--space-4)), 1));
+    --section-more: clamp(0, var(--section-count) - var(--section-cols), 1);
+  }
+
   .dnd-section-fold {
     --section-bleed: var(--space-4);
-    --section-fade: calc(var(--space-8) * 1.5);
-    --unfold-rest: calc(var(--section-bleed) + var(--section-row, 0px) + var(--section-fade));
-    --unfold-time: 0.48s;
+    --section-open: 1;
     min-width: 0;
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);
   }
 
   .dnd-section-shut {
-    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
-    mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
+    --section-open: 0;
+  }
+
+  .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+    --section-step: calc(var(--section-row, 18rem) + var(--section-gap, var(--space-4)));
+    --section-peek: calc(var(--section-row, 18rem) * 1.2 + var(--section-gap, var(--space-4)));
+    --section-reach: calc(var(--section-step) * (round(up, var(--section-count) / var(--section-cols, 1), 1) + 0.5));
+    max-height: calc(var(--section-peek) + max(var(--section-open), 1 - var(--section-more)) * max(var(--section-reach) - var(--section-peek), 0px));
+    margin: calc(var(--section-bleed) * -1) calc(var(--section-bleed) * -1) 0;
+    padding: var(--section-bleed) var(--section-bleed) 0;
+    overflow: hidden;
+    transition: max-height 0.48s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dnd-section .dnd-section-shut > :global(:first-child) {
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2 * var(--section-more)), transparent calc(100% + (1 - var(--section-more)) * 1px));
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-row, 18rem) * 0.2 * var(--section-more)), transparent calc(100% + (1 - var(--section-more)) * 1px));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-section-folds .dnd-section-fold > :global(:first-child) {
+      transition: none;
+    }
+  }
+
+  .dnd-section-more {
+    display: flex;
+    overflow: hidden;
+    animation: dnd-section-more 1s step-end both paused;
+    animation-delay: calc(var(--section-more) * -1s);
+  }
+
+  .dnd-section-more-head {
+    --section-pull-x: calc(var(--space-3) * -1);
+  }
+
+  .dnd-section-more-foot {
+    --section-pull-y: calc(var(--space-4) * -1);
+    flex-direction: column;
+  }
+
+  .dnd-section-more-on {
+    animation: none;
+  }
+
+  @keyframes dnd-section-more {
+    from {
+      visibility: hidden;
+      max-block-size: 0;
+      max-inline-size: 0;
+      margin-inline-start: var(--section-pull-x, 0);
+      margin-block-start: var(--section-pull-y, 0);
+    }
+
+    to {
+      visibility: visible;
+      max-block-size: none;
+      max-inline-size: none;
+      margin: 0;
+    }
   }
 </style>

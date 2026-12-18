@@ -32,7 +32,7 @@
 
 <Shell drawers title="What is new" width="wide">
   {#snippet crown()}
-    <PageHead title="What is new" description="What has landed on the table, newest first" crumbs={[{ id: 'scribe', title: 'Scribe' }]} oncrumb={() => navigate('/main/scribe')} />
+    <PageHead title="What is new" description="What has landed on the table, newest first" />
   {/snippet}
 
   {#if error}

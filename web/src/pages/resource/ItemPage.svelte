@@ -3,6 +3,7 @@
   import ItemDetails from '$components/campaign/ItemDetails.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import { onMount } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
@@ -17,6 +18,11 @@
   type Draft = Record<string, unknown> & Resource
 
   const RARITIES = getChoices('items', 'rarity')
+  const DICE = FORMULA_DICE.map((die) => ({ value: String(die), label: `d${die}` }))
+  const ANSWERS = [
+    { value: 'false', label: 'No' },
+    { value: 'true', label: 'Yes' }
+  ]
 
   let room = $state<Item[] | null>(null)
   let systems = $state<RuleSystem[]>([])
@@ -110,7 +116,7 @@
   <ResourceShell kind="items" {fixed}>
     {#snippet bar(one, owner)}
       <IconBtn title={copying ? 'Copying' : 'Make a copy of your own'} disabled={copying || !$user} onclick={() => copy(one, owner)}>
-        <Glyph name="copy" size="md" />
+        <Glyph name="copy" />
       </IconBtn>
     {/snippet}
 
@@ -167,31 +173,37 @@
       {@const stats = rules?.items?.categories?.find((choice) => choice.id === one.category)?.stats}
       <dt><label for="item-category">Type</label></dt>
       <dd>
-        <select id="item-category" bind:value={one.category}>
-          {#each rules?.items?.categories ?? [] as choice (choice.id)}
-            <option value={choice.id}>{choice.title}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="item-category"
+          label="Type"
+          value={String(one.category ?? '')}
+          options={(rules?.items?.categories ?? []).map((choice) => ({ value: choice.id, label: choice.title }))}
+          onchange={(next) => (one.category = next)}
+        />
       </dd>
       {#if stats === 'weapon'}
         <dt><label for="item-weapon">Weapon</label></dt>
         <dd>
-          <select id="item-weapon" bind:value={() => held(one).weapon ?? '', (value) => put(one, { weapon: value || undefined })}>
-            <option value="">No category</option>
-            {#each rules?.items?.weaponCategories ?? [] as choice (choice.id)}
-              <option value={choice.id}>{choice.title}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="item-weapon"
+            label="Weapon"
+            bind:value={() => held(one).weapon ?? '', (value) => put(one, { weapon: value || undefined })}
+            options={[{ value: '', label: 'No category' }, ...(rules?.items?.weaponCategories ?? []).map((choice) => ({ value: choice.id, label: choice.title }))]}
+          />
         </dd>
         <dt><label for="item-damage-amount">Damage</label></dt>
         <dd class="item-dice">
           <input id="item-damage-amount" type="number" min="1" aria-label="Dice" bind:value={() => getDice(one, 'damage').amount, (value) => putDice(one, 'damage', { amount: Number(value) || 1 })} />
-          <select aria-label="Die" bind:value={() => getDice(one, 'damage').dice, (value) => putDice(one, 'damage', { dice: Number(value) })}>
-            {#each FORMULA_DICE as die (die)}<option value={die}>d{die}</option>{/each}
-          </select>
-          <select aria-label="Damage type" bind:value={() => getDice(one, 'damage').type, (value) => putDice(one, 'damage', { type: value })}>
-            {#each rules?.damageTypes ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-          </select>
+          <Dropdown
+            label="Die"
+            bind:value={() => String(getDice(one, 'damage').dice), (value) => putDice(one, 'damage', { dice: Number(value) })}
+            options={DICE}
+          />
+          <Dropdown
+            label="Damage type"
+            bind:value={() => getDice(one, 'damage').type, (value) => putDice(one, 'damage', { type: value })}
+            options={(rules?.damageTypes ?? []).map((choice) => ({ value: choice.id, label: choice.title }))}
+          />
         </dd>
         <dt>Properties</dt>
         <dd class="item-chips">
@@ -203,9 +215,11 @@
         <dd class="item-dice">
           <input id="item-versatile-amount" type="number" min="0" aria-label="Dice held in two hands" placeholder="none" bind:value={() => held(one).versatile?.amount ?? 0, (value) => (Number(value) > 0 ? putDice(one, 'versatile', { amount: Number(value) }) : put(one, { versatile: undefined }))} />
           {#if held(one).versatile}
-            <select aria-label="Die held in two hands" bind:value={() => getDice(one, 'versatile').dice, (value) => putDice(one, 'versatile', { dice: Number(value) })}>
-              {#each FORMULA_DICE as die (die)}<option value={die}>d{die}</option>{/each}
-            </select>
+            <Dropdown
+              label="Die held in two hands"
+              bind:value={() => String(getDice(one, 'versatile').dice), (value) => putDice(one, 'versatile', { dice: Number(value) })}
+              options={DICE}
+            />
           {/if}
         </dd>
         <dt><label for="item-range">Range</label></dt>
@@ -221,11 +235,12 @@
       {#if stats === 'armor'}
         <dt><label for="item-armor">Armor</label></dt>
         <dd>
-          <select id="item-armor" bind:value={() => held(one).armor ?? '', (value) => putArmor(one, value)}>
-            {#each rules?.items?.armorCategories ?? [] as choice (choice.id)}
-              <option value={choice.id}>{choice.title}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="item-armor"
+            label="Armor"
+            bind:value={() => held(one).armor ?? '', (value) => putArmor(one, value)}
+            options={(rules?.items?.armorCategories ?? []).map((choice) => ({ value: choice.id, label: choice.title }))}
+          />
         </dd>
         <dt><label for="item-ac">Armor class</label></dt>
         <dd>
@@ -241,10 +256,12 @@
         </dd>
         <dt><label for="item-stealth">Stealth</label></dt>
         <dd>
-          <select id="item-stealth" bind:value={() => Boolean(held(one).stealth), (value) => put(one, { stealth: value || undefined })}>
-            <option value={false}>No penalty</option>
-            <option value={true}>Disadvantage</option>
-          </select>
+          <Dropdown
+            id="item-stealth"
+            label="Stealth"
+            bind:value={() => String(Boolean(held(one).stealth)), (value) => put(one, { stealth: value === 'true' || undefined })}
+            options={[{ value: 'false', label: 'No penalty' }, { value: 'true', label: 'Disadvantage' }]}
+          />
         </dd>
       {/if}
       <dt><label for="item-subtype">Subtype</label></dt>
@@ -253,18 +270,23 @@
       </dd>
       <dt><label for="item-rarity">Rarity</label></dt>
       <dd>
-        <select id="item-rarity" bind:value={one.rarity}>
-          {#each RARITIES as choice (choice)}
-            <option value={choice}>{choice}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="item-rarity"
+          label="Rarity"
+          value={String(one.rarity ?? '')}
+          options={RARITIES.map((choice) => ({ value: choice, label: choice }))}
+          onchange={(next) => (one.rarity = next)}
+        />
       </dd>
       <dt><label for="item-attunement">Requires attunement</label></dt>
       <dd>
-        <select id="item-attunement" bind:value={one.attunement}>
-          <option value={false}>No</option>
-          <option value={true}>Yes</option>
-        </select>
+        <Dropdown
+          id="item-attunement"
+          label="Requires attunement"
+          value={String(Boolean(one.attunement))}
+          options={ANSWERS}
+          onchange={(next) => (one.attunement = next === 'true')}
+        />
       </dd>
       {#if one.attunement}
         <dt><label for="item-attuned-by">Attuned by</label></dt>
@@ -274,19 +296,24 @@
       {/if}
       <dt><label for="item-consumable">Consumable</label></dt>
       <dd>
-        <select id="item-consumable" bind:value={one.consumable}>
-          <option value={false}>No</option>
-          <option value={true}>Yes</option>
-        </select>
+        <Dropdown
+          id="item-consumable"
+          label="Consumable"
+          value={String(Boolean(one.consumable))}
+          options={ANSWERS}
+          onchange={(next) => (one.consumable = next === 'true')}
+        />
       </dd>
       {#if one.consumable}
         <dt><label for="item-use-roll">When used</label></dt>
         <dd class="item-dice">
           <input id="item-use-roll" type="text" placeholder="2d4 + 2" aria-label="What it rolls" bind:value={() => held(one).use?.roll ?? '', (value) => put(one, { use: value.trim() ? { roll: value, effect: held(one).use?.effect ?? rules?.items?.uses?.[0]?.id ?? '' } : undefined })} />
           {#if held(one).use}
-            <select aria-label="What the roll does" bind:value={() => held(one).use?.effect ?? '', (value) => put(one, { use: { roll: held(one).use?.roll ?? '', effect: value } })}>
-              {#each rules?.items?.uses ?? [] as choice (choice.id)}<option value={choice.id}>{choice.title}</option>{/each}
-            </select>
+            <Dropdown
+              label="What the roll does"
+              bind:value={() => held(one).use?.effect ?? '', (value) => put(one, { use: { roll: held(one).use?.roll ?? '', effect: value } })}
+              options={(rules?.items?.uses ?? []).map((choice) => ({ value: choice.id, label: choice.title }))}
+            />
           {/if}
         </dd>
       {/if}
@@ -304,11 +331,13 @@
       </dd>
       <dt><label for="item-system">Rules</label></dt>
       <dd>
-        <select id="item-system" bind:value={one.system}>
-          {#each systems as choice (choice.id)}
-            <option value={choice.id}>{choice.title}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="item-system"
+          label="Rules"
+          value={String(one.system ?? '')}
+          options={systems.map((choice) => ({ value: choice.id, label: choice.title }))}
+          onchange={(next) => (one.system = next)}
+        />
       </dd>
     {/snippet}
 

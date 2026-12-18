@@ -92,8 +92,8 @@ visit() {
   goto "$base$1"
   wait_for "$2" "$3" || return 1
   local at
-  at="$(js "location.pathname")"
-  [ "$at" = "$1" ] || { fail "landed on $at"; return 1; }
+  at="$(js "location.pathname + location.search")"
+  [ "$(js "(() => { const want = new URL('$1', location.origin); const held = new URLSearchParams(location.search); return location.pathname === want.pathname && [...want.searchParams].every(([key, value]) => held.get(key) === value) })()")" = "true" ] || { fail "landed on $at"; return 1; }
 }
 
 first_href() { js "document.querySelector('$1')?.getAttribute('href') ?? ''"; }
@@ -147,13 +147,15 @@ for w in 1280 1600; do
   [ "${laid%%:*}" = "wide" ] || fail "the hero, the featured campaign and the regions do not span the hearth's width at $w"
   [ "${laid##*:}" = "stacked" ] || fail "the hero, the featured campaign and the regions do not stack in that order at $w"
   [ "$(js "[...document.querySelectorAll('.hall-grid > .dnd-section[aria-label=\"Friends\"] .dnd-section-divide .dnd-button')].some((e) => e.textContent.trim() === 'Add friend') && document.querySelector('.hall-grid #friend-address') === null")" = "true" ] || fail "the friends region carries no Add friend action in its head, or still an inline field, at $w"
+  folded="$(js "(() => { const list = document.querySelector('.hall-grid > .dnd-section[aria-label=\"Characters\"] .dnd-section-fold > :first-child'); const cards = [...(list?.querySelectorAll('.dnd-card') ?? [])]; if (cards.length === 0) return 'none'; const bottom = list.getBoundingClientRect().bottom; const tops = [...new Set(cards.map((e) => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b); const first = cards.filter((e) => Math.round(e.getBoundingClientRect().top) === tops[0]); return first.every((e) => e.getBoundingClientRect().bottom <= bottom + 1) && (tops.length < 3 || tops[2] >= bottom - 1) ? 'first' : 'more' })()")"
+  [ "$folded" != "more" ] || fail "the characters on the hearth open past their first row at $w"
   over="$(js "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")"
   [ "$over" -le 0 ] || fail "the hearth is ${over}px wider than the viewport at $w"
   wide="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowX === 'auto' || s.overflowX === 'scroll') && e.scrollWidth > e.clientWidth }).length")"
   [ "$wide" = "0" ] || fail "$wide elements inside the hearth scroll sideways at $w"
   inner="$(js "[...document.querySelector('.hall-grid').querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return (s.overflowY === 'auto' || s.overflowY === 'scroll') && e.scrollHeight > e.clientHeight }).length")"
   [ "$inner" = "0" ] || fail "$inner elements inside the hearth scroll within their cell at $w"
-  clipped="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return [...document.querySelectorAll('.hall-grid .dnd-card')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.bottom > scroll.scrollHeight + scroll.getBoundingClientRect().top - scroll.scrollTop + 1 }).length })()")"
+  clipped="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return [...document.querySelectorAll('.hall-grid .dnd-card')].filter((e) => { if (e.closest('.dnd-section-shut')) return false; const r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.bottom > scroll.scrollHeight + scroll.getBoundingClientRect().top - scroll.scrollTop + 1 }).length })()")"
   [ "$clipped" = "0" ] || fail "$clipped cards on the hearth cannot be reached by the page's own scroll at $w"
   tall="$(js "(() => { const scroll = document.querySelector('.dnd-shell-scroll'); return String(Math.ceil(scroll.scrollHeight + scroll.getBoundingClientRect().top)) })()")"
   nim resize "${w}x${tall}" >/dev/null
@@ -182,7 +184,7 @@ nim click 'title="Toggle the chat"' >/dev/null
 if wait_for "document.querySelector('.dnd-shell-chat-open .dnd-sidebar-end textarea') !== null" "the chat panel with its composer"; then
   [ "$(js "document.querySelector('.dnd-sidebar-end #friend-address') === null && ![...document.querySelectorAll('.dnd-sidebar-end [role=tab]')].some((e) => e.textContent.trim().startsWith('Party'))")" = "true" ] || fail "the chat drawer still carries the party"
   nim click 'title="Your roll statistics"' >/dev/null
-  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 7" "the seven roll statistics over the roll history"
+  wait_for "document.querySelectorAll('.dnd-sidebar-end .pane-stats .dnd-stat').length === 10" "the ten roll statistics over the roll history"
   nim click 'title="Your roll statistics"' >/dev/null
   wait_for "document.querySelector('.dnd-sidebar-end .pane-stats') === null" "the roll statistics to fold away"
   nim click 'title="Toggle the menu"' >/dev/null
@@ -515,20 +517,27 @@ if visit /main/create/character "document.querySelector('#character-name') !== n
   check_page bar
   nim fill "css=#character-name" "Walk" >/dev/null
   nim click 'role=button[name="Continue"]' >/dev/null
-  wait_for "location.pathname === '/main/create/character/class'" "the class page"
+  wait_for "new URLSearchParams(location.search).get('step') === 'class'" "the class step"
 fi
 
 catalog="document.querySelector('.dnd-catalog-more') !== null"
-if visit /main/create/character/class "$catalog" "the class catalog"; then
+if visit "/main/create/character?step=class" "$catalog" "the class catalog"; then
   check_page plain
   visit "$(first_href '.dnd-catalog-more')" "document.querySelector('.source-crown') !== null" "the class detail" && check_page plain
-  visit /main/create/character/class "$catalog" "the class catalog"
+  visit "/main/create/character?step=class" "$catalog" "the class catalog"
   nim click "css=.dnd-catalog-row >> first" >/dev/null
+  wait_for "new URLSearchParams(location.search).get('class') !== null" "the chosen class in the address"
+  nim go --reload >/dev/null
+  wait_for "document.querySelector('.dnd-catalog-seat-taken') !== null" "the chosen class after a reload"
   nim click 'role=button[name="Continue as"]' >/dev/null
-  wait_for "location.pathname === '/main/create/character/race'" "the race page"
+  wait_for "new URLSearchParams(location.search).get('step') === 'race'" "the race step"
+  nim go --back >/dev/null
+  wait_for "new URLSearchParams(location.search).get('step') === 'class' && document.querySelector('.dnd-catalog-seat-taken') !== null" "the class step and its choice on back"
+  nim go --forward >/dev/null
+  wait_for "new URLSearchParams(location.search).get('step') === 'race'" "the race step on forward"
 fi
 
-if visit /main/create/character/race "$catalog" "the race catalog"; then
+if visit "/main/create/character?step=race" "$catalog" "the race catalog"; then
   check_page plain
   strays="$(js "(async () => { const { classes } = await (await fetch('/sources/classes/index.json')).json(); const held = new Set(classes); return [...document.querySelectorAll('.dnd-catalog-row .dnd-catalog-name')].map((e) => e.textContent.trim()).filter((name) => held.has(name.toLowerCase().replace(/ /g, '-'))).join(', ') })()")"
   [ -z "$strays" ] || fail "the race catalog offers a class as a race: $strays"
@@ -548,6 +557,13 @@ if wait_for "$lair" "the bestiary narrowed to the SRD"; then
   [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row').length)")" = "$srd" ] || fail "the SRD source does not show the $srd SRD monsters alone"
 fi
 
+if visit "/main/monsters?layout=tree" "$lair && document.querySelector('.lair-roll .dnd-table-row-branch') !== null" "the bestiary as a tree"; then
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-head').length)")" = "1" ] || fail "the tree draws more than one column header"
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row-branch[aria-expanded=\"true\"]').length)")" = "1" ] || fail "the tree does not open on its first group alone"
+  js "document.querySelector('.lair-roll .dnd-table-row-branch[aria-expanded=\"false\"]').click()" >/dev/null
+  [ "$(js "String(document.querySelectorAll('.lair-roll .dnd-table-row-branch[aria-expanded=\"true\"]').length)")" = "2" ] || fail "pressing a folded group does not unfold it"
+fi
+
 if visit /main/monsters/adult-red-dragon "document.querySelector('.dnd-monster') !== null" "the SRD Adult Red Dragon"; then
   check_page plain
   [ "$(js "document.querySelector('.dnd-monster').textContent.includes('+14, reach 10 ft.')")" = "true" ] || fail "Rend does not read its to-hit of +14 from the formulas"
@@ -561,7 +577,10 @@ if visit /main/monsters/new "[...document.querySelectorAll('button')].some((e) =
   check_page plain
 fi
 
-visit /main/user "document.querySelector('.user-crown') !== null" "the profile" && check_page plain
+me="$(sed -n 's/^SAUTH_DEBUG_USER_ID=//p' ../.env)"
+visit "/main/player/$me?tab=settings" "document.querySelector('.user-settings') !== null" "the settings" && check_page plain
+goto "$base/main/user"
+wait_for "location.pathname === '/main/player/$me' && new URLSearchParams(location.search).get('tab') === 'settings'" "the profile address to land on the settings"
 
 if [ "${#failures[@]}" -gt 0 ]; then
   printf '\n%d failed\n' "${#failures[@]}"

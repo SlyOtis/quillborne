@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Character, Vehicle, VehicleCrewman, VehicleFields } from '$lib/api/types'
   import { navigate } from 'sly-svelte-location-router'
+  import { getSlug } from '$lib/navigation'
   import type { Crewman, CrewPerk, Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import CrewPerks from './CrewPerks.svelte'
 
   const {
@@ -81,7 +83,7 @@
 <div class="vcrew">
   <section class="vcrew-part" aria-label="Crew">
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">Crew</h2>
+      <h2 class="vcrew-name" id="crew">Crew</h2>
       <span class="vcrew-note">{vehicle.crew.length} aboard</span>
     </header>
 
@@ -106,11 +108,14 @@
             />
             <div class="vcrew-acts">
                 <Field id="role-{entry.character_id}" label="Role">
-                    <select id="role-{entry.character_id}" value={entry.role} disabled={busy} onchange={(event) => setRole(entry.character_id, event.currentTarget.value)}>
-                      {#each roles as option (option)}
-                        <option value={option}>{option}</option>
-                      {/each}
-                    </select>
+                    <Dropdown
+                      id="role-{entry.character_id}"
+                      label="Role"
+                      value={entry.role}
+                      disabled={busy}
+                      options={roles.map((option) => ({ value: option, label: option }))}
+                      onchange={(next) => setRole(entry.character_id, next)}
+                    />
                 </Field>
                 <Button variant="ghost" size="sm" disabled={busy} onclick={() => unseat(entry.character_id)}>Put ashore</Button>
               </div>
@@ -122,20 +127,25 @@
     {#if free.length > 0}
       <div class="vcrew-bring">
         <Field id="crew-bring" label="Sign on a character">
-          <select id="crew-bring" bind:value={bring} disabled={busy}>
-            <option value="">Choose a sheet</option>
-            {#each free as entry (entry.id)}
-              <option value={entry.id}>{entry.metadata.name}{entry.user_id !== me ? ' (a player’s)' : ''}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="crew-bring"
+            label="Sign on a character"
+            bind:value={bring}
+            disabled={busy}
+            options={[
+              { value: '', label: 'Choose a sheet' },
+              ...free.map((entry) => ({ value: entry.id, label: `${entry.metadata.name}${entry.user_id !== me ? ' (a player’s)' : ''}` }))
+            ]}
+          />
         </Field>
         <Field id="crew-role" label="Role">
-          <select id="crew-role" bind:value={role} disabled={busy}>
-            <option value="">Crew</option>
-            {#each roles as option (option)}
-              <option value={option}>{option}</option>
-            {/each}
-          </select>
+          <Dropdown
+            id="crew-role"
+            label="Role"
+            bind:value={role}
+            disabled={busy}
+            options={[{ value: '', label: 'Crew' }, ...roles.map((option) => ({ value: option, label: option }))]}
+          />
         </Field>
         <Button variant="secondary" size="sm" disabled={busy || !bring} onclick={seat}>Sign on</Button>
       </div>
@@ -144,7 +154,7 @@
 
   <section class="vcrew-part" aria-label={system.crew.perks}>
     <header class="vcrew-divide">
-      <h2 class="vcrew-name">{system.crew.perks}</h2>
+      <h2 class="vcrew-name" id={getSlug(system.crew.perks)}>{system.crew.perks}</h2>
       {#if crewman}<span class="vcrew-note">{crewman.name}</span>{/if}
     </header>
     {#if crewman}

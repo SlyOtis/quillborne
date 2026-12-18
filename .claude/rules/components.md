@@ -56,13 +56,23 @@ One dialog shell, `web/src/components/BaseDialog.svelte`. A full screen stage, t
 
 ## Layout
 
-A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped with `min-*`, `max-*` or `clamp()`. Never a measured pixel size. The row decides how large a glyph control is, and a primitive that takes a size takes one the design system names, `buttons.md`.
+A layout is relative: flexbox or grid, a fraction, a percentage or `fr`, clamped with `min-*`, `max-*` or `clamp()`. Never a measured pixel size. The row decides how large a glyph control is, and a primitive that takes a size takes one the design system names, `buttons.md`. Blocks fill their row so columns end level and no gap is left. A list has no padding around it; a row carries what it needs inside itself, and it rarely needs any. A grouping opens on its first row and keeps the rest behind its fold.
+
+Spacing follows the user's design on the `--space-*` scale of 2, 4, 8, 12, 16, 24 and 32 px. A card or panel pads itself, `--space-4` to `--space-5`, and that is the only inset its content gets. A row, a fold head or a tree row runs the full width of the card it sits in, and its padding is inside it: about `--space-1` across and `--space-1` to `--space-2` down. A fold's body sits flush under its head. A button or an input is about 2.25rem tall with `--space-2` to `--space-3` across. Things inside one item are `--space-1` to `--space-2` apart, items in a list `--space-2` to `--space-3`, and cards in a grid `--space-3` to `--space-4`. A row or fold never carries horizontal padding or margin outside itself, and a wrapper never adds a second inset inside a card.
+
+## Controls
+
+Controls are compact: little vertical padding in a button, an input, a chip, a row or a tab, and no oval with extra side padding around a figure. A list or tree row is its line of text and barely more, about 1.75em tall, its glyphs and icon buttons sized in em to that line; a row never pads itself tall. An icon button is square, its height decides its size, and its glyph fills most of it. A component is never sized through a prop: it takes its size from the height and the em of the place it sits in, clamped by its container, and a larger one is a larger container, never a size value. Tabs are thin, on one border that runs the full width of their panel, and the chosen tab takes a background and an ink change from that border to its top, square, with its padding inside; never a segmented switch or a fat padded pill. No excessive rounding and no background put behind a glyph, an item or a group that the user's design or the Mar components do not draw; where Mar has the component, its size, rounding and fills are the standard. Parts that do different things are different buttons with their own highlight: a row and its fold chevron, a name and its figure. A page's own views sit with their words in the menu, never in an extra bar. Adding a thing is its own dialog, never inputs inline in a list page. Every dropdown is the app's searchable `Dropdown`, never a native `<select>`. A row's actions sit behind a three-dots button that shows on hover and opens a context menu, never standing buttons at its end.
+
+## Hover, frames and motion
+
+Hover and selection follow what they mark: an icon button keeps its one size and takes its round background, never stretched to fill a row or a cell, a mark that is a shape of its own, such as the crest, glows along its outline, and a row highlights as a row. A frame or border sits flush on the component's own edge and is always drawn, never inset behind padding and never only on hover. Nothing in a grid moves on hover; hover is tone or ink. A drawer is a CSS grid whose `grid-template-columns` take a CSS variable that a class flips, the transition on the template, as the frame's drawers do with `--shell-menu` and `--shell-chat`. An expand and collapse is a `max-height` transition on a CSS variable that a class flips, smooth both ways. Never a script that measures heights or widths, a `ResizeObserver`, a JS tween or a Svelte transition for it.
 
 ## Good and bad
 
 - Good: a `Button` that will not fit gets a prop on `Button`, or the fix lands in `Button`. Bad: a `<span>` or a `<div>` around it with flex, padding or a width.
 - Good: a new colour is a token in `:root` and in all five themes. Bad: a hex, an `rgb()` or a branch on `data-theme` in a component.
-- Good: state a reader can return to lives in a query parameter. Bad: a view, a sort or a selection kept only in component state.
+- Good: every tab, search, filter, sort, view and sub navigation of a page lives in the router or the address, as a path segment or a query parameter named for what it holds with a readable value, and every section is reached by its `#` hash. Bad: any of them kept only in component state, or a key that does not say what it holds.
 - Good: a page shows what the api answered. Bad: a component that filters rows by who may see them.
 
 ## Seen before done

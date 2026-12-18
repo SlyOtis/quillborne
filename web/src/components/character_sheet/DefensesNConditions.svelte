@@ -76,7 +76,7 @@
             {#each worn as defence (defence.title + defence.from)}
                 <span class="chip" title="From {defence.from}">
                     <span>{defence.title}</span>
-                    <Glyph name="shield" size="sm" />
+                    <Glyph name="shield" />
                 </span>
             {/each}
             {#if ($info.defences ?? []).length === 0 && worn.length === 0}

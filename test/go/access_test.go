@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
@@ -79,17 +80,20 @@ func TestMain(m *testing.M) {
 	}
 	reachable = db.Instance().Ping() == nil
 	code = m.Run()
+	if broker.Instance() != nil {
+		_ = broker.Instance().Close()
+	}
 	db.Instance().Close()
 }
 
-func requireStack(t *testing.T) {
+func requireStack(t testing.TB) {
 	t.Helper()
 	if !reachable {
 		t.Skip("no local debug database, run just dev-db first")
 	}
 }
 
-func call(t *testing.T, actor uuid.UUID, method, target, body string, params map[string]string, run echo.HandlerFunc) (int, envelope) {
+func call(t testing.TB, actor uuid.UUID, method, target, body string, params map[string]string, run echo.HandlerFunc) (int, envelope) {
 	t.Helper()
 	e := echo.New()
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -110,7 +114,7 @@ func call(t *testing.T, actor uuid.UUID, method, target, body string, params map
 	return rec.Code, answer
 }
 
-func id(t *testing.T, answer envelope) string {
+func id(t testing.TB, answer envelope) string {
 	t.Helper()
 	var one struct {
 		ID string `json:"id"`
@@ -121,7 +125,7 @@ func id(t *testing.T, answer envelope) string {
 	return one.ID
 }
 
-func ensureProfile(t *testing.T, actor uuid.UUID, email string) {
+func ensureProfile(t testing.TB, actor uuid.UUID, email string) {
 	t.Helper()
 	status, _ := call(t, actor, http.MethodGet, "/api/profile", "", nil, handler.GetProfile)
 	if status == http.StatusOK {
@@ -133,7 +137,7 @@ func ensureProfile(t *testing.T, actor uuid.UUID, email string) {
 	}
 }
 
-func postCampaign(t *testing.T) string {
+func postCampaign(t testing.TB) string {
 	t.Helper()
 	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign", `{"name":"Test table `+uuid.NewString()[:8]+`"}`, nil, handler.PostCampaign)
 	if status != http.StatusCreated {
@@ -142,7 +146,7 @@ func postCampaign(t *testing.T) string {
 	return id(t, answer)
 }
 
-func seatPlayer(t *testing.T, campaignID string) {
+func seatPlayer(t testing.TB, campaignID string) {
 	t.Helper()
 	ensureProfile(t, player, "pip@quillborne.local")
 	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/player", `{"email":"pip@quillborne.local"}`, map[string]string{"id": campaignID}, handler.PostCampaignPlayer)
@@ -742,4 +746,40 @@ func TestAPageAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
 		t.Fatalf("the owner does not list their page")
 	}
 	wantAccess(t, "the owner's list", getAccess(t, row), true)
+}
+
+func TestAPinDoesNotOpenAPageTheReaderCannotRead(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/resource", `{"kind":"entries","name":"The hidden vault","owner_id":"`+campaignID+`"}`, nil, handler.PostResource)
+	if status != http.StatusCreated {
+		t.Fatalf("PostResource: %d %+v", status, made.Error)
+	}
+	pageID := id(t, made)
+	params := map[string]string{"id": campaignID}
+	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale"}`, params, handler.PostMap)
+	if status != http.StatusCreated {
+		t.Fatalf("PostMap: %d %+v", status, drawn.Error)
+	}
+	mapID := id(t, drawn)
+	pin := `{"markers":[{"id":"vault","title":"The hidden vault","kind":"note","x":0.5,"y":0.5,"is_visible":true,"min_zoom":1,"max_zoom":8,"record_kind":"entry","record_id":"` + pageID + `"}]}`
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", pin, map[string]string{"id": campaignID, "map_id": mapID}, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("PutMap pin: %d %+v", status, answer.Error)
+	}
+	_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+	row := found(t, seen, mapID)
+	markers, _ := row["markers"].([]any)
+	if len(markers) != 1 {
+		t.Fatalf("a seated player reads the pins %v", row["markers"])
+	}
+	if marker, _ := markers[0].(map[string]any); marker["record_kind"] != "entry" || marker["record_id"] != pageID {
+		t.Fatalf("the pin stands for %v %v, not the page %s", marker["record_kind"], marker["record_id"], pageID)
+	}
+	if status, _ := call(t, player, http.MethodGet, "/", "", map[string]string{"id": pageID}, handler.GetResource); status == http.StatusOK {
+		t.Fatalf("a seated player read a page the dungeon master kept to themself through its pin")
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": pageID}, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not read the page the pin stands for: %d", status)
+	}
 }

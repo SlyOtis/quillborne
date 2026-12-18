@@ -9,6 +9,7 @@
     glyph,
     rarity,
     onclick,
+    action,
     children
   }: {
     /** Lights the chip to mark it as picked. */
@@ -21,19 +22,23 @@
     rarity?: Rarity
     /** Runs when the chip is pressed. */
     onclick?: (event: MouseEvent) => void
+    /** An `IconBtn` set at the end of the chip, filling the chip's height; given, the chip is a mark and the button is what is pressed. */
+    action?: Snippet
     /** The word the chip carries. */
     children?: Snippet
   } = $props()
 </script>
 
-{#if still}
+{#if still || action}
   <span
     class="dnd-chip dnd-chip-still"
+    class:dnd-chip-on={on}
     class:dnd-chip-rarity={Boolean(rarity)}
     style:--chip-ink={rarity ? getRarityInk(rarity) : undefined}
   >
-    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
+    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} /></span>{/if}
     <span class="dnd-chip-word">{@render children?.()}</span>
+    {@render action?.()}
   </span>
 {:else}
   <button
@@ -45,7 +50,7 @@
     aria-pressed={on}
     {onclick}
   >
-    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} size="sm" /></span>{/if}
+    {#if glyph}<span class="dnd-chip-glyph"><Glyph name={glyph} /></span>{/if}
     <span class="dnd-chip-word">{@render children?.()}</span>
   </button>
 {/if}
@@ -110,6 +115,20 @@
 
   .dnd-chip-still:active {
     transform: none;
+  }
+
+  .dnd-chip-still.dnd-chip-on,
+  .dnd-chip-still.dnd-chip-on:hover {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .dnd-chip:has(> :global(.dnd-iconbtn)) {
+    padding-inline-end: var(--space-0);
+  }
+
+  .dnd-chip > :global(.dnd-iconbtn) {
+    block-size: 1lh;
   }
 
   .dnd-chip-rarity,

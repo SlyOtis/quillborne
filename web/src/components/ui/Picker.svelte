@@ -126,7 +126,7 @@
       <span class="dnd-picker-tag" class:dnd-picker-tag-group={tag.tone === 'group'} class:dnd-picker-tag-person={tag.tone === 'person'} class:dnd-picker-tag-thing={tag.tone === 'thing'}>
         <span class="dnd-picker-mark">{tag.word ?? tag.mark}</span>
         {tag.name}
-        <IconBtn title="Remove" tone="ink" {disabled} onclick={() => drop(tag)}><Glyph name="close" size="sm" /></IconBtn>
+        <IconBtn title="Remove" tone="ink" {disabled} onclick={() => drop(tag)}><Glyph name="close" /></IconBtn>
       </span>
     {/each}
     <input
@@ -214,8 +214,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    min-height: 2.5rem;
-    padding: var(--space-1) var(--space-2);
+    min-height: 2.25rem;
+    padding: var(--space-0) var(--space-1);
     border-radius: var(--radius-md);
     background: var(--ground-veil);
     cursor: text;
@@ -235,7 +235,7 @@
     align-items: center;
     gap: var(--space-1);
     --tag-tone: var(--ink-dim);
-    padding: 0 0 0 var(--space-3);
+    padding: 0 var(--space-0) 0 var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--ground-lift);
     font-size: var(--text-xs);
@@ -244,9 +244,7 @@
   }
 
   .dnd-picker-tag > :global(.dnd-iconbtn) {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: var(--space-1);
+    block-size: 1lh;
   }
 
   .dnd-picker-tag-group {
@@ -301,10 +299,10 @@
     padding: var(--space-1);
     list-style: none;
     overflow-y: auto;
-    background: var(--ground-raised);
+    background: var(--ground-deep);
     border: none;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-float);
   }
 
   .dnd-picker-pick {

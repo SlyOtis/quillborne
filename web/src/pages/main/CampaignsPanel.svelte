@@ -6,6 +6,7 @@
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
   import { getCampaignPicture } from '$lib/api';
+  import { getDateText } from '$lib/dates';
 
   let {
     loading = false,
@@ -52,7 +53,7 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="campaign" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="campaign" /></span>
     <span>No chronicle has been opened</span>
   </div>
 {:else}
@@ -61,7 +62,7 @@
       <Card
         title={entry.name}
         image={pictures[entry.id]}
-        sub="Campaign started {new Date(entry.created_at).toLocaleDateString()}"
+        sub="Campaign started {getDateText(entry.created_at)}"
         tone="verdigris"
         members={getMembers(entry)}
         onclick={() => openCampaign(entry.id)}
@@ -75,6 +76,9 @@
 <style>
   .camps-band {
     --camps-seat: calc(var(--space-8) * 4);
+    --section-gap: var(--space-4);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--camps-seat) + var(--space-4)), 1));
+    --section-row: calc(var(--space-8) * 2.75);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--camps-seat), 100%), 1fr));
     gap: var(--space-4);

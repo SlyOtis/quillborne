@@ -32,6 +32,7 @@
   import { untrack, type Snippet } from 'svelte'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
+  import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
     rows,
@@ -44,7 +45,9 @@
     onopen,
     ontoggle,
     onsort,
-    cell
+    cell,
+    acts,
+    onact
   }: {
     /** The rows drawn, each carrying its own kids under it. */
     rows: TreeRow[]
@@ -68,6 +71,10 @@
     onsort?: (sort: TreeSort) => void
     /** Draws the cell of a column after the tree column in place of the row's raw field. */
     cell?: Snippet<[key: string, row: TreeRow]>
+    /** The actions a row offers, kept behind three dots that show at the row's end on hover and focus, and opened by a right click on the row. */
+    acts?: (row: TreeRow) => MenuGroup[]
+    /** Runs with the value of the action picked and its row. */
+    onact?: (value: string, row: TreeRow) => void
   } = $props()
 
   let open = $state(new Set<string>())
@@ -78,9 +85,10 @@
   const sortKey = $derived(manualSort ? sortKeyGiven : ownKey)
   const ascending = $derived(manualSort ? sortDirGiven === 'asc' : ownAsc)
   const template = $derived(
-    columns.length > 0 ? columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1fr)' : 'max-content')).join(' ') : 'minmax(0, 1fr)'
+    (columns.length > 0 ? columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1fr)' : 'max-content')).join(' ') : 'minmax(0, 1fr)') + (acts ? ' max-content' : '')
   )
   const shown = $derived(order(wanted ? flatten(rows) : rows))
+  const flat = $derived(shown.every((row) => (row.kids ?? []).length === 0))
 
   $effect(() => {
     const trail = trailOf(rows, on)
@@ -120,6 +128,21 @@
     return [...branches, ...leaves]
   }
 
+  function getReach(held: TreeRow[]): number {
+    return held.reduce((sum, row) => sum + 1 + (open.has(row.id) ? getReach(row.kids ?? []) : 0), 0)
+  }
+
+  function holdActs(node: HTMLElement) {
+    const open = (event: MouseEvent) => {
+      const more = node.querySelector<HTMLButtonElement>('.dnd-tree-more button')
+      if (!more) return
+      event.preventDefault()
+      more.click()
+    }
+    node.addEventListener('contextmenu', open)
+    return () => node.removeEventListener('contextmenu', open)
+  }
+
   function toggle(id: string) {
     const next = new Set(open)
     if (next.has(id)) next.delete(id)
@@ -155,24 +178,26 @@
   {@const expanded = expandable && open.has(row.id)}
 
   <li class="dnd-tree-twig">
-    <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined}>
+    <div class="dnd-tree-row" class:dnd-tree-row-on={row.id === on} role="row" aria-current={row.id === on ? 'page' : undefined} {@attach acts ? holdActs : undefined}>
       <div class="dnd-tree-node" role="cell">
         {#each guides as _, level (level)}
           <span class="dnd-tree-guide"></span>
         {/each}
-        <span class="dnd-tree-toggle">
-          {#if expandable}
-            <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
-              <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
-                <Glyph name="chevrondown" size="sm" />
-              </IconBtn>
-            </span>
-          {:else}
-            <span class="dnd-tree-spacer"></span>
-          {/if}
-        </span>
+        {#if depth > 0 || !flat}
+          <span class="dnd-tree-toggle">
+            {#if expandable}
+              <span class="dnd-tree-chevron" class:dnd-tree-chevron-closed={!expanded}>
+                <IconBtn title={expanded ? `Fold ${row.title}` : `Unfold ${row.title}`} expanded={expanded} onclick={() => toggle(row.id)}>
+                  <Glyph name="chevrondown" />
+                </IconBtn>
+              </span>
+            {:else}
+              <span class="dnd-tree-spacer"></span>
+            {/if}
+          </span>
+        {/if}
         <button type="button" class="dnd-tree-stem" class:dnd-tree-stem-struck={row.struck} onclick={() => press(row, expandable)}>
-          <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} size="sm" /></span>
+          <span class="dnd-tree-glyph"><Glyph name={glyphOf(row, expandable, expanded)} /></span>
           <span class="dnd-tree-text">{row.title}</span>
           {#if row.mark}<span class="dnd-tree-meta">{row.mark}</span>{/if}
         </button>
@@ -182,10 +207,18 @@
           {#if cell}{@render cell(column.key, row)}{:else}{valueOf(row, column.key)}{/if}
         </div>
       {/each}
+      {#if acts}
+        {@const groups = acts(row)}
+        <div class="dnd-tree-more" role="cell">
+          {#if groups.length > 0}
+            <Menu label="Actions for {row.title}" glyph="morevert" {groups} onpick={(value) => onact?.(value, row)} />
+          {/if}
+        </div>
+      {/if}
     </div>
 
     {#if expandable}
-      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded}>
+      <div class="dnd-tree-fold" class:dnd-tree-fold-open={expanded} inert={!expanded} style:--tree-reach={getReach(kids)}>
         <ul class="dnd-tree-nest">
           {#each kids as kid, at (kid.id)}
             {@render limb(kid, depth + 1, [...guides, at < kids.length - 1])}
@@ -211,7 +244,7 @@
           >
             <span class="dnd-tree-th-label">{column.label}</span>
             <span class="dnd-tree-th-sort" aria-hidden="true">
-              <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} size="sm" />
+              <Glyph name={sortKey === column.key && !ascending ? 'chevrondown' : 'chevronup'} />
             </span>
           </button>
         {:else}
@@ -229,7 +262,8 @@
 
 <style>
   .dnd-tree {
-    --tree-row: 1.875rem;
+    --tree-row: 1.75em;
+    --tree-pad: var(--space-2);
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
@@ -332,7 +366,7 @@
 
   .dnd-tree-guide {
     flex: none;
-    width: var(--tree-step);
+    width: calc(var(--tree-step) + var(--tree-pad));
   }
 
   .dnd-tree-toggle {
@@ -341,25 +375,22 @@
     align-items: center;
     justify-content: center;
     width: var(--tree-step);
-    margin-inline-end: var(--space-0);
   }
 
   .dnd-tree-chevron {
     display: flex;
-    align-self: stretch;
+    align-items: center;
+    justify-content: center;
     inline-size: 100%;
-    font-size: 0.8em;
   }
 
   .dnd-tree-chevron :global(svg) {
     transition: transform var(--speed) var(--ease);
   }
 
-  .dnd-tree-chevron > :global(.dnd-iconbtn) {
-    inline-size: 100%;
-    block-size: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
+  .dnd-tree-chevron > :global(.dnd-iconbtn),
+  .dnd-tree-more :global(.dnd-iconbtn) {
+    --icon-tone: var(--ink-faint);
   }
 
   .dnd-tree-chevron-closed :global(svg) {
@@ -374,16 +405,17 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-2) 0 var(--tree-pad);
     border: none;
     border-radius: var(--radius-sm);
     background: none;
     font-family: var(--font-body);
     font-size: inherit;
     text-align: start;
-    color: var(--ink-dim);
+    font-weight: 600;
+    color: var(--ink);
     cursor: pointer;
     transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
   }
@@ -391,7 +423,16 @@
   .dnd-tree-glyph {
     display: flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--tree-step);
     color: var(--ink-faint);
+    transition: color var(--speed) var(--ease);
+  }
+
+  .dnd-tree-glyph :global(svg) {
+    width: 0.875em;
+    height: 0.875em;
   }
 
   .dnd-tree-text {
@@ -402,9 +443,13 @@
     white-space: nowrap;
   }
 
+  .dnd-tree-stem:hover,
+  .dnd-tree-stem:hover .dnd-tree-glyph {
+    color: var(--metal-bright);
+  }
+
   .dnd-tree-stem:hover {
     background: var(--ground-veil);
-    color: var(--ink);
   }
 
   .dnd-tree-row-on .dnd-tree-stem,
@@ -415,10 +460,6 @@
 
   .dnd-tree-row-on .dnd-tree-glyph {
     color: var(--metal-bright);
-  }
-
-  .dnd-tree-row-on .dnd-tree-text {
-    font-weight: 600;
   }
 
   .dnd-tree-stem:focus-visible {
@@ -443,6 +484,23 @@
     opacity: 0.5;
   }
 
+  .dnd-tree-more {
+    --more-open: 0;
+    display: flex;
+    align-items: center;
+    max-width: calc(var(--more-open) * 1.5em);
+    margin-inline-start: calc(var(--space-3) * (var(--more-open) - 1));
+    overflow: hidden;
+    opacity: var(--more-open);
+    transition: max-width var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease);
+  }
+
+  .dnd-tree-row:hover .dnd-tree-more,
+  .dnd-tree-row:focus-within .dnd-tree-more,
+  .dnd-tree-more:has(:global([aria-expanded='true'])) {
+    --more-open: 1;
+  }
+
   .dnd-tree-cell {
     min-width: 0;
     overflow: hidden;
@@ -453,25 +511,15 @@
     color: var(--ink-dim);
   }
 
-  .dnd-tree-cell > :global(.dnd-iconbtn) {
-    inline-size: var(--tree-row);
-    block-size: var(--tree-row);
-    padding: var(--space-1);
-  }
-
   .dnd-tree-fold {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.22s var(--ease);
+    --fold-open: 0;
+    max-height: calc(var(--fold-open) * var(--tree-reach, 1) * var(--tree-row));
+    overflow: hidden;
+    transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dnd-tree-fold-open {
-    grid-template-rows: 1fr;
-  }
-
-  .dnd-tree-nest {
-    min-height: 0;
-    overflow: hidden;
+    --fold-open: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {

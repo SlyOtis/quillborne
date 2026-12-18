@@ -4,9 +4,10 @@
   import { getCampaigns, getCharacters, getProfiles } from '$lib/api'
   import type { Profile } from '$lib/api/types'
 import { user, userProfile } from '$lib/stores/auth.store'
-import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
+import { campaignPresence, currentCampaignId, getCampaignPresence, userCampaigns } from '$lib/stores/campaign.store'
 import { currentCharacterId, userCharacters } from '$lib/stores/character.store'
   import { anyDialogOpen, uiStore, menuOpen, menuView, chatOpen, shell, isSearchDialogOpen } from '$lib/stores/ui.store'
+  import { getRouteCrumbs } from '$lib/navigation'
   import { getClock, playNext, playPrev, playing, progress, seekSong, toggleSong, track } from '$lib/music'
   import Crest from '$components/ui/Crest.svelte'
   import Sigil from '$components/ui/Sigil.svelte'
@@ -43,15 +44,24 @@ import Toast from '$components/ui/Toast.svelte'
   const campaign = $derived($userCampaigns.find((one) => one.id === ($currentCampaignId ?? character?.owner_id)) ?? $userCampaigns[0] ?? null)
   const onSheet = $derived(Boolean(character) && $resolvedRoute.path === `/main/character/${character?.id}`)
   const atHome = $derived($resolvedRoute.path === '/main')
+  const trail = $derived([
+    ...getRouteCrumbs($resolvedRoute.path, $userCampaigns).map((one) => ({ key: `route:${one.id}:${one.title}`, title: one.title, go: one.id ? () => navigate(one.id) : undefined })),
+    ...($shell.crumbs ?? [])
+      .filter((one) => one.title.trim())
+      .map((one) => ({ key: `page:${one.id}:${one.title}`, title: one.title, go: $shell.oncrumb ? () => $shell.oncrumb?.(one.id) : undefined }))
+  ])
   const searchKey = navigator.userAgent.includes('Mac') ? 'Cmd K' : 'Ctrl K'
   const seats = $derived(campaign ? [campaign.dm_id, ...campaign.player_ids.filter((id) => id !== campaign.dm_id)] : [])
   let profiles = $state<Record<string, Profile>>({})
+  const campaignId = $derived(campaign?.id)
+  const online = $derived(campaignId ? $campaignPresence[campaignId] : undefined)
   const members = $derived<PresenceUser[]>(
     seats.map((id) => ({
       id,
       name: profiles[id]?.display_name || profiles[id]?.email || 'A player',
       image: profiles[id]?.photo_url || undefined,
-      self: id === $user?.user_id
+      self: id === $user?.user_id,
+      online: online ? online.includes(id) : undefined
     }))
   )
   let canBack = $state(true)
@@ -60,7 +70,7 @@ import Toast from '$components/ui/Toast.svelte'
   let stackEl = $state<HTMLElement | null>(null)
   let shellEl = $state<HTMLElement | null>(null)
   let dropLeft = $state(0)
-  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title]'
+  const TIPPED = '.dnd-sigil[title], .dnd-shell-handle[title], .dnd-shell-chip[title], .dnd-shell-crumb[title], .dnd-iconbtn[title], .dnd-button[title], .vitals-cell[title], .dnd-pagetab-item[title]'
   let tipEl = $state<HTMLElement | null>(null)
   let tipFor: Element | null = null
   let tipText = $state('')
@@ -73,6 +83,11 @@ import Toast from '$components/ui/Toast.svelte'
     $resolvedRoute.path
     toolsOpen = false
     hideTip()
+  })
+
+  $effect(() => {
+    if (!campaignId) return
+    return getCampaignPresence(campaignId)
   })
 
   $effect(() => {
@@ -129,16 +144,37 @@ import Toast from '$components/ui/Toast.svelte'
     void tick().then(() => scroller?.scrollTo({ top: 0 }))
   })
 
+  let watch: MutationObserver | null = null
+
+  function land(found: HTMLElement) {
+    requestAnimationFrame(() => found.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
   function reach() {
-    const mark = location.hash.slice(1)
-    if (!mark) return
-    requestAnimationFrame(() => {
-      document.getElementById(mark)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    watch?.disconnect()
+    watch = null
+    const mark = decodeURIComponent(location.hash.slice(1))
+    const box = scroller
+    if (!mark || !box) return
+    const found = document.getElementById(mark)
+    if (found) {
+      land(found)
+      return
+    }
+    const held = new MutationObserver(() => {
+      const late = document.getElementById(mark)
+      if (!late) return
+      held.disconnect()
+      land(late)
     })
+    held.observe(box, { childList: true, subtree: true })
+    watch = held
   }
 
   $effect(() => {
+    $resolvedRoute
     reach()
+    return () => watch?.disconnect()
   })
 
   function press(event: PointerEvent) {
@@ -220,20 +256,37 @@ import Toast from '$components/ui/Toast.svelte'
   <header class="dnd-shell-bar">
     <span class="dnd-shell-handle dnd-shell-handle-start">
       {#if $shell.drawers}
-        <Sigil title="Toggle the menu" size="sm" active={$menuOpen} onclick={uiStore.toggleMenu}>
-          <Glyph name="menu" size="sm" />
+        <Sigil title="Toggle the menu" active={$menuOpen} onclick={uiStore.toggleMenu}>
+          <Glyph name="menu" />
         </Sigil>
       {/if}
       <button type="button" class="dnd-shell-handle dnd-shell-crest" class:dnd-shell-crest-on={atHome} title="Home" aria-current={atHome ? 'page' : undefined} onclick={() => navigate('/main')}>
         <Crest />
       </button>
-      <Sigil title="Back" size="sm" disabled={!canBack} onclick={() => history.back()}>
-        <Glyph name="back" size="sm" />
+      <Sigil title="Back" disabled={!canBack} onclick={() => history.back()}>
+        <Glyph name="back" />
       </Sigil>
-      <Sigil title="Forward" size="sm" disabled={!canForward} onclick={() => history.forward()}>
-        <Glyph name="forward" size="sm" />
+      <Sigil title="Forward" disabled={!canForward} onclick={() => history.forward()}>
+        <Glyph name="forward" />
       </Sigil>
     </span>
+
+    {#if $shell.title}
+      <nav class="dnd-shell-trail" aria-label="Where you are">
+        {#each trail as step (step.key)}
+          {#if step.go}
+            <button type="button" class="dnd-shell-crumb" title={step.title} onclick={step.go}>{step.title}</button>
+          {:else}
+            <span class="dnd-shell-crumb">{step.title}</span>
+          {/if}
+          <span class="dnd-shell-crumb-mark" aria-hidden="true">/</span>
+        {/each}
+        <span class="dnd-shell-crumb dnd-shell-crumb-here" aria-current="page">{$shell.title}</span>
+        {#if $shell.onshare}
+          <IconBtn title="Share" onclick={() => $shell.onshare?.()}><Glyph name="share" /></IconBtn>
+        {/if}
+      </nav>
+    {/if}
 
     {#if $shell.nav}
       <nav class="dnd-shell-nav" aria-label="Page">{@render $shell.nav()}</nav>
@@ -253,7 +306,7 @@ import Toast from '$components/ui/Toast.svelte'
           {:else if character}
             <span class="dnd-shell-chip-initial">{character.metadata.name.charAt(0).toUpperCase()}</span>
           {:else}
-            <span class="dnd-shell-chip-initial"><Glyph name="character" size="sm" /></span>
+            <span class="dnd-shell-chip-initial"><Glyph name="character" /></span>
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
@@ -266,7 +319,7 @@ import Toast from '$components/ui/Toast.svelte'
           {#if campaign}
             <span class="dnd-shell-chip-initial">{campaign.name.charAt(0).toUpperCase()}</span>
           {:else}
-            <span class="dnd-shell-chip-initial"><Glyph name="campaign" size="sm" /></span>
+            <span class="dnd-shell-chip-initial"><Glyph name="campaign" /></span>
           {/if}
         </span>
         <span class="dnd-shell-chip-lines">
@@ -278,15 +331,15 @@ import Toast from '$components/ui/Toast.svelte'
     </span>
 
     <span class="dnd-shell-handle">
-      <Sigil title="Search {searchKey}" size="sm" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
-        <Glyph name="search" size="sm" />
+      <Sigil title="Search {searchKey}" active={$isSearchDialogOpen} onclick={uiStore.toggleSearchDialog}>
+        <Glyph name="search" />
       </Sigil>
     </span>
 
     {#if $shell.drawers}
       <span class="dnd-shell-handle">
-        <Sigil title="Toggle the chat" size="sm" active={$chatOpen} onclick={uiStore.toggleChat}>
-          <Glyph name="chat" size="sm" />
+        <Sigil title="Toggle the chat" active={$chatOpen} onclick={uiStore.toggleChat}>
+          <Glyph name="chat" />
         </Sigil>
       </span>
     {/if}
@@ -311,13 +364,13 @@ import Toast from '$components/ui/Toast.svelte'
     <div class="dnd-shell-player" aria-label="Now playing">
       <span class="dnd-shell-player-acts">
         <IconBtn title="Previous" onclick={() => void playPrev()}>
-          <Glyph name="prev" size="sm" />
+          <Glyph name="prev" />
         </IconBtn>
         <IconBtn title={$playing ? 'Pause' : 'Play'} tone="ember" onclick={toggleSong}>
-          <Glyph name={$playing ? 'pause' : 'play'} size="sm" />
+          <Glyph name={$playing ? 'pause' : 'play'} />
         </IconBtn>
         <IconBtn title="Next" onclick={() => void playNext()}>
-          <Glyph name="next" size="sm" />
+          <Glyph name="next" />
         </IconBtn>
       </span>
       <span class="dnd-shell-player-lines">
@@ -337,7 +390,7 @@ import Toast from '$components/ui/Toast.svelte'
       {#if $shell.drawers}
         <span class="dnd-shell-player-acts">
           <IconBtn title="Open the playlist" active={$menuOpen && $menuView === 'music'} onclick={uiStore.openMusic}>
-            <Glyph name="music" size="sm" />
+            <Glyph name="music" />
           </IconBtn>
         </span>
       {/if}
@@ -385,7 +438,7 @@ import Toast from '$components/ui/Toast.svelte'
       'topbar topbar topbar'
       'menu content chat';
     overflow: hidden;
-    transition: grid-template-columns 250ms var(--ease);
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     background: var(--ground);
     --shell-menu: 0rem;
     --shell-chat: 0rem;
@@ -407,8 +460,12 @@ import Toast from '$components/ui/Toast.svelte'
     gap: var(--space-3);
     height: var(--size-bar);
     padding: 0 var(--space-4);
-    background: var(--ground);
+    background: var(--ground-raised);
     z-index: 20;
+  }
+
+  .dnd-shell-bar > :global(.dnd-presence) :global(.dnd-presence-item) {
+    --presence-ring: var(--ground-raised);
   }
 
   .dnd-shell-handle {
@@ -430,6 +487,11 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-handle-start > :global(.dnd-sigil),
   .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil) {
     background: none;
+  }
+
+  .dnd-shell-handle-start > :global(.dnd-sigil:hover:not(:disabled)),
+  .dnd-shell-bar > .dnd-shell-handle > :global(.dnd-sigil:hover:not(:disabled)) {
+    background: var(--ground-veil);
   }
 
   .dnd-shell-handle-start > :global(.dnd-sigil:not(.dnd-sigil-active)),
@@ -542,9 +604,9 @@ import Toast from '$components/ui/Toast.svelte'
     gap: var(--space-1);
     min-inline-size: calc(var(--space-8) * 3);
     padding: var(--space-2);
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-float);
   }
 
   @keyframes drop-roll {
@@ -559,6 +621,63 @@ import Toast from '$components/ui/Toast.svelte'
     align-items: center;
     gap: var(--space-3);
     padding-block: var(--space-1);
+  }
+
+  .dnd-shell-trail {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow: hidden;
+    padding-inline-start: var(--space-2);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .dnd-shell-crumb {
+    flex: 0 1000 auto;
+    min-width: 1.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    color: var(--ink-faint);
+  }
+
+  .dnd-shell-crumb:first-child,
+  .dnd-shell-crumb-here {
+    flex-shrink: 1;
+    min-width: 3em;
+  }
+
+  button.dnd-shell-crumb {
+    cursor: pointer;
+    color: var(--ink-dim);
+    transition: color var(--speed) var(--ease);
+  }
+
+  button.dnd-shell-crumb:hover {
+    color: var(--metal-bright);
+  }
+
+  button.dnd-shell-crumb:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-shell-crumb-here {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .dnd-shell-crumb-mark {
+    flex: none;
+    color: var(--ink-faint);
   }
 
   .dnd-shell-nav {
@@ -605,11 +724,15 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell-stack > .dnd-shell-chip:last-child {
     z-index: 1;
+    filter: drop-shadow(calc(var(--space-1) * -1) 0 var(--space-2) var(--shade));
   }
 
   .dnd-shell-chip {
     --chip-tail: 0.9em;
-    --chip-plate: var(--ground-raised);
+    --chip-plate: var(--ground-lift);
+    --chip-face: calc(var(--size-face) + var(--space-2));
+    --chip-line: color-mix(in srgb, var(--metal) 45%, transparent);
+    --chip-cut: polygon(0 0, 100% 0, calc(100% - var(--chip-tail)) 50%, 100% 100%, 0 100%);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -617,7 +740,7 @@ import Toast from '$components/ui/Toast.svelte'
     align-items: center;
     gap: var(--space-2);
     max-width: var(--size-chip-max);
-    padding: var(--space-1) calc(var(--chip-tail) + var(--space-3)) var(--space-1) 0;
+    padding: 0 calc(var(--chip-tail) + var(--space-3)) 0 0;
     border: none;
     background: none;
     color: inherit;
@@ -629,16 +752,38 @@ import Toast from '$components/ui/Toast.svelte'
   .dnd-shell-chip::before {
     content: '';
     position: absolute;
-    inset: 0 0 0 calc(var(--size-face) / 2);
+    inset: 0 0 0 calc(var(--chip-face) / 2);
     z-index: -1;
     background: var(--chip-plate);
-    clip-path: polygon(0 0, 100% 0, calc(100% - var(--chip-tail)) 50%, 100% 100%, 0 100%);
+    clip-path: var(--chip-cut);
     transition: background-color var(--speed) var(--ease);
     pointer-events: none;
   }
 
+  .dnd-shell-chip::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 calc(var(--chip-face) / 2);
+    z-index: -1;
+    background: var(--chip-line);
+    clip-path: var(--chip-cut);
+    -webkit-mask:
+      var(--frame-notch) right center / var(--chip-tail) 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left top / 100% var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left bottom / 100% var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
+    mask:
+      var(--frame-notch) right center / var(--chip-tail) 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left top / 100% var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left bottom / 100% var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 top calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat,
+      linear-gradient(90deg, transparent, var(--ink) calc(var(--chip-face) / 2 + var(--space-2)) 70%, transparent) left 0 bottom calc(var(--border-hair) * 3) / calc(100% - var(--chip-tail)) var(--border-hair) no-repeat;
+    pointer-events: none;
+  }
+
   .dnd-shell-chip:hover {
-    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--ink) 9%, var(--ground-lift));
   }
 
   .dnd-shell-chip:active {
@@ -646,7 +791,7 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip[aria-expanded='true'] {
-    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-raised));
+    --chip-plate: color-mix(in srgb, var(--metal) 13%, var(--ground-lift));
   }
 
   .dnd-shell-chip:focus-visible {
@@ -656,15 +801,27 @@ import Toast from '$components/ui/Toast.svelte'
   }
 
   .dnd-shell-chip-face {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--size-face);
-    height: var(--size-face);
+    width: var(--chip-face);
+    height: var(--chip-face);
     overflow: hidden;
     border-radius: var(--radius-pill);
     background: var(--ground-lift);
+  }
+
+  .dnd-shell-chip-face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--border-hair) solid var(--chip-line);
+    border-radius: inherit;
+    outline: var(--border-hair) solid color-mix(in srgb, var(--metal) 22%, transparent);
+    outline-offset: calc(var(--border-hair) * -4);
+    pointer-events: none;
   }
 
   .dnd-shell-chip-face :global(img) {
@@ -792,6 +949,10 @@ import Toast from '$components/ui/Toast.svelte'
     .dnd-shell-drop {
       animation: none;
     }
+
+    .dnd-shell {
+      transition: none;
+    }
   }
 
   .dnd-shell-scroll-flush {
@@ -811,12 +972,14 @@ import Toast from '$components/ui/Toast.svelte'
 
   .dnd-shell > :global(.dnd-sidebar-start) {
     grid-area: menu;
-    border-start-end-radius: var(--radius-xl);
   }
 
   .dnd-shell > :global(.dnd-sidebar-end) {
     grid-area: chat;
-    border-start-start-radius: var(--radius-xl);
+  }
+
+  .dnd-shell > :global(.dnd-sidebar) {
+    border-block-start: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-shell-tip {
@@ -827,8 +990,8 @@ import Toast from '$components/ui/Toast.svelte'
     padding: var(--space-1) var(--space-2);
     border: none;
     border-radius: var(--radius-sm);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-md);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-float);
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: 500;
@@ -851,7 +1014,7 @@ import Toast from '$components/ui/Toast.svelte'
     }
 
     .dnd-shell-chip {
-      padding: var(--space-1) calc(var(--chip-tail) + var(--space-1)) var(--space-1) 0;
+      padding: 0 calc(var(--chip-tail) + var(--space-1)) 0 0;
     }
   }
 
@@ -885,6 +1048,7 @@ import Toast from '$components/ui/Toast.svelte'
       inset-block: var(--size-bar) 0;
       z-index: 20;
       box-shadow: var(--shadow-lg);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .dnd-shell > :global(.dnd-sidebar-start) {
@@ -899,6 +1063,20 @@ import Toast from '$components/ui/Toast.svelte'
 
     .dnd-shell > :global(.dnd-sidebar:not(.dnd-sidebar-open)) {
       box-shadow: none;
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-start:not(.dnd-sidebar-open)) {
+      transform: translateX(-100%);
+    }
+
+    .dnd-shell > :global(.dnd-sidebar-end:not(.dnd-sidebar-open)) {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .dnd-shell-trail {
+      display: none;
     }
   }
 
@@ -922,13 +1100,18 @@ import Toast from '$components/ui/Toast.svelte'
       background: none;
     }
 
-    .dnd-shell-chip::before {
+    .dnd-shell-chip::before,
+    .dnd-shell-chip::after {
       display: none;
     }
 
     .dnd-shell-stack > .dnd-shell-chip-round {
       margin-inline-end: 0;
       padding-inline-end: 0;
+    }
+
+    .dnd-shell-stack > .dnd-shell-chip:last-child {
+      filter: none;
     }
 
     .dnd-shell-chip-face {

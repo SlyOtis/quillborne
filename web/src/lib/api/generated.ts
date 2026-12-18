@@ -27,6 +27,7 @@ export interface Profile {
   user_id: string;
   email: string;
   display_name: string;
+  description: string;
   photo_url: string;
   preferences: any;
   friends: string[];

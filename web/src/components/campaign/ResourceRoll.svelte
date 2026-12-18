@@ -3,6 +3,7 @@
   import type { Campaign, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { getSlug, putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { user } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
@@ -73,12 +74,11 @@
   let groups = $state<Resource[]>([])
   let loading = $state(true)
   let error = $state<string | null>(null)
-  let hunt = $state('')
+  const hunt = $derived($query.get('q') ?? '')
 
   const canArrange = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
 
-  let picked = $state<string[]>([])
-  let took = $state('')
+  const picked = $derived(($query.get('tags') ?? '').split(',').filter(Boolean))
 
   let arranging = $state(false)
   let naming = $state(false)
@@ -92,12 +92,9 @@
   let peeked = $state<Resource | null>(null)
   const opening = $derived(peeked ? (open ? open(peeked) : `${under}/${peeked.id}`) : null)
 
-  $effect(() => {
-    const asked = new URLSearchParams($resolvedRoute.search).get('tag') ?? ''
-    if (asked === took) return
-    took = asked
-    picked = asked ? [asked] : []
-  })
+  function putTags(next: string[]) {
+    putQuery({ tags: next.join(',') || null })
+  }
 
   const allTags = $derived([...new Set(rows.flatMap((row) => row.tags))].sort())
 
@@ -273,30 +270,29 @@
     <PageHead
       title={shape.many}
       count="{shown.length} of {rows.length}{groups.length > 0 ? `, in ${groups.length} groups` : ''}"
-      crumbs={[{ id: '', title: campaign ? campaign.name : load ? 'All you reach' : 'Your own' }]}
       {tools}
     >
       {#snippet actions()}
         {#if arranging}
           <IconBtn title="New group" disabled={busy} onclick={() => (naming = true)}>
-            <Glyph name="group" size="md" />
+            <Glyph name="group" />
           </IconBtn>
           <IconBtn title="Done arranging" tone="verdigris" active onclick={() => (arranging = false)}>
-            <Glyph name="save" size="md" />
+            <Glyph name="save" />
           </IconBtn>
         {:else}
           <IconBtn title="Add {shape.word}" onclick={() => navigate(`${under}/create`)}>
-            <Glyph name="add" size="md" />
+            <Glyph name="add" />
           </IconBtn>
           {#if canArrange}
             <IconBtn title="Arrange into groups" onclick={() => (arranging = true)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
           {/if}
         {/if}
       {/snippet}
       {#snippet center()}
-        <SearchInput bind:value={hunt} bind:tags={picked} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
+        <SearchInput value={hunt} tags={picked} onsearch={(next) => putQuery({ q: next || null })} ontags={putTags} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
       {/snippet}
     </PageHead>
   {/snippet}
@@ -310,7 +306,7 @@
       {#if allTags.length > 0}
         <div class="roll-chips" role="group" aria-label="Filter by tag">
           {#each allTags as tag (tag)}
-            <Chip on={picked.includes(tag)} onclick={() => (picked = picked.includes(tag) ? picked.filter((one) => one !== tag) : [...picked, tag])}>#{tag}</Chip>
+            <Chip on={picked.includes(tag)} onclick={() => putTags(picked.includes(tag) ? picked.filter((one) => one !== tag) : [...picked, tag])}>#{tag}</Chip>
           {/each}
         </div>
       {/if}
@@ -346,11 +342,11 @@
           <span class="roll-peek-run"></span>
           {#if opening}
             <IconBtn title="Open" onclick={() => opening && navigate(opening)}>
-              <Glyph name="forward" size="sm" />
+              <Glyph name="forward" />
             </IconBtn>
           {/if}
           <IconBtn title="Close" onclick={() => (peeked = null)}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         </header>
 
@@ -401,21 +397,21 @@
                   }}
                 />
               {:else}
-                <h2 class="roll-group-title">{limb.group.title}</h2>
+                <h2 class="roll-group-title" id={getSlug(limb.group.title)}>{limb.group.title}</h2>
               {/if}
               <span class="roll-group-count">{limb.kids.length}</span>
               <span class="roll-group-run"></span>
 
               {#if arranging}
                 <IconBtn title="Rename the group" disabled={busy} onclick={() => (renaming = limb.group.id)}>
-                  <Glyph name="edit" size="sm" />
+                  <Glyph name="edit" />
                 </IconBtn>
                 <IconBtn title="Dissolve the group" tone="ember" disabled={busy} onclick={() => dropGroup(limb.group)}>
-                  <Glyph name="remove" size="sm" />
+                  <Glyph name="remove" />
                 </IconBtn>
               {/if}
               <IconBtn title={open ? `Fold ${limb.group.title}` : `Unfold ${limb.group.title}`} expanded={open} onclick={() => (shut = { ...shut, [limb.group.id]: open })}>
-                <Glyph name={open ? 'fold' : 'unfold'} size="sm" />
+                <Glyph name={open ? 'fold' : 'unfold'} />
               </IconBtn>
             </header>
 
@@ -442,7 +438,7 @@
         >
           {#if limbs.length > 0 && loose.length > 0}
             <header class="roll-group-band">
-              <h2 class="roll-group-title">Ungrouped</h2>
+              <h2 class="roll-group-title" id="ungrouped">Ungrouped</h2>
               <span class="roll-group-count">{loose.length}</span>
               <span class="roll-group-run"></span>
             </header>

@@ -5,10 +5,11 @@
   import type {RulesState} from "$lib/rules/store";
   import type {CharacterSpell, Damage, SpellcastingClass} from "$lib/character.types";
   import {getAppliedItems, getChargesLeft} from "$lib/rules/sheet";
+  import {putQuery, query} from "$lib/navigation";
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {counted, deleteSpell, getCastingLines, getFeatLeft, getSpellCasting, getStatisticLines, getUseLine, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -41,8 +42,8 @@
     {id: 'longer', title: 'Longer'}
   ]
 
-  let level = $state('')
-  let kind = $state('')
+  const level = $derived($query.get('spellLevel') ?? '')
+  const kind = $derived($query.get('spellKind') ?? '')
   let opened = $state<Record<string, boolean>>({})
 
   const isKind = (spell: CharacterSpell, id: string) =>
@@ -51,7 +52,7 @@
         : id === 'save' ? Boolean(spell.save)
           : id === 'healing' ? Boolean(spell.healing?.length)
             : id === 'concentration' ? Boolean(spell.concentration)
-              : id === 'ritual' ? Boolean(rows.get(spell.spell_id ?? '')?.is_ritual)
+              : id === 'ritual' ? isRitual(spell)
                 : getCastingKind(rows.get(spell.spell_id ?? '')?.casting_time ?? '') === id
 
   type Draft = {
@@ -72,6 +73,9 @@
     healing: Damage
     higherLevel: Damage
     feature: string
+    ritual: boolean
+    affects: string
+    environment: string
   }
 
   const blankDamage = (): Damage => ({amount: 0, dice: 6, type: '', bonus: 0})
@@ -93,9 +97,17 @@
     lasts: false,
     healing: blankDamage(),
     higherLevel: blankDamage(),
-    feature: ''
+    feature: '',
+    ritual: false,
+    affects: '',
+    environment: ''
   })
 
+  const RESOLVES = [
+    {value: 'none', label: 'Nothing'},
+    {value: 'attack', label: 'Spell attack'},
+    {value: 'save', label: 'Saving throw'}
+  ]
   let draft = $state<Draft | null>(null)
   let slotsOpen = $state(false)
   let classesOpen = $state(false)
@@ -167,8 +179,8 @@
   const renderDamage = (damage: Damage) =>
     `${damage.amount}d${damage.dice}${damage.bonus ? ` + ${damage.bonus}` : ''}${damage.type ? ` ${damage.type}` : ''}`
 
-  function putModifier(event: Event) {
-    putSpellcasting({...spellcasting, modifier: (event.target as HTMLSelectElement).value})
+  function putModifier(modifier: string) {
+    putSpellcasting({...spellcasting, modifier})
   }
 
   function putSlotMax(level: number, event: Event) {
@@ -210,7 +222,10 @@
       lasts: Boolean(spell.lasts),
       healing: {...(spell.healing?.[0] ?? blankDamage())},
       higherLevel: {...(spell.higherLevel?.[0] ?? blankDamage())},
-      feature: spell.feature ?? ''
+      feature: spell.feature ?? '',
+      ritual: isRitual(spell),
+      affects: spell.affects ?? '',
+      environment: spell.environment ?? ''
     }
   }
 
@@ -233,7 +248,10 @@
       lasts: draft.lasts,
       healing: dice(draft.healing),
       higherLevel: dice(draft.higherLevel),
-      ...(draft.feature ? {feature: draft.feature} : {})
+      ...(draft.feature ? {feature: draft.feature} : {}),
+      ...(draft.ritual ? {ritual: true} : {}),
+      ...(draft.affects.trim() ? {affects: draft.affects.trim()} : {}),
+      ...(draft.environment.trim() ? {environment: draft.environment.trim()} : {})
     }
     if (draft.id) putSpell(spell)
     else postSpell(spell)
@@ -256,10 +274,20 @@
     }
   }
 
+  function postPrepared(one: Spell) {
+    const owner = getPreparingClass(counts, one.classes, one.level)
+    if (owner === null) {
+      note = `No class that casts ${one.name} has room for it. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first.`
+      return
+    }
+    note = ''
+    postSpell({...getCarriedSpell(one, {attributes, damageTypes: $rules.system?.damageTypes ?? []}), ...(owner ? {class: owner} : {})})
+  }
+
   function pickSpell(picked: Pick[]) {
     const one = reached.find(spell => spell.id === picked.at(-1)?.id)
     if (!one) return
-    postSpell(getCarriedSpell(one, {attributes, damageTypes: $rules.system?.damageTypes ?? []}))
+    postPrepared(one)
     draft = null
   }
 
@@ -272,18 +300,77 @@
     note = ''
     if (!(await postCast(spell, slot, $rules.resolved, free))) note = `${spell.title} could not be cast: nothing is left to cast it with.`
   }
+
+  async function castRitual(spell: CharacterSpell) {
+    note = ''
+    if (await postCast(spell, 0, $rules.resolved)) note = `${spell.title} cast as a ritual: no slot spent, ten minutes longer to cast.`
+  }
+
+  const getCasting = (spell: CharacterSpell) =>
+    $rules.resolved ? getSpellCasting(spell, lines, $rules.resolved.scope) : {saveDc: saveDc ?? 0, attack}
+
+  async function rollSpellAttack(spell: CharacterSpell) {
+    await rollAttack(spell.title, getCasting(spell).attack, {part: 'spells', id: spell.id})
+  }
+
+  async function rollSpellDamage(spell: CharacterSpell) {
+    for (const damage of spell.damage ?? []) await rollDamage(spell.title, damage.dice, damage.amount, damage.bonus, {part: 'spells', id: spell.id})
+  }
+
+  function putPrepared(spell: CharacterSpell) {
+    if (!spell.prepared && !hasRoom(spell)) {
+      note = `${counts.find(one => one.id === spell.class)?.title ?? 'That class'} has no room for another prepared spell. Unprepare one of its spells first.`
+      return
+    }
+    note = ''
+    putSpell({...spell, prepared: !spell.prepared})
+  }
+
+  const counts = $derived(getPreparedCounts($spells ?? [], classes))
+  const hasRoom = (spell: CharacterSpell) => {
+    const count = counts.find(one => one.id === spell.class)
+    return !count || hasPreparedRoom(count, spell.level)
+  }
+  const isRitual = (spell: CharacterSpell) => Boolean(spell.ritual || rows.get(spell.spell_id ?? '')?.is_ritual)
+
+  const LIBRARY_CASTS = KINDS.filter(one => ['action', 'bonus', 'reaction', 'longer'].includes(one.id))
+  let libraryOpen = $state(false)
+  const libraryClass = $derived($query.get('libraryClass') ?? '')
+  const libraryLevel = $derived($query.get('libraryLevel') ?? '')
+  const libraryCast = $derived($query.get('libraryCast') ?? '')
+  const highestSlot = $derived(Math.max(0, ...LEVELS.filter(one => (spellcasting.slots?.[one] ?? 0) > 0)))
+  const isLocked = (one: Spell) => one.level > highestSlot
+  const unheld = $derived(reached.filter(one => !($spells ?? []).some(spell => spell.spell_id === one.id || spell.title.toLowerCase() === one.name.toLowerCase())))
+  const library = $derived(unheld.filter(one =>
+    (!libraryClass || one.classes.some(word => word.toLowerCase() === libraryClass.toLowerCase()))
+    && (libraryLevel === 'locked' ? isLocked(one) : libraryLevel === '' || String(one.level) === libraryLevel)
+    && (!libraryCast || getCastingKind(one.casting_time) === libraryCast)
+  ))
+  const libraryLevels = $derived([0, ...LEVELS].filter(one => unheld.some(spell => spell.level === one)))
+  const libraryGroups = $derived(libraryLevels.map(one => ({level: one, entries: library.filter(spell => spell.level === one)})).filter(group => group.entries.length))
+
+  async function openLibrary() {
+    libraryOpen = !libraryOpen
+    if (!libraryOpen || reached.length) return
+    try {
+      reached = await getReachedSpells(await getCampaigns())
+    } catch (reason) {
+      note = `Your spells did not load: ${reason instanceof Error ? reason.message : String(reason)}`
+    }
+  }
 </script>
 
 <div class="root">
     <div class="casting">
     <div class="head">
         <Field label="Spellcasting ability" id="spell-ability">
-            <select id="spell-ability" value={spellcasting.modifier} onchange={putModifier}>
-                <option value="">None</option>
-                {#each attributes as attribute (attribute.id)}
-                    <option value={attribute.id}>{attribute.title}</option>
-                {/each}
-            </select>
+            <Dropdown
+                id="spell-ability"
+                label="Spellcasting ability"
+                value={spellcasting.modifier}
+                options={[{value: '', label: 'None'}, ...attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))]}
+                onchange={putModifier}
+            />
         </Field>
         <dl class="figures">
             {#each lines as line (line.id)}
@@ -297,6 +384,13 @@
                 <div class="figure"><dt>Attack</dt><dd>{sign(attack)}</dd></div>
             {/each}
         </dl>
+        {#if counts.length}
+            <ul class="counts">
+                {#each counts as one (one.id)}
+                    <li><b>{one.title}{one.level ? ` ${one.level}` : ''}</b> prepared {one.prepared}{one.prepares !== undefined ? ` / ${one.prepares}` : ''} · cantrips {one.cantrips}{one.cantripsMax !== undefined ? ` / ${one.cantripsMax}` : ''}</li>
+                {/each}
+            </ul>
+        {/if}
     </div>
 
     <Fold title="Casting classes" variant="row" open={classesOpen} ontoggle={() => (classesOpen = !classesOpen)}>
@@ -307,20 +401,31 @@
                         <input id="class-title-{one.id}" value={one.title} onchange={event => putClass(one.id, {title: event.currentTarget.value})} />
                     </Field>
                     <Field label="Ability" id="class-ability-{one.id}">
-                        <select id="class-ability-{one.id}" value={one.ability} onchange={event => putClass(one.id, {ability: event.currentTarget.value})}>
-                            {#each attributes as attribute (attribute.id)}
-                                <option value={attribute.id}>{attribute.title}</option>
-                            {/each}
-                        </select>
+                        <Dropdown
+                            id="class-ability-{one.id}"
+                            label="Ability"
+                            value={one.ability}
+                            options={attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))}
+                            onchange={(ability) => putClass(one.id, {ability})}
+                        />
                     </Field>
                     <Field label="Bonus" id="class-bonus-{one.id}">
                         <input id="class-bonus-{one.id}" type="number" value={one.bonus ?? 0} onchange={event => putClass(one.id, {bonus: Number(event.currentTarget.value) || 0})} />
+                    </Field>
+                    <Field label="Class level" id="class-level-{one.id}">
+                        <input id="class-level-{one.id}" type="number" min="0" value={one.level ?? ''} onchange={event => putClass(one.id, {level: Number(event.currentTarget.value) || undefined})} />
+                    </Field>
+                    <Field label="Prepares" id="class-prepares-{one.id}" help="Spells above cantrips it keeps prepared">
+                        <input id="class-prepares-{one.id}" type="number" min="0" value={one.prepares ?? ''} onchange={event => putClass(one.id, {prepares: event.currentTarget.value === '' ? undefined : Math.max(0, Number(event.currentTarget.value) || 0)})} />
+                    </Field>
+                    <Field label="Cantrips" id="class-cantrips-{one.id}" help="Cantrips it knows">
+                        <input id="class-cantrips-{one.id}" type="number" min="0" value={one.cantrips ?? ''} onchange={event => putClass(one.id, {cantrips: event.currentTarget.value === '' ? undefined : Math.max(0, Number(event.currentTarget.value) || 0)})} />
                     </Field>
                     <Field label="From" id="class-note-{one.id}">
                         <input id="class-note-{one.id}" value={one.note ?? ''} onchange={event => putClass(one.id, {note: event.currentTarget.value})} />
                         {#snippet action()}
                             <IconBtn title="Remove {one.title}" onclick={() => putClasses(classes.filter(entry => entry.id !== one.id))}>
-                                <Glyph name="remove" size="sm" />
+                                <Glyph name="remove" />
                             </IconBtn>
                         {/snippet}
                     </Field>
@@ -360,15 +465,15 @@
     <div class="book">
     <div class="filters">
         <span class="filter" role="group" aria-label="Show only the level">
-            <Chip on={level === ''} onclick={() => (level = '')}>All</Chip>
+            <Chip on={level === ''} onclick={() => putQuery({spellLevel: null})}>All</Chip>
             {#each held as one (one)}
-                <Chip on={level === String(one)} onclick={() => (level = level === String(one) ? '' : String(one))}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
+                <Chip on={level === String(one)} onclick={() => putQuery({spellLevel: level === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
             {/each}
         </span>
         <span class="filter" role="group" aria-label="Show only the kind">
-            <Chip on={kind === ''} onclick={() => (kind = '')}>Any</Chip>
+            <Chip on={kind === ''} onclick={() => putQuery({spellKind: null})}>Any</Chip>
             {#each kinds as one (one.id)}
-                <Chip on={kind === one.id} onclick={() => (kind = kind === one.id ? '' : one.id)}>{one.title}</Chip>
+                <Chip on={kind === one.id} onclick={() => putQuery({spellKind: kind === one.id ? null : one.id})}>{one.title}</Chip>
             {/each}
             <Button variant="secondary" size="sm" title="Add a spell" onclick={openBlank}>Add spell</Button>
         </span>
@@ -398,59 +503,72 @@
                 <input id="spell-school" bind:value={draft.school} />
             </Field>
             <Field label="Class" id="spell-class">
-                <select id="spell-class" bind:value={draft.class}>
-                    <option value="">None</option>
-                    {#each classes as one (one.id)}
-                        <option value={one.id}>{one.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-class"
+                    label="Class"
+                    bind:value={draft.class}
+                    options={[{value: '', label: 'None'}, ...classes.map((one) => ({value: one.id, label: one.title}))]}
+                />
             </Field>
             <Field label="Resolves by" id="spell-resolve">
-                <select id="spell-resolve" bind:value={draft.resolve}>
-                    <option value="none">Nothing</option>
-                    <option value="attack">Spell attack</option>
-                    <option value="save">Saving throw</option>
-                </select>
+                <Dropdown
+                    id="spell-resolve"
+                    label="Resolves by"
+                    value={draft.resolve}
+                    options={RESOLVES}
+                    onchange={(next) => {
+                        if (draft) draft.resolve = next as Draft['resolve']
+                    }}
+                />
             </Field>
             {#if draft.resolve === 'save'}
                 <Field label="Save" id="spell-save">
-                    <select id="spell-save" bind:value={draft.save}>
-                        {#each attributes as attribute (attribute.id)}
-                            <option value={attribute.id}>{attribute.title}</option>
-                        {/each}
-                    </select>
+                    <Dropdown
+                        id="spell-save"
+                        label="Save"
+                        bind:value={draft.save}
+                        options={attributes.map((attribute) => ({value: attribute.id, label: attribute.title}))}
+                    />
                 </Field>
             {/if}
             <Field label="Damage dice" id="spell-dice-amount">
                 <input id="spell-dice-amount" type="number" min="0" bind:value={draft.damage.amount} />
             </Field>
             <Field label="Die" id="spell-die">
-                <select id="spell-die" bind:value={draft.damage.dice}>
-                    {#each [4, 6, 8, 10, 12, 20] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-die"
+                    label="Die"
+                    value={String(draft.damage.dice)}
+                    options={[4, 6, 8, 10, 12, 20].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.damage.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Bonus" id="spell-bonus">
                 <input id="spell-bonus" type="number" bind:value={draft.damage.bonus} />
             </Field>
             <Field label="Damage type" id="spell-damage-type">
-                <select id="spell-damage-type" bind:value={draft.damage.type}>
-                    <option value="">None</option>
-                    {#each $rules.system?.damageTypes ?? [] as damage (damage.id)}
-                        <option value={damage.id}>{damage.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-damage-type"
+                    label="Damage type"
+                    bind:value={draft.damage.type}
+                    options={[{value: '', label: 'None'}, ...($rules.system?.damageTypes ?? []).map((damage) => ({value: damage.id, label: damage.title}))]}
+                />
             </Field>
             <Field label="Healing dice" id="spell-heal-amount">
                 <input id="spell-heal-amount" type="number" min="0" bind:value={draft.healing.amount} />
             </Field>
             <Field label="Healing die" id="spell-heal-die">
-                <select id="spell-heal-die" bind:value={draft.healing.dice}>
-                    {#each [4, 6, 8, 10, 12] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-heal-die"
+                    label="Healing die"
+                    value={String(draft.healing.dice)}
+                    options={[4, 6, 8, 10, 12].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.healing.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Healing bonus" id="spell-heal-bonus">
                 <input id="spell-heal-bonus" type="number" bind:value={draft.healing.bonus} />
@@ -459,25 +577,38 @@
                 <input id="spell-higher-amount" type="number" min="0" bind:value={draft.higherLevel.amount} />
             </Field>
             <Field label="Higher die" id="spell-higher-die">
-                <select id="spell-higher-die" bind:value={draft.higherLevel.dice}>
-                    {#each [4, 6, 8, 10, 12] as die (die)}
-                        <option value={die}>d{die}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-higher-die"
+                    label="Higher die"
+                    value={String(draft.higherLevel.dice)}
+                    options={[4, 6, 8, 10, 12].map((die) => ({value: String(die), label: `d${die}`}))}
+                    onchange={(next) => {
+                        if (draft) draft.higherLevel.dice = Number(next)
+                    }}
+                />
             </Field>
             <Field label="Free cast from" id="spell-feature">
-                <select id="spell-feature" bind:value={draft.feature}>
-                    <option value="">No feature</option>
-                    {#each limited as feat (feat.id)}
-                        <option value={feat.id}>{feat.title}</option>
-                    {/each}
-                </select>
+                <Dropdown
+                    id="spell-feature"
+                    label="Free cast from"
+                    bind:value={draft.feature}
+                    options={[{value: '', label: 'No feature'}, ...limited.map((feat) => ({value: feat.id, label: feat.title}))]}
+                />
             </Field>
             <Field label="Concentration" id="spell-concentration">
                 <input id="spell-concentration" type="checkbox" bind:checked={draft.concentration} />
             </Field>
             <Field label="Lasts until dropped" id="spell-lasts">
                 <input id="spell-lasts" type="checkbox" bind:checked={draft.lasts} />
+            </Field>
+            <Field label="Ritual" id="spell-ritual">
+                <input id="spell-ritual" type="checkbox" bind:checked={draft.ritual} />
+            </Field>
+            <Field label="Affects" id="spell-affects">
+                <input id="spell-affects" bind:value={draft.affects} />
+            </Field>
+            <Field label="Environment and details" id="spell-environment">
+                <input id="spell-environment" bind:value={draft.environment} />
             </Field>
             <Field label="Always prepared" id="spell-always">
                 <input id="spell-always" type="checkbox" bind:checked={draft.alwaysPrepared} />
@@ -507,21 +638,20 @@
                     {@const row = rows.get(spell.spell_id ?? '')}
                     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
                         <Sigil
-                            size="sm"
                             tone="arcane"
                             active={spell.prepared || spell.alwaysPrepared}
-                            disabled={spell.alwaysPrepared}
-                            title={spell.alwaysPrepared ? `${spell.title} is always prepared` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
-                            onclick={() => putSpell({...spell, prepared: !spell.prepared})}
+                            disabled={spell.alwaysPrepared || (!spell.prepared && !hasRoom(spell))}
+                            title={spell.alwaysPrepared ? `${spell.title} is always prepared` : !spell.prepared && !hasRoom(spell) ? `No room to prepare ${spell.title}: unprepare a spell of its class first` : `${spell.prepared ? 'Unprepare' : 'Prepare'} ${spell.title}`}
+                            onclick={() => putPrepared(spell)}
                         >
-                            <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} size="sm" />
+                            <Glyph name={spell.alwaysPrepared ? 'star' : 'sources'} />
                         </Sigil>
                         <span class="spell-name" title={spell.description}>
                             <span class="spell-title">
                                 <Button variant="plain" size="sm" label="{opened[spell.id] ? 'Hide' : 'Show'} {spell.title}" onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>{spell.title}</Button>
                                 {#if spell.alwaysPrepared}<Chip still glyph="star">Always prepared</Chip>{/if}
                                 {#if spell.concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
-                                {#if row?.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
+                                {#if isRitual(spell)}<Chip still glyph="scroll">Ritual</Chip>{/if}
                             </span>
                             <span class="spell-sub">
                                 {[spell.school, line, spell.damage?.[0] ? renderDamage(spell.damage[0]) : '', spell.healing?.[0] ? `heals ${renderDamage(spell.healing[0])}` : ''].filter(Boolean).join(' · ')}
@@ -531,6 +661,9 @@
                             {/if}
                             {#if spell.last_used_at}
                                 <span class="spell-stamp">{getUseLine(spell)}</span>
+                            {/if}
+                            {#if spell.prepared_at && !spell.alwaysPrepared && spell.level > 0}
+                                <span class="spell-stamp">{getPreparedLine(spell)}</span>
                             {/if}
                         </span>
                         {#if spell.level > 0 && open.length > 1}
@@ -561,11 +694,24 @@
                                 Free {free.left}
                             </Button>
                         {/if}
+                        {#if isRitual(spell) && spell.level > 0}
+                            <Button variant="ghost" size="sm" title="Cast {spell.title} as a ritual: no slot, ten minutes longer" onclick={() => castRitual(spell)}>Ritual</Button>
+                        {/if}
+                        {#if spell.attack}
+                            <IconBtn title="Attack only: roll to hit for {spell.title}, no slot spent" onclick={() => rollSpellAttack(spell)}>
+                                <Glyph name="bullseye" />
+                            </IconBtn>
+                        {/if}
+                        {#if spell.damage?.length}
+                            <IconBtn title="Damage only: roll the damage of {spell.title} again, no slot spent" onclick={() => rollSpellDamage(spell)}>
+                                <Glyph name="dice" />
+                            </IconBtn>
+                        {/if}
                         <IconBtn title="Edit {spell.title}" onclick={() => openSpell(spell)}>
-                            <Glyph name="edit" size="sm" />
+                            <Glyph name="edit" />
                         </IconBtn>
                         <IconBtn title="Remove {spell.title}" onclick={() => deleteSpell(spell.id)}>
-                            <Glyph name="remove" size="sm" />
+                            <Glyph name="remove" />
                         </IconBtn>
                         {#if opened[spell.id]}
                             <div class="spell-detail">
@@ -580,6 +726,8 @@
                                     {#if spell.damage?.[0]}<dt>Damage</dt><dd>{renderDamage(spell.damage[0])}</dd>{/if}
                                     {#if spell.healing?.[0]}<dt>Healing</dt><dd>{renderDamage(spell.healing[0])}</dd>{/if}
                                     {#if spell.higherLevel?.[0]}<dt>Per higher slot</dt><dd>{renderDamage(spell.higherLevel[0])}</dd>{/if}
+                                    {#if spell.affects}<dt>Affects</dt><dd>{spell.affects}</dd>{/if}
+                                    {#if spell.environment}<dt>Environment and details</dt><dd>{spell.environment}</dd>{/if}
                                     {#if free}<dt>Free</dt><dd>{free.title}, {free.left} left</dd>{/if}
                                     {#each getStatisticLines(spell) as stat (stat.label)}<dt>{stat.label}</dt><dd>{stat.value}</dd>{/each}
                                 </dl>
@@ -625,6 +773,67 @@
             </ul>
         {/each}
     </div>
+
+    <Fold title="Spell library" variant="row" open={libraryOpen} ontoggle={openLibrary}>
+        <div class="library">
+            <p class="note">Spells from your own list and your tables that are not on the sheet. A spell is locked until you hold a slot of its level.</p>
+            <div class="filters">
+                {#if classes.length}
+                    <span class="filter" role="group" aria-label="Library class">
+                        <Chip on={libraryClass === ''} onclick={() => putQuery({libraryClass: null})}>All</Chip>
+                        {#each classes as one (one.id)}
+                            <Chip on={libraryClass === one.title} onclick={() => putQuery({libraryClass: libraryClass === one.title ? null : one.title})}>{one.title}</Chip>
+                        {/each}
+                    </span>
+                {/if}
+                <span class="filter" role="group" aria-label="Library level">
+                    <Chip on={libraryLevel === ''} onclick={() => putQuery({libraryLevel: null})}>All</Chip>
+                    {#each libraryLevels as one (one)}
+                        <Chip on={libraryLevel === String(one)} onclick={() => putQuery({libraryLevel: libraryLevel === String(one) ? null : String(one)})}>{one === 0 ? 'Cantrips' : `Level ${one}`}</Chip>
+                    {/each}
+                    <Chip on={libraryLevel === 'locked'} onclick={() => putQuery({libraryLevel: libraryLevel === 'locked' ? null : 'locked'})}>Locked</Chip>
+                </span>
+                <span class="filter" role="group" aria-label="Library casting time">
+                    <Chip on={libraryCast === ''} onclick={() => putQuery({libraryCast: null})}>Any</Chip>
+                    {#each LIBRARY_CASTS as one (one.id)}
+                        <Chip on={libraryCast === one.id} onclick={() => putQuery({libraryCast: libraryCast === one.id ? null : one.id})}>{one.title}</Chip>
+                    {/each}
+                </span>
+            </div>
+            {#each libraryGroups as group (group.level)}
+                <div class="divider"><span>{group.level === 0 ? 'Cantrips' : `Level ${group.level}`}</span><small>{group.entries.length}</small></div>
+                <ul>
+                    {#each group.entries as one (one.id)}
+                        {@const locked = isLocked(one)}
+                        {@const owner = getPreparingClass(counts, one.classes, one.level)}
+                        <li class="spell">
+                            <span class="spell-name">
+                                <span class="spell-title">
+                                    <b>{one.name}</b>
+                                    {#if one.is_concentration}<Chip still glyph="eye">Concentration</Chip>{/if}
+                                    {#if one.is_ritual}<Chip still glyph="scroll">Ritual</Chip>{/if}
+                                    {#if locked}<Chip still glyph="lock">Needs a level {one.level} slot</Chip>{/if}
+                                </span>
+                                <span class="spell-sub">{[one.classes.join(' or '), one.school].filter(Boolean).join(' · ')}</span>
+                                <span class="spell-sub">{[one.casting_time, one.range_area, one.duration].filter(Boolean).join(' · ')}</span>
+                            </span>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                title={locked ? `${one.name} needs a level ${one.level} slot` : owner === null ? `No class that casts ${one.name} has room. Remove a prepared ${one.level === 0 ? 'cantrip' : 'spell'} of that class first` : `Prepare ${one.name}`}
+                                disabled={locked || owner === null}
+                                onclick={() => postPrepared(one)}
+                            >
+                                Prepare
+                            </Button>
+                        </li>
+                    {/each}
+                </ul>
+            {:else}
+                <span class="note">{reached.length ? 'Nothing in the library matches.' : 'No spells to show.'}</span>
+            {/each}
+        </div>
+    </Fold>
     </div>
 </div>
 
@@ -741,6 +950,32 @@
         margin: 0;
         font-size: var(--text-xs);
         color: var(--ink-faint);
+    }
+
+    .counts {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-0);
+        padding: 0;
+        font-size: var(--text-xs);
+        color: var(--ink-faint);
+    }
+
+    .counts b {
+        font-weight: 600;
+        color: var(--ink-dim);
+    }
+
+    .library {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        min-width: 0;
+        padding-block: var(--space-2);
+    }
+
+    .library .note {
+        margin: 0;
     }
 
     .filters {

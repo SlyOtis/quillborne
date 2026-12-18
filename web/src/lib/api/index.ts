@@ -101,7 +101,7 @@ export async function putProfileRecentCharacters(recent: string[]): Promise<void
 }
 
 export const getProfileStream = (onChange: (profile: Profile | null) => void): Unsubscribe =>
-  getStream('profile/stream', 'profile', () => getProfile(), onChange, () => onChange(null))
+  getStream(`profile:${getSessionId()}`, 'profile', () => getProfile(), onChange, () => onChange(null))
 
 export const getProfileDetails = () =>
   apiGet<Record<string, unknown>>('profile/details').catch((error) => getAbsent(error, null))
@@ -113,10 +113,10 @@ export async function getProfileEmail(email: string): Promise<Profile | null> {
   return found[0] ?? null
 }
 
-export async function getProfiles(userIds: string[]): Promise<Profile[]> {
+export async function getProfiles(userIds: string[], { access = false }: { access?: boolean } = {}): Promise<Profile[]> {
   const unique = Array.from(new Set(userIds)).filter(Boolean)
   if (unique.length === 0) return []
-  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(',') }))
+  return apiGet<Profile[]>(path('profile/list', { ids: unique.join(','), with: access ? 'access' : undefined }))
 }
 
 export const postProfileFriend = (email: string) => apiPost<Profile>('profile/friend', { email })
@@ -194,7 +194,7 @@ export async function getCharacter(characterId: string): Promise<Character | nul
 }
 
 export const getCharacterStream = (characterId: string, onChange: (character: Character | null) => void): Unsubscribe =>
-  getStream(`character/${characterId}/stream`, 'character', () => getCharacter(characterId), onChange, (error) =>
+  getStream(`character:${characterId}`, 'character', () => getCharacter(characterId), onChange, (error) =>
     console.error('Character did not load:', error)
   )
 
@@ -247,7 +247,7 @@ export interface StashMove {
 export const getStash = (campaignId: string) => apiGet<PartyStash>(`campaign/${campaignId}/stash`)
 
 export const getStashStream = (campaignId: string, onChange: (stash: PartyStash) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'stash', () => getStash(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'stash', () => getStash(campaignId), onChange, (error) =>
     console.error('The party inventory did not load:', error)
   )
 
@@ -319,12 +319,12 @@ export const getVehicle = (vehicleId: string) =>
   apiGet<Vehicle>(`vehicle/${vehicleId}`).catch((error) => getAbsent(error, null))
 
 export const getVehicleStream = (vehicleId: string, onChange: (vehicle: Vehicle | null) => void): Unsubscribe =>
-  getStream(`vehicle/${vehicleId}/stream`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
+  getStream(`vehicle:${vehicleId}`, 'vehicle', () => getVehicle(vehicleId), onChange, (error) =>
     console.error('Vehicle did not load:', error)
   )
 
 export const getCampaignVehiclesStream = (campaignId: string, onChange: (vehicles: Vehicle[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'vehicle', () => getVehicles(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'vehicle', () => getVehicles(campaignId), onChange, (error) =>
     console.error('Campaign vehicles did not load:', error)
   )
 
@@ -407,7 +407,7 @@ export const deleteCampaignCharacter = (campaignId: string, characterId: string)
 export const getCampaignCharacters = (campaignId: string) => apiGet<Character[]>(`campaign/${campaignId}/character`)
 
 export const getCampaignCharactersStream = (campaignId: string, onChange: (characters: Character[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'character', () => getCampaignCharacters(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'character', () => getCampaignCharacters(campaignId), onChange, (error) =>
     console.error('Campaign characters did not load:', error)
   )
 
@@ -434,7 +434,7 @@ export const putCampaignMap = (campaignId: string, mapId: string, updates: Parti
 export const deleteCampaignMap = (campaignId: string, mapId: string) => apiDelete(`campaign/${campaignId}/map/${mapId}`)
 
 export const getCampaignMapsStream = (campaignId: string, onChange: (maps: CampaignMap[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'map', () => getCampaignMaps(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'map', () => getCampaignMaps(campaignId), onChange, (error) =>
     console.error('Campaign maps did not load:', error)
   )
 
@@ -443,7 +443,7 @@ export const getSongs = (campaignId?: string) => apiGet<Song[]>(path('song', { o
 export const postSong = async (song: Partial<Song>): Promise<string> => (await apiPost<Row>('song', song)).id
 
 export const getCampaignSongsStream = (campaignId: string, onChange: (songs: Song[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'song', () => getSongs(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'song', () => getSongs(campaignId), onChange, (error) =>
     console.error('Campaign songs did not load:', error)
   )
 
@@ -469,11 +469,12 @@ export const deleteCampaignEncounter = (campaignId: string, id: string) =>
   apiDelete(`campaign/${campaignId}/encounter/${id}`)
 
 export const getCampaignEncountersStream = (campaignId: string, onChange: (encounters: Encounter[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'encounter', () => getCampaignEncounters(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'encounter', () => getCampaignEncounters(campaignId), onChange, (error) =>
     console.error('Campaign encounters did not load:', error)
   )
 
 export const getCampaignChat = (campaignId: string) => apiGet<ChatEntry[]>(`campaign/${campaignId}/chat`)
+export const deleteCampaignChat = (campaignId: string, entryId: string) => apiDelete(`campaign/${campaignId}/chat/${entryId}`)
 
 export async function postCampaignChat(
   campaignId: string,
@@ -484,8 +485,24 @@ export async function postCampaignChat(
 }
 
 export const getCampaignChatStream = (campaignId: string, onChange: (entries: ChatEntry[]) => void): Unsubscribe =>
-  getStream(`campaign/${campaignId}/stream`, 'chat', () => getCampaignChat(campaignId), onChange, (error) =>
+  getStream(`campaign:${campaignId}`, 'chat', () => getCampaignChat(campaignId), onChange, (error) =>
     console.error('Campaign chat did not load:', error)
+  )
+
+export const getCampaignPresenceStream = (campaignId: string, onChange: (userIds: string[]) => void): Unsubscribe =>
+  getStream(
+    `campaign:${campaignId}`,
+    'presence',
+    async (heard) => {
+      const online = new Set<string>()
+      for (const event of heard) {
+        if (event.op === 'delete') online.delete(event.id)
+        else online.add(event.id)
+      }
+      return [...online].sort()
+    },
+    onChange,
+    (error) => console.error('Who is online did not load:', error)
   )
 
 function getOwnerQuery(owner: Owner, kind: string): Record<string, string> {
@@ -530,7 +547,7 @@ export const putResourceUpdates = (resourceId: string, body: string) =>
 export const deleteResourceUpdates = (resourceId: string) => apiDelete(`resource/${resourceId}/update`)
 
 export const getResourceUpdatesStream = (resourceId: string, onChange: (updates: ResourceUpdate[]) => void): Unsubscribe =>
-  getStream(`resource/${resourceId}/stream`, 'update', () => getResourceUpdates(resourceId), onChange)
+  getStream(`resource:${resourceId}`, 'update', () => getResourceUpdates(resourceId), onChange)
 
 const LOCAL_PREFIX = 'local:'
 const FILE_PREFIX = 'file:'

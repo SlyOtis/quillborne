@@ -62,9 +62,11 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-    padding: var(--space-2);
+    aspect-ratio: 1;
+    inline-size: auto;
+    block-size: var(--size-icon);
+    max-block-size: 100%;
+    padding: 0;
     border: none;
     border-radius: var(--radius-pill);
     background: none;
@@ -96,8 +98,8 @@
 
   .dnd-iconbtn > :global(svg) {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
+    inline-size: 53%;
+    block-size: 53%;
     margin: 0;
   }
 
@@ -105,7 +107,10 @@
     transition: filter var(--speed) var(--ease);
   }
 
-  .dnd-iconbtn:hover:not(:disabled) > :global(svg),
+  .dnd-iconbtn:hover:not(:disabled) {
+    background: var(--ground-veil);
+  }
+
   .dnd-iconbtn-on > :global(svg) {
     filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
@@ -170,7 +175,6 @@
 
   @media (max-width: 40rem) {
     .dnd-iconbtn {
-      min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
     }
   }

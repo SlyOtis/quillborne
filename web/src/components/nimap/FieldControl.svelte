@@ -2,6 +2,7 @@
   import { AUTO, MIXED, type Field as InspectorField, type FieldValue } from '$lib/nimap'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import NumberField from './NumberField.svelte'
 
   const {
@@ -48,14 +49,13 @@
   </label>
 {:else}
   <Field label={field.label} {id}>
-    <select {id} value={shown} onchange={e => onchange(e.currentTarget.value)}>
-      {#if mixed}
-        <option value="" disabled>Mixed</option>
-      {/if}
-      {#each options as option (option.value)}
-        <option value={option.value}>{option.label}</option>
-      {/each}
-    </select>
+    <Dropdown
+      {id}
+      label={field.label}
+      value={shown}
+      options={[...(mixed ? [{ value: '', label: 'Mixed', disabled: true }] : []), ...options.map((option) => ({ value: String(option.value), label: option.label }))]}
+      {onchange}
+    />
   </Field>
 {/if}
 

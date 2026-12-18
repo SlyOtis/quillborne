@@ -1,10 +1,3 @@
-<script lang="ts" module>
-  export type Crumb = {
-    id: string
-    title: string
-  }
-</script>
-
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
@@ -12,8 +5,6 @@
     title = '',
     count,
     description = '',
-    crumbs = [],
-    oncrumb,
     heading,
     actions,
     center,
@@ -29,10 +20,6 @@
     count?: string | number
     /** A line under the centre that says what the page holds; */
     description?: string
-    /** The way back, each a step the reader may press; the open page is the heading and never a crumb. */
-    crumbs?: Crumb[]
-    /** Runs with the id of the crumb pressed. Without it the crumbs are plain words. */
-    oncrumb?: (id: string) => void
     /** Replaces the heading, for a title that is written in place. */
     heading?: Snippet
     /** The page's actions at the end of the title row, each once. */
@@ -50,26 +37,11 @@
     /** A small control set centred under the head. */
     tab?: Snippet
   } = $props()
-
-  const named = $derived(crumbs.filter((one) => one.title.trim()))
 </script>
 
 <header class="dnd-pagehead" class:dnd-pagehead-tabbed={Boolean(bottom)} class:dnd-pagehead-banner={Boolean(banner)}>
   {#if banner}
     <div class="dnd-pagehead-banner-clip" aria-hidden="true">{@render banner()}</div>
-  {/if}
-
-  {#if named.length > 0}
-    <nav class="dnd-label dnd-pagehead-part dnd-pagehead-crumbs" aria-label="Where this sits">
-      {#each named as step, index (step.id)}
-        {#if index > 0}<span class="dnd-pagehead-crumb-mark" aria-hidden="true">/</span>{/if}
-        {#if oncrumb}
-          <button type="button" class="dnd-pagehead-crumb dnd-pagehead-crumb-step" onclick={() => oncrumb(step.id)}>{step.title}</button>
-        {:else}
-          <span class="dnd-pagehead-crumb">{step.title}</span>
-        {/if}
-      {/each}
-    </nav>
   {/if}
 
   <div class="dnd-pagehead-line">
@@ -88,12 +60,12 @@
     {/if}
   </div>
 
-  {#if center}
-    <div class="dnd-pagehead-part dnd-pagehead-center">{@render center()}</div>
-  {/if}
-
   {#if description}
     <p class="dnd-pagehead-part dnd-pagehead-lede">{description}</p>
+  {/if}
+
+  {#if center}
+    <div class="dnd-pagehead-part dnd-pagehead-center">{@render center()}</div>
   {/if}
 
   {#if tools || view}
@@ -220,49 +192,6 @@
 
   .dnd-pagehead-part {
     min-width: 0;
-  }
-
-  .dnd-pagehead-crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    min-width: 0;
-    margin: 0;
-  }
-
-  .dnd-pagehead-crumb {
-    max-inline-size: 100%;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: var(--ink-faint);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dnd-pagehead-crumb-step {
-    cursor: pointer;
-    color: var(--metal);
-    transition: color var(--speed) var(--ease);
-  }
-
-  .dnd-pagehead-crumb-step:hover {
-    color: var(--metal-bright);
-  }
-
-  .dnd-pagehead-crumb-step:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  .dnd-pagehead-crumb-mark {
-    color: var(--ink-faint);
   }
 
   .dnd-pagehead-center {

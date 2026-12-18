@@ -97,6 +97,11 @@
     text-align: start;
     cursor: pointer;
     --card-light: var(--metal);
+    --card-arm: var(--frame-arm-sm);
+    --card-corner-tl: var(--frame-leaf-tl);
+    --card-corner-tr: var(--frame-leaf-tr);
+    --card-corner-br: var(--frame-leaf-br);
+    --card-corner-bl: var(--frame-leaf-bl);
     color: var(--ink);
     background: var(--ground-raised);
     border: none;
@@ -106,10 +111,20 @@
 
   .dnd-card-ember {
     --card-light: var(--ember);
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-curl-tl);
+    --card-corner-tr: var(--frame-curl-tr);
+    --card-corner-br: var(--frame-curl-br);
+    --card-corner-bl: var(--frame-curl-bl);
   }
 
   .dnd-card-verdigris {
     --card-light: var(--verdigris);
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-fern-tl);
+    --card-corner-tr: var(--frame-fern-tr);
+    --card-corner-br: var(--frame-fern-br);
+    --card-corner-bl: var(--frame-fern-bl);
   }
 
   .dnd-card::after {
@@ -120,23 +135,23 @@
     border-radius: inherit;
     background: color-mix(in srgb, var(--card-light) 55%, transparent);
     -webkit-mask:
-      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+      var(--card-corner-tl) left top / var(--card-arm) no-repeat,
+      var(--card-corner-tr) right top / var(--card-arm) no-repeat,
+      var(--card-corner-br) right bottom / var(--card-arm) no-repeat,
+      var(--card-corner-bl) left bottom / var(--card-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat;
     mask:
-      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+      var(--card-corner-tl) left top / var(--card-arm) no-repeat,
+      var(--card-corner-tr) right top / var(--card-arm) no-repeat,
+      var(--card-corner-br) right bottom / var(--card-arm) no-repeat,
+      var(--card-corner-bl) left bottom / var(--card-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat;
     pointer-events: none;
   }
 
@@ -146,15 +161,6 @@
 
   .dnd-card:hover {
     background: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)), var(--ground-raised);
-    transform: translateY(calc(-2 * var(--border-hair)));
-  }
-
-  .dnd-card-portrait :global(img) {
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .dnd-card:hover .dnd-card-portrait :global(img) {
-    transform: scale(1.03);
   }
 
   .dnd-card:active {
@@ -210,6 +216,7 @@
 
   .dnd-card-members {
     display: flex;
+    font-size: var(--text-xs);
   }
 
   .dnd-card-row:has(.dnd-card-members) {
@@ -228,8 +235,9 @@
 
   .dnd-card-members :global(.dnd-presence-item) {
     --presence-ring: var(--ground-raised);
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+    inline-size: 2em;
+    block-size: 2em;
+    font-size: inherit;
   }
 
   .dnd-card-medallion {

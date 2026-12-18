@@ -64,6 +64,7 @@
         lookup={(marker) => ({ name: marker.title, note: marker.kind, body: marker.description ?? '', href: reader ? marker.title : undefined })}
         onSelect={follow}
         onOpen={follow}
+        inline
       />
       {#if label}<figcaption>{label}</figcaption>{/if}
     </figure>

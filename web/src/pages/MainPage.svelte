@@ -138,23 +138,23 @@
       </section>
     {/if}
 
-    <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length}>
+    <Section title="Campaigns" note={String($userCampaigns.length)} count={$userCampaigns.length} seat="calc(var(--space-8) * 4)">
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" size="sm" /> New campaign</Button>
+        <Button variant="ghost" size="sm" title="Raise a new campaign" onclick={createCampaign}><Glyph name="campaign" /> New campaign</Button>
       {/snippet}
       <CampaignsPanel {loading} search={campaignSearch} {profiles} />
     </Section>
 
-    <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length}>
+    <Section title="Characters" note={String($userCharacters.length)} count={$userCharacters.length} seat="calc(var(--space-8) * 2 + var(--space-5))">
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Forge a new character" onclick={createCharacter}><Glyph name="character" size="sm" /> New character</Button>
+        <Button variant="ghost" size="sm" title="Forge a new character" onclick={createCharacter}><Glyph name="character" /> New character</Button>
       {/snippet}
       <CharactersPanel {loading} search={characterSearch} />
     </Section>
 
     <Section title="Friends" note={String(friends.length)}>
       {#snippet actions()}
-        <Button variant="ghost" size="sm" title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name="add" size="sm" /> Add friend</Button>
+        <Button variant="ghost" size="sm" title="Add a friend by email" onclick={() => (addingFriend = true)}><Glyph name="add" /> Add friend</Button>
       {/snippet}
       <FriendsPanel loading={friendsLoading} bind:friends />
     </Section>

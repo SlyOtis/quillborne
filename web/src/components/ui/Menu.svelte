@@ -1,26 +1,30 @@
 <script lang="ts">
   import Button from './Button.svelte'
-  import Glyph from './Glyph.svelte'
+  import Glyph, { type GlyphName } from './Glyph.svelte'
+  import IconBtn from './IconBtn.svelte'
 
   export interface MenuGroup {
     title: string
-    items: { value: string; label: string }[]
+    items: { value: string; label: string; on?: boolean; step?: { at: number; min: number; max: number } }[]
   }
 
   const {
     label,
     title,
+    glyph,
     groups,
     onpick
   }: {
-    /** The word on the button that opens the menu. */
+    /** The word on the button that opens the menu, or its accessible name when a glyph stands in for it. */
     label: string
     /** Native tooltip of the button. */
     title?: string
+    /** Opens the menu from a glyph button in place of the worded one. */
+    glyph?: GlyphName
     /** The choices, each group under a quiet heading of its own. */
     groups: MenuGroup[]
-    /** Runs with the value of the choice picked, then the menu closes. */
-    onpick: (value: string) => void
+    /** Runs with the value of the choice picked, then the menu closes; a stepped row runs it with its next number and stays open. */
+    onpick: (value: string, step?: number) => void
   } = $props()
 
   let anchor = $state<HTMLElement>()
@@ -80,17 +84,36 @@
 <svelte:window onpointerdown={onDown} />
 
 <span bind:this={anchor} class="dnd-menu">
-  <Button variant="secondary" size="sm" {title} onclick={show}>
-    {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} size="sm" />
-  </Button>
+  {#if glyph}
+    <IconBtn title={title ?? label} expanded={open} onclick={show}><Glyph name={glyph} /></IconBtn>
+  {:else}
+    <Button variant="secondary" size="sm" {title} onclick={show}>
+      {label}<Glyph name={open ? 'chevronup' : 'chevrondown'} />
+    </Button>
+  {/if}
 </span>
 
 {#if open}
   <div bind:this={panel} class="dnd-menu-panel" popover="manual" role="menu" tabindex="-1" aria-label={label} onkeydown={onKey} style:top="{spot.top}px" style:right="{spot.right}px" {@attach raise}>
     {#each groups as group (group.title)}
-      <span class="dnd-menu-head" role="presentation">{group.title}</span>
+      {#if groups.length > 1 && group.title}<span class="dnd-menu-head" role="presentation">{group.title}</span>{/if}
       {#each group.items as item (item.value)}
-        <button type="button" class="dnd-menu-row" role="menuitem" onclick={() => pick(item.value)}>{item.label}</button>
+        {#if item.step || item.on !== undefined}
+          <div class="dnd-menu-step" role="group" aria-label={item.label}>
+            <span class="dnd-menu-step-word">{item.label}</span>
+            {#if item.on !== undefined}
+              <button type="button" class="dnd-menu-switch" role="switch" aria-checked={item.on} aria-label="Show {item.label}" onclick={() => onpick(item.value)}><span class="dnd-menu-switch-knob"></span></button>
+            {/if}
+            {#if item.step}
+              {@const step = item.step}
+              <IconBtn title="Fewer" disabled={step.at <= step.min} onclick={() => onpick(item.value, step.at - 1)}><Glyph name="minus" /></IconBtn>
+              <span class="dnd-menu-step-at">{step.at}</span>
+              <IconBtn title="More" disabled={step.at >= step.max} onclick={() => onpick(item.value, step.at + 1)}><Glyph name="add" /></IconBtn>
+            {/if}
+          </div>
+        {:else}
+          <button type="button" class="dnd-menu-row" role="menuitem" onclick={() => pick(item.value)}>{item.label}</button>
+        {/if}
       {/each}
     {/each}
   </div>
@@ -115,9 +138,9 @@
     overflow: visible;
     padding: var(--space-1);
     border: none;
-    border-radius: var(--radius-lg);
-    background: var(--ground-raised);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-float);
     color: var(--ink);
     font-family: var(--font-body);
     animation: dnd-menu-in var(--speed) var(--ease);
@@ -147,15 +170,77 @@
   .dnd-menu-row {
     display: block;
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    padding: calc(var(--space-1) + var(--space-0)) var(--space-2);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
     font-family: var(--font-body);
     font-size: var(--text-sm);
     color: var(--ink);
     text-align: start;
     cursor: pointer;
+  }
+
+  .dnd-menu-step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-0) var(--space-1) var(--space-0) var(--space-2);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+
+  .dnd-menu-switch {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    inline-size: 2em;
+    block-size: 1.125em;
+    padding: var(--space-0);
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--ground-veil);
+    cursor: pointer;
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-menu-switch-knob {
+    inline-size: calc(1.125em - var(--space-0) * 2);
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
+    background: var(--ink-faint);
+    transition: translate var(--speed) var(--ease), background-color var(--speed) var(--ease);
+  }
+
+  .dnd-menu-switch[aria-checked='true'] {
+    background: var(--metal-wash);
+  }
+
+  .dnd-menu-switch[aria-checked='true'] .dnd-menu-switch-knob {
+    translate: calc(2em - 1.125em) 0;
+    background: var(--metal-bright);
+  }
+
+  .dnd-menu-switch:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-menu-step-word {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnd-menu-step > :global(.dnd-iconbtn) {
+    block-size: 1.75em;
+  }
+
+  .dnd-menu-step-at {
+    min-inline-size: 2ch;
+    font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums lining-nums;
+    text-align: center;
   }
 
   .dnd-menu-row:hover {

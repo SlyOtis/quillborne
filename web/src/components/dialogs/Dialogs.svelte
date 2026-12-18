@@ -2,6 +2,7 @@
   import { setContext } from "svelte";
   import { getCharacterStore } from "$lib/engine";
   import { getCatalogEntry } from "$lib/catalog";
+  import { getDateText } from "$lib/dates";
   import { getSystemStack } from "$lib/rules/system";
   import { currentCharacterId } from "$lib/stores/character.store";
   import { uiStore } from "$lib/stores/ui.store";
@@ -96,7 +97,7 @@
     const link = document.createElement('a');
     link.href = URL.createObjectURL(dataBlob);
     const characterName = info.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = getDateText(new Date(), 'iso');
     link.download = `${characterName}_character_${timestamp}.json`;
     link.click();
     URL.revokeObjectURL(link.href);

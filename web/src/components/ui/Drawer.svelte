@@ -57,12 +57,12 @@
 
 {#if open}
   <div bind:this={panel} class="dnd-drawer" role="dialog" aria-label={title || undefined} tabindex="-1" popover="manual" {@attach raise}>
-    <Sidebar side="end" open={shown} run="var(--size-chat-max)">
+    <Sidebar side="end" open={shown} float run="var(--size-chat-max)">
       <div class="dnd-drawer-hold">
         <header class="dnd-drawer-head">
           {#if title}<h2 class="dnd-drawer-title">{title}</h2>{/if}
           <IconBtn title="Close {title || 'the drawer'}" tone="bane" onclick={close}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         </header>
         <div class="dnd-drawer-body dnd-scroll">

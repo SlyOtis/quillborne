@@ -28,7 +28,7 @@
   <div class="dnd-loading"><span class="dnd-spinner"></span></div>
 {:else if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="character" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="character" /></span>
     <span>No character carries your name yet</span>
   </div>
 {:else}
@@ -58,6 +58,9 @@
 <style>
   .roll-grid {
     --roll-seat: 10.5rem;
+    --section-gap: var(--space-4);
+    --section-cols: max(1, round(down, (100cqi + var(--space-4)) / (var(--roll-seat) + var(--space-4)), 1));
+    --section-row: calc((100cqi + var(--space-4)) / var(--section-cols) * 1.25 + var(--space-8) * 2.25);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--roll-seat), 100%), 1fr));
     gap: var(--space-4);

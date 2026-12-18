@@ -5,6 +5,7 @@
   import Field from '$components/ui/Field.svelte';
   import Glyph from '$components/ui/Glyph.svelte';
   import { aiService } from '$lib/ai';
+  import { getDateText } from '$lib/dates';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
 
   let { isOpen = $bindable(false) } = $props();
@@ -400,7 +401,7 @@
         return;
       }
 
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = getDateText(new Date(), 'iso');
       
       const itemsBlob = new Blob([itemsSchemaData], {type: 'application/json'});
       const itemsLink = document.createElement('a');
@@ -449,7 +450,7 @@
 
   function getSourceDescription(source: any): string {
     const className = source.extractedData?.className;
-    const processedAt = new Date(source.processedAt).toLocaleDateString();
+    const processedAt = getDateText(source.processedAt);
     
     if (className) {
       return `${className} - imported ${processedAt}`;
@@ -730,12 +731,12 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       <div class="actions">
         <Button variant="primary" onclick={openImportDialog}>
-          <Glyph name="sources" size="sm" />
+          <Glyph name="sources" />
           Import a source
         </Button>
         <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild the database</Button>
         <Button variant="secondary" onclick={exportStructuredData}>
-          <Glyph name="export" size="sm" />
+          <Glyph name="export" />
           Export the database
         </Button>
       </div>
@@ -768,7 +769,7 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
               </div>
 
               <Button variant="danger" size="sm" title="Remove source" onclick={() => removeSource(index)}>
-                <Glyph name="close" size="sm" />
+                <Glyph name="close" />
               </Button>
             </li>
           {/each}
@@ -813,14 +814,14 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       {#if errorMessage}
         <div class="message message-bad" role="alert">
-          <span class="message-mark"><Glyph name="close" size="sm" /></span>
+          <span class="message-mark"><Glyph name="close" /></span>
           <p class="message-text">{errorMessage}</p>
         </div>
       {/if}
 
       {#if successMessage}
         <div class="message message-good" role="status">
-          <span class="message-mark"><Glyph name="check" size="sm" /></span>
+          <span class="message-mark"><Glyph name="check" /></span>
           <p class="message-text">{successMessage}</p>
           <Button variant="secondary" size="sm" onclick={closeImportDialog}>Done</Button>
         </div>

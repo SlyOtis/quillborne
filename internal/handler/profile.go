@@ -25,6 +25,7 @@ var keyField = regexp.MustCompile(`^[a-z][a-z0-9_]*_api_key$`)
 type BodyProfile struct {
 	Email       *string          `json:"email"`
 	DisplayName *string          `json:"display_name"`
+	Description *string          `json:"description"`
 	PhotoURL    *string          `json:"photo_url"`
 	Preferences *json.RawMessage `json:"preferences"`
 	Friends     *[]uuid.UUID     `json:"friends"`
@@ -190,6 +191,9 @@ func PostProfile(ctx *echo.Context) error {
 	if body.DisplayName != nil {
 		profile.DisplayName = *body.DisplayName
 	}
+	if body.Description != nil {
+		profile.Description = *body.Description
+	}
 	if body.PhotoURL != nil {
 		profile.PhotoURL = *body.PhotoURL
 	}
@@ -246,6 +250,10 @@ func PutProfile(ctx *echo.Context) error {
 	if body.DisplayName != nil {
 		profile.DisplayName = *body.DisplayName
 		columns = append(columns, "display_name")
+	}
+	if body.Description != nil {
+		profile.Description = *body.Description
+		columns = append(columns, "description")
 	}
 	if body.PhotoURL != nil {
 		profile.PhotoURL = *body.PhotoURL

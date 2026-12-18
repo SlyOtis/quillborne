@@ -1,15 +1,16 @@
-import { getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
+import { deleteCampaignChat, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
 import type {RollLog, RollLogItem} from "./types";
-import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
+import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, deleteRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
 import type {Character} from "./character.types";
 import { ChangeActions, undoLastChange, redoLastChange } from "./changelog";
 import { userDetails, userProfile } from "./stores/auth.store";
 import { currentCampaignId } from "./stores/campaign.store";
 import { currentCharacterId } from "./stores/character.store";
 import { getExpressionValue } from "./rules/expression";
+import { getDateTimeText } from "./dates";
 import type { ResolvedCharacter } from "./rules/spec.types";
 import { getItemLine, getItemRoom, type Item } from "./resources";
 
@@ -20,7 +21,8 @@ export type ReplicateLogItem = {
   query: string,
   response?: any,
   data?: any,
-  message?: string
+  message?: string,
+  author?: string
 }
 export type LogItem = { createdAt: Date } & ({ type: 'roll', data: RollLogItem } | {
   type: 'chat',
@@ -126,7 +128,8 @@ function asLogItem(entry: ChatEntry): LogItem {
       sentAt: createdAt,
       returnedAt: createdAt,
       hidden: entry.is_hidden,
-      query: `${author}: ${entry.query}`,
+      author,
+      query: entry.query,
       response: entry.body,
       message: entry.body,
       data: cardKind ? { type: cardKind } : undefined
@@ -141,10 +144,11 @@ function asLocalLog(rolls: RollLog, chats: ReplicateLog): ChatLog {
     data: curr
   }));
 
+  const author = getAuthor().author_name;
   const chatItems: ChatLog = chats.map(curr => ({
     createdAt: new Date(curr.sentAt),
     type: 'chat' as const,
-    data: curr
+    data: { ...curr, author: curr.author ?? author }
   }));
 
   return [...rollItems, ...chatItems].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -184,6 +188,16 @@ function postCampaignScope(): Unsubscriber {
 
     currentCampaignId.set(null);
   })
+}
+
+export async function deleteChatLog() {
+  replicateStore.set([]);
+  deleteRollLog();
+  const campaignId = get(currentCampaignId);
+  const me = getAuthor().author_id;
+  if (!campaignId || !me) return;
+  const entries = await getCampaignChat(campaignId);
+  await Promise.all(entries.filter(entry => entry.author_id === me).map(entry => deleteCampaignChat(campaignId, entry.id)));
 }
 
 export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: Unsubscriber } {
@@ -299,11 +313,11 @@ export function getRollStats(log: ChatLog, author: string): RollStats {
   }
 }
 
-export function getRollGroups(log: ChatLog, grouped: boolean): RollGroup[] {
+export function getRollGroups(log: ChatLog): RollGroup[] {
   return log.reduce<RollGroup[]>((groups, item, at) => {
-    const author = item.type === 'roll' ? item.data.author ?? '' : ''
+    const author = item.data.author ?? ''
     const last = groups[groups.length - 1]
-    if (grouped && item.type === 'roll' && last?.items[0].type === 'roll' && last.author === author) {
+    if (last && last.author === author) {
       last.items.push(item)
       return groups
     }
@@ -496,9 +510,90 @@ export async function rollFormula(formula: string): Promise<ActionResponse | und
   } as ActionResponse;
 }
 
+export function getCalc(expression: string): number | null {
+  const text = expression.replace(/\s+/g, "");
+  if (!text || text.length > 80 || /[^0-9+\-*\/^%().]/.test(text)) return null;
+  let at = 0;
+  const figure = (): number => {
+    const found = /^\d+(\.\d+)?/.exec(text.slice(at));
+    if (!found) throw new Error("figure");
+    at += found[0].length;
+    return parseFloat(found[0]);
+  };
+  const atom = (): number => {
+    if (text[at] === "(") {
+      at++;
+      const inner = sum();
+      if (text[at] !== ")") throw new Error("bracket");
+      at++;
+      return inner;
+    }
+    if (text[at] === "-") {
+      at++;
+      return -atom();
+    }
+    if (text[at] === "+") {
+      at++;
+      return atom();
+    }
+    return figure();
+  };
+  const power = (): number => {
+    const base = atom();
+    if (text[at] !== "^") return base;
+    at++;
+    return Math.pow(base, power());
+  };
+  const product = (): number => {
+    let value = power();
+    while (text[at] === "*" || text[at] === "/" || text[at] === "%") {
+      const sign = text[at++];
+      const next = power();
+      value = sign === "*" ? value * next : sign === "/" ? value / next : value % next;
+    }
+    return value;
+  };
+  const sum = (): number => {
+    let value = product();
+    while (text[at] === "+" || text[at] === "-") {
+      const sign = text[at++];
+      const next = product();
+      value = sign === "+" ? value + next : value - next;
+    }
+    return value;
+  };
+  try {
+    const value = sum();
+    if (at !== text.length || !Number.isFinite(value)) return null;
+    return Math.round(value * 1000) / 1000;
+  } catch {
+    return null;
+  }
+}
+
+export function postChatMessage(query: string, message?: string) {
+  replicateStore.update(state => ([...state, { query, message, sentAt: new Date(), returnedAt: new Date(), hidden: false }]));
+}
+
 export async function detectAction(query: string, modelId?: string) {
   // Simple pattern matching for only the most basic commands, everything else goes to AI
   const lowercaseQuery = query.toLowerCase().trim();
+  const command = /^\/(r|roll|c|calc|ask)\s+(.+)$/is.exec(query.trim());
+
+  if (command && (command[1].toLowerCase() === "c" || command[1].toLowerCase() === "calc")) {
+    const value = getCalc(command[2]);
+    if (value === null) throw new Error(`${command[2].trim()} is not a sum the calculator reads`);
+    writeRollLog("calc", "Calc", command[2].trim(), value, value, `${command[2].trim()} = ${value}`);
+    return;
+  }
+
+  if (command && (command[1].toLowerCase() === "r" || command[1].toLowerCase() === "roll")) {
+    const rolled = await rollFormula(command[2]);
+    if (rolled) return rolled;
+    throw new Error(`${command[2].trim()} is not a roll, try /r 2d6+3`);
+  }
+
+  if (command && command[1].toLowerCase() === "ask") query = command[2].trim();
 
   // Only keep the most direct commands, send everything else to AI for interpretation
   if (lowercaseQuery === 'level up' || lowercaseQuery === 'levelup') {
@@ -506,13 +601,9 @@ export async function detectAction(query: string, modelId?: string) {
     return await aiLevelUp({ explanation: 'Direct level up command', sources: [], func: 'levelUp', args: {} });
   }
 
-  // Direct /roll command bypass (doesn't go through AI)
-  if (query.startsWith('/roll ')) {
-    const rolled = await rollFormula(query.substring(6));
-    if (rolled) return rolled;
-
-    // If /roll command is malformed, still process through AI
-    console.log('Malformed /roll command, sending to AI');
+  if (!command && get(currentCampaignId) && !query.trim().startsWith('/')) {
+    postChatMessage(query.trim());
+    return;
   }
   
   // Check for nonsensical input before sending to AI
@@ -2339,7 +2430,7 @@ async function aiUndoLastChange(action: AiAction) {
         query: 'Undo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp?.toLocaleString()}\n\nUse "redo last change" to restore this change.`,
+        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
         hidden: false
       }]));
     } else {
@@ -2372,7 +2463,7 @@ async function aiRedoLastChange(action: AiAction) {
         query: 'Redo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp?.toLocaleString()}\n\nUse "undo last change" to revert this again.`,
+        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getDateTimeText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
         hidden: false
       }]));
     } else {

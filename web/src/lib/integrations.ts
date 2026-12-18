@@ -24,13 +24,21 @@ export const INTEGRATIONS: Integration[] = [
   {
     id: 'replicate',
     title: 'Replicate',
-    purpose: 'Runs the language and speech models behind the chat, the character import and the transcription.',
+    purpose: 'Runs the language models behind the chat and the character import.',
     status: 'live',
     note: 'Required for reading source material, importing a character and the chat. Your key is kept as your own secret in Samna Auth and the service calls Replicate with it; it never comes back to the browser.',
     keyField: 'replicate_api_key',
     keyPrefix: 'r8_',
     siteUrl: 'https://replicate.com/',
     keyUrl: 'https://replicate.com/account/api-tokens'
+  },
+  {
+    id: 'claude',
+    title: 'Claude',
+    purpose: 'Reads source material and works the table with your own Claude Code or Claude Desktop, through the tools the service serves over MCP.',
+    status: 'live',
+    note: 'Connect Claude to this address with /mcp after it. It signs in as you through Samna Auth and reaches only what your claims bind. Nothing to enter here.',
+    siteUrl: 'https://claude.ai/'
   },
   {
     id: 'github',

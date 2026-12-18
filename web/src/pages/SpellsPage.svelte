@@ -4,8 +4,9 @@
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { getEmptySpellFilter, getReachedSpells, getSpellLevel, getSpellWords, isSpellShown, type SpellFilter } from '$lib/resources'
   import { user } from '$lib/stores/auth.store'
-  import { onDestroy, onMount } from 'svelte'
+  import { onMount } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
   import Button from '$components/ui/Button.svelte'
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
@@ -17,6 +18,7 @@
   import Shell from '$components/ui/Shell.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Table, { type TableColumn, type TableRow } from '$components/ui/Table.svelte'
+  import ToggleGroup from '$components/ui/ToggleGroup.svelte'
 
   type Column = 'name' | 'level' | 'casting_time' | 'duration' | 'range_area' | 'school' | 'attack_save' | 'damage_effect'
 
@@ -37,18 +39,13 @@
   ]
 
   const HOME = '/main/spells'
-  const SAVE_DELAY = 600
 
   let spells = $state<Spell[]>([])
   let campaigns = $state<Campaign[]>([])
   let loading = $state(true)
   let error = $state<string | null>(null)
-  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
-  let huntTimer: ReturnType<typeof setTimeout> | undefined
 
   onMount(() => setTheme(getTheme()))
-
-  onDestroy(() => clearTimeout(huntTimer))
 
   $effect(() => {
     if (!$user) return
@@ -72,19 +69,19 @@
     }
   })
 
-  let query = $state(new URLSearchParams(location.search))
+  const hunt = $derived($query.get('q') ?? '')
   const sort = $derived<{ by: Column; down: boolean }>({
-    by: COLUMNS.find((one) => one.id === query.get('order'))?.id ?? 'level',
-    down: query.get('desc') === '1'
+    by: COLUMNS.find((one) => one.id === $query.get('sort'))?.id ?? 'level',
+    down: $query.get('direction') === 'descending'
   })
-  const inspected = $derived((query.get('inspect') ?? '').split(',').filter(Boolean))
+  const inspected = $derived(($query.get('inspect') ?? '').split(',').filter(Boolean))
 
   const filter = $derived<SpellFilter>({
     ...getEmptySpellFilter(),
     name: hunt,
-    level: query.get('level') ?? '',
-    school: query.get('school') ?? '',
-    class: query.get('class') ?? ''
+    level: $query.get('level') ?? '',
+    school: $query.get('school') ?? '',
+    class: $query.get('class') ?? ''
   })
 
   const levels = $derived<DropdownOption[]>([
@@ -94,23 +91,8 @@
   const schools = $derived<DropdownOption[]>([{ value: '', label: 'School' }, ...getSpellWords(spells, 'school').map((one) => ({ value: one, label: one }))])
   const classes = $derived<DropdownOption[]>([{ value: '', label: 'Class' }, ...getSpellWords(spells, 'classes').map((one) => ({ value: one, label: one }))])
 
-  function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    query = next
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
-
   function seek(text: string) {
-    hunt = text
-    clearTimeout(huntTimer)
-    huntTimer = setTimeout(() => {
-      if (text !== (query.get('q') ?? '')) put({ q: text || null })
-    }, SAVE_DELAY)
+    putQuery({ q: text || null })
   }
 
   function getWhere(spell: Spell): string {
@@ -142,17 +124,15 @@
 
   function sortBy(by: Column) {
     const down = sort.by === by ? !sort.down : false
-    put({ order: by === 'level' ? null : by, desc: down ? '1' : null })
+    putQuery({ sort: by === 'level' ? null : by, direction: down ? 'descending' : null })
   }
 
   function reset() {
-    clearTimeout(huntTimer)
-    hunt = ''
-    put({ q: null, level: null, school: null, class: null })
+    putQuery({ q: null, level: null, school: null, class: null })
   }
 
   function inspect(id: string) {
-    put({ inspect: (inspected.includes(id) ? inspected.filter((one) => one !== id) : [...inspected, id]).join(',') || null })
+    putQuery({ inspect: (inspected.includes(id) ? inspected.filter((one) => one !== id) : [...inspected, id]).join(',') || null })
   }
 
   function show(id: string) {
@@ -162,26 +142,33 @@
 
 {#snippet actions()}
   <Button variant="primary" size="sm" onclick={() => navigate(`${HOME}/new`)}>
-    <Glyph name="add" size="sm" /> New spell
+    <Glyph name="add" /> New spell
   </Button>
 {/snippet}
 
 {#snippet center()}
-  <SearchInput value={hunt} label="Spell name" placeholder="Search the spells..." autofocus={Boolean(hunt)} onsearch={seek} />
-{/snippet}
-
-{#snippet tools()}
   <div class="tome-levels" role="group" aria-label="Spell level">
     {#each levels as one (one.value)}
       {@const on = filter.level === one.value}
-      <Chip {on} onclick={() => put({ level: on ? null : one.value || null })}>{one.value === '' ? 'All levels' : one.label}</Chip>
+      <Chip {on} onclick={() => putQuery({ level: on ? null : one.value || null })}>{one.value === '' ? 'All levels' : one.label}</Chip>
     {/each}
   </div>
-  <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => put({ school: next || null })} />
-  <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => put({ class: next || null })} />
-  <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
-    <Glyph name="revert" size="md" />
-  </IconBtn>
+{/snippet}
+
+{#snippet tools()}
+  <span class="tome-hunt">
+    <SearchInput value={hunt} label="Spell name" placeholder="Search the spells..." autofocus={Boolean(hunt)} onsearch={seek} />
+  </span>
+  <ToggleGroup label="Filters">
+    {#snippet actions()}
+      <Dropdown label="Level" value={filter.level} options={levels} onchange={(next) => putQuery({ level: next || null })} />
+      <Dropdown label="School" value={filter.school} options={schools} onchange={(next) => putQuery({ school: next || null })} />
+      <Dropdown label="Class" value={filter.class} options={classes} onchange={(next) => putQuery({ class: next || null })} />
+      <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
+        <Glyph name="revert" />
+      </IconBtn>
+    {/snippet}
+  </ToggleGroup>
 {/snippet}
 
 {#snippet cell(key: string, row: TableRow)}
@@ -217,7 +204,7 @@
         inspect(row.id)
       }}
     >
-      <Glyph name={open ? 'minus' : 'add'} size="md" />
+      <Glyph name={open ? 'minus' : 'add'} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -250,7 +237,7 @@
       <div class="dnd-loading" role="status" aria-label="Opening the spellbook"><span class="dnd-spinner"></span></div>
     {:else if spells.length === 0}
       <div class="dnd-empty">
-        <span class="dnd-empty-mark"><Ornament name="tome" size="sm" tone="metal" /></span>
+        <span class="dnd-empty-mark"><Ornament name="tome" tone="metal" /></span>
         <p class="tome-note">No spell is written here yet. Write one: keep it to yourself, give it to a table you run, or share it with every player.</p>
         <Button variant="ghost" size="sm" onclick={() => navigate(`${HOME}/new`)}>New spell</Button>
       </div>
@@ -294,6 +281,17 @@
     gap: var(--space-0);
     min-width: 0;
     padding-block: var(--space-1);
+  }
+
+  .tome-hunt {
+    display: flex;
+    flex: 1 1 calc(var(--space-8) * 2);
+    min-width: 0;
+  }
+
+  .tome-hunt > :global(*) {
+    flex: 1;
+    min-width: 0;
   }
 
   .tome-levels {

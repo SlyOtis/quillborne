@@ -7,6 +7,18 @@ import (
 )
 
 func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
+	stream := api.Group("/stream", userAuth)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetStream},
+		{Method: http.MethodPut, Path: "/:id/topic/:topic", Handler: PutStreamTopic},
+		{Method: http.MethodDelete, Path: "/:id/topic/:topic", Handler: DeleteStreamTopic},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := stream.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
+
 	profile := api.Group("/profile", userAuth)
 	for _, route := range []echo.Route{
 		{Method: http.MethodGet, Path: "", Handler: GetProfile},

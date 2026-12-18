@@ -227,6 +227,13 @@ describe('getEntryRoom', () => {
 
     expect(await getEntryRoom()).toEqual([])
   })
+
+  it('lists only the pages a campaign keeps when one is named', async () => {
+    wire.stored['reach/entries'] = [{ id: 'x', name: 'Elsewhere', sa_owner_id: 'camp-2' }]
+    wire.stored['campaign/camp-1/entries'] = [{ id: 'b', name: 'Tobrin', sa_owner_id: 'camp-1' }, { id: 'a', name: 'Ember Road', sa_owner_id: 'camp-1' }]
+
+    expect((await getEntryRoom('camp-1')).map((one) => one.id)).toEqual(['a', 'b'])
+  })
 })
 
 describe('getSpellLevel', () => {
@@ -300,6 +307,11 @@ describe('getCarriedSpell', () => {
       higherLevel: [{ amount: 1, dice: 6, bonus: 0, type: '' }]
     })
     expect(getCarriedSpell(spell({ higher_levels: '' }), system)).toMatchObject({ concentration: false, higherLevel: [] })
+  })
+
+  it('carries a ritual so it can be cast without a slot, and leaves the key off a spell that is none', () => {
+    expect(getCarriedSpell(spell({ is_ritual: true }), system).ritual).toBe(true)
+    expect(getCarriedSpell(spell({ is_ritual: false }), system)).not.toHaveProperty('ritual')
   })
 
   it('carries a spell attack with its bonus and no save, and no damage when the effect names no dice', () => {

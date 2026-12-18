@@ -61,7 +61,9 @@ export function getMergedSystem(base: RuleSystem, overlay: RuleSystemOverlay): R
     concentration: overlay.concentration ?? base.concentration,
     forms: mergeKeyed(base.forms ?? [], overlay.forms),
     coins: mergeKeyed(base.coins ?? [], overlay.coins),
-    omens: mergeKeyed(base.omens ?? [], overlay.omens)
+    glossary: mergeKeyed(base.glossary ?? [], overlay.glossary),
+    omens: mergeKeyed(base.omens ?? [], overlay.omens),
+    combat: mergeKeyed(base.combat ?? [], overlay.combat)
   }
 }
 

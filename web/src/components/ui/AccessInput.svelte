@@ -158,7 +158,7 @@
         {#if mode === 'multiple'}
           <span class="dnd-accessinput-check" aria-hidden="true"></span>
         {/if}
-        <Glyph name={entry.glyph} size="sm" />
+        <Glyph name={entry.glyph} />
         <span class="dnd-accessinput-label">{entry.label}</span>
         {#if layout === 'stack'}
           <span class="dnd-accessinput-description">{entry.description}</span>
@@ -180,12 +180,12 @@
   {:else if readonly}
     <span class="dnd-accessinput-tags">
       {#if denying}
-        <span class="dnd-accessinput-tag dnd-accessinput-tag-deny"><Glyph name="conceal" size="sm" />{deniedText ? `${text.deny.label}: ${deniedText}` : text.deny.label}</span>
+        <span class="dnd-accessinput-tag dnd-accessinput-tag-deny"><Glyph name="conceal" />{deniedText ? `${text.deny.label}: ${deniedText}` : text.deny.label}</span>
       {:else if strongest}
-        <span class="dnd-accessinput-tag dnd-accessinput-tag-{strongest.verb}"><Glyph name={strongest.glyph} size="sm" />{text[strongest.verb].label}</span>
+        <span class="dnd-accessinput-tag dnd-accessinput-tag-{strongest.verb}"><Glyph name={strongest.glyph} />{text[strongest.verb].label}</span>
       {/if}
       {#if member}
-        <span class="dnd-accessinput-tag dnd-accessinput-tag-member"><Glyph name="group" size="sm" />{text.member.label}</span>
+        <span class="dnd-accessinput-tag dnd-accessinput-tag-member"><Glyph name="group" />{text.member.label}</span>
       {/if}
     </span>
   {:else}

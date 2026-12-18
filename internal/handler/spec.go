@@ -37,7 +37,7 @@ type specOperation struct {
 
 var specStatus = map[string]int{http.MethodPost: http.StatusCreated}
 
-var specStringParams = map[string]bool{"kind": true, "slug": true, "item_id": true, "type": true}
+var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true}
 
 var specMethods = map[string]bool{
 	http.MethodGet: true, http.MethodHead: true, http.MethodPost: true, http.MethodPut: true, http.MethodPatch: true, http.MethodDelete: true,
@@ -53,6 +53,10 @@ var specOperations = []specOperation{
 	{handler: saecho.PatchMe, body: sdb.SamnaUser{}, response: sdb.SamnaUser{}},
 	{handler: saecho.GetMeClaims, response: []sdb.Claim{}},
 	{handler: saecho.GetMeOrganizations, response: []sdb.Organization{}},
+
+	{handler: GetStream, stream: true},
+	{handler: PutStreamTopic, status: http.StatusOK},
+	{handler: DeleteStreamTopic},
 
 	{handler: GetProfile, response: db.Profile{}, with: true},
 	{handler: PostProfile, body: BodyProfile{}, response: db.Profile{}},

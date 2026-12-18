@@ -33,6 +33,14 @@ export interface ClassOption {
   savingThrows: string;
 }
 
+/** What a model reads in a picture kept in a character's gallery. */
+export interface PictureReading {
+  isMap?: boolean;
+  title?: string;
+  description?: string;
+  tags?: string[];
+}
+
 const MODEL = "anthropic/claude-4-sonnet";
 const ENDPOINT = "/api/ai";
 const POLL_ATTEMPTS = 40;
@@ -125,6 +133,14 @@ class AIService {
     return JSON.parse(match[0]) as T;
   }
 
+  async postPictureReading(address: string): Promise<PictureReading> {
+    return this.postJson<PictureReading>({
+      image: await getPictureData(address),
+      maxTokens: 600,
+      prompt: `This is an image kept in a fantasy tabletop character sheet. Look at it and answer with JSON only: {"isMap": true if the image is a map of any kind (world map, region map, city map, dungeon map, battle map, floor plan, treasure map, star chart), otherwise false, "title": a short name of two to five words, "description": one or two plain sentences describing what the image shows, "tags": up to eight lowercase tags of one or two words each, covering the subject, setting, mood, colours and notable items. If it is a map, include the tag map and a second tag for its kind.}`
+    });
+  }
+
   async postImageReading(image: string): Promise<string> {
     const { text } = await this.postPrediction({
       image,
@@ -188,4 +204,27 @@ Use 5e rules. List only classes the source adds beyond the Player's Handbook, an
 }
 
 export const aiService = new AIService();
+
+/** A stored picture drawn down to at most 640 pixels on its long side, as a JPEG data address a model can read. */
+async function getPictureData(address: string): Promise<string> {
+  const answer = await fetch(address, { credentials: "include" });
+  if (!answer.ok) throw new Error(`The picture could not be read: ${answer.status}`);
+  const bitmap = await createImageBitmap(await answer.blob());
+  const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+/** Lays what a model read in a picture over the picture: its title and description where it has none or when told to, its tags added to its own, a map leading with the map tag. */
+export function getReadPicture<T extends { title?: string; description?: string; tags?: string[] }>(picture: T, reading: PictureReading, force: boolean, clean: (word: string) => string, most: number): T {
+  const title = reading.title && (force || !picture.title) ? String(reading.title).slice(0, 60) : picture.title;
+  const description = reading.description && (force || !picture.description) ? String(reading.description).slice(0, 400) : picture.description;
+  const words = [...(reading.isMap ? ["map"] : []), ...(picture.tags ?? []).filter((one) => !reading.isMap || one !== "map"), ...(reading.tags ?? []).map(clean)];
+  const tags = words.filter((one, at) => one && words.indexOf(one) === at).slice(0, most);
+  return { ...picture, title, description, tags };
+}
 

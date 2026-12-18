@@ -3,7 +3,7 @@
   import {Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
   import { get } from "svelte/store";
-  import { initializeAuth, isAuthenticated, isLoading } from "$lib/stores/auth.store";
+  import { initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
   import Aura from "$components/ui/Aura.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
@@ -52,16 +52,6 @@
       component: page("CharacterCreatePage", () => import("./pages/CharacterCreatePage.svelte")),
       guard: requireSignIn
     },
-    "/main/create/character/class": {
-      name: "character-class",
-      component: page("CharacterClassPage", () => import("./pages/CharacterClassPage.svelte")),
-      guard: requireSignIn
-    },
-    "/main/create/character/race": {
-      name: "character-race",
-      component: page("CharacterRacePage", () => import("./pages/CharacterRacePage.svelte")),
-      guard: requireSignIn
-    },
     "/main/sources/:kind/:id": {
       name: "source-view",
       component: page("SourcePage", () => import("./pages/SourcePage.svelte")),
@@ -90,8 +80,8 @@
     },
     "/main/user": {
       name: "user",
-      component: page("UserPage", () => import("./pages/UserPage.svelte")),
-      guard: requireSignIn
+      component: page("PlayerPage", () => import("./pages/PlayerPage.svelte")),
+      guard: async () => (get(isAuthenticated) ? `/main/player/${get(user)?.user_id}?tab=settings` : redirectToLogin())
     },
     "/main/player/:id": {
       name: "player-view",

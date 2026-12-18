@@ -23,7 +23,8 @@ const wire = vi.hoisted(() => {
   return {
     posted: [] as Array<{ campaignId: string, entry: Record<string, unknown> }>,
     listeners: [] as Array<{ campaignId: string, onChange: (entries: ChatEntry[]) => void }>,
-    stopped: [] as string[]
+    stopped: [] as string[],
+    deleted: [] as string[]
   }
 })
 
@@ -44,10 +45,15 @@ vi.mock('./api', async (original) => ({
   },
   getCharacter: () => Promise.resolve({ owner_id: 'home' }),
   getVehicle: (id: string) => Promise.resolve(id === 'ship-1' ? { owner_id: 'camp-9' } : null),
-  getCsrfHeaders: () => ({})
+  getCsrfHeaders: () => ({}),
+  getCampaignChat: () => Promise.resolve([{ id: 'mine', author_id: 'lars' }, { id: 'theirs', author_id: 'dis' }]),
+  deleteCampaignChat: (campaignId: string, entryId: string) => {
+    wire.deleted.push(`${campaignId}/${entryId}`)
+    return Promise.resolve()
+  }
 }))
 
-import { getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getCalc, getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -234,6 +240,28 @@ describe('the shared roll log inside a campaign', () => {
     })
   })
 
+  it('sends a plain line to the table as a message, never to the AI', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('Ready when you are')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.query, one.entry.body])).toEqual([['message', 'Ready when you are', '']])
+  })
+
+  it('writes a /calc sum to the table as a calc entry', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('/c 2 * (3 + 4)')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.roll_kind, one.entry.total])).toEqual([['roll', 'calc', 14]])
+  })
+
   it('publishes a roll once and shows it through the stream, never twice', () => {
     signedIn('lars', 'Lars')
     const log = getChatLog()
@@ -287,6 +315,28 @@ describe('the roll log outside a campaign', () => {
     expect(wire.listeners).toEqual([])
   })
 
+  it('clears only your own entries at a campaign table', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+    wire.deleted.length = 0
+
+    currentCampaignId.set('camp-1')
+    await deleteChatLog()
+
+    expect(wire.deleted).toEqual(['camp-1/mine'])
+  })
+
+  it('clears the rolls kept on the device', () => {
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    rollStore.set([rolled('2026-09-06T10:03:00.000Z', 'Lars rolls alone')])
+    deleteChatLog()
+
+    expect(get(log.chatStore)).toEqual([])
+  })
+
   it('keeps showing the local roll log', () => {
     const log = getChatLog()
     close = log.unsubscribeChat
@@ -321,7 +371,8 @@ describe('the card payload another member reads off the shared log', () => {
         sentAt: new Date('2026-09-06T10:00:00.000Z'),
         returnedAt: new Date('2026-09-06T10:00:00.000Z'),
         hidden: false,
-        query: 'Dis: Lookup Item: longsword',
+        author: 'Dis',
+        query: 'Lookup Item: longsword',
         response: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         message: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         data: { type: 'item_card' }
@@ -614,10 +665,10 @@ const logged = (author: string | undefined, fields: Partial<RollLogItem> = {}): 
   data: { type: 'skill', text: 'A roll', formula: '1d20+3', roll: 14, total: 17, details: '14', rolledAt: '2026-12-16T10:00:00.000Z', author, ...fields }
 })
 
-const said = (query: string): ChatLog[number] => ({
+const said = (query: string, author?: string): ChatLog[number] => ({
   createdAt: new Date('2026-12-16T10:00:00.000Z'),
   type: 'chat',
-  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20' }
+  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20', author }
 })
 
 describe('the roll stats of one author', () => {
@@ -681,23 +732,42 @@ describe('the roll stats of one author', () => {
   })
 })
 
-describe('the roll groups of the log', () => {
-  it('folds consecutive rolls by one author into one group', () => {
-    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')], true)
+describe('the author runs of the log', () => {
+  it('gathers consecutive rolls by one author into one run', () => {
+    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')])
 
     expect(groups.map((group) => group.items.length)).toEqual([2, 1])
     expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars'])
   })
 
-  it('breaks a run of one author at a chat item', () => {
-    expect(getRollGroups([logged('Dis'), said('Hello'), logged('Dis')], true)).toHaveLength(3)
+  it('keeps a message in the run of its author, between their rolls', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Dis'), logged('Dis')])
+
+    expect(groups.map((group) => group.items.length)).toEqual([3])
   })
 
-  it('never folds a chat item, even beside another', () => {
-    expect(getRollGroups([said('Hello'), said('Again')], true)).toHaveLength(2)
+  it('gathers consecutive messages by one author into one run', () => {
+    expect(getRollGroups([said('Hello', 'Dis'), said('Again', 'Dis')])).toHaveLength(1)
   })
 
-  it('keeps every item its own group when grouping is off', () => {
-    expect(getRollGroups([logged('Dis'), logged('Dis'), logged('Dis')], false)).toHaveLength(3)
+  it('starts a new run at every change of author', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Lars'), logged('Dis')])
+
+    expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars', 'Dis'])
+  })
+})
+
+describe('the calculator of the chat', () => {
+  it('reads a sum with brackets, powers and the order a player expects', () => {
+    expect(getCalc('2 + 3 * (4 - 1)')).toBe(11)
+    expect(getCalc('2^3^2')).toBe(512)
+    expect(getCalc('-7 % 3 + 10 / 4')).toBe(1.5)
+  })
+
+  it('reads nothing that is not a sum', () => {
+    expect(getCalc('2 + x')).toBeNull()
+    expect(getCalc('(2 + 3')).toBeNull()
+    expect(getCalc('1 / 0')).toBeNull()
+    expect(getCalc('')).toBeNull()
   })
 })

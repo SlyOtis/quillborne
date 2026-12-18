@@ -14,8 +14,6 @@ const routes: any = {
   '/login': '/main',
   '/signup': '/main',
   '/main/create/character': { name: 'character-create', component: page() },
-  '/main/create/character/class': { name: 'character-class', component: page() },
-  '/main/create/character/race': { name: 'character-race', component: page() },
   '/sources/:kind/:id': { name: 'source-view', component: page() },
   '/main/create/campaign': { name: 'campaign-create', component: page() },
   '/character/:id': { name: 'character-view', component: page() },
@@ -42,8 +40,6 @@ describe('every route the app can reach resolves to its own page', () => {
     ['/character/GBrry3iBrlac8Pdb1n6e', 'character-view'],
     ['/campaign/abc123', 'campaign-view'],
     ['/main/create/character', 'character-create'],
-    ['/main/create/character/class', 'character-class'],
-    ['/main/create/character/race', 'character-race'],
     ['/sources/classes/fighter', 'source-view'],
     ['/sources/races/tiefling', 'source-view'],
     ['/main/vehicles', 'vehicles-list'],
@@ -93,15 +89,31 @@ describe('character status', () => {
     expect(getCharacterStatus(doc.character)).toBe('draft')
   })
 })
-
 describe('a query written on the page it is on leaves the page mounted', async () => {
   const { parse } = await import('svelte/compiler')
-  const writers = [
-    ['MainMenu', (await import('../src/components/MainMenu.svelte?raw')).default, 'putQuery'],
-    ['InventoryTab', (await import('../src/components/character_sheet/main_tabs/InventoryTab.svelte?raw')).default, 'putChosen'],
-    ['SpellsPage', (await import('../src/pages/SpellsPage.svelte?raw')).default, 'put'],
-    ['MonstersPage', (await import('../src/pages/MonstersPage.svelte?raw')).default, 'put'],
-    ['ScribePage', (await import('../src/pages/ScribePage.svelte?raw')).default, 'put']
+  const writer = (await import('../src/lib/navigation.ts?raw')).default
+  const surfaces = [
+    ['MainMenu', (await import('../src/components/MainMenu.svelte?raw')).default],
+    ['MenuPanel', (await import('../src/components/MenuPanel.svelte?raw')).default],
+    ['Chat', (await import('../src/components/chat/Chat.svelte?raw')).default],
+    ['InventoryTab', (await import('../src/components/character_sheet/main_tabs/InventoryTab.svelte?raw')).default],
+    ['FeaturesTab', (await import('../src/components/character_sheet/main_tabs/FeaturesTab.svelte?raw')).default],
+    ['ActionsTab', (await import('../src/components/character_sheet/main_tabs/ActionsTab.svelte?raw')).default],
+    ['SpellsTab', (await import('../src/components/character_sheet/main_tabs/SpellsTab.svelte?raw')).default],
+    ['ResourceRoll', (await import('../src/components/campaign/ResourceRoll.svelte?raw')).default],
+    ['CampaignMaps', (await import('../src/components/campaign/CampaignMaps.svelte?raw')).default],
+    ['CampaignEncounter', (await import('../src/components/campaign/CampaignEncounter.svelte?raw')).default],
+    ['ComponentBrowser', (await import('../src/components/vehicle/ComponentBrowser.svelte?raw')).default],
+    ['CrewPerks', (await import('../src/components/vehicle/CrewPerks.svelte?raw')).default],
+    ['CharacterPage', (await import('../src/pages/CharacterPage.svelte?raw')).default],
+    ['CampaignPage', (await import('../src/pages/CampaignPage.svelte?raw')).default],
+    ['CampaignsPage', (await import('../src/pages/CampaignsPage.svelte?raw')).default],
+    ['SpellsPage', (await import('../src/pages/SpellsPage.svelte?raw')).default],
+    ['MonstersPage', (await import('../src/pages/MonstersPage.svelte?raw')).default],
+    ['ScribePage', (await import('../src/pages/ScribePage.svelte?raw')).default],
+    ['VehiclesPage', (await import('../src/pages/VehiclesPage.svelte?raw')).default],
+    ['ItemListPage', (await import('../src/pages/resource/ItemListPage.svelte?raw')).default],
+    ['PlaceListPage', (await import('../src/pages/resource/PlaceListPage.svelte?raw')).default]
   ] as const
 
   const getNodes = (root: unknown, match: (node: any) => boolean): any[] => {
@@ -125,20 +137,28 @@ describe('a query written on the page it is on leaves the page mounted', async (
       ? node.callee.type === 'Identifier' && node.callee.name === name
       : node.callee.type === 'MemberExpression' && node.callee.object.name === object && node.callee.property.name === name)
 
-  for (const [name, source, writer] of writers) {
-    const script = parse(source, { modern: true }).instance
+  const module = parse(`<script lang="ts">${writer}</script>`, { modern: true }).instance
 
-    it(`${name} writes its query with history.replaceState and never navigate`, () => {
-      const found = getNodes(script, (node) => node.type === 'FunctionDeclaration' && node.id?.name === writer)
-      expect(found).toHaveLength(1)
-      expect(getNodes(found[0], (node) => isCall(node, 'history', 'replaceState'))).toHaveLength(1)
-      expect(getNodes(found[0], (node) => isCall(node, null, 'navigate'))).toEqual([])
+  it('putQuery writes the address through history and never navigate', () => {
+    const found = getNodes(module, (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'putQuery')
+    expect(found).toHaveLength(1)
+    expect(getNodes(found[0], (node) => isCall(node, 'history', 'replaceState'))).toHaveLength(1)
+    expect(getNodes(found[0], (node) => isCall(node, 'history', 'pushState'))).toHaveLength(1)
+    expect(getNodes(found[0], (node) => isCall(node, null, 'navigate'))).toEqual([])
+  })
+
+  for (const [name, source] of surfaces) {
+    const root = parse(source, { modern: true })
+
+    it(`${name} writes its query through putQuery alone`, () => {
+      expect(getNodes(root, (node) => isCall(node, null, 'putQuery')).length).toBeGreaterThan(0)
+      expect(getNodes(root, (node) => isCall(node, 'history', 'replaceState') || isCall(node, 'history', 'pushState'))).toEqual([])
     })
 
-    it(`${name} reads its query from the address, not the router's stale search`, () => {
+    it(`${name} reads its query from the query store, not the router's stale search`, () => {
       const stale = getNodes(
-        script,
-        (node) => node.type === 'MemberExpression' && node.object.name === '$resolvedRoute' && node.property.name === 'search'
+        root,
+        (node) => node.type === 'MemberExpression' && (node.object.name === '$resolvedRoute' || node.object.name === 'location') && node.property.name === 'search'
       )
       expect(stale).toEqual([])
     })

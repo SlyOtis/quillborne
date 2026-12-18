@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
 )
@@ -187,7 +188,7 @@ func TestTheVehicleStreamsCarryChangesToThoseWhoReadIt(t *testing.T) {
 		t.Fatalf("the dungeon master could not change the table's vehicle: %d %+v", status, answer.Error)
 	}
 	for name, lines := range map[string]<-chan string{"campaign": table, "vehicle": deck} {
-		if line, ok := next(lines, wait); !ok || !strings.Contains(line, vehicleID) || !strings.Contains(line, `"kind":"vehicle"`) {
+		if line, ok := next(lines, broker.KindVehicle, wait); !ok || !strings.Contains(line, vehicleID) || !strings.Contains(line, `"kind":"vehicle"`) {
 			t.Fatalf("the seated player's %s stream did not carry the change: %q", name, line)
 		}
 	}

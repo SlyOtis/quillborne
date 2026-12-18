@@ -7,6 +7,7 @@
     isOpen = $bindable(false),
     onClose,
     title = '',
+    description = '',
     width = '600px',
     maxWidth = '90vw',
     maxHeight = '80vh',
@@ -20,6 +21,8 @@
     isOpen: boolean;
     onClose?: () => void;
     title?: string;
+    /** A line under the title saying what the dialog is for. */
+    description?: string;
     width?: string;
     maxWidth?: string;
     maxHeight?: string;
@@ -100,6 +103,7 @@
     {@attach raise}
     aria-modal="true"
     aria-labelledby={title ? 'dialog-title' : undefined}
+    aria-describedby={description ? 'dialog-description' : undefined}
   >
     {#if title || showCloseButton}
       <div class="dialog-header">
@@ -108,10 +112,14 @@
         {/if}
         {#if showCloseButton}
           <IconBtn title="Close dialog" tone="bane" onclick={closeDialog}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         {/if}
       </div>
+    {/if}
+
+    {#if description}
+      <p id="dialog-description" class="dialog-description">{description}</p>
     {/if}
 
     <div class="dialog-content dnd-scroll">
@@ -150,7 +158,7 @@
     color: inherit;
     background: var(--ground-raised);
     border: none;
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     outline: none;
     animation: dialog-enter 0.22s var(--ease);
@@ -180,6 +188,14 @@
     letter-spacing: var(--tracking-tight);
     line-height: 1.2;
     color: var(--ink);
+  }
+
+  .dialog-description {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-2) var(--space-6);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--ink-dim);
   }
 
   .dialog-header > :global(.dnd-iconbtn) {

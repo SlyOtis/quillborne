@@ -19,16 +19,18 @@
 </script>
 
 {#snippet asked(query: string, at: Date)}
-    <div class="chat-title">
-        <span class="date">{format(at, 'MMM d h:mm')}</span>
-    </div>
-    <span class="query">{query}</span>
+    {#if $rollView.times}
+        <div class="chat-title">
+            <span class="date">{format(at, 'MMM d h:mm')}</span>
+        </div>
+    {/if}
+    <div class="query formatted-content">{@html renderMarkdown(query)}</div>
 {/snippet}
 
 {#snippet answered(at: Date)}
     <div class="chat-title">
         <span>Answer</span>
-        <span class="date">{format(at, 'MMM d h:mm')}</span>
+        {#if $rollView.times}<span class="date">{format(at, 'MMM d h:mm')}</span>{/if}
     </div>
 {/snippet}
 
@@ -43,29 +45,23 @@
         </li>
     {:else}
         <li class="chat">
-            {@render asked(logItem.data.query, logItem.data.sentAt)}
-            {@render answered(logItem.data.returnedAt)}
+            {#if logItem.data.query}
+                {@render asked(logItem.data.query, logItem.data.sentAt)}
+            {/if}
             {#if logItem.data.message}
+                {#if logItem.data.query}
+                    {@render answered(logItem.data.returnedAt)}
+                {/if}
                 <div class="message" class:card={logItem.data.data?.type === 'item_card' || logItem.data.data?.type === 'npc_card'}>
                     <div class="formatted-content">
                         {@html renderMarkdown(logItem.data.message)}
                     </div>
                 </div>
-            {:else}
-                <div class="response">
-                    <span>{logItem.data.message}</span>
-                </div>
             {/if}
         </li>
     {/if}
 {:else }
-    <li class="roll" class:roll-own={own}>
-        {#if logItem.data.author}
-            <div class="chat-title">
-                <span class="roll-author">{logItem.data.author}</span>
-            </div>
-        {/if}
-
+    <li class="roll" class:roll-own={own} data-at={logItem.createdAt.getTime()}>
         <div class="roll-bubble dnd-frame dnd-frame-sm">
             <b class="roll-total" class:roll-crit={mark === 'crit'} class:roll-fail={mark === 'fail'}>{logItem.data.total}</b>
             <span class="roll-lines">
@@ -81,7 +77,7 @@
                     </span>
                 {/if}
             </span>
-            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span> {format(logItem.data.rolledAt, 'h:mm')}</span>
+            <span class="roll-when"><span class="roll-kind">{logItem.data.type}</span>{#if $rollView.times} {format(logItem.data.rolledAt, 'h:mm')}{/if}</span>
         </div>
     </li>
 {/if}
@@ -156,18 +152,6 @@
 
     .roll {
         align-items: stretch;
-    }
-
-    .roll-author {
-        font-family: var(--font-display);
-        font-variation-settings: var(--font-display-axes);
-        font-weight: 600;
-        letter-spacing: var(--tracking-wide);
-        color: var(--ink);
-    }
-
-    .roll-own .roll-author {
-        color: var(--metal);
     }
 
     .roll-bubble {
@@ -299,6 +283,36 @@
 
     .formatted-content :global(a:hover) {
         color: var(--metal-bright);
+    }
+
+    .formatted-content :global(a[href^='#roll:']),
+    .formatted-content :global(a[href^='#player:']) {
+        padding: 0 var(--space-1);
+        border-radius: var(--radius-sm);
+        background: var(--metal-wash);
+        color: var(--metal-bright);
+        text-decoration: none;
+    }
+
+    .formatted-content :global(a[href^='#player:']) {
+        background: color-mix(in srgb, var(--verdigris) 14%, transparent);
+        color: var(--verdigris);
+        cursor: default;
+    }
+
+    .roll:global(.dnd-flash) .roll-bubble {
+        animation: roll-flash 1.4s var(--ease);
+    }
+
+    @keyframes roll-flash {
+        0%,
+        40% {
+            box-shadow: 0 0 0 var(--border-width) var(--metal);
+        }
+
+        100% {
+            box-shadow: 0 0 0 var(--border-width) transparent;
+        }
     }
 
     .formatted-content :global(ul),

@@ -14,6 +14,7 @@ paths:
 
 1. A `campaign_map` is a picture with layers and pins (`MapCanvas.svelte`), and beside it an optional drawn plan in `plan`, the nimap document as `storeMap` writes it, null when none is drawn. Neither replaces the other: `CampaignMaps.svelte` switches the picture and the plan in 3D, and pins stay on the picture.
 2. Only the DM draws, as for the picture: `Draw the plan` opens `DocumentEditor` in a modal `dialog` and saves through `putCampaignMap` as it is drawn. A seated player reads the plan; `TestOnlyTheDungeonMasterDrawsMaps` pins it.
+3. A map is mentioned in Scribe pages through the marblocks syntax and opened from there, never listed on its own. Its tools, pins, layers, reveal and hide, adding and removing maps, are a collapsible panel at the top right of the map page, its sections folds inside it and its open state in the address, each tool with its glyph; the zoom bar sits at the bottom right, and the end drawer holds the chat only.
 
 ## The code is nimling/nimap
 
