@@ -53,6 +53,10 @@ echo "Waiting for the service on $SERVER_PORT..."
 until curl -sf "http://localhost:$SERVER_PORT/status/health" > /dev/null 2>&1; do
     sleep 1
 done
+
+VITE_PORT=$((5173 + SERVER_PORT - 4290))
+curl -sf --retry 60 --retry-connrefused --retry-delay 1 -o /dev/null "http://localhost:$VITE_PORT/"
+open "http://localhost:$VITE_PORT" || echo "open: exited $?, the stack stays up"
 echo "Service ready."
 
 if [ -n "$KEPT" ]; then
