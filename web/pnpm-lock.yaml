@@ -189,8 +189,8 @@ importers:
         specifier: https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz
         version: https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz(svelte@5.61.1)(yjs@13.6.33)
       '@nimling/nimquery':
-        specifier: 0.6.0
-        version: 0.6.0(svelte@5.61.1)
+        specifier: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz
+        version: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz(svelte@5.61.1)
       '@nimling/samna-auth-middleware':
         specifier: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
         version: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
@@ -428,13 +428,19 @@ packages:
       yjs:
         optional: true
 
-  '@nimling/nimquery@0.6.0':
-    resolution: {integrity: sha512-OHfQJnoyeWXVZb0xTDPNtdDkxAXAW0IBLa8H7DP25T8gsLa0L/Xp1243+E/rIUlk7RfqSFKWXsJ41fHLl24Ufg==, tarball: https://npm.pkg.github.com/download/@nimling/nimquery/0.6.0/6bf84c60decc11842b982f4a0d58aed925a317ea}
+  '@nimling/nimquery@https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz':
+    resolution: {integrity: sha512-OHfQJnoyeWXVZb0xTDPNtdDkxAXAW0IBLa8H7DP25T8gsLa0L/Xp1243+E/rIUlk7RfqSFKWXsJ41fHLl24Ufg==, tarball: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
       svelte: ^5.61.0
       vue: '>=3.5'
+    peerDependenciesMeta:
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
     resolution: {integrity: sha512-SqSjjsIXwOf0tiYi5zyHjLQPKbZSlrDqu2T7eB5ZAtr3keXSA3Xr7twuHpLhe7EqNuf87k8gzJcPI8O7nIJL1g==, tarball: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz}
@@ -1734,10 +1740,11 @@ snapshots:
       svelte: 5.61.1
       yjs: 13.6.33
 
-  '@nimling/nimquery@0.6.0(svelte@5.61.1)':
+  '@nimling/nimquery@https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz(svelte@5.61.1)':
     dependencies:
       '@vue/devtools-api': 8.2.1
       '@vue/devtools-kit': 8.2.1
+    optionalDependencies:
       svelte: 5.61.1
 
   '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
