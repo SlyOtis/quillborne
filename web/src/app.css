@@ -256,7 +256,6 @@
 
   color-scheme: dark;
   font-family: var(--font-body);
-  font-size: var(--text-md);
   line-height: 1.5;
   font-weight: 400;
   color: var(--ink);
@@ -420,6 +419,7 @@ body,
 }
 
 body {
+  font-size: var(--text-md);
   background: var(--backdrop);
 }
 
