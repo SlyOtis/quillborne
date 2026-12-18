@@ -191,7 +191,7 @@ func Resources() []cli.Resource {
 			Name:  "song",
 			Short: "The music library: a campaign's songs and each player's own",
 			Verbs: []cli.Verb{
-				getOp("List your own songs, or a campaign's with --query owner_id=...", apiPrefix+"/song"),
+				getOp("List your own songs, or a campaign's with --query owner_id=..., or read one", apiPrefix+"/song", apiPrefix+"/song/{id}"),
 				createOp("Add a song, body {title, address, duration, owner_id, share_users, share_campaigns}", apiPrefix+"/song"),
 				replaceOp("Change a song", "", apiPrefix+"/song/{id}"),
 				deleteOp("Delete a song", "", apiPrefix+"/song/{id}"),
@@ -251,7 +251,7 @@ func Resources() []cli.Resource {
 					Name:  "encounter",
 					Short: "The encounters of a campaign",
 					Verbs: []cli.Verb{
-						getOp("List the encounters of a campaign", "", apiPrefix+"/campaign/{campaign_id}/encounter"),
+						getOp("List the encounters of a campaign, or read one", "", apiPrefix+"/campaign/{campaign_id}/encounter", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),
 						createOp("Set up an encounter, body {title, combatants, round, turn, is_active, share_users, share_campaigns}", "", apiPrefix+"/campaign/{campaign_id}/encounter"),
 						replaceOp("Change an encounter", "", "", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),
 						deleteOp("Delete an encounter", "", "", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),

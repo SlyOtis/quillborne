@@ -105,15 +105,12 @@ var errStaleStash = errors.New("the stash changed since you opened it")
 
 var errStashMove = errors.New("the move is more than its source holds")
 
-func putShareBody(share *db.Share, body BodyShare) []string {
-	columns := make([]string, 0, 2)
+func putShareBody(share *db.Share, body BodyShare) bool {
 	if body.ShareUsers != nil {
 		share.ShareUsers = *body.ShareUsers
-		columns = append(columns, "share_users")
 	}
 	if body.ShareCampaigns != nil {
 		share.ShareCampaigns = *body.ShareCampaigns
-		columns = append(columns, "share_campaigns")
 	}
 	if share.ShareUsers == nil {
 		share.ShareUsers = []uuid.UUID{}
@@ -121,7 +118,7 @@ func putShareBody(share *db.Share, body BodyShare) []string {
 	if share.ShareCampaigns == nil {
 		share.ShareCampaigns = []uuid.UUID{}
 	}
-	return columns
+	return body.ShareUsers != nil || body.ShareCampaigns != nil
 }
 
 func GetMaps(ctx *echo.Context) error {
@@ -1056,7 +1053,68 @@ func GetEncounters(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetEncounters: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(encounters))
+	for _, item := range encounters {
+		ids = append(ids, item.ID)
+	}
+	shares, err := getShares(ctx.Request().Context(), db.OBJECT_TYPE_ENCOUNTER, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetEncounters: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for i := range encounters {
+		encounters[i].Share = shares[encounters[i].ID].Share
+	}
 	return respond.JSON(ctx, http.StatusOK, encounters, len(encounters))
+}
+
+func GetEncounter(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	campaignID, ok := getUUID(ctx.Param("id"))
+	if !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	encounterID, err := uuid.Parse(ctx.Param("encounter_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid encounter_id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, encounterID, db.OBJECT_TYPE_ENCOUNTER, sdb.ACCESS_READ)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetEncounter: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item := db.Encounter{ID: encounterID}
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaignID).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetEncounter: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_ENCOUNTER, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetEncounter: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item.Share = shares[item.ID].Share
+	if withAccess {
+		item.Access = uc
+	}
+	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
 func PostEncounter(ctx *echo.Context) error {
@@ -1127,7 +1185,7 @@ func PostEncounter(ctx *echo.Context) error {
 	}
 	putShareBody(&item.Share, body.BodyShare)
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewInsert().Model(&item).ExcludeColumn("id", "sa_created_at", "sa_updated_at", "sa_deleted_at", "reader_claim_id").Returning("*").Exec(tctx); err != nil {
+		if _, err := tx.NewInsert().Model(&item).ExcludeColumn("id", "sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
 			return err
 		}
 		if err := sdb.Write(tctx, tx, "PostEncounter", "create", db.OBJECT_TYPE_ENCOUNTER, item.ID, item.OwnerID, w.Access.UserClaimID, item.Title); err != nil {
@@ -1209,6 +1267,12 @@ func PutEncounter(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_ENCOUNTER, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutEncounter: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item.Share = shares[item.ID].Share
 	columns := []string{"sa_updated_at"}
 	if body.Title != nil {
 		item.Title = *body.Title
@@ -1230,10 +1294,8 @@ func PutEncounter(ctx *echo.Context) error {
 		item.IsActive = *body.IsActive
 		columns = append(columns, "is_active")
 	}
-	shared := putShareBody(&item.Share, body.BodyShare)
-	columns = append(columns, shared...)
 	var w *Writer
-	if len(shared) > 0 {
+	if putShareBody(&item.Share, body.BodyShare) {
 		if w, err = postWriter(rctx, actorID, &item.OwnerID); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
@@ -1386,7 +1448,64 @@ func GetSongs(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetSongs: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(songs))
+	for _, item := range songs {
+		ids = append(ids, item.ID)
+	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_SONG, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetSongs: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for i := range songs {
+		songs[i].Share = shares[songs[i].ID].Share
+	}
 	return respond.JSON(ctx, http.StatusOK, songs, len(songs))
+}
+
+func GetSong(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	songID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	rctx := ctx.Request().Context()
+	uc, err := sdb.Instance().MutationAccess(rctx, actorID, songID, db.OBJECT_TYPE_SONG, sdb.ACCESS_READ)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetSong: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item := db.Song{ID: songID}
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetSong: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_SONG, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetSong: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item.Share = shares[item.ID].Share
+	if withAccess {
+		item.Access = uc
+	}
+	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
 func PostSong(ctx *echo.Context) error {
@@ -1441,7 +1560,7 @@ func PostSong(ctx *echo.Context) error {
 	}
 	putShareBody(&item.Share, body.BodyShare)
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewInsert().Model(&item).ExcludeColumn("id", "sa_created_at", "sa_updated_at", "sa_deleted_at", "reader_claim_id").Returning("*").Exec(tctx); err != nil {
+		if _, err := tx.NewInsert().Model(&item).ExcludeColumn("id", "sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
 			return err
 		}
 		if err := sdb.Write(tctx, tx, "PostSong", "create", db.OBJECT_TYPE_SONG, item.ID, item.OwnerID, w.Access.UserClaimID, item.Title); err != nil {
@@ -1494,6 +1613,12 @@ func PutSong(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	shares, err := getShares(rctx, db.OBJECT_TYPE_SONG, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutSong: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	item.Share = shares[item.ID].Share
 	columns := []string{"sa_updated_at"}
 	if body.Title != nil {
 		item.Title = *body.Title
@@ -1507,10 +1632,8 @@ func PutSong(ctx *echo.Context) error {
 		item.Duration = *body.Duration
 		columns = append(columns, "duration")
 	}
-	shared := putShareBody(&item.Share, body.BodyShare)
-	columns = append(columns, shared...)
 	var w *Writer
-	if len(shared) > 0 {
+	if putShareBody(&item.Share, body.BodyShare) {
 		if w, err = postWriter(rctx, actorID, &item.OwnerID); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
 				return respond.Error(ctx, http.StatusForbidden, "Forbidden")

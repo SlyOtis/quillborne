@@ -953,3 +953,80 @@ func TestAChatEntryImportsAndExportsWhetherTheTableReadsIt(t *testing.T) {
 		t.Fatalf("a seated player does not export the newly shown entry alone: %v", hidden)
 	}
 }
+
+func TestAnImportedShareIsExportedByItsCampaignKey(t *testing.T) {
+	server := requireStateServer(t, dungeonMaster)
+	key := "state-share-" + uuid.NewString()[:8]
+	pip := `["` + player.String() + `"]`
+	share := `"share_users":` + pip + `,"share_campaigns":["` + key + `"]`
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Share Test","description":"","is_active":true,"player_ids":` + pip + `}}`
+	page := `{"group":"resource","key":"` + key + `-lore","data":{"kind":"entries","user_id":"` + dungeonMaster.String() + `","name":"Shared lore","description":"",` + share + `},"refs":{"owner_id":"` + key + `"}}`
+	song := `{"group":"song","key":"` + key + `-song","data":{"user_id":"` + dungeonMaster.String() + `","title":"Shared dirge","address":"https://example.test/dirge.ogg","duration":60,` + share + `},"refs":{"owner_id":"` + key + `"}}`
+	encounter := `{"group":"encounter","key":"` + key + `-fight","data":{"user_id":"` + dungeonMaster.String() + `","title":"Shared fight","round":1,"turn":0,"is_active":false,` + share + `},"refs":{"owner_id":"` + key + `"}}`
+	first := server.importLines(campaign, page, song, encounter)
+	if first.Counts[nstate.OutcomeCreated] != 4 {
+		t.Fatalf("first import: %+v", first)
+	}
+	second := server.importLines(campaign, page, song, encounter)
+	if second.Counts[nstate.OutcomeCreated] != 0 || second.Counts[nstate.OutcomeRefused] != 0 {
+		t.Fatalf("second import created or refused: %+v", second)
+	}
+	asPlayer := requireStateServer(t, player)
+	for _, exporter := range []struct {
+		who    string
+		server stateServer
+	}{{"the dungeon master", server}, {"the seated player", asPlayer}} {
+		for group, record := range map[string]string{state.GroupResource: key + "-lore", state.GroupSong: key + "-song", state.GroupEncounter: key + "-fight"} {
+			exported := false
+			for _, line := range exporter.server.export(group) {
+				if line.Key != record {
+					continue
+				}
+				exported = true
+				expectShare(t, exporter.who+"'s export of "+record, line.Data, []string{player.String()}, []string{key})
+			}
+			if !exported {
+				t.Fatalf("%s does not export %s", exporter.who, record)
+			}
+		}
+	}
+}
+
+func TestASongAndAnEncounterAreReadOneByOneAsTools(t *testing.T) {
+	want := map[string]string{
+		"song_get":               "/api/song/{id}",
+		"campaign_encounter_get": "/api/campaign/{campaign_id}/encounter/{encounter_id}",
+	}
+	seen := map[string]bool{}
+	var walk func(parents []string, resources []cli.Resource)
+	walk = func(parents []string, resources []cli.Resource) {
+		for _, resource := range resources {
+			path := append(append([]string{}, parents...), resource.Name)
+			for _, verb := range resource.Verbs {
+				name := strings.Join(append(append([]string{}, path...), verb.Name), "_")
+				one, ok := want[name]
+				if !ok {
+					continue
+				}
+				seen[name] = true
+				if verb.Method != http.MethodGet || verb.Paths[len(verb.Paths)-1] != one {
+					t.Fatalf("%s is %s %v, not GET %s", name, verb.Method, verb.Paths, one)
+				}
+			}
+			walk(path, resource.Children)
+		}
+	}
+	walk(nil, qubo.Resources())
+	tools := map[string]string{}
+	for _, operation := range qubo.Table().Operations() {
+		tools[operation.Name] = operation.Access
+	}
+	for name := range want {
+		if !seen[name] {
+			t.Fatalf("the verb %s is missing", name)
+		}
+		if access, ok := tools[name]; !ok || access != mcp.AccessRead {
+			t.Fatalf("the tool %s is served as %q", name, access)
+		}
+	}
+}

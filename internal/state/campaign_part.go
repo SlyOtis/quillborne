@@ -107,6 +107,19 @@ func getShareKeys(ctx context.Context, campaigns []uuid.UUID) []string {
 	return keys
 }
 
+func getRowShare(ctx *nstate.Context, target string) (db.Share, error) {
+	share := db.Share{}
+	caller, err := getCaller(ctx)
+	if err != nil {
+		return share, err
+	}
+	data, err := call(ctx, caller, http.MethodGet, target, nil)
+	if err != nil {
+		return share, err
+	}
+	return share, json.Unmarshal(data, &share)
+}
+
 func getShare(ctx context.Context, users, campaigns []string) (map[string]any, error) {
 	if users == nil {
 		users = []string{}
@@ -445,6 +458,13 @@ func exportEncounters(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[
 	if err := getRows(ctx, query, db.OBJECT_TYPE_ENCOUNTER, "encounter", &rows, "encounter.sa_created_at ASC, encounter.id ASC"); err != nil {
 		return nil, err
 	}
+	for i := range rows {
+		share, err := getRowShare(ctx, "/api/campaign/"+rows[i].OwnerID.String()+"/encounter/"+rows[i].ID.String())
+		if err != nil {
+			return nil, err
+		}
+		rows[i].Share = share
+	}
 	return getRecords(ctx, GroupEncounter, query, rows, func(row db.Encounter) uuid.UUID { return row.ID }, func(row db.Encounter) EncounterData {
 		return EncounterData{
 			OwnerID:        row.OwnerID.String(),
@@ -512,6 +532,13 @@ func exportSongs(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[SongD
 	rows := make([]db.Song, 0)
 	if err := getRows(ctx, query, db.OBJECT_TYPE_SONG, "song", &rows, "song.sa_created_at ASC, song.id ASC"); err != nil {
 		return nil, err
+	}
+	for i := range rows {
+		share, err := getRowShare(ctx, "/api/song/"+rows[i].ID.String())
+		if err != nil {
+			return nil, err
+		}
+		rows[i].Share = share
 	}
 	return getRecords(ctx, GroupSong, query, rows, func(row db.Song) uuid.UUID { return row.ID }, func(row db.Song) SongData {
 		data := SongData{

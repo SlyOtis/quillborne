@@ -105,6 +105,7 @@ var specOperations = []specOperation{
 
 	{handler: GetSongs, query: []string{"owner_id"}, response: []db.Song{}, with: true},
 	{handler: PostSong, body: BodySong{}, response: db.Song{}},
+	{handler: GetSong, response: db.Song{}, with: true},
 	{handler: PutSong, body: BodySong{}, response: db.Song{}},
 	{handler: DeleteSong},
 
@@ -130,6 +131,7 @@ var specOperations = []specOperation{
 	{handler: DeleteCampaignMapMark},
 	{handler: GetEncounters, response: []db.Encounter{}, with: true},
 	{handler: PostEncounter, body: BodyEncounter{}, response: db.Encounter{}},
+	{handler: GetEncounter, response: db.Encounter{}, with: true},
 	{handler: PutEncounter, body: BodyEncounter{}, response: db.Encounter{}},
 	{handler: DeleteEncounter},
 	{handler: GetChatEntries, response: []db.ChatEntry{}, with: true},

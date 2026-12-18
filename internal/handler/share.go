@@ -313,6 +313,152 @@ func deleteGrant(ctx context.Context, tx bun.Tx, w *Writer, claimID, userID uuid
 	return nil
 }
 
+type rowShare struct {
+	claimID *uuid.UUID
+	db.Share
+}
+
+func getShares(ctx context.Context, objectType string, objectIDs []uuid.UUID) (map[uuid.UUID]rowShare, error) {
+	shares := make(map[uuid.UUID]rowShare, len(objectIDs))
+	for _, objectID := range objectIDs {
+		shares[objectID] = rowShare{Share: db.Share{ShareUsers: []uuid.UUID{}, ShareCampaigns: []uuid.UUID{}}}
+	}
+	if len(objectIDs) == 0 {
+		return shares, nil
+	}
+	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.ObjectType(objectType), ObjectIDs: objectIDs})
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(bindings, func(a, b sdb.ClaimObject) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	bound := make([]sdb.ClaimObject, 0, len(bindings))
+	claimIDs := make([]uuid.UUID, 0)
+	seen := map[uuid.UUID]bool{}
+	for _, binding := range bindings {
+		if binding.DeletedAt != nil || binding.ObjectID == nil || binding.EffectiveAccess == nil || *binding.EffectiveAccess&sdb.ACCESS_READ == 0 {
+			continue
+		}
+		bound = append(bound, binding)
+		if !seen[binding.ClaimID] {
+			seen[binding.ClaimID] = true
+			claimIDs = append(claimIDs, binding.ClaimID)
+		}
+	}
+	if len(claimIDs) == 0 {
+		return shares, nil
+	}
+	claims, err := sdb.Instance().GetClaimsMany(ctx, claimIDs, nil)
+	if err != nil {
+		return nil, err
+	}
+	readerIDs := make([]uuid.UUID, 0)
+	for _, claim := range claims {
+		if claim.DeletedAt == nil && claim.Type == sdb.CLAIM_TYPE_USER && claim.Access == sdb.ACCESS_READ && !claim.Inherits {
+			readerIDs = append(readerIDs, claim.ID)
+		}
+	}
+	readers := map[uuid.UUID]bool{}
+	if len(readerIDs) > 0 {
+		held, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ClaimIDs: readerIDs})
+		if err != nil {
+			return nil, err
+		}
+		rows := map[uuid.UUID]map[uuid.UUID]bool{}
+		elsewhere := map[uuid.UUID]bool{}
+		for _, binding := range held {
+			if binding.DeletedAt != nil || binding.ObjectID == nil || binding.ObjectType == nil {
+				continue
+			}
+			switch {
+			case string(*binding.ObjectType) == objectType:
+				if rows[binding.ClaimID] == nil {
+					rows[binding.ClaimID] = map[uuid.UUID]bool{}
+				}
+				rows[binding.ClaimID][*binding.ObjectID] = true
+			case objectType == db.OBJECT_TYPE_RESOURCE && string(*binding.ObjectType) == db.OBJECT_TYPE_ASSET:
+			default:
+				elsewhere[binding.ClaimID] = true
+			}
+		}
+		for _, claimID := range readerIDs {
+			readers[claimID] = !elsewhere[claimID] && len(rows[claimID]) == 1
+		}
+	}
+	shareIDs := make([]uuid.UUID, 0)
+	for _, binding := range bound {
+		share := shares[*binding.ObjectID]
+		if share.claimID != nil || binding.Scope != nil || !readers[binding.ClaimID] {
+			continue
+		}
+		claimID := binding.ClaimID
+		share.claimID = &claimID
+		shares[*binding.ObjectID] = share
+		shareIDs = append(shareIDs, claimID)
+	}
+	organizations, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{ObjectType: sdb.OBJECT_TYPE_ORGANIZATION, ClaimIDs: claimIDs})
+	if err != nil {
+		return nil, err
+	}
+	organizationIDs := make([]uuid.UUID, 0)
+	for _, binding := range organizations {
+		if binding.DeletedAt == nil && binding.ObjectID != nil && !slices.Contains(organizationIDs, *binding.ObjectID) {
+			organizationIDs = append(organizationIDs, *binding.ObjectID)
+		}
+	}
+	campaigns, err := getCampaigns(ctx, organizationIDs)
+	if err != nil {
+		return nil, err
+	}
+	memberships, err := getMemberships(ctx, organizationIDs)
+	if err != nil {
+		return nil, err
+	}
+	players := map[uuid.UUID]uuid.UUID{}
+	for _, campaign := range campaigns {
+		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil {
+			players[*memberClaim] = campaign.ID
+		}
+	}
+	for _, binding := range bound {
+		campaignID, ok := players[binding.ClaimID]
+		if !ok {
+			continue
+		}
+		share := shares[*binding.ObjectID]
+		if !slices.Contains(share.ShareCampaigns, campaignID) {
+			share.ShareCampaigns = append(share.ShareCampaigns, campaignID)
+			shares[*binding.ObjectID] = share
+		}
+	}
+	if len(shareIDs) == 0 {
+		return shares, nil
+	}
+	grants, err := sdb.Instance().GetGrants(ctx, sdb.GrantFilters{ClaimIDs: shareIDs, NoClients: true})
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(grants, func(a, b sdb.UserClaim) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	holders := map[uuid.UUID][]uuid.UUID{}
+	now := time.Now()
+	for _, grant := range grants {
+		if grant.DeletedAt != nil || (grant.StartsAt != nil && grant.StartsAt.After(now)) || (grant.EndsAt != nil && !grant.EndsAt.After(now)) {
+			continue
+		}
+		if !slices.Contains(holders[grant.ClaimID], grant.UserID) {
+			holders[grant.ClaimID] = append(holders[grant.ClaimID], grant.UserID)
+		}
+	}
+	for objectID, share := range shares {
+		if share.claimID != nil {
+			if users, ok := holders[*share.claimID]; ok {
+				share.ShareUsers = users
+				shares[objectID] = share
+			}
+		}
+	}
+	return shares, nil
+}
+
 func putShare(ctx context.Context, tx bun.Tx, w *Writer, objectType string, objectID uuid.UUID, share *db.Share, fixed map[uuid.UUID]sdb.ClaimAccess, fixedManaged []uuid.UUID) error {
 	want := map[uuid.UUID]sdb.ClaimAccess{}
 	managed := append([]uuid.UUID{}, fixedManaged...)
@@ -320,6 +466,11 @@ func putShare(ctx context.Context, tx bun.Tx, w *Writer, objectType string, obje
 		want[claimID] = access
 	}
 	read := sdb.ACCESS_READ
+	current, err := getShares(ctx, objectType, []uuid.UUID{objectID})
+	if err != nil {
+		return err
+	}
+	previous := current[objectID]
 	if len(share.ShareCampaigns) > 0 {
 		campaigns, err := getCampaigns(ctx, share.ShareCampaigns)
 		if err != nil {
@@ -339,37 +490,27 @@ func putShare(ctx context.Context, tx bun.Tx, w *Writer, objectType string, obje
 			}
 		}
 	}
-	if share.ReaderClaimID == nil && len(share.ShareUsers) > 0 {
+	if previous.claimID == nil && len(share.ShareUsers) > 0 {
 		claimID, err := postClaim(ctx, tx, w, "Readers", "Read on one shared page", sdb.ACCESS_READ)
 		if err != nil {
 			return err
 		}
-		share.ReaderClaimID = &claimID
-		if _, err := tx.NewUpdate().Table(objectTypeTable(objectType)).Set("reader_claim_id = ?", claimID).Where("id = ?", objectID).Exec(ctx); err != nil {
+		previous.claimID = &claimID
+	}
+	if previous.claimID != nil {
+		managed = append(managed, *previous.claimID)
+		want[*previous.claimID] = want[*previous.claimID] | read
+		if err := putGrants(ctx, tx, w, *previous.claimID, share.ShareUsers); err != nil {
 			return err
 		}
 	}
-	if share.ReaderClaimID != nil {
-		managed = append(managed, *share.ReaderClaimID)
-		if len(share.ShareUsers) > 0 {
-			want[*share.ReaderClaimID] = want[*share.ReaderClaimID] | read
-		}
-		if err := putGrants(ctx, tx, w, *share.ReaderClaimID, share.ShareUsers); err != nil {
-			return err
-		}
-	}
-	previous := make([]uuid.UUID, 0)
-	if err := tx.NewRaw("SELECT unnest(share_campaigns) FROM ? WHERE id = ?", bun.Ident(objectTypeTable(objectType)), objectID).Scan(ctx, &previous); err == nil {
-		campaigns, err := getCampaigns(ctx, previous)
+	if len(previous.ShareCampaigns) > 0 {
+		memberships, err := getMemberships(ctx, previous.ShareCampaigns)
 		if err != nil {
 			return err
 		}
-		memberships, err := getMemberships(ctx, previous)
-		if err != nil {
-			return err
-		}
-		for _, campaign := range campaigns {
-			for _, claimID := range []*uuid.UUID{memberships[campaign.ID].ownerClaim, memberships[campaign.ID].memberClaim} {
+		for _, campaignID := range previous.ShareCampaigns {
+			for _, claimID := range []*uuid.UUID{memberships[campaignID].ownerClaim, memberships[campaignID].memberClaim} {
 				if claimID != nil {
 					managed = append(managed, *claimID)
 				}
@@ -399,18 +540,6 @@ func putShare(ctx context.Context, tx bun.Tx, w *Writer, objectType string, obje
 		}
 	}
 	return nil
-}
-
-func objectTypeTable(objectType string) string {
-	switch objectType {
-	case db.OBJECT_TYPE_RESOURCE:
-		return "resource"
-	case db.OBJECT_TYPE_SONG:
-		return "song"
-	case db.OBJECT_TYPE_ENCOUNTER:
-		return "encounter"
-	}
-	return ""
 }
 
 func getPageShare(ctx context.Context, objectType string, objectIDs []uuid.UUID) (map[uuid.UUID]sdb.ClaimAccess, error) {
