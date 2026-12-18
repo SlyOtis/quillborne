@@ -35,35 +35,35 @@ colors:
 typography:
   display:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(1.5rem, 1rem + 1.6vw, 2.125rem)"
+    fontSize: "clamp(1.7143em, 1.1429em + 1.6vw, 2.4286em)"
     fontWeight: 600
     letterSpacing: "-0.015em"
     fontVariation: "'SOFT' 60, 'WONK' 0"
   headline:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "1.125rem"
+    fontSize: "1.2857em"
     fontWeight: 600
     letterSpacing: "-0.015em"
     fontVariation: "'SOFT' 60, 'WONK' 0"
   figure:
     fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(1.625rem, 1.2rem + 1vw, 2rem)"
+    fontSize: "clamp(1.8571em, 1.3714em + 1vw, 2.2857em)"
     fontWeight: 600
     lineHeight: 1
     fontFeature: "tnum, lnum"
   body:
     fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1em"
     fontWeight: 400
     lineHeight: 1.5
   prose:
     fontFamily: "Literata, Iowan Old Style, Georgia, serif"
-    fontSize: "0.875rem"
+    fontSize: "1em"
     fontWeight: 400
     lineHeight: 1.6
   label:
     fontFamily: "Figtree, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.8571em"
     fontWeight: 600
     letterSpacing: "0.08em"
   mono:
@@ -216,12 +216,12 @@ The fonts load from Google Fonts in `web/index.html`.
 ### Hierarchy
 - **Hero** (`.dnd-heading-hero`, a page head): Fraunces 600 at `--text-3xl`, line height 1.05.
 - **Heading** (`h1` to `h6`, `.dnd-heading`, a dialog title): Fraunces 600 at `--text-xl`, `--tracking-tight`, sentence case.
-- **Section title:** Fraunces 600 at 1.25em of the text it sits in, in `--ink`, so 17.5px on a page and 16px in a tabbed panel; a Section inside another Section's body a step down, at 1em, its diamond shrinking with it.
+- **Section title:** Fraunces 600 at 1.25em of the text it sits in, in `--ink`, so 17.5px in a 14px host; a Section inside another Section's body a step down, at 1em, its diamond shrinking with it.
 - **Figure** (`.dnd-value`, a stat, hit points, armour class, a level): `--font-figures` 600 at `--text-2xl`, `tabular-nums lining-nums`.
-- **Body:** Figtree 400 at `--text-md`, line height 1.5, set on `body`; the root keeps 16px so a rem stays 16px and the `data-text` preference scales it.
+- **Body:** Figtree 400 at 0.875rem (14px) on `body`, the one size set in rem, line height 1.5; the root keeps 16px so a rem stays 16px and the `data-text` preference scales it.
 - **Label** (`.dnd-label`): Figtree 600 at `--text-xs`, uppercase, `--tracking-caps`, `--ink-faint`. Used sparingly.
 
-Sizes follow the artifact: `--text-xs` 12px, `--text-sm` 13px, `--text-md` 14px, `--text-lg` 16px, `--text-xl` 18px, and `--text-2xl` (26 to 32px) and `--text-3xl` (24 to 34px) as clamps; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
+Every text size is em of the place it sits in. The tokens are ratios of the 14px body and land on the artifact's sizes in a 14px host: `--text-xs` 0.8571em (12px), `--text-sm` 0.9286em (13px), `--text-md` 1em (14px), `--text-lg` 1.1429em (16px), `--text-xl` 1.2857em (18px), and `--text-2xl` (26 to 32px) and `--text-3xl` (24 to 34px) as em clamps. A block that sizes its text sets it on the part that holds the text, never on a wrapper whose children set their own, so sizes do not compound; a wrapper's own font-size scales all it holds; tracking is `--tracking-caps` 0.08em, `--tracking-wide` 0.01em and `--tracking-tight` -0.015em.
 
 ### Named Rules
 **The Sentence Case Rule.** Headings, buttons and dialog titles are sentence case. The small label is uppercase in Figtree, and a tab is uppercase in the display face.

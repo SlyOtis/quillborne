@@ -324,7 +324,6 @@
     width: 100%;
     max-width: 100%;
     container-type: inline-size;
-    font-size: var(--text-sm);
     color: var(--ink);
   }
 

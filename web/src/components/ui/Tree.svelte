@@ -279,7 +279,6 @@
     --tree-step: 1.5em;
     display: grid;
     min-width: 0;
-    font-size: var(--text-sm);
   }
 
   .dnd-tree-head,
