@@ -49,7 +49,7 @@
 </script>
 
 <div bind:this={root} class="dnd-pilltabs" class:dnd-pilltabs-even={even} role="tablist">
-  {#each options as one (one.value)}
+  {#each options as one, at (one.value)}
     <button
       type="button"
       role="tab"
@@ -58,12 +58,12 @@
       id={name ? `${name}-tab-${one.value}` : undefined}
       aria-selected={value === one.value}
       aria-controls={name ? `${name}-panel-${one.value}` : undefined}
-      tabindex={value === one.value ? 0 : -1}
+      tabindex={value === one.value || (at === 0 && !options.some((each) => each.value === value)) ? 0 : -1}
       data-value={one.value}
       onclick={() => pick(one.value)}
       onkeydown={step}
     >
-      {#if one.glyph}<Glyph name={one.glyph} size="sm" />{/if}
+      {#if one.glyph}<Glyph name={one.glyph} />{/if}
       {one.label}
     </button>
   {/each}
@@ -71,36 +71,34 @@
 
 <style>
   .dnd-pilltabs {
-    display: inline-grid;
+    display: grid;
     grid-auto-flow: column;
-    flex: none;
-    gap: var(--space-1);
+    grid-auto-columns: max-content;
+    justify-content: start;
+    width: 100%;
     min-width: 0;
-    max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
-  }
-
-  .dnd-pilltabs:not(.dnd-pilltabs-even) > .dnd-pilltabs-tab {
-    min-width: max-content;
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-pilltabs-tab {
-    position: relative;
     display: inline-flex;
+    position: relative;
+    isolation: isolate;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: calc(var(--space-1) + var(--space-0));
     min-width: 0;
-    min-height: 2rem;
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-2) calc(var(--space-2) + var(--space-0));
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.4;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
@@ -113,31 +111,30 @@
     flex: none;
   }
 
+  .dnd-pilltabs-tab::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-1) var(--space-0);
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    transition: background-color var(--speed) var(--ease);
+  }
+
   .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on) {
-    background: var(--ground-lift);
     color: var(--ink);
   }
 
+  .dnd-pilltabs-tab:hover:not(.dnd-pilltabs-tab-on)::before {
+    background: var(--ground-veil);
+  }
+
   .dnd-pilltabs-tab-on {
-    color: var(--metal);
+    color: var(--metal-bright);
   }
 
-  .dnd-pilltabs-tab::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--space-3);
-    inset-block-end: var(--border-hair);
-    height: 0.5rem;
-    background: var(--metal);
-    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    opacity: 0;
-    transition: opacity var(--speed) var(--ease);
-    pointer-events: none;
-  }
-
-  .dnd-pilltabs-tab-on::after {
-    opacity: 0.85;
+  .dnd-pilltabs-tab-on::before {
+    background: var(--metal-wash);
   }
 
   .dnd-pilltabs-tab:focus-visible {
@@ -146,8 +143,7 @@
   }
 
   .dnd-pilltabs-even {
-    display: grid;
     grid-auto-columns: 1fr;
-    width: 100%;
+    justify-content: stretch;
   }
 </style>

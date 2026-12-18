@@ -81,12 +81,21 @@ func putOp(name string, short string, paths ...string) cli.Verb {
 func Resources() []cli.Resource {
 	return []cli.Resource{
 		{
+			Name:  "stream",
+			Short: "One live stream that carries every topic it follows, campaign:<id>, character:<id>, vehicle:<id>, resource:<id> or profile",
+			Verbs: []cli.Verb{
+				streamOp("Open the stream; its first event names the stream id", apiPrefix+"/stream"),
+				{Name: verbAdd, Short: "Follow a topic on an open stream; the stream answers with a stream event on that topic", Method: http.MethodPut, Paths: []string{"", "", apiPrefix + "/stream/{stream_id}/topic/{topic}"}, Access: mcp.AccessWrite, Example: `qubo stream add <stream_id> campaign:<campaign_id>`},
+				{Name: verbRemove, Short: "Stop following a topic on an open stream", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/stream/{stream_id}/topic/{topic}"}, Access: mcp.AccessWrite, Example: `qubo stream remove <stream_id> campaign:<campaign_id>`},
+			},
+		},
+		{
 			Name:  "profile",
 			Short: "The signed in player's profile, and the profiles the player reads",
 			Verbs: []cli.Verb{
 				getOp("Read your own profile, or a player's by user id", apiPrefix+"/profile", apiPrefix+"/profile/{user_id}"),
-				createOp("Create your profile, body {email, display_name, photo_url, preferences}", apiPrefix+"/profile"),
-				replaceOp("Change your profile, body {email, display_name, photo_url, preferences, friends}", apiPrefix+"/profile"),
+				createOp("Create your profile, body {email, display_name, description, photo_url, preferences}", apiPrefix+"/profile"),
+				replaceOp("Change your profile, body {email, display_name, description, photo_url, preferences, friends}", apiPrefix+"/profile"),
 				readOp(verbList, "Find profiles by ?email= or ?ids=", apiPrefix+"/profile/list"),
 				streamOp("Follow your profile's events", apiPrefix+"/profile/stream"),
 			},
@@ -172,8 +181,8 @@ func Resources() []cli.Resource {
 			Name:  "spell",
 			Short: "Spells: each player's own and each campaign's",
 			Verbs: []cli.Verb{
-				getOp("List your own spells, or a campaign's with --query owner_id=..., or read one", apiPrefix+"/spell", apiPrefix+"/spell/{id}"),
-				createOp("Write a spell, body {name, level, casting_time, range_area, components, material, duration, is_concentration, is_ritual, school, attack_save, damage_effect, description, higher_levels, tags, classes, source, source_page, source_url, owner_id}", apiPrefix+"/spell"),
+				getOp("List your own spells, or a campaign's with --query owner_id=..., only the hand-made ones with --query homebrew=true, or read one", apiPrefix+"/spell", apiPrefix+"/spell/{id}"),
+				createOp("Write a spell, body {name, level, casting_time, range_area, components, material, duration, is_concentration, is_ritual, is_homebrew, school, attack_save, damage_effect, description, higher_levels, tags, classes, source, source_page, source_url, owner_id}", apiPrefix+"/spell"),
 				replaceOp("Change a spell", "", apiPrefix+"/spell/{id}"),
 				deleteOp("Delete a spell", "", apiPrefix+"/spell/{id}"),
 			},
@@ -221,9 +230,21 @@ func Resources() []cli.Resource {
 					Short: "The maps of a campaign",
 					Verbs: []cli.Verb{
 						getOp("List the maps of a campaign", "", apiPrefix+"/campaign/{campaign_id}/map"),
-						createOp("Draw a map, body {title, image_url, layers, markers, is_visible, plan, parent_map_id}", "", apiPrefix+"/campaign/{campaign_id}/map"),
-						replaceOp("Change a map", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
+						createOp("Draw a map, body {title, image_url, layers, markers, is_visible, plan, parent_map_id, unit, unit_per_px, grid}; is_visible false keeps it from the table", "", apiPrefix+"/campaign/{campaign_id}/map"),
+						replaceOp("Change a map; is_visible shows it to the table or hides it, unit, unit_per_px and grid set its scale", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
 						deleteOp("Delete a map", "", "", apiPrefix+"/campaign/{campaign_id}/map/{map_id}"),
+					},
+					Children: []cli.Resource{
+						{
+							Name:  "mark",
+							Short: "The pins and areas kept under a map as rows of their own: a pin behind a guard, an area behind a guard or read by whoever reads the map",
+							Verbs: []cli.Verb{
+								{Name: verbGet, Short: "List the marks of a map you read, or read one; answers 404 to a reader no claim binds to the mark", Method: http.MethodGet, Paths: []string{"", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Access: mcp.AccessRead, Example: `qubo campaign map mark get <campaign_id> <map_id>`},
+								{Name: verbCreate, Short: "Mark a map, body {kind: pin|area, title, fields, guard_id}; a pin needs guard_id, an area without one is read by whoever reads the map", Method: http.MethodPost, Paths: []string{"", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign map mark create <campaign_id> <map_id> --data '{"kind":"area","title":"The old wood","fields":{"shape":"rect","points":[[0.1,0.1],[0.4,0.3]]}}'`},
+								{Name: verbReplace, Short: "Change a mark's title or fields, or move it behind another guard with guard_id; guard_id null opens an area to whoever reads the map", Method: http.MethodPut, Paths: []string{"", "", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign map mark replace <campaign_id> <map_id> <mark_id> --data '{"guard_id":"<guard_id>"}'`},
+								{Name: verbDelete, Short: "Delete a mark", Method: http.MethodDelete, Paths: []string{"", "", "", apiPrefix + "/campaign/{campaign_id}/map/{map_id}/mark/{mark_id}"}, Access: mcp.AccessDestructive, Example: `qubo campaign map mark delete <campaign_id> <map_id> <mark_id>`},
+							},
+						},
 					},
 				},
 				{
@@ -241,8 +262,8 @@ func Resources() []cli.Resource {
 					Short: "The messages and rolls of a campaign's table",
 					Verbs: []cli.Verb{
 						getOp("List the chat of a campaign", "", apiPrefix+"/campaign/{campaign_id}/chat"),
-						createOp("Post a message or a roll, body {kind, body, is_hidden, formula, dice, roll, total}", "", apiPrefix+"/campaign/{campaign_id}/chat"),
-						replaceOp("Edit your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
+						createOp("Post a message or a roll, body {kind, body, is_hidden, formula, dice, roll, total}; is_hidden true keeps it from the table", "", apiPrefix+"/campaign/{campaign_id}/chat"),
+						replaceOp("Edit your entry; is_hidden hides it from the table or shows it", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
 						deleteOp("Delete your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
 					},
 				},
@@ -267,6 +288,14 @@ func Resources() []cli.Resource {
 						},
 					},
 				},
+				{
+					Name:  "guard",
+					Short: "The guards of a campaign: claims of its organization made to hide and not to share, bound with the read bit alone",
+					Verbs: []cli.Verb{
+						{Name: verbGet, Short: "List the guards of a campaign with their holders; the owner of its organization only", Method: http.MethodGet, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/guard"}, Access: mcp.AccessRead, Example: `qubo campaign guard get <campaign_id>`},
+						{Name: verbCreate, Short: "Make a guard on the campaign's organization, granted to nobody, body {name, description}; give it to players with qubo claim user", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/guard"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign guard create <campaign_id> --data '{"name":"Elders","description":"The council knows"}'`},
+					},
+				},
 			},
 		},
 		{
@@ -288,6 +317,16 @@ func Resources() []cli.Resource {
 						createOp("Append an update, body {body}", "", apiPrefix+"/resource/{resource_id}/update"),
 						replaceOp("Fold the updates of a page, body {body}", "", apiPrefix+"/resource/{resource_id}/update"),
 						deleteOp("Drop the updates of a page", "", apiPrefix+"/resource/{resource_id}/update"),
+					},
+				},
+				{
+					Name:  "hidden",
+					Short: "The guarded parts of a page, each kept under the page by the id of its guarded block and read only by those its guard binds",
+					Verbs: []cli.Verb{
+						{Name: verbGet, Short: "Read a guarded block's content and guard; answers 404 to a reader the guard does not bind", Method: http.MethodGet, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Access: mcp.AccessRead, Example: `qubo resource hidden get <resource_id> <block>`},
+						{Name: verbCreate, Short: "Hide a block of a page behind one of its campaign's guards, body {block, guard_id, content}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/resource/{resource_id}/hidden"}, Body: true, Access: mcp.AccessWrite, Example: `qubo resource hidden create <resource_id> --data '{"block":"b1","guard_id":"<guard_id>","content":{"root":[],"blocks":{}}}'`},
+						{Name: verbReplace, Short: "Change a guarded block's content or move it behind another guard, body {guard_id, content}", Method: http.MethodPut, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Body: true, Access: mcp.AccessWrite, Example: `qubo resource hidden replace <resource_id> <block> --data '{"guard_id":"<guard_id>"}'`},
+						{Name: verbDelete, Short: "Stop hiding a block: the guarded row is deleted, the content goes back into the page through the editor", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/resource/{resource_id}/hidden/{block}"}, Access: mcp.AccessDestructive, Example: `qubo resource hidden delete <resource_id> <block>`},
 					},
 				},
 			},

@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Vehicle, VehicleFields, VehicleRevision } from '$lib/api/types'
+  import { clock, getWhenText, getWhenTitle } from '$lib/dates'
   import { getDef } from '$lib/rules/vehicle'
   import type { InstalledComponent, VehicleSystem } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
+  import Menu from '$components/ui/Menu.svelte'
 
   const {
     vehicle,
@@ -72,11 +73,11 @@
       <li class="vh-entry">
         <div class="vh-line">
           <span class="vh-number">Revision {revision.revision}</span>
-          <span class="vh-meta">{new Date(revision.at).toLocaleString()} · {names[revision.user_id] ?? 'A player'}</span>
+          <span class="vh-meta"><time class="dnd-when" datetime={revision.at} title={getWhenTitle(revision.at, $clock)}>{getWhenText(revision.at, $clock)}</time> · {names[revision.user_id] ?? 'A player'}</span>
           {#if revision.revision === vehicle.revision}
             <span class="vh-now">Current</span>
           {:else}
-            <Button variant="ghost" size="sm" loading={busy} onclick={() => restore(revision)}>Restore</Button>
+            <Menu label="Actions for revision {revision.revision}" glyph="morevert" groups={[{ title: `Revision ${revision.revision}`, items: [{ value: 'restore', label: 'Restore this revision' }] }]} onpick={() => !busy && restore(revision)} />
           {/if}
         </div>
         <p class="vh-note">{revision.note}</p>

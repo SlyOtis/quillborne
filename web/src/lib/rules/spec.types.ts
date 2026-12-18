@@ -14,6 +14,10 @@ export type AttributeSpec = {
   min: number
   max: number
   modifier: Expression
+  /** What the attribute stands for, shown when its name is opened. */
+  description?: string
+  /** The glyph a line drawn from the attribute carries, such as its share of armor class. */
+  glyph?: string
 }
 
 export type SkillSpec = {
@@ -21,6 +25,8 @@ export type SkillSpec = {
   title: string
   attribute: string
   modifier?: Expression
+  /** What the skill covers, shown when its name is opened. */
+  description?: string
 }
 
 export type SaveSpec = {
@@ -35,12 +41,22 @@ export type SenseSpec = {
   title: string
   value: Expression
   unit?: string
+  /** What the sense does, shown when its name is opened. */
+  description?: string
 }
 
 export type TitledSpec = {
   id: string
   title: string
   description?: string
+}
+
+/** A term the sheet defines when it is opened: a language, an armor, weapon or tool proficiency, or a creature type. */
+export type GlossarySpec = TitledSpec & {
+  /** The sheet row the term is written in: `languages`, `armor`, `weapons`, `tools` or `creatureTypes`. */
+  kind: string
+  /** Other ways the term is written. */
+  aliases?: string[]
 }
 
 export type MeasureSpec = TitledSpec & {
@@ -55,6 +71,8 @@ export type SpeedSpec = MeasureSpec & {
 /** A coin of the system and what one is worth in the coin its prices are written in. */
 export type CoinSpec = TitledSpec & {
   value: number
+  /** The colour token its symbol is drawn in, named without the leading `--`, such as `metal` or `ember`. */
+  tone?: string
 }
 
 /** A load past which carrying slows or hinders. */
@@ -208,6 +226,8 @@ export type DerivedSpec = {
   value: Expression
   unit?: string
   hidden?: boolean
+  /** The glyph a line drawn from the value carries, such as its share of armor class. */
+  glyph?: string
 }
 
 export type ProgressionStep = {
@@ -299,6 +319,10 @@ export type RuleSystem = {
   omens?: OmenSpec[]
   /** The coins, worth the most first. */
   coins?: CoinSpec[]
+  /** What any creature can do in a fight, each with the rule it follows. */
+  combat?: TitledSpec[]
+  /** The terms the sheet defines when they are opened. */
+  glossary?: GlossarySpec[]
 }
 
 export type RuleSystemOverlay = Partial<Omit<RuleSystem, 'id' | 'title' | 'version'>> & {

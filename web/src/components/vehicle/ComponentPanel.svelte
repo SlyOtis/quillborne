@@ -12,9 +12,10 @@
     getState
   } from '$lib/rules/vehicle'
   import type { ComponentState, Condition, Crewman, Placed, Tone, VehicleContext } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Fold from '$components/ui/Fold.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
 
   const {
     ctx,
@@ -48,7 +49,6 @@
   let entry = $state('')
   let bypass = $state(false)
   let message = $state('')
-  let details = $state(false)
 
   const panel = $derived(getComponentPanel(ctx, component, crewman))
   const held = $derived(getState(ctx, component))
@@ -120,16 +120,12 @@
       <span class="vc-of">/ {max}</span>
     </div>
     {#if editable}
-      <select
-        class="vc-condition vc-tone-{tone}"
-        aria-label="Condition"
+      <Dropdown
+        label="Condition"
         value={condition}
-        onchange={(event) => setCondition(event.currentTarget.value)}
-      >
-        {#each CONDITIONS as option (option.id)}
-          <option value={option.id}>{option.label}</option>
-        {/each}
-      </select>
+        options={CONDITIONS.map((option) => ({ value: option.id, label: option.label }))}
+        onchange={setCondition}
+      />
     {:else}
       <span class="vc-condition-read vc-tone-{tone}">{CONDITIONS.find((option) => option.id === condition)?.label}</span>
     {/if}
@@ -148,7 +144,7 @@
           onkeydown={(event) => event.key === 'Enter' && apply()}
         />
         {#snippet action()}
-          <Button variant="secondary" size="sm" disabled={!entry.trim()} onclick={apply}>Apply</Button>
+          <IconBtn title="Apply the hit points" disabled={!entry.trim()} onclick={apply}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
         {/snippet}
       </Field>
       <label class="vc-bypass">
@@ -209,10 +205,10 @@
           {#if !mode.unavailable}
             <div class="vc-mode-acts">
               {#if mode.bonus != null}
-                <Button variant="secondary" size="sm" onclick={() => rollHit(mode.name, mode.bonus ?? 0)}>Roll to hit</Button>
+                <IconBtn title="Roll to hit" onclick={() => rollHit(mode.name, mode.bonus ?? 0)}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
               {/if}
               {#if mode.damageDice}
-                <Button variant="ghost" size="sm" onclick={() => rollDamage(mode.damageDice ?? '')}>Roll damage</Button>
+                <IconBtn title="Roll damage" onclick={() => rollDamage(mode.damageDice ?? '')}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
               {/if}
             </div>
           {/if}
@@ -225,52 +221,63 @@
     <p class="vc-warning">{warning}</p>
   {/each}
 
-  <Fold title="Details and rules" variant="row" open={details} ontoggle={() => (details = !details)}>
+  <section class="vc-part">
+    <header class="vc-part-head">
+      <h3 class="dnd-heading">Details and rules</h3>
+    </header>
     <div class="vc-details">
       {#each panel.sections as section (section.title)}
-        <section class="vc-section" aria-label={section.title}>
-          <h3 class="dnd-label vc-section-title">{section.title}</h3>
-          {#if section.kind === 'stats'}
-            <dl class="dnd-facts">
-              {#each section.rows as row (row.label)}
-                <dt>{row.label}</dt>
-                <dd class="vc-tone-{row.tone ?? 'default'}">
-                  {row.value}{#if row.detail}<span class="vc-detail"> · {row.detail}</span>{/if}{#if row.pendingRuling}<span class="vc-pending"> · ruling pending</span>{/if}
-                </dd>
-              {/each}
-            </dl>
-          {:else if section.kind === 'text'}
-            {#each section.items as item, index (index)}
-              <p class="vc-text vc-tone-{item.tone ?? 'default'}">
-                {#if item.title}<strong>{item.title}.</strong>{/if}
-                {item.body}
-              </p>
-            {/each}
-          {:else if section.kind === 'perks'}
-            {#each section.perks as perk (perk.name)}
-              <p class="vc-text"><strong>{perk.name}{perk.count > 1 ? ` ×${perk.count}` : ''}.</strong> {perk.summary}</p>
-            {/each}
-          {:else if section.kind === 'modes'}
-            {#each section.modes as mode (mode.key)}
-              <div class="vc-formula">
-                <p class="vc-text"><strong>{mode.name}.</strong> {mode.formula}</p>
-                <p class="vc-text vc-detail">{mode.damage}</p>
-                {#each [...mode.properties, ...mode.notes] as note (note)}
-                  <p class="vc-text vc-detail">{note}</p>
+        <section class="vc-part">
+          <header class="vc-part-head">
+            <h4 class="dnd-heading">{section.title}</h4>
+          </header>
+          <div class="vc-section">
+            {#if section.kind === 'stats'}
+              <dl class="dnd-facts">
+                {#each section.rows as row (row.label)}
+                  <dt>{row.label}</dt>
+                  <dd class="vc-tone-{row.tone ?? 'default'}">
+                    {row.value}{#if row.detail}<span class="vc-detail"> · {row.detail}</span>{/if}{#if row.pendingRuling}<span class="vc-pending"> · ruling pending</span>{/if}
+                  </dd>
                 {/each}
-              </div>
-            {/each}
-          {/if}
+              </dl>
+            {:else if section.kind === 'text'}
+              {#each section.items as item, index (index)}
+                <p class="vc-text vc-tone-{item.tone ?? 'default'}">
+                  {#if item.title}<strong>{item.title}.</strong>{/if}
+                  {item.body}
+                </p>
+              {/each}
+            {:else if section.kind === 'perks'}
+              {#each section.perks as perk (perk.name)}
+                <p class="vc-text"><strong>{perk.name}{perk.count > 1 ? ` ×${perk.count}` : ''}.</strong> {perk.summary}</p>
+              {/each}
+            {:else if section.kind === 'modes'}
+              {#each section.modes as mode (mode.key)}
+                <div class="vc-formula">
+                  <p class="vc-text"><strong>{mode.name}.</strong> {mode.formula}</p>
+                  <p class="vc-text vc-detail">{mode.damage}</p>
+                  {#each [...mode.properties, ...mode.notes] as note (note)}
+                    <p class="vc-text vc-detail">{note}</p>
+                  {/each}
+                </div>
+              {/each}
+            {/if}
+          </div>
         </section>
       {/each}
-      <section class="vc-section" aria-label="Core rules">
-        <h3 class="dnd-label vc-section-title">Core rules</h3>
-        {#each ctx.system.text.coreRules as rule (rule.title)}
-          <p class="vc-text"><strong>{rule.title}.</strong> {rule.body}</p>
-        {/each}
+      <section class="vc-part">
+        <header class="vc-part-head">
+          <h4 class="dnd-heading">Core rules</h4>
+        </header>
+        <div class="vc-section">
+          {#each ctx.system.text.coreRules as rule (rule.title)}
+            <p class="vc-text"><strong>{rule.title}.</strong> {rule.body}</p>
+          {/each}
+        </div>
       </section>
     </div>
-  </Fold>
+  </section>
 </article>
 
 <style>
@@ -337,17 +344,6 @@
   .vc-of {
     font-family: var(--font-figures);
     color: var(--ink-dim);
-  }
-
-  .vc-condition {
-    padding: var(--space-1) var(--space-3);
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
   }
 
   .vc-condition-read {
@@ -485,20 +481,26 @@
     color: var(--state-warn);
   }
 
+  .vc-part {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .vc-part-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .vc-details {
     display: grid;
     gap: var(--space-4);
-    padding-block: var(--space-3);
   }
 
   .vc-section {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .vc-section-title {
-    margin: 0;
-    color: var(--metal-bright);
   }
 
   .vc-text {

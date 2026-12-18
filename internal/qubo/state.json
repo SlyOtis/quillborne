@@ -7,6 +7,10 @@
       "name": "profile",
       "schema": {
         "properties": {
+          "description": {
+            "description": "The player's own free text shown under their name on their player page.",
+            "type": "string"
+          },
           "display_name": {
             "description": "The name shown at the table.",
             "type": "string"
@@ -149,6 +153,9 @@
             "type": "string",
             "x-immutable": true
           },
+          "guards": {
+            "description": "The guards of the campaign, claims of its organization made to hide and not to share, each {name, description, user_ids}; a guarded block names its guard by name."
+          },
           "is_active": {
             "description": "Whether the campaign is being played.",
             "type": "boolean"
@@ -227,6 +234,10 @@
           },
           "is_concentration": {
             "description": "Whether the spell needs concentration.",
+            "type": "boolean"
+          },
+          "is_homebrew": {
+            "description": "Whether a player made the spell by hand in the spell builder; unset for one imported from a source.",
             "type": "boolean"
           },
           "is_public": {
@@ -600,12 +611,16 @@
       "name": "campaign_map",
       "schema": {
         "properties": {
+          "grid": {
+            "description": "The size of one grid cell in units, 0 when the map has no grid.",
+            "type": "number"
+          },
           "image_url": {
             "description": "The stored address of the map picture.",
             "type": "string"
           },
           "is_visible": {
-            "description": "Whether the players see the map.",
+            "description": "Whether the table sees the map: the Player claim reads it only while it is true.",
             "type": "boolean"
           },
           "layers": {
@@ -637,6 +652,14 @@
             "description": "The map title.",
             "type": "string"
           },
+          "unit": {
+            "description": "The unit the map is measured in, empty when it has no scale.",
+            "type": "string"
+          },
+          "unit_per_px": {
+            "description": "How many units one pixel of the map picture spans, 0 when it has no scale.",
+            "type": "number"
+          },
           "user_id": {
             "description": "The dungeon master who drew it.",
             "format": "uuid",
@@ -662,6 +685,71 @@
       },
       "filters": [
         "owner_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
+      "name": "map_mark",
+      "schema": {
+        "properties": {
+          "fields": {
+            "description": "For a pin {x, y, kind, description, record_kind, record_id, link_map_id, min_zoom, max_zoom}, for an area {shape, points, description, record_kind, record_id, link_map_id}; record_id and link_map_id are those of the export and are mapped on import."
+          },
+          "guard": {
+            "description": "The name of the guard it is kept behind, one of the guards of the map's campaign; empty for an area whoever reads the map reads.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "pin or area.",
+            "type": "string"
+          },
+          "owner_id": {
+            "description": "The key of the campaign record.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "The key of the campaign_map record.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name of the mark.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The dungeon master who marked it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          }
+        },
+        "required": [
+          "owner_id",
+          "parent_id",
+          "user_id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "campaign_map",
+        "campaign",
+        "character",
+        "resource"
+      ],
+      "refs": {
+        "owner_id": "campaign",
+        "parent_id": "campaign_map"
+      },
+      "filters": [
+        "owner_id",
+        "user_id"
       ],
       "fields": {
         "sensitive": [],
@@ -846,7 +934,7 @@
             "type": "string"
           },
           "is_hidden": {
-            "description": "Whether only the dungeon master and the author read the entry.",
+            "description": "Whether the table is kept from the entry: the Player claim reads it only while it is false.",
             "type": "boolean"
           },
           "kind": {
@@ -894,6 +982,60 @@
         "sensitive": [],
         "immutable": [
           "/author_id"
+        ],
+        "server_default": [],
+        "sensitive_by": {}
+      }
+    },
+    {
+      "name": "hidden",
+      "schema": {
+        "properties": {
+          "block": {
+            "description": "The id of the guarded block in its page's document.",
+            "type": "string"
+          },
+          "content": {
+            "description": "The hidden block document."
+          },
+          "guard": {
+            "description": "The name of the guard it hides behind, one of the guards of the page's campaign.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "The key of the resource record.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The player who hid it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
+          }
+        },
+        "required": [
+          "parent_id",
+          "user_id",
+          "block",
+          "guard"
+        ],
+        "type": "object"
+      },
+      "depends_on": [
+        "resource",
+        "campaign"
+      ],
+      "refs": {
+        "parent_id": "resource"
+      },
+      "filters": [
+        "owner_id",
+        "user_id"
+      ],
+      "fields": {
+        "sensitive": [],
+        "immutable": [
+          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}
@@ -1041,12 +1183,19 @@
           },
           "properties": {
             "description": "Free form customization of this attachment, overriding the asset's key by key."
+          },
+          "user_id": {
+            "description": "The player who attached it.",
+            "format": "uuid",
+            "type": "string",
+            "x-immutable": true
           }
         },
         "required": [
           "asset_id",
           "object_type",
-          "object_id"
+          "object_id",
+          "user_id"
         ],
         "type": "object"
       },
@@ -1067,7 +1216,8 @@
       "fields": {
         "sensitive": [],
         "immutable": [
-          "/object_id"
+          "/object_id",
+          "/user_id"
         ],
         "server_default": [],
         "sensitive_by": {}

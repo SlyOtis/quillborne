@@ -1,15 +1,16 @@
-import { getCampaignChatStream, getCampaignId, getCharacter, getCsrfHeaders, getVehicle, postCampaignChat } from './api'
+import { ApiError, deleteCampaignChat, getAI, getCampaignChat, getCampaignChatStream, getCampaignId, getCharacter, getVehicle, postAI, postCampaignChat } from './api'
 import type { CardKind, ChatEntry } from './api/types'
 import {type Readable, type Unsubscriber, type Writable, writable, get} from "svelte/store";
 import {currentRoute} from "sly-svelte-location-router";
 import type {RollLog, RollLogItem} from "./types";
-import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
+import {rollDie, rollDice, getFormula, getFormulaTotal, type FormulaTerm, writeRollLog, getRollLog, deleteRollLog, getAuthor, getCharacterStore, getResolvedRules, putItem, postItem, deleteItem, putHealing, putSlots, postShortRest, postLongRest, putCondition, deleteCondition, putDefence, deleteDefence, updateCharacterWithChangeLog, type ChatEntryFields} from "./engine";
 import type {Character} from "./character.types";
 import { ChangeActions, undoLastChange, redoLastChange } from "./changelog";
 import { userDetails, userProfile } from "./stores/auth.store";
-import { currentCampaignId } from "./stores/campaign.store";
+import { chatCampaignId, currentCampaignId } from "./stores/campaign.store";
 import { currentCharacterId } from "./stores/character.store";
 import { getExpressionValue } from "./rules/expression";
+import { getWhenText } from "./dates";
 import type { ResolvedCharacter } from "./rules/spec.types";
 import { getItemLine, getItemRoom, type Item } from "./resources";
 
@@ -20,7 +21,8 @@ export type ReplicateLogItem = {
   query: string,
   response?: any,
   data?: any,
-  message?: string
+  message?: string,
+  author?: string
 }
 export type LogItem = { createdAt: Date } & ({ type: 'roll', data: RollLogItem } | {
   type: 'chat',
@@ -126,7 +128,8 @@ function asLogItem(entry: ChatEntry): LogItem {
       sentAt: createdAt,
       returnedAt: createdAt,
       hidden: entry.is_hidden,
-      query: `${author}: ${entry.query}`,
+      author,
+      query: entry.query,
       response: entry.body,
       message: entry.body,
       data: cardKind ? { type: cardKind } : undefined
@@ -141,10 +144,11 @@ function asLocalLog(rolls: RollLog, chats: ReplicateLog): ChatLog {
     data: curr
   }));
 
+  const author = getAuthor().author_name;
   const chatItems: ChatLog = chats.map(curr => ({
     createdAt: new Date(curr.sentAt),
     type: 'chat' as const,
-    data: curr
+    data: { ...curr, author: curr.author ?? author }
   }));
 
   return [...rollItems, ...chatItems].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -186,6 +190,16 @@ function postCampaignScope(): Unsubscriber {
   })
 }
 
+export async function deleteChatLog() {
+  replicateStore.set([]);
+  deleteRollLog();
+  const campaignId = get(chatCampaignId);
+  const me = getAuthor().author_id;
+  if (!campaignId || !me) return;
+  const entries = await getCampaignChat(campaignId);
+  await Promise.all(entries.filter(entry => entry.author_id === me).map(entry => deleteCampaignChat(campaignId, entry.id)));
+}
+
 export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: Unsubscriber } {
   const {rollStore, unsubscribeRoll} = getRollLog();
   const {replicateStore: localStore, unsubscribeReplicate} = getReplicateLog();
@@ -217,7 +231,7 @@ export function getChatLog(): { chatStore: Readable<ChatLog>, unsubscribeChat: U
     render();
   });
 
-  const unsubscribeScope = currentCampaignId.subscribe(campaignId => {
+  const unsubscribeScope = chatCampaignId.subscribe(campaignId => {
     if (campaignId === scope) return;
 
     unsubscribeShared?.();
@@ -299,11 +313,11 @@ export function getRollStats(log: ChatLog, author: string): RollStats {
   }
 }
 
-export function getRollGroups(log: ChatLog, grouped: boolean): RollGroup[] {
+export function getRollGroups(log: ChatLog): RollGroup[] {
   return log.reduce<RollGroup[]>((groups, item, at) => {
-    const author = item.type === 'roll' ? item.data.author ?? '' : ''
+    const author = item.data.author ?? ''
     const last = groups[groups.length - 1]
-    if (grouped && item.type === 'roll' && last?.items[0].type === 'roll' && last.author === author) {
+    if (last && last.author === author) {
       last.items.push(item)
       return groups
     }
@@ -379,34 +393,14 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
     throw new Error("Replicate api key is missing")
   }
 
-  const url = "/api/ai/models/" + model + "/predictions";
-  console.log('Making Replicate API call to:', url);
-  
-  const req = await fetch(url, {
-    method: "POST",
-    headers: {
-      ...getCsrfHeaders(), "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      stream: false,
-      input
-    })
+  const resp = await postAI<{ urls?: { get?: string } }>(`models/${model}/predictions`, { stream: false, input }).catch((error: ApiError) => {
+    console.error('Replicate error:', error.message);
+    throw new Error(`Replicate API error ${error.status}: ${error.message}`)
   })
-
-  console.log('Replicate response status:', req.status);
-  
-  if (!req.ok) {
-    const errorText = await req.text();
-    console.error('Replicate error:', errorText);
-    throw new Error(`Replicate API error ${req.status}: ${req.statusText} - ${errorText}`)
-  }
 
   const sentAt = new Date()
 
-  const resp = await req.json()
-  let getUrl: string | undefined = resp?.urls?.get
-  // https://api.replicate.com/v1/predictions/zc4xabca4hrj00cmsd9s1ps9xw
-  getUrl = getUrl?.replace('https://api.replicate.com/v1', '/api/ai')
+  const getUrl = resp?.urls?.get?.replace('https://api.replicate.com/v1/', '')
 
   if (!getUrl) {
     throw new Error(`Invalid response`)
@@ -426,19 +420,12 @@ async function callReplicate(input: ReplicateInput, modelId?: string) {
       try {
         console.log(`Polling Replicate result, attempt ${currentRetries}`);
         
-        const res = await fetch(getUrl, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
+        const body = await getAI<{ status?: string; output?: string[]; error?: string }>(getUrl).catch((error: ApiError) => {
+          console.log(`Poll failed with status ${error.status}, retrying...`);
+          return null
         })
 
-        if (!res.ok) {
-          console.log(`Poll failed with status ${res.status}, retrying...`);
-          return pullResult(currentRetries + 1).then(resolve).catch(reject);
-        }
-
-        const body = await res.json()
+        if (!body) return pullResult(currentRetries + 1).then(resolve).catch(reject);
         
         if (body.status === 'succeeded') {
           const output = body.output?.join('');
@@ -496,9 +483,135 @@ export async function rollFormula(formula: string): Promise<ActionResponse | und
   } as ActionResponse;
 }
 
+export function getCalc(expression: string): number | null {
+  const text = expression.replace(/\s+/g, "");
+  if (!text || text.length > 80 || /[^0-9+\-*\/^%().]/.test(text)) return null;
+  let at = 0;
+  const figure = (): number => {
+    const found = /^\d+(\.\d+)?/.exec(text.slice(at));
+    if (!found) throw new Error("figure");
+    at += found[0].length;
+    return parseFloat(found[0]);
+  };
+  const atom = (): number => {
+    if (text[at] === "(") {
+      at++;
+      const inner = sum();
+      if (text[at] !== ")") throw new Error("bracket");
+      at++;
+      return inner;
+    }
+    if (text[at] === "-") {
+      at++;
+      return -atom();
+    }
+    if (text[at] === "+") {
+      at++;
+      return atom();
+    }
+    return figure();
+  };
+  const power = (): number => {
+    const base = atom();
+    if (text[at] !== "^") return base;
+    at++;
+    return Math.pow(base, power());
+  };
+  const product = (): number => {
+    let value = power();
+    while (text[at] === "*" || text[at] === "/" || text[at] === "%") {
+      const sign = text[at++];
+      const next = power();
+      value = sign === "*" ? value * next : sign === "/" ? value / next : value % next;
+    }
+    return value;
+  };
+  const sum = (): number => {
+    let value = product();
+    while (text[at] === "+" || text[at] === "-") {
+      const sign = text[at++];
+      const next = product();
+      value = sign === "+" ? value + next : value - next;
+    }
+    return value;
+  };
+  try {
+    const value = sum();
+    if (at !== text.length || !Number.isFinite(value)) return null;
+    return Math.round(value * 1000) / 1000;
+  } catch {
+    return null;
+  }
+}
+
+const SENT_MAX = 100;
+
+/** The lines a player has sent from the composer on this device, oldest first. */
+export function getSentLines(userId: string): string[] {
+  let held: unknown;
+  try {
+    held = JSON.parse(localStorage.getItem(`chat_sent:${userId}`) || '[]');
+  } catch {
+    return [];
+  }
+  return Array.isArray(held) ? held.filter((line): line is string => typeof line === 'string') : [];
+}
+
+/** Keeps a sent line at the end of the player's history, skipping a repeat of the last one. */
+export function putSentLine(userId: string, line: string): string[] {
+  const held = getSentLines(userId);
+  const next = !line.trim() || held[held.length - 1] === line ? held : [...held, line].slice(-SENT_MAX);
+  localStorage.setItem(`chat_sent:${userId}`, JSON.stringify(next));
+  return next;
+}
+
+/** The index a recall moves to: up toward the oldest line, down toward the draft, which sits at the end. */
+export function getRecallAt(count: number, at: number, by: -1 | 1): number {
+  return Math.max(0, Math.min(count, at + by));
+}
+
+export interface InputEdits {
+  past: string[];
+  future: string[];
+}
+
+/** Records the text as it was before an edit; a new edit clears what could be redone. */
+export function putInputEdit(edits: InputEdits, before: string): InputEdits {
+  return edits.past[edits.past.length - 1] === before ? { past: edits.past, future: [] } : { past: [...edits.past, before].slice(-SENT_MAX), future: [] };
+}
+
+/** Steps the input back one edit, or forward one undone edit, and answers the text to show. */
+export function getInputEdit(edits: InputEdits, now: string, back: boolean): { edits: InputEdits; text: string } | null {
+  const from = back ? edits.past : edits.future;
+  if (!from.length) return null;
+  const text = from[from.length - 1];
+  const rest = from.slice(0, -1);
+  return back ? { edits: { past: rest, future: [...edits.future, now] }, text } : { edits: { past: [...edits.past, now], future: rest }, text };
+}
+
+export function postChatMessage(query: string, message?: string) {
+  replicateStore.update(state => ([...state, { query, message, sentAt: new Date(), returnedAt: new Date(), hidden: false }]));
+}
+
 export async function detectAction(query: string, modelId?: string) {
   // Simple pattern matching for only the most basic commands, everything else goes to AI
   const lowercaseQuery = query.toLowerCase().trim();
+  const command = /^\/(r|roll|c|calc|ask)\s+(.+)$/is.exec(query.trim());
+
+  if (command && (command[1].toLowerCase() === "c" || command[1].toLowerCase() === "calc")) {
+    const value = getCalc(command[2]);
+    if (value === null) throw new Error(`${command[2].trim()} is not a sum the calculator reads`);
+    writeRollLog("calc", "Calc", command[2].trim(), value, value, `${command[2].trim()} = ${value}`);
+    return;
+  }
+
+  if (command && (command[1].toLowerCase() === "r" || command[1].toLowerCase() === "roll")) {
+    const rolled = await rollFormula(command[2]);
+    if (rolled) return rolled;
+    throw new Error(`${command[2].trim()} is not a roll, try /r 2d6+3`);
+  }
+
+  if (command && command[1].toLowerCase() === "ask") query = command[2].trim();
 
   // Only keep the most direct commands, send everything else to AI for interpretation
   if (lowercaseQuery === 'level up' || lowercaseQuery === 'levelup') {
@@ -506,13 +619,9 @@ export async function detectAction(query: string, modelId?: string) {
     return await aiLevelUp({ explanation: 'Direct level up command', sources: [], func: 'levelUp', args: {} });
   }
 
-  // Direct /roll command bypass (doesn't go through AI)
-  if (query.startsWith('/roll ')) {
-    const rolled = await rollFormula(query.substring(6));
-    if (rolled) return rolled;
-
-    // If /roll command is malformed, still process through AI
-    console.log('Malformed /roll command, sending to AI');
+  if (!command && get(chatCampaignId) && !query.trim().startsWith('/')) {
+    postChatMessage(query.trim());
+    return;
   }
   
   // Check for nonsensical input before sending to AI
@@ -2339,7 +2448,7 @@ async function aiUndoLastChange(action: AiAction) {
         query: 'Undo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp?.toLocaleString()}\n\nUse "redo last change" to restore this change.`,
+        message: `↶ **Change Undone**\n\nReverted: ${result.description}\n\nPerformed at: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "redo last change" to restore this change.`,
         hidden: false
       }]));
     } else {
@@ -2372,7 +2481,7 @@ async function aiRedoLastChange(action: AiAction) {
         query: 'Redo Last Change',
         sentAt: new Date(),
         returnedAt: new Date(),
-        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp?.toLocaleString()}\n\nUse "undo last change" to revert this again.`,
+        message: `↷ **Change Redone**\n\nRestored: ${result.description}\n\nOriginally performed: ${result.timestamp ? getWhenText(result.timestamp) : ''}\n\nUse "undo last change" to revert this again.`,
         hidden: false
       }]));
     } else {
@@ -3069,27 +3178,17 @@ ${itemsList}
 
 Return only the index number of the best match, or -1 if no good match exists.`;
 
-    const response = await fetch("/api/ai/models/meta/meta-llama-3-8b-instruct/predictions", {
-      method: "POST",
-      headers: {
-        ...getCsrfHeaders(), "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        stream: false,
-        input: {
+    const result = await postAI<{ urls?: { get?: string } }>("models/meta/meta-llama-3-8b-instruct/predictions", {
+      stream: false,
+      input: {
           prompt,
           max_tokens: 50,
           temperature: 0.1
-        }
-      })
-    });
-
-    if (!response.ok) {
+      }
+    }).catch(() => {
       throw new Error('AI matching failed');
-    }
-
-    const result = await response.json();
-    let getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1', '/api/ai');
+    });
+    const getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1/', '');
     
     if (!getUrl) {
       throw new Error('Invalid AI response');
@@ -3099,12 +3198,9 @@ Return only the index number of the best match, or -1 if no good match exists.`;
     for (let i = 0; i < 15; i++) {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const res = await fetch(getUrl, {
-        headers: {}
-      });
+      const body = await getAI<{ output?: string | string[] }>(getUrl).catch(() => null);
 
-      if (res.ok) {
-        const body = await res.json();
+      if (body) {
         const output = typeof body.output === 'string' ? body.output : body.output?.join('');
         
         if (output) {
@@ -3133,14 +3229,9 @@ async function generateItemImage(item: any): Promise<string> {
   try {
     const prompt = `A detailed fantasy ${item.type} called "${item.title}". ${item.description || ''}. High quality digital art, fantasy style, isolated on white background, D&D item illustration`;
 
-    const response = await fetch("/api/ai/models/black-forest-labs/flux-1.1-pro/predictions", {
-      method: "POST",
-      headers: {
-        ...getCsrfHeaders(), "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        stream: false,
-        input: {
+    const result = await postAI<{ urls?: { get?: string } }>("models/black-forest-labs/flux-1.1-pro/predictions", {
+      stream: false,
+      input: {
           prompt,
           width: 512,
           height: 512,
@@ -3148,16 +3239,11 @@ async function generateItemImage(item: any): Promise<string> {
           guidance_scale: 3.5,
           num_inference_steps: 28,
           seed: Math.floor(Math.random() * 1000000)
-        }
-      })
-    });
-
-    if (!response.ok) {
+      }
+    }).catch(() => {
       throw new Error('Image generation failed');
-    }
-
-    const result = await response.json();
-    let getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1', '/api/ai');
+    });
+    const getUrl = result?.urls?.get?.replace('https://api.replicate.com/v1/', '');
     
     if (!getUrl) {
       throw new Error('Invalid image generation response');
@@ -3167,12 +3253,9 @@ async function generateItemImage(item: any): Promise<string> {
     for (let i = 0; i < 30; i++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const res = await fetch(getUrl, {
-        headers: {}
-      });
+      const body = await getAI<{ output?: string | string[] }>(getUrl).catch(() => null);
 
-      if (res.ok) {
-        const body = await res.json();
+      if (body) {
         const output = body.output;
         
         if (output && Array.isArray(output) && output.length > 0) {

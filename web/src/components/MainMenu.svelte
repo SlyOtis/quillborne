@@ -1,27 +1,30 @@
 <script lang="ts">
-  import { isNpc, putProfilePreferences } from '$lib/api'
+  import Loader from '$components/ui/Loader.svelte'
+  import { getCampaignId, getVehiclesQuery, isNpc, putProfilePreferences, getCampaignsQuery, getCharactersQuery } from '$lib/api'
   import type { Snippet } from 'svelte'
   import { navigate, currentRoute, resolvedRoute } from 'sly-svelte-location-router'
   import { getChildren, getEntryRoom, getRoots, isResourceKind, RESOURCES, type Resource, type ResourceKind } from '$lib/resources'
   import { user, userDetails, userProfile } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
-  import { currentCharacterId, getRecentCharacters, userCharacters } from '$lib/stores/character.store'
+  import { currentCharacterId, getRecentCharacters } from '$lib/stores/character.store'
   import Fold from '$components/ui/Fold.svelte'
-  import Tree, { type TreeColumn, type TreeRow } from '$components/ui/Tree.svelte'
+  import Menu, { type MenuGroup } from '$components/ui/Menu.svelte'
+  import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Button from '$components/ui/Button.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
   import PillTabs from '$components/ui/PillTabs.svelte'
   import { actionBlocks, getAction, shortcuts } from '$lib/actions'
   import { postNotice, sheetViews, uiStore } from '$lib/stores/ui.store'
+  import { putQuery, query } from '$lib/navigation'
+
+  const campaignList = getCampaignsQuery()
+  const characterList = getCharactersQuery()
 
   let loading = $state(false)
   let error = $state<string | null>(null)
-  const arrived = new URLSearchParams(location.search)
-  let open = $state(arrived.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
+  let open = $state($query.get('folds')?.split(',').filter(Boolean) ?? ['characters', 'campaigns', 'pinned', 'recent', 'pages'])
   let reached = $state('')
-  let hunt = $state('')
+  const hunt = $derived($query.get('menuSearch') ?? '')
 
   type Tab = 'table' | 'scribe'
   const TABS: { value: Tab; label: string; glyph: GlyphName }[] = [
@@ -32,8 +35,6 @@
   const isTab = (held: string | null): held is Tab => TABS.some((one) => one.value === held)
 
   function readTab(): Tab {
-    const named = arrived.get('menu')
-    if (isTab(named)) return named
     try {
       const held = sessionStorage.getItem(TAB_KEY)
       return isTab(held) ? held : 'table'
@@ -42,25 +43,17 @@
     }
   }
 
-  let tab = $state<Tab>(readTab())
+  let held = $state<Tab>(readTab())
+  const named = $derived($query.get('menu'))
+  const tab = $derived(isTab(named) ? named : held)
 
-  function putQuery(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
-
-  function pickTab(next: string) {
+  function pickTab(next: string, entry: 'push' | 'replace' = 'push') {
     if (!isTab(next)) return
-    tab = next
+    held = next
     try {
       sessionStorage.setItem(TAB_KEY, next)
     } catch {}
-    putQuery({ menu: next })
+    putQuery({ menu: next }, entry)
   }
 
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
@@ -81,15 +74,41 @@
   const campaignId = $derived(
     $currentRoute.path.startsWith('/main/campaign/')
       ? $currentRoute.params.id ?? ''
-      : $userCampaigns[0]?.id ?? ''
+      : campaignList.data.value[0]?.id ?? ''
   )
 
   let scribed = $state<Resource[]>([])
+  let kept = $state<Resource[]>([])
   const PINNED_KEY = 'quillborne.menu.pinned'
   const RECENT_KEY = 'quillborne.menu.recent'
-  const PIN_COLUMNS: TreeColumn[] = [
-    { key: 'title', label: '' },
-    { key: 'pin', label: '', width: 'max-content' }
+  const HIDDEN_KEY = 'quillborne.menu.hidden'
+  const COUNTS_KEY = 'quillborne.menu.counts'
+  const SORT_KEY = 'quillborne.menu.sort'
+  const TUNED = ['campaigns', 'characters', 'pinned', 'recent', 'pages']
+  const SIZED = ['campaigns', 'characters', 'pinned', 'recent']
+  const ENTRIES: Record<string, { id: string; title: string }[]> = {
+    table: [
+      { id: 'campaigns', title: 'Campaigns' },
+      { id: 'characters', title: 'Characters' },
+      { id: 'roll', title: 'All characters' },
+      { id: 'player', title: 'Player' },
+      { id: 'monsters', title: 'Monsters' },
+      { id: 'bestiary', title: 'Bestiary' },
+      { id: 'spells', title: 'Spells' },
+      { id: 'items', title: 'Items' },
+      { id: 'vehicles', title: 'Vehicles' }
+    ],
+    scribe: [
+      { id: 'pinned', title: 'Pinned' },
+      { id: 'recent', title: 'Most recent' },
+      { id: 'pages', title: '' },
+      { id: 'changelog', title: 'What is new' }
+    ]
+  }
+  const SORTS = [
+    { value: 'az', label: 'Sort A to Z' },
+    { value: 'za', label: 'Sort Z to A' },
+    { value: 'new', label: 'Newest first' }
   ]
 
   function readIds(key: string): string[] {
@@ -109,17 +128,106 @@
 
   let pinned = $state(readIds(PINNED_KEY))
   let recent = $state(readIds(RECENT_KEY))
+  let hidden = $state(readIds(HIDDEN_KEY))
+  let counts = $state<Record<string, number>>(readCounts())
+  let sort = $state(readSort())
 
-  const mine = $derived($userCharacters.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
+  function readSort() {
+    try {
+      return localStorage.getItem(SORT_KEY) ?? 'az'
+    } catch {
+      return 'az'
+    }
+  }
+
+  function readCounts(): Record<string, number> {
+    try {
+      const held = JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}')
+      return held && typeof held === 'object' ? held : {}
+    } catch {
+      return {}
+    }
+  }
+
+  function getTotal(id: string) {
+    if (id === 'pinned') return pinned.length
+    if (id === 'recent') return recent.length
+    if (id === 'campaigns') return campaignList.data.value.length
+    return mine.length
+  }
+
+  function getStep(id: string) {
+    const max = Math.max(1, getTotal(id))
+    return { at: Math.min(counts[id] ?? (id === 'recent' ? 5 : max), max), min: 1, max }
+  }
+
+  function getSectionActs(id: string): MenuGroup[] {
+    const sized = SIZED.includes(id) ? [{ value: 'size', label: 'Items shown', step: getStep(id) }] : []
+    return [{ title: '', items: [{ value: 'hide', label: hidden.includes(id) ? 'Show this section' : 'Hide this section' }, ...sized] }]
+  }
+
+  function pickSectionAct(id: string, value: string, step?: number) {
+    if (value === 'hide') {
+      hidden = hidden.includes(id) ? hidden.filter((held) => held !== id) : [...hidden, id]
+      putIds(HIDDEN_KEY, hidden)
+      return
+    }
+    if (step === undefined) return
+    counts = { ...counts, [id]: step }
+    try {
+      localStorage.setItem(COUNTS_KEY, JSON.stringify(counts))
+    } catch {}
+  }
+
+  function getTabActs(): MenuGroup[] {
+    const entries = ENTRIES[tab] ?? []
+    const shown = { title: '', items: entries.map((one) => ({ value: one.id, label: one.title || pagesTitle, on: !hidden.includes(one.id), step: SIZED.includes(one.id) ? getStep(one.id) : undefined })).concat([{ value: 'fold-others', label: 'Close other groups when one opens', on: foldOthers, step: undefined }]) }
+    const ordered = tab === 'scribe' ? [{ title: 'Order', items: SORTS.map((one) => ({ value: `sort|${one.value}`, label: one.label })) }] : []
+    return [shown, ...ordered]
+  }
+
+  async function putFoldOthers(next: boolean) {
+    userProfile.update((profile) => (profile ? { ...profile, preferences: { ...profile.preferences, fold_others: next } } : profile))
+    try {
+      await putProfilePreferences({ ...$userProfile?.preferences, fold_others: next })
+    } catch (reason) {
+      postNotice(reason instanceof Error ? reason.message : String(reason))
+    }
+  }
+
+  function pickTabAct(value: string, step?: number) {
+    if (value === 'fold-others') {
+      void putFoldOthers(!foldOthers)
+      return
+    }
+    if (!value.startsWith('sort|')) {
+      pickSectionAct(value, step === undefined ? 'hide' : 'size', step)
+      return
+    }
+    sort = value.slice('sort|'.length)
+    try {
+      localStorage.setItem(SORT_KEY, sort)
+    } catch {}
+  }
+
+  function getSorted(rows: Resource[]) {
+    if (sort === 'new') return [...rows].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+    const named = [...rows].sort((a, b) => a.title.localeCompare(b.title))
+    return sort === 'za' ? named.reverse() : named
+  }
+
+  const mine = $derived(characterList.data.value.filter((entry) => entry.user_id === $user?.user_id && !isNpc(entry) && entry.owner_id === campaignId))
   const activeId = $derived($userProfile?.preferences?.active_characters?.[campaignId])
+  const foldOthers = $derived($userProfile?.preferences?.fold_others === true)
   const current = $derived(
-    $userCharacters.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
+    characterList.data.value.find((one) => one.id === ($currentCharacterId ?? activeId ?? $userProfile?.preferences?.recent_characters?.[0])) ?? null
   )
   const name = $derived($userDetails?.display_name || $userProfile?.display_name || 'Adventurer')
   const initial = $derived(name.charAt(0).toUpperCase())
 
   $effect(() => {
     const reader = $user
+    const room = campaignId
     let live = true
 
     if (!reader) {
@@ -133,9 +241,10 @@
 
     void (async () => {
       try {
-        const all = await getEntryRoom()
+        const [all, held] = await Promise.all([getEntryRoom(), room ? getEntryRoom(room) : null])
         if (!live) return
         scribed = all.filter((one) => !one.group)
+        kept = (held ?? all).filter((one) => !one.group)
       } catch (reason) {
         if (!live) return
         error = reason instanceof Error ? reason.message : String(reason)
@@ -150,7 +259,7 @@
   })
 
   function toggle(id: string) {
-    open = open.includes(id) ? open.filter((held) => held !== id) : [...open, id]
+    open = open.includes(id) ? open.filter((held) => held !== id) : [...(foldOthers ? [] : open), id]
     putQuery({ folds: open.join(',') || null })
   }
 
@@ -165,7 +274,10 @@
     return getRoots(rows).map(limb)
   }
 
-  const pages = $derived<TreeRow[]>(twigs(scribed, 'entries', 'scroll'))
+  const pages = $derived<TreeRow[]>(twigs(getSorted(kept), 'entries', 'scroll'))
+  const shownCampaigns = $derived(campaignList.data.value.slice(0, counts.campaigns ?? campaignList.data.value.length))
+  const shownMine = $derived(mine.slice(0, counts.characters ?? mine.length))
+  const pagesTitle = $derived(campaignList.data.value.find((one) => one.id === campaignId)?.name ?? 'All you reach')
 
   $effect(() => {
     const id = scribeOpen
@@ -186,11 +298,20 @@
     })
   }
 
-  const pinnedRows = $derived(leaves(pinned))
-  const recentRows = $derived(leaves(recent))
+  const pinnedRows = $derived(leaves(pinned).slice(0, counts.pinned ?? pinned.length))
+  const recentRows = $derived(leaves(recent).slice(0, counts.recent ?? 5))
 
   function openPage(id: string) {
     navigate(`/main/scribe/${id}`)
+  }
+
+  function getPageActs(row: TreeRow) {
+    return [{ title: '', items: [{ value: 'open', label: 'Open' }, { value: 'pin', label: pinned.includes(row.id) ? 'Unpin' : 'Pin' }] }]
+  }
+
+  function pickPageAct(value: string, row: TreeRow) {
+    if (value === 'pin') putPinned(row.id)
+    else openPage(row.id)
   }
 
   function openCharacter(characterId: string) {
@@ -198,16 +319,32 @@
   }
 
   const views = $derived(current && $sheetViews?.characterId === current.id ? $sheetViews.views : [])
-  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? (views.length > 0 ? steps[2] ?? 'sheet' : steps[1]) : '')
+  const dockRoom = $derived(current && $userProfile ? getCampaignId(current, $userProfile) || null : null)
+  const fleetRead = getVehiclesQuery(() => dockRoom)
+  const docked = $derived(Boolean(dockRoom) && fleetRead.status.value === 'success' && fleetRead.data.value.length > 0)
+
+  const sheetRows = $derived<TreeRow[]>(
+    current
+      ? [
+          sheetOf(current),
+          ...(views.length > 0
+            ? views.filter((one) => one.id !== 'sheet').map((one) => ({ id: one.id, title: one.label, glyph: one.glyph }))
+            : docked
+              ? [{ id: 'dock', title: 'Dock', glyph: 'anchor' as const }]
+              : [])
+        ]
+      : []
+  )
+  const viewOn = $derived(steps[0] === 'character' && steps[1] === current?.id ? steps[2] ?? current.id : '')
 
   function openView(id: string) {
     if (!current) return
     const view = views.find((one) => one.id === id)
-    if (!view) return openCharacter(id)
+    if (!view) return id === 'dock' ? navigate(`/main/character/${current.id}/dock`) : openCharacter(id)
     navigate(view.id === 'sheet' ? `/main/character/${current.id}` : `/main/character/${current.id}/${view.id}`)
   }
 
-  function sheetOf(entry: (typeof $userCharacters)[number]): TreeRow {
+  function sheetOf(entry: (typeof characterList.data.value)[number]): TreeRow {
     return {
       id: entry.id,
       title: entry.metadata.name,
@@ -236,9 +373,8 @@
   <div class="dnd-menu-rail">
     <PillTabs value={tab} options={TABS} name="menu" onchange={pickTab} />
     <span class="dnd-menu-rail-acts">
-      <IconBtn title="Open scribe" onclick={() => { navigate('/main/scribe'); pickTab('scribe') }}>
-        <Glyph name="quill" size="sm" />
-      </IconBtn>
+      <Menu label="Settings for {tab === 'table' ? 'the table' : 'the scribe'}" glyph="gear" groups={getTabActs()} onpick={pickTabAct} />
+      <span class="dnd-menu-close"><IconBtn title="Close the menu" onclick={uiStore.toggleMenu}><Glyph name="close" /></IconBtn></span>
     </span>
   </div>
 
@@ -249,39 +385,50 @@
 
     {#if tab === 'table'}
       {#if current}
-        <div class="dnd-menu-tree dnd-menu-entry">
-          <Tree rows={[{ ...sheetOf(current), kids: views.map((one) => ({ id: one.id, title: one.label, glyph: one.glyph })) }]} on={viewOn} onopen={openView} />
+        <div class="dnd-menu-tree">
+          <Tree rows={sheetRows} single={foldOthers} on={viewOn} onopen={openView} />
         </div>
       {/if}
-      {@render section('campaigns', 'Campaigns', $userCampaigns.length, tables)}
-      <div class="dnd-menu-tree">
-        <Tree
-          rows={[{ id: 'monsters', title: 'Monsters', glyph: 'claw' }]}
-          on={steps[0] === 'monsters' ? 'monsters' : ''}
-          onopen={() => navigate('/main/monsters')}
-        />
-      </div>
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'spells', title: 'Spells', glyph: 'sparkles' }]} on={steps[0] === 'spells' ? 'spells' : ''} onopen={() => navigate('/main/spells')} />
-      </div>
+      {@render section('campaigns', 'Campaigns', shownCampaigns.length, tables)}
       {#if mine.length > 1}
-        {@render section('characters', 'Characters', mine.length, roster)}
+        {@render section('characters', 'Characters', shownMine.length, roster)}
       {/if}
-      <div class="dnd-menu-tree">
-        <Tree rows={[{ id: 'items', title: 'Items', glyph: 'chest' }]} on={steps[0] === 'items' ? 'items' : ''} onopen={() => navigate('/main/items')} />
-      </div>
+      <p class="dnd-label dnd-menu-divide">Content</p>
+      {#if !hidden.includes('roll')}
+        <Fold title="Characters" glyph="character" variant="row" ontoggle={() => navigate('/main#characters')} />
+      {/if}
+      {#if !hidden.includes('player') && $user}
+        <Fold title="Player" glyph="user" variant="row" on={steps[0] === 'player' && steps[1] === $user.user_id} ontoggle={() => navigate(`/main/player/${$user?.user_id}`)} />
+      {/if}
+      {#if !hidden.includes('monsters')}
+        <Fold title="Monsters" glyph="claw" variant="row" on={steps[0] === 'monsters'} ontoggle={() => navigate('/main/monsters')} />
+      {/if}
+      {#if !hidden.includes('bestiary')}
+        <Fold title="Bestiary" glyph="bestiary" variant="row" on={steps[0] === 'bestiary'} ontoggle={() => navigate('/main/bestiary')} />
+      {/if}
+      {#if !hidden.includes('spells')}
+        <Fold title="Spells" glyph="sparkles" variant="row" on={steps[0] === 'spells'} ontoggle={() => navigate('/main/spells')} />
+      {/if}
+      {#if !hidden.includes('items')}
+        <Fold title="Items" glyph="chest" variant="row" on={steps[0] === 'items'} ontoggle={() => navigate('/main/items')} />
+      {/if}
+      {#if !hidden.includes('vehicles')}
+        <Fold title="Vehicles" glyph="anchor" variant="row" on={steps[0] === 'vehicles'} ontoggle={() => navigate('/main/vehicles')} />
+      {/if}
     {:else}
-      <SearchInput bind:value={hunt} placeholder="Search the pages..." variant="band" />
+      <SearchInput value={hunt} placeholder="Search the pages..." variant="band" onsearch={(next) => putQuery({ menuSearch: next || null })} />
       {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
+        <Loader />
       {:else}
         {@render section('pinned', 'Pinned', pinnedRows.length, pinnedTree)}
         {@render section('recent', 'Most recent', recentRows.length, recentTree)}
-        {@render section('pages', 'Structure', scribed.length, pagesTree)}
+        {@render section('pages', pagesTitle, kept.length, pagesTree)}
       {/if}
-      <div class="dnd-menu-tree dnd-menu-entry">
-        <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
-      </div>
+      {#if !hidden.includes('changelog')}
+        <div class="dnd-menu-tree dnd-menu-last">
+          <Tree rows={[{ id: 'changelog', title: 'What is new', glyph: 'newspaper' }]} on={steps[0] === 'changelog' ? 'changelog' : ''} onopen={() => navigate('/main/changelog')} />
+        </div>
+      {/if}
     {/if}
   </div>
 
@@ -289,22 +436,16 @@
     {#each $shortcuts as pin (pin.action)}
       {@const action = getAction(pin.action)}
       {#if action}
-        <Button
-          variant="plain"
-          size="sm"
+        <IconBtn
           title={$actionBlocks[action.id] ? `${action.title}: ${$actionBlocks[action.id]}` : pin.key ? `${action.title} (${pin.key})` : action.title}
           disabled={Boolean($actionBlocks[action.id])}
           onclick={action.run}
         >
-          <Glyph name={action.glyph} size="sm" />
-          <span class="dnd-menu-foot-word">{action.title}</span>
-        </Button>
+          <Glyph name={action.glyph} />
+        </IconBtn>
       {/if}
     {/each}
-    <Button variant="plain" size="sm" title="Pin an action" onclick={() => uiStore.openSearchDialog()}>
-      <Glyph name="add" size="sm" />
-      <span class="dnd-menu-foot-word">Pin</span>
-    </Button>
+    <IconBtn title="Pin an action" onclick={() => uiStore.openSearchDialog()}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
   </footer>
 
   <div class="dnd-menu-user">
@@ -315,49 +456,50 @@
         <span class="dnd-menu-user-mail">{$user?.email ?? ''}</span>
       </span>
     </a>
-    <span class="dnd-menu-user-bell"><Glyph name="bell" size="sm" /></span>
+    <span class="dnd-menu-user-bell"><Glyph name="bell" /></span>
   </div>
 </nav>
 
 {#snippet section(id: string, title: string, count: number, body: Snippet)}
-  <Fold {title} {count} variant="row" open={open.includes(id)} ontoggle={() => toggle(id)}>
+  <Fold
+    {title}
+    {count}
+    variant="row"
+    empty={count === 0 || hidden.includes(id)}
+    open={open.includes(id)}
+    ontoggle={() => toggle(id)}
+    menu={TUNED.includes(id) ? getSectionActs(id) : undefined}
+    onact={(value, step) => pickSectionAct(id, value, step)}
+  >
     {@render body()}
   </Fold>
 {/snippet}
 
-{#snippet pin(key: string, row: TreeRow)}
-  {#if key === 'pin'}
-    <IconBtn title={pinned.includes(row.id) ? `Unpin ${row.title}` : `Pin ${row.title}`} tone={pinned.includes(row.id) ? 'metal' : 'ink'} active={pinned.includes(row.id)} onclick={() => putPinned(row.id)}>
-      <Glyph name="bookmark" size="sm" />
-    </IconBtn>
-  {/if}
-{/snippet}
-
 {#snippet pinnedTree()}
-  <Tree rows={pinnedRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pinnedRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet recentTree()}
-  <Tree rows={recentRows} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={recentRows} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet pagesTree()}
-  <Tree rows={pages} on={scribeOpen} search={hunt} columns={PIN_COLUMNS} cell={pin} onopen={openPage} />
+  <Tree rows={pages} single={foldOthers} on={scribeOpen} search={hunt} acts={getPageActs} onact={pickPageAct} onopen={openPage} />
 {/snippet}
 
 {#snippet roster()}
   <div class="dnd-scroll dnd-menu-tree">
-    <Tree rows={mine.map(sheetOf)} on={current?.id ?? ''} onopen={pickCharacter} />
+    <Tree rows={shownMine.map(sheetOf)} single={foldOthers} on={current?.id ?? ''} onopen={pickCharacter} />
   </div>
 {/snippet}
 
 {#snippet tables()}
-  {#if $userCampaigns.length > 0}
+  {#if campaignList.data.value.length > 0}
     <div class="dnd-scroll dnd-menu-tree">
       <Tree
-        rows={$userCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: [] }))}
-        on={steps[0] === 'campaign' ? (steps[1] ?? '') : ''}
-        onopen={(id) => navigate(`/main/campaign/${id}`)}
+        rows={shownCampaigns.map((entry) => ({ id: entry.id, title: entry.name, mark: entry.dm_id === $user?.user_id ? 'DM' : '', kids: entry.id === campaignId ? [{ id: `vehicles|${entry.id}`, title: 'Vehicles', glyph: 'anchor' as const }] : [] }))}
+        on={steps[0] === 'campaign' ? (steps[2] === 'vehicles' ? `vehicles|${steps[1]}` : steps[1] ?? '') : ''}
+        onopen={(id) => navigate(id.startsWith('vehicles|') ? `/main/campaign/${id.slice('vehicles|'.length)}/vehicles` : `/main/campaign/${id}`)}
       />
     </div>
   {/if}
@@ -381,16 +523,16 @@
   .dnd-menu-rail {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
+    align-items: stretch;
     min-width: 0;
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--menu-pad);
   }
 
   .dnd-menu-rail-acts {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    padding-inline-end: var(--space-3);
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 45%, transparent);
   }
 
   .dnd-menu-body {
@@ -399,11 +541,42 @@
     gap: var(--space-1);
     min-width: 0;
     min-height: 0;
+    padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .dnd-menu-close {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .dnd-menu-close {
+      display: flex;
+    }
+  }
+
+  .dnd-menu-divide {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-1);
+    padding-inline-start: var(--space-2);
+  }
+
+  .dnd-menu-divide::after {
+    content: '';
+    flex: 1;
+    block-size: var(--border-hair);
+    background: color-mix(in srgb, var(--metal) 35%, transparent);
   }
 
   .dnd-menu-tree {
     max-height: calc(var(--menu-row) * var(--menu-rows));
     overflow-y: auto;
+  }
+
+  .dnd-menu-last {
+    flex: none;
+    margin-block-start: auto;
   }
 
   .dnd-menu-note {
@@ -503,17 +676,5 @@
   .dnd-menu-user-mail {
     font-size: var(--text-xs);
     color: var(--ink-faint);
-  }
-
-  .dnd-menu-foot > :global(.dnd-button) {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .dnd-menu-foot-word {
-    max-inline-size: calc(var(--menu-row) * 3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 </style>

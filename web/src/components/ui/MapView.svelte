@@ -1,9 +1,12 @@
 <script lang="ts">
   import type { MarBlock } from '@nimling/marblocks/core'
   import { readerContext, type BlockReaderContext } from '@nimling/marblocks/svelte'
-  import type { CampaignMap, MapMarker } from '$lib/api/types'
+  import type { CampaignMap, MapMarker, MapMarkerKind } from '$lib/api/types'
+  import { getBlockHost } from '$lib/blocks'
   import MapCanvas from '$components/campaign/MapCanvas.svelte'
   import Field from './Field.svelte'
+  import MapTools, { getPinEditing } from './MapTools.svelte'
+  import { query } from '$lib/navigation'
   import StoredImage from './StoredImage.svelte'
 
   const {
@@ -40,11 +43,38 @@
     layers: [],
     markers: Array.isArray(options.markers) ? (options.markers as MapMarker[]) : [],
     is_visible: true,
+    kind: 'map',
+    fields: {},
+    unit: '',
+    unit_per_px: 0,
+    grid: 0,
     min_zoom: 1,
     max_zoom: 8,
+    plan: null,
     created_at: '',
     updated_at: ''
   })
+
+  const host = getBlockHost()
+  const writable = $derived(Boolean(updateAttributes) || Boolean(reader && host?.writable))
+  let placing = $state<MapMarkerKind | null>(null)
+  let editing = $state<string | null>(null)
+  const marker = $derived(chart.markers.find((one) => one.id === editing) ?? null)
+
+  function putMarkers(markers: MapMarker[]) {
+    if (updateAttributes) return updateAttributes({ markers })
+    if (!reader || !host) return
+    reader.update(id, { markers })
+    host.write(JSON.stringify(reader.doc))
+  }
+
+  function place(x: number, y: number) {
+    if (!placing) return
+    const pin: MapMarker = { id: `${Date.now()}`, title: `New ${placing}`, kind: placing, x, y, is_visible: true, min_zoom: chart.min_zoom, max_zoom: chart.max_zoom }
+    placing = null
+    editing = pin.id
+    putMarkers([...chart.markers, pin])
+  }
 
   function follow(marker: MapMarker) {
     const name = marker.title.replace(/\s+/g, '')
@@ -62,9 +92,30 @@
       <MapCanvas
         map={chart}
         lookup={(marker) => ({ name: marker.title, note: marker.kind, body: marker.description ?? '', href: reader ? marker.title : undefined })}
-        onSelect={follow}
+        canEdit={writable}
+        {placing}
+        onPlace={place}
+        onEdit={writable ? (marker) => (editing = marker.id) : undefined}
+        edits={writable && getPinEditing($query, id)}
         onOpen={follow}
+        inline
       />
+      {#if writable}
+        <MapTools
+          {id}
+          pins
+          {placing}
+          {marker}
+          onkind={(kind) => (placing = placing === kind ? null : kind)}
+          onput={(updates) => marker && putMarkers(chart.markers.map((one) => (one.id === marker.id ? { ...one, ...updates } : one)))}
+          onremove={() => {
+            if (!marker) return
+            putMarkers(chart.markers.filter((one) => one.id !== marker.id))
+            editing = null
+          }}
+          onclose={() => (editing = null)}
+        />
+      {/if}
       {#if label}<figcaption>{label}</figcaption>{/if}
     </figure>
   {:else}
@@ -94,6 +145,7 @@
   }
 
   .dnd-map-view-figure {
+    position: relative;
     margin: 0;
     display: flex;
     flex-direction: column;

@@ -10,6 +10,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -314,6 +316,146 @@ func TestAnAttachmentNeedsReadOnTheAssetAndWriteOnTheRow(t *testing.T) {
 	}
 }
 
+func postDocument(t *testing.T, actor uuid.UUID, name, campaignID string) string {
+	t.Helper()
+	owner := ""
+	if campaignID != "" {
+		owner = `"owner_id":"` + campaignID + `",`
+	}
+	status, made := call(t, actor, http.MethodPost, "/api/asset", `{"name":"`+name+`",`+owner+`"mime_type":"application/vnd.mar.document+json","document":{"blocks":[{"kind":"text","text":"`+name+`"}]}}`, nil, handler.PostAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostAsset document: %d %+v", status, made.Error)
+	}
+	return id(t, made)
+}
+
+func TestAnAttachmentIsOwnedByTheCampaignOfItsRow(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	mapID := postDocument(t, dungeonMaster, "Map notes", campaignID)
+	link := `{"object_type":"campaign","object_id":"` + campaignID + `"}`
+	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/asset/"+mapID+"/object", link, map[string]string{"id": mapID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != campaignID {
+		t.Fatalf("an attachment to a campaign is owned by %v, not the campaign %s", owner, campaignID)
+	}
+	linkID := id(t, answer)
+	listing := "/api/asset/object?object_type=campaign&object_id=" + campaignID
+	if status, _ := call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets); status == http.StatusOK {
+		t.Fatalf("a player away from the table read the campaign's attachments")
+	}
+	seatPlayer(t, campaignID)
+	status, answer = call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused the campaign's attachments: %d", status)
+	}
+	if owner := found(t, answer, linkID)["owner_id"]; owner != campaignID {
+		t.Fatalf("the campaign's attachment is listed as owned by %v, not the campaign %s", owner, campaignID)
+	}
+
+	ownID := postDocument(t, player, "Sketch", "")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's notes"}`)
+	page := `{"object_type":"resource","object_id":"` + pageID + `"}`
+	status, answer = call(t, player, http.MethodPost, "/api/asset/"+ownID+"/object", page, map[string]string{"id": ownID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != os.Getenv("SERVER_OWNER_ID") {
+		t.Fatalf("an attachment to a player's own page is owned by %v, not the server owner", owner)
+	}
+}
+
+func TestAnAttachmentPutOnARowIsOwnedByTheCampaignOfItsRow(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	mapID := postDocument(t, dungeonMaster, "Map notes", campaignID)
+	params := map[string]string{"id": mapID}
+	link := `{"object_type":"campaign","object_id":"` + campaignID + `"}`
+	if status, _ := call(t, player, http.MethodPut, "/api/asset/"+mapID+"/object", link, params, handler.PutObjectAsset); status != http.StatusForbidden {
+		t.Fatalf("a seated player put an attachment on a campaign they cannot write: %d", status)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/api/asset/"+mapID+"/object", link, params, handler.PutObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PutObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != campaignID {
+		t.Fatalf("an attachment put on a campaign is owned by %v, not the campaign %s", owner, campaignID)
+	}
+	linkID := id(t, answer)
+	status, answer = call(t, player, http.MethodGet, "/api/asset/object?object_type=campaign&object_id="+campaignID, "", nil, handler.GetObjectAssets)
+	if status != http.StatusOK {
+		t.Fatalf("a seated player was refused the campaign's attachments: %d", status)
+	}
+	if owner := found(t, answer, linkID)["owner_id"]; owner != campaignID {
+		t.Fatalf("the campaign's attachment is listed as owned by %v, not the campaign %s", owner, campaignID)
+	}
+
+	ownID := postDocument(t, player, "Sketch", "")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's notes"}`)
+	page := `{"object_type":"resource","object_id":"` + pageID + `"}`
+	status, answer = call(t, player, http.MethodPut, "/api/asset/"+ownID+"/object", page, map[string]string{"id": ownID}, handler.PutObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PutObjectAsset: %d %+v", status, answer.Error)
+	}
+	if owner := getField(t, answer, "owner_id"); owner != os.Getenv("SERVER_OWNER_ID") {
+		t.Fatalf("an attachment put on a player's own page is owned by %v, not the server owner", owner)
+	}
+}
+
+func TestAnAttachmentIsReadByTheShortAndTheLongNameOfItsType(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	short := "/api/asset/object?object_type=campaign&object_id=" + campaignID
+	long := "/api/asset/object?object_type=public.campaign&object_id=" + campaignID
+
+	notesID := postDocument(t, dungeonMaster, "Session notes", campaignID)
+	link := `{"object_type":"campaign","object_id":"` + campaignID + `"}`
+	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/asset/"+notesID+"/object", link, map[string]string{"id": notesID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	if objectType := getField(t, answer, "object_type"); objectType != "public.campaign" {
+		t.Fatalf("an attachment made by the short name is stored as %v, not public.campaign", objectType)
+	}
+	shortID := id(t, answer)
+
+	handoutID := postDocument(t, dungeonMaster, "Handout", campaignID)
+	link = `{"object_type":"public.campaign","object_id":"` + campaignID + `"}`
+	status, answer = call(t, dungeonMaster, http.MethodPost, "/api/asset/"+handoutID+"/object", link, map[string]string{"id": handoutID}, handler.PostObjectAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostObjectAsset: %d %+v", status, answer.Error)
+	}
+	longID := id(t, answer)
+
+	for _, listing := range []string{short, long} {
+		if status, _ := call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets); status == http.StatusOK {
+			t.Fatalf("a player away from the table read the campaign's attachments through %s", listing)
+		}
+	}
+	seatPlayer(t, campaignID)
+	for _, listing := range []string{short, long} {
+		status, answer := call(t, player, http.MethodGet, listing, "", nil, handler.GetObjectAssets)
+		if status != http.StatusOK {
+			t.Fatalf("a seated player was refused the campaign's attachments through %s: %d", listing, status)
+		}
+		if !listed(t, answer, shortID) {
+			t.Fatalf("the attachment made by the short name is not listed through %s", listing)
+		}
+		if !listed(t, answer, longID) {
+			t.Fatalf("the attachment made by the long name is not listed through %s", listing)
+		}
+	}
+}
+
 func TestAnAssetMovesOnlyWithinItsOwnTree(t *testing.T) {
 	requireBlob(t)
 	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
@@ -500,6 +642,73 @@ func TestAnAssetSharedThroughAClaimIsReadByItsHolders(t *testing.T) {
 	}
 }
 
+func getClaimIDs(t *testing.T, actor uuid.UUID, objectType, objectID string) []string {
+	t.Helper()
+	status, answer := call(t, actor, http.MethodGet, "/", "", map[string]string{"type": objectType, "id": objectID}, handler.GetObjectClaims)
+	if status != http.StatusOK {
+		t.Fatalf("GetObjectClaims: %d %+v", status, answer.Error)
+	}
+	rows := make([]struct {
+		ID string `json:"id"`
+	}, 0)
+	if err := json.Unmarshal(answer.Data, &rows); err != nil {
+		t.Fatalf("not a list: %s", string(answer.Data))
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+func TestAReaderOfAnAssetWhoAttachesItSharesNothingOfIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	crestID := postDocument(t, dungeonMaster, "Crest", "")
+	claimID := postClaim(t, dungeonMaster, "Crest readers")
+	params := map[string]string{"id": claimID}
+	if status, answer := call(t, dungeonMaster, http.MethodPost, "/api/claim/"+claimID+"/object", `{"object_type":"asset","object_id":"`+crestID+`"}`, params, handler.PostClaimObject); status != http.StatusCreated {
+		t.Fatalf("PostClaimObject: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPost, "/api/claim/"+claimID+"/user", `{"user_id":"`+player.String()+`"}`, params, handler.PostClaimUser); status != http.StatusCreated {
+		t.Fatalf("PostClaimUser: %d %+v", status, answer.Error)
+	}
+	if rec := getData(t, player, http.MethodGet, crestID, nil); rec.Code != http.StatusOK {
+		t.Fatalf("the claim's holder was refused the asset: %d", rec.Code)
+	}
+	bound := getClaimIDs(t, dungeonMaster, "asset", crestID)
+
+	pageID := postResource(t, player, `{"kind":"locations","name":"Pip's crest"}`)
+	attach(t, player, crestID, pageID)
+	if status, _ := call(t, player, http.MethodPut, "/", `{"share_campaigns":["`+campaignID+`"]}`, map[string]string{"id": pageID}, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("PutResource share: %d", status)
+	}
+
+	if after := getClaimIDs(t, dungeonMaster, "asset", crestID); !slices.Equal(after, bound) {
+		t.Fatalf("a reader's shared page changed the claims on the asset: %v, was %v", after, bound)
+	}
+	if rec := getData(t, dungeonMaster, http.MethodGet, crestID, nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Crest") {
+		t.Fatalf("the dungeon master lost their own asset: %d", rec.Code)
+	}
+	status, asset := call(t, dungeonMaster, http.MethodGet, "/api/asset/"+crestID+"?with=access", "", map[string]string{"id": crestID}, handler.GetAsset)
+	if status != http.StatusOK {
+		t.Fatalf("the uploader was refused their asset: %d %+v", status, asset.Error)
+	}
+	wantAccess(t, "the uploader's asset", getAccess(t, getRow(t, asset)), true)
+
+	revoke := map[string]string{"id": claimID, "user_id": player.String()}
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/api/claim/"+claimID+"/user/"+player.String(), "", revoke, handler.DeleteClaimUser); status != http.StatusOK {
+		t.Fatalf("DeleteClaimUser: %d", status)
+	}
+	if rec := getData(t, player, http.MethodGet, crestID, nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("the asset was still read through the reader's shared page once the claim was revoked: %d", rec.Code)
+	}
+}
+
 func TestAnImageTakenOffAPageIsNoLongerSharedWithIt(t *testing.T) {
 	requireBlob(t)
 	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
@@ -531,4 +740,33 @@ func TestAnImageTakenOffAPageIsNoLongerSharedWithIt(t *testing.T) {
 	if rec := getData(t, player, http.MethodGet, image.ID, nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("an image taken off a shared page was still read by its table: %d", rec.Code)
 	}
+}
+
+func TestAnAssetAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/asset", `{"name":"Ledger","mime_type":"application/vnd.mar.document+json","document":{"blocks":[{"kind":"text","text":"Owed"}]}}`, nil, handler.PostAsset)
+	if status != http.StatusCreated {
+		t.Fatalf("PostAsset document: %d %+v", status, made.Error)
+	}
+	assetID := id(t, made)
+	params := map[string]string{"id": assetID}
+
+	if status, _ := call(t, player, http.MethodGet, "/api/asset/"+assetID+"?with=access", "", params, handler.GetAsset); status != http.StatusNotFound {
+		t.Fatalf("another member read the asset with its access: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodGet, "/api/file/"+assetID+"?with=access", "", params, handler.GetFile); status != http.StatusNotFound {
+		t.Fatalf("another member read the file with its access: %d", status)
+	}
+	status, asset := call(t, dungeonMaster, http.MethodGet, "/api/asset/"+assetID+"?with=access", "", params, handler.GetAsset)
+	if status != http.StatusOK {
+		t.Fatalf("the uploader was refused their asset: %d %+v", status, asset.Error)
+	}
+	wantAccess(t, "the uploader's asset", getAccess(t, getRow(t, asset)), true)
+	status, file := call(t, dungeonMaster, http.MethodGet, "/api/file/"+assetID+"?with=access", "", params, handler.GetFile)
+	if status != http.StatusOK {
+		t.Fatalf("the uploader was refused their file: %d %+v", status, file.Error)
+	}
+	wantAccess(t, "the uploader's file", getAccess(t, getRow(t, file)), true)
 }

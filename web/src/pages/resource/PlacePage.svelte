@@ -1,6 +1,7 @@
 <script lang="ts">
   import ResourceShell from '$components/campaign/ResourceShell.svelte'
   import type { Place } from '$lib/resources'
+  import Dropdown from '$components/ui/Dropdown.svelte'
 </script>
 
 <ResourceShell kind="places">
@@ -14,11 +15,13 @@
   {#snippet form(one)}
     <dt><label for="place-category">Kind</label></dt>
     <dd>
-      <select id="place-category" bind:value={one.category}>
-        {#each ["region", "city", "town", "village", "keep", "tower", "dungeon", "cave", "ruin", "temple", "inn"] as choice (choice)}
-          <option value={choice}>{choice}</option>
-        {/each}
-      </select>
+      <Dropdown
+        id="place-category"
+        label="Kind"
+        value={String(one.category ?? '')}
+        options={["region", "city", "town", "village", "keep", "tower", "dungeon", "cave", "ruin", "temple", "inn"].map((choice) => ({ value: choice, label: choice }))}
+        onchange={(next) => (one.category = next)}
+      />
     </dd>
     <dt><label for="place-map">On the map</label></dt>
     <dd>

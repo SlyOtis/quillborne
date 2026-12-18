@@ -2,7 +2,6 @@
   import type { Editor } from '$lib/nimap-editor/editor.svelte'
   import { referenceExtent } from '$lib/nimap-editor/calibration'
   import Field from '$components/ui/Field.svelte'
-  import Fold from '$components/ui/Fold.svelte'
 
   const {
     editor
@@ -12,11 +11,13 @@
   } = $props()
 
   const id = $props.id()
-  let open = $state(true)
   const extent = $derived(editor.reference ? referenceExtent(editor.reference) : null)
 </script>
 
-<Fold title="Floorplan" {open} ontoggle={() => (open = !open)}>
+<section class="dnd-floorplan-section-part">
+  <header class="dnd-floorplan-section-head">
+    <h3 class="dnd-heading">Floorplan</h3>
+  </header>
   <div class="dnd-floorplan-section">
     {#if !editor.reference || !extent}
       <p class="dnd-floorplan-section-hint">No image yet. Add one from the bar below.</p>
@@ -29,7 +30,7 @@
       </p>
     {/if}
   </div>
-</Fold>
+</section>
 
 <style>
   .dnd-floorplan-section {
@@ -42,5 +43,17 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ink-dim);
+  }
+
+  .dnd-floorplan-section-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dnd-floorplan-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 </style>

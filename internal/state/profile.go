@@ -16,6 +16,7 @@ type ProfileData struct {
 	UserID      string          `json:"user_id"`
 	Email       string          `json:"email"`
 	DisplayName string          `json:"display_name"`
+	Description string          `json:"description"`
 	PhotoURL    string          `json:"photo_url,omitempty"`
 	Preferences json.RawMessage `json:"preferences,omitempty"`
 	Friends     []string        `json:"friends"`
@@ -28,6 +29,7 @@ func getProfileGroup() nstate.Group[ProfileData] {
 			"user_id":      getOwner("The player the profile belongs to, samna_user.user_id."),
 			"email":        getProperty("string", "The address the player signs in with."),
 			"display_name": getProperty("string", "The name shown at the table."),
+			"description":  getProperty("string", "The player's own free text shown under their name on their player page."),
 			"photo_url":    getProperty("string", "The stored address of the portrait."),
 			"preferences":  getJSON("Theme, sound, animations, recent characters and shortcuts."),
 			"friends":      getList("The user ids the player has added as friends."),
@@ -57,6 +59,7 @@ func exportProfiles(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[Pr
 			UserID:      row.UserID.String(),
 			Email:       row.Email,
 			DisplayName: row.DisplayName,
+			Description: row.Description,
 			PhotoURL:    row.PhotoURL,
 			Preferences: getRaw(row.Preferences),
 			Friends:     getStrings(row.Friends),
@@ -79,6 +82,7 @@ func importProfile(ctx *nstate.Context, record nstate.Record[ProfileData]) (stri
 	body := map[string]any{
 		"email":        record.Data.Email,
 		"display_name": record.Data.DisplayName,
+		"description":  record.Data.Description,
 		"photo_url":    record.Data.PhotoURL,
 	}
 	if record.Data.Preferences != nil {

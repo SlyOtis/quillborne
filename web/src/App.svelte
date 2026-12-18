@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { redirectToLogin } from '$lib/api'
-  import {Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
+  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, isCampaignPage, redirectToLogin, type ServiceFailure } from '$lib/api'
+  import { getGuard, getRouteSteps, routeError, type GuardedRow } from '$lib/guard'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
   import {onMount, onDestroy} from "svelte";
   import { get } from "svelte/store";
-  import { initializeAuth, isAuthenticated, isLoading } from "$lib/stores/auth.store";
+  import { authError, initializeAuth, isAuthenticated, isLoading, user } from "$lib/stores/auth.store";
   import EffectDefs from "$components/ui/EffectDefs.svelte";
-  import Aura from "$components/ui/Aura.svelte";
-  import Ornament from "$components/ui/Ornament.svelte";
+  import Loader from "$components/ui/Loader.svelte";
   import Search from "$components/search/Search.svelte";
   import Dialogs from "$dialogs/Dialogs.svelte";
   import SoundManager from "$components/SoundManager.svelte";
@@ -15,6 +16,67 @@
 
   const requireSignIn: RouteGuard = async () =>
     get(isAuthenticated) ? null : redirectToLogin();
+
+  resolvedRoute.subscribe(() => erroneousRoute.set(null));
+
+  /** What the failed view says happened: a session read answered 404 is a profile this service does not hold, no answer is a service that did not answer, anything else an error it answered with. */
+  function getFailureTitle(failure: ServiceFailure, session: boolean): string {
+    if (session && failure.status === 404) return 'Your profile was not found on this service';
+    if (failure.status === 0) return 'The service did not answer';
+    return 'The service answered with an error';
+  }
+
+  function guardRow(at: number, key: (id: string) => string, read: (id: string) => Promise<GuardedRow>, verb: 'read' | 'write' = 'read', away?: (id: string) => string): RouteGuard {
+    return async () => {
+      if (!get(isAuthenticated)) return redirectToLogin();
+      const id = getRouteSteps()[at] ?? '';
+      if (!id || id === 'create') return null;
+      return getGuard(key(id), () => read(id), verb, away?.(id));
+    };
+  }
+
+  const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
+
+  type CampaignPageRow = { id: string; owner_id?: string; share_campaigns?: string[]; access?: AccessClaim };
+
+  /** A page under a campaign: the reader needs read on the campaign and on the page, each as the api answers it, and the campaign in the path owns the page or has it shared into it, else the page is not found there. */
+  const guardCampaignPage: RouteGuard = async () => {
+    const campaignAnswer = await guardCampaign();
+    if (campaignAnswer || get(erroneousRoute)) return campaignAnswer;
+    const [, , campaignId, , id] = getRouteSteps();
+    if (!id || id === 'create') return null;
+    const read = getResource<CampaignPageRow>(id, true);
+    const answer = await getGuard(`resource/${id}`, () => read, 'read');
+    const row = answer || get(erroneousRoute) ? null : await read;
+    if (!row || isCampaignPage(row, campaignId)) return answer;
+    erroneousRoute.set({ error: 'Not found', path: get(resolvedRoute).path });
+    return null;
+  };
+  const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id));
+  const guardVehicleDesign = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id, true), 'write', (id) => `/main/vehicles/${id}`);
+  const guardCharacter = guardRow(2, (id) => `character/${id}`, (id) => getCharacter(id, true));
+
+  /** A vessel docked on a sheet: the sheet is read as every dock route reads it, and the design stop needs write on the vessel, else the reader goes to its deck. */
+  const guardDock: RouteGuard = async () => {
+    const answer = await guardCharacter();
+    const [, , characterId, , vehicleId, stop] = getRouteSteps();
+    if (answer || get(erroneousRoute) || stop !== 'design') return answer;
+    return getGuard(`vehicle/${vehicleId}`, () => getVehicle(vehicleId, true), 'write', `/main/character/${characterId}/dock/${vehicleId}`);
+  };
+
+  /** The creator opened for a campaign: the campaign is read with access and the reader needs read on it, as the character post into it demands. */
+  const guardCreateCharacter: RouteGuard = async () => {
+    if (!get(isAuthenticated)) return redirectToLogin();
+    const id = new URLSearchParams(get(resolvedRoute).search ?? '').get('campaign');
+    return id ? getGuard(`campaign/${id}`, () => getCampaign(id, true), 'read') : null;
+  };
+
+  const guardPlayer: RouteGuard = async () => {
+    if (!get(isAuthenticated)) return redirectToLogin();
+    const id = getRouteSteps()[2] ?? '';
+    const settings = new URLSearchParams(get(resolvedRoute).search ?? '').get('tab') === 'settings';
+    return getGuard(`profile/${id}`, () => getProfile(id, { access: true }), settings ? 'write' : 'read', `/main/player/${id}`);
+  };
 
   const loaders: (() => Promise<unknown>)[] = [];
 
@@ -50,17 +112,7 @@
     "/main/create/character": {
       name: "character-create",
       component: page("CharacterCreatePage", () => import("./pages/CharacterCreatePage.svelte")),
-      guard: requireSignIn
-    },
-    "/main/create/character/class": {
-      name: "character-class",
-      component: page("CharacterClassPage", () => import("./pages/CharacterClassPage.svelte")),
-      guard: requireSignIn
-    },
-    "/main/create/character/race": {
-      name: "character-race",
-      component: page("CharacterRacePage", () => import("./pages/CharacterRacePage.svelte")),
-      guard: requireSignIn
+      guard: guardCreateCharacter
     },
     "/main/sources/:kind/:id": {
       name: "source-view",
@@ -76,7 +128,7 @@
     "/main/character/:id": {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardCharacter
     },
     "/main/scribe": {
       name: "scribe",
@@ -90,13 +142,13 @@
     },
     "/main/user": {
       name: "user",
-      component: page("UserPage", () => import("./pages/UserPage.svelte")),
-      guard: requireSignIn
+      component: page("PlayerPage", () => import("./pages/PlayerPage.svelte")),
+      guard: async () => (get(isAuthenticated) ? `/main/player/${get(user)?.user_id}?tab=settings` : redirectToLogin())
     },
     "/main/player/:id": {
       name: "player-view",
       component: page("PlayerPage", () => import("./pages/PlayerPage.svelte")),
-      guard: requireSignIn
+      guard: guardPlayer
     },
     "/main/campaign": "/main/campaigns",
     "/main/campaigns": {
@@ -107,7 +159,7 @@
     "/main/campaign/:id": {
       name: "campaign-view",
       component: page("CampaignPage", () => import("./pages/CampaignPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicle": "/main/vehicles",
     "/main/vehicles": {
@@ -118,11 +170,16 @@
     "/main/campaign/:id/vehicles": {
       name: "campaign-vehicles",
       component: page("VehiclesPage", () => import("./pages/VehiclesPage.svelte")),
-      guard: requireSignIn
+      guard: guardCampaign
     },
     "/main/vehicles/:id": {
       name: "vehicle-view",
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
+      guard: guardVehicle
+    },
+    "/main/bestiary": {
+      name: "bestiary",
+      component: page("BestiaryPage", () => import("./pages/BestiaryPage.svelte")),
       guard: requireSignIn
     },
     "/main/monster": "/main/monsters",
@@ -139,12 +196,12 @@
     "/main/monsters/:id": {
       name: "monster-view",
       component: page("MonsterPage", () => import("./pages/MonsterPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, getMonster)
     },
     "/main/monsters/:id/build": {
       name: "monster-build",
       component: page("MonsterBuildPage", () => import("./pages/MonsterBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `monster/${id}`, (id) => getMonster(id, true), 'write', (id) => `/main/monsters/${id}`)
     },
     "/main/spell": "/main/spells",
     "/main/spells": {
@@ -160,20 +217,20 @@
     "/main/spells/:id": {
       name: "spell-view",
       component: page("SpellPage", () => import("./pages/SpellPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, getSpell)
     },
     "/main/spells/:id/build": {
       name: "spell-build",
       component: page("SpellBuildPage", () => import("./pages/SpellBuildPage.svelte")),
-      guard: requireSignIn
+      guard: guardRow(2, (id) => `spell/${id}`, (id) => getSpell(id, true), 'write', (id) => `/main/spells/${id}`)
     }
   }
 
-  for (const tail of ["bestiary", "dock", "dock/:vehicle", "dock/:vehicle/:stop"]) {
+  for (const tail of ["dock", "dock/:vehicle", "dock/:vehicle/:stop"]) {
     routes[`/main/character/:id/${tail}`] = {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: requireSignIn
+      guard: guardDock
     }
   }
 
@@ -181,7 +238,7 @@
     routes[`/main/vehicles/:id/${stop}`] = {
       name: `vehicle-${stop}`,
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: requireSignIn
+      guard: stop === "design" ? guardVehicleDesign : guardVehicle
     }
   }
 
@@ -218,12 +275,12 @@
       routes[under] = {
         name: `${kind}-list`,
         component: page(`${held.name}ListPage`, held.roll),
-        guard: requireSignIn
+        guard: under.startsWith('/main/campaign/') ? guardCampaign : requireSignIn
       };
       routes[`${under}/:resourceId`] = {
         name: `${kind}-view`,
         component: page(`${held.name}Page`, held.one),
-        guard: requireSignIn
+        guard: under.startsWith('/main/campaign/') ? guardCampaignPage : guardRow(2, (id) => `resource/${id}`, (id) => getResource<CampaignPageRow>(id, true))
       };
     }
   }
@@ -254,23 +311,23 @@
 
 {#if $isLoading}
   <div class="loading-screen">
-    <Aura variant="motes" tone="ember" density="thick" />
-    <Aura variant="runes" tone="verdigris" />
-
-    <div class="loading-content">
-      <img class="loading-mark" src="/favicon.svg" alt="" />
-      <h2 class="dnd-heading dnd-heading-hero">Quillborne</h2>
-      <span class="loading-rule">
-        <Ornament name="divider" tone="metal" />
-      </span>
-      <p class="dnd-label loading-note">Lighting the braziers</p>
+    <Loader />
+  </div>
+{:else if $authError || $routeError}
+  {@const failure = ($authError ?? $routeError)!}
+  <div class="page-failed">
+    <div class="page-broke" role="alert">
+      <h2 class="dnd-heading">{getFailureTitle(failure, Boolean($authError))}</h2>
+      <p class="page-broke-said">{failure.message}</p>
+      <p class="page-broke-note">Nothing was signed out.{failure.status === 0 ? ' Try again once the service answers.' : ''}</p>
+      <button type="button" class="page-broke-again" onclick={() => location.reload()}>Try again</button>
     </div>
   </div>
 {:else}
   <svelte:boundary>
     <Frame>
       <Router {routes} fallback={() => import("./pages/NotFoundPage.svelte")}>
-        <div class="dnd-loading" role="status" aria-label="Turning the page"><span class="dnd-spinner"></span></div>
+        <Loader />
       </Router>
     </Frame>
 
@@ -293,45 +350,8 @@
     position: fixed;
     inset: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
     background: var(--backdrop);
     z-index: 9999;
-  }
-
-  .loading-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    text-align: center;
-    padding: var(--space-7);
-  }
-
-  .loading-mark {
-    display: block;
-    inline-size: clamp(4rem, 12vw, 7rem);
-    aspect-ratio: 100 / 120;
-    object-fit: cover;
-    -webkit-mask: var(--mask-shield) center / 100% 100% no-repeat;
-    mask: var(--mask-shield) center / 100% 100% no-repeat;
-    margin-bottom: var(--space-2);
-    filter: drop-shadow(0 0 1.5rem var(--ember-glow));
-  }
-
-  .loading-rule {
-    display: block;
-    width: min(21.25rem, 70vw);
-  }
-
-  .loading-note {
-    margin: 0;
-    color: var(--ink-dim);
-    font-style: italic;
-    text-shadow: 0 1px 0 var(--ground-deep);
   }
 
   .page-broke {
@@ -352,6 +372,23 @@
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--state-bad);
+    overflow-wrap: anywhere;
+  }
+
+  .page-failed {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--space-6);
+  }
+
+  .page-failed .page-broke {
+    margin: 0;
+  }
+
+  .page-broke-said {
+    margin: 0;
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 

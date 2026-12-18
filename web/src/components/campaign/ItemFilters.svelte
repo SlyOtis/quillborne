@@ -1,19 +1,43 @@
 <script lang="ts">
-  import { userCampaigns } from '$lib/stores/campaign.store'
+  import { getCampaignsQuery } from '$lib/api'
+  import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
+  import { putQuery, query } from '$lib/navigation'
   import { getChoices, getEmptyItemFilter, getItemSystem, type ItemFilter, type Rarity } from '$lib/resources'
   import type { ItemCategorySpec } from '$lib/rules/spec.types'
-  import Button from '$components/ui/Button.svelte'
-  import Chip from '$components/ui/Chip.svelte'
-  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
+  import Glyph from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Panel from '$components/ui/Panel.svelte'
+  import ToggleGroup from '$components/ui/ToggleGroup.svelte'
+
+  const campaignList = getCampaignsQuery()
+
+  type Facet = 'source' | 'lock' | 'table'
 
   let {
     filter = $bindable(),
-    facets = []
+    place = $bindable(''),
+    kinds,
+    places = [],
+    facets = [],
+    advanced = [],
+    views
   }: {
     /** What the items are narrowed by, written as the reader picks. */
     filter: ItemFilter
-    /** The filters drawn after type, rarity and attunement. */
-    facets?: ('source' | 'lock' | 'table')[]
+    /** The container the items are narrowed to, written as the reader picks; empty for every place. */
+    place?: string
+    /** The types offered in place of the rule system's item categories, for the items a sheet carries. */
+    kinds?: { id: string; title: string }[]
+    /** The containers the items can be narrowed to; without any no container filter is drawn. */
+    places?: { id: string; title: string }[]
+    /** The filters drawn in the group after type, rarity and attunement. */
+    facets?: Facet[]
+    /** The filters drawn in the advanced filters card the sliders button opens, held open in the address. */
+    advanced?: Facet[]
+    /** The view toggles drawn at the end of the group. */
+    views?: Snippet
   } = $props()
 
   const RARITIES = getChoices('items', 'rarity') as readonly Rarity[]
@@ -30,97 +54,118 @@
     }
   })
 
-  const narrowed = $derived(
-    Boolean(filter.type || filter.rarities.length > 0 || filter.bond || filter.source || filter.lock || filter.table)
-  )
+  const open = $derived($query.get('filters') === 'advanced')
+  const narrowed = $derived(Boolean(place || filter.type || filter.rarities.length > 0 || filter.bond || filter.source || filter.lock || filter.table))
+  const held = $derived(advanced.filter((key) => Boolean(filter[key])).length)
 
-  function toggle(rarity: Rarity) {
-    filter.rarities = filter.rarities.includes(rarity) ? filter.rarities.filter((one) => one !== rarity) : [...filter.rarities, rarity]
-  }
-
-  function reset() {
-    filter = { ...getEmptyItemFilter(), name: filter.name }
-  }
-</script>
-
-<div class="dnd-item-filters">
-  <Dropdown
-    label="Filter by type"
-    value={filter.type}
-    options={[{ value: '', label: 'Every type' }, ...types.map((one) => ({ value: one.id, label: one.title }))]}
-    onchange={(value) => (filter.type = value)}
-  />
-
-  <span class="dnd-item-filters-rarities" role="group" aria-label="Filter by rarity">
-    {#each RARITIES as one (one)}
-      <Chip on={filter.rarities.includes(one)} rarity={one} onclick={() => toggle(one)}>{one}</Chip>
-    {/each}
-  </span>
-
-  <Dropdown
-    label="Filter by attunement"
-    value={filter.bond}
-    options={[
-      { value: '', label: 'Any attunement' },
-      { value: 'required', label: 'Requires attunement' },
-      { value: 'free', label: 'No attunement' }
-    ]}
-    onchange={(value) => (filter.bond = value as ItemFilter['bond'])}
-  />
-
-  {#if facets.includes('source')}
-    <Dropdown
-      label="Filter by source"
-      value={filter.source}
-      options={[
+  const FACETS = $derived<Record<Facet, { label: string; options: DropdownOption[] }>>({
+    source: {
+      label: 'Filter by source',
+      options: [
         { value: '', label: 'General and homebrew' },
         { value: 'general', label: 'General' },
         { value: 'homebrew', label: 'Homebrew' }
-      ]}
-      onchange={(value) => (filter.source = value as ItemFilter['source'])}
-    />
-  {/if}
-
-  {#if facets.includes('lock')}
-    <Dropdown
-      label="Filter by lock"
-      value={filter.lock}
-      options={[
+      ]
+    },
+    lock: {
+      label: 'Filter by lock',
+      options: [
         { value: '', label: 'Locked or not' },
         { value: 'open', label: 'Unlocked' },
         { value: 'locked', label: 'Locked' }
-      ]}
-      onchange={(value) => (filter.lock = value as ItemFilter['lock'])}
-    />
-  {/if}
+      ]
+    },
+    table: {
+      label: 'Filter by campaign',
+      options: [{ value: '', label: 'Every campaign' }, ...campaignList.data.value.map((one) => ({ value: one.id, label: one.name }))]
+    }
+  })
 
-  {#if facets.includes('table')}
+  function reset() {
+    filter = { ...getEmptyItemFilter(), name: filter.name }
+    place = ''
+  }
+</script>
+
+{#snippet facet(key: Facet)}
+  <Dropdown label={FACETS[key].label} value={filter[key]} options={FACETS[key].options} onchange={(value) => (filter = { ...filter, [key]: value })} />
+{/snippet}
+
+<ToggleGroup label="Filter the items">
+  {#snippet actions()}
     <Dropdown
-      label="Filter by campaign"
-      value={filter.table}
-      options={[{ value: '', label: 'Every campaign' }, ...$userCampaigns.map((one) => ({ value: one.id, label: one.name }))]}
-      onchange={(value) => (filter.table = value)}
+      label="Filter by type"
+      value={filter.type}
+      options={[{ value: '', label: 'Every type' }, ...(kinds ?? types).map((one) => ({ value: one.id, label: one.title }))]}
+      onchange={(value) => (filter = { ...filter, type: value })}
     />
-  {/if}
+    {#if places.length > 0}
+      <Dropdown
+        label="Filter by container"
+        value={place}
+        options={[{ value: '', label: 'Every place' }, ...places.map((one) => ({ value: one.id, label: `In ${one.title}` }))]}
+        onchange={(value) => (place = value)}
+      />
+    {/if}
+    <Dropdown
+      label="Rarity"
+      values={filter.rarities}
+      options={RARITIES.map((one) => ({ value: one, label: one }))}
+      onpick={(picked) => (filter = { ...filter, rarities: picked as Rarity[] })}
+    />
+    <Dropdown
+      label="Filter by attunement"
+      value={filter.bond}
+      options={[
+        { value: '', label: 'Any attunement' },
+        { value: 'required', label: 'Requires attunement' },
+        { value: 'free', label: 'No attunement' }
+      ]}
+      onchange={(value) => (filter = { ...filter, bond: value as ItemFilter['bond'] })}
+    />
+    {#each facets as key (key)}
+      {@render facet(key)}
+    {/each}
+    {#if advanced.length > 0}
+      <IconBtn
+        title={open ? 'Hide advanced filters' : 'Show advanced filters'}
+        active={open}
+        expanded={open}
+        count={held > 0 ? held : undefined}
+        onclick={() => putQuery({ filters: open ? null : 'advanced' })}
+      >
+        <Glyph name="slidersh" />
+      </IconBtn>
+    {/if}
+    <IconBtn title="Reset all filters" disabled={!narrowed} onclick={reset}>
+      <Glyph name="revert" />
+    </IconBtn>
+  {/snippet}
+  {@render views?.()}
+</ToggleGroup>
 
-  {#if narrowed}
-    <Button variant="ghost" size="sm" onclick={reset}>Reset</Button>
-  {/if}
-</div>
+{#if advanced.length > 0}
+  <div class="dnd-item-filters-fold" inert={!open} use:collapse={{ open }}>
+    <Panel title="Advanced filters" pad="sm">
+      <div class="dnd-item-filters-more">
+        {#each advanced as key (key)}
+          {@render facet(key)}
+        {/each}
+      </div>
+    </Panel>
+  </div>
+{/if}
 
 <style>
-  .dnd-item-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+  .dnd-item-filters-fold {
+    flex: 1 1 100%;
     min-width: 0;
   }
 
-  .dnd-item-filters-rarities {
+  .dnd-item-filters-more {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
   }
 </style>

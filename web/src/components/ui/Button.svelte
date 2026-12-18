@@ -5,13 +5,16 @@
 
   const {
     variant = 'primary',
+    tone,
     size = 'md',
     type = 'button',
+    form,
     disabled = false,
     fill = false,
     loading = false,
     title,
     label,
+    expanded,
     rarity,
     image = '',
     onclick,
@@ -19,10 +22,14 @@
   }: {
     /** Picks the tone of the button against the active theme. Plain is the words alone, with no fill. */
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain'
+    /** Writes the words in a quieter ink than the variant's, `ink` the dim ink of body text that brightens on hover. */
+    tone?: 'ink'
     /** Sets the height and the label size of the button. */
     size?: 'sm' | 'md' | 'lg'
     /** Native button type. Submit inside a form, button everywhere else. */
     type?: 'button' | 'submit' | 'reset'
+    /** The id of the form a submit button outside it submits, as in a dialog's foot. */
+    form?: string
     /** Blocks interaction and dims the button. */
     disabled?: boolean
     /** Stretches the button to the width of its container. */
@@ -33,6 +40,8 @@
     title?: string
     /** The accessible name, for when the words alone do not say what is pressed; it holds the words. */
     label?: string
+    /** Says whether what the button opens is open, for a button that shows and hides a region. */
+    expanded?: boolean
     /** Writes the words in the tone of their rarity. */
     rarity?: Rarity
     /** A round picture before the words, drawn with no ground behind it. */
@@ -46,9 +55,12 @@
 
 <button
   {type}
+  {form}
   {title}
   aria-label={label}
+  aria-expanded={expanded}
   class="dnd-button dnd-button-{variant} dnd-button-{size}"
+  class:dnd-button-ink={tone === 'ink'}
   class:dnd-button-fill={fill}
   class:dnd-button-loading={loading}
   class:dnd-button-imaged={Boolean(image)}
@@ -209,6 +221,14 @@
   .dnd-button-plain:hover:not(:disabled) .dnd-button-inner {
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  .dnd-button-ink {
+    --button-ink: var(--ink-dim);
+  }
+
+  .dnd-button-ink:hover:not(:disabled) {
+    --button-ink: var(--ink);
   }
 
   .dnd-button-danger {

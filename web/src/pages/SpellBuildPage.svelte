@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
   import { getAssets, getAssetTab, getCampaigns, getSpell, postFile, postSpell, putSpell } from '$lib/api'
   import type { Campaign, Spell, SpellFields } from '$lib/api/types'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
@@ -14,6 +16,9 @@
   import { createPoll, slashCommands } from '$lib/blocks'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
   import Section from '$components/ui/Section.svelte'
   import Shell from '$components/ui/Shell.svelte'
@@ -59,6 +64,7 @@
       duration: '',
       is_concentration: false,
       is_ritual: false,
+      is_homebrew: true,
       school: '',
       attack_save: '',
       damage_effect: '',
@@ -85,8 +91,8 @@
     busy = false
     void (async () => {
       try {
-        const held = await getCampaigns()
-        const [found, reached] = await Promise.all([id === 'new' ? null : getSpell(id), getReachedSpells(held)])
+        const held = await getCampaigns(true)
+        const [found, reached] = await Promise.all([id === 'new' ? null : (takeGuardRow<Spell>(`spell/${id}`) ?? getSpell(id)), getReachedSpells(held)])
         if (!live) return
         campaigns = held
         known = reached
@@ -116,7 +122,7 @@
   })
 
   const kept = $derived(Boolean(spell && campaigns.some((one) => one.id === spell?.owner_id)))
-  const runs = $derived(campaigns.filter((one) => one.dm_id === me || one.id === spell?.owner_id))
+  const runs = $derived(campaigns.filter((one) => holds(one.access, 'write') || one.id === spell?.owner_id))
   const unnamed = $derived(tried && !draft?.name.trim())
   const tagOptions = $derived(getSpellWords(known, 'tags').map(getPick('tag')))
   const classOptions = $derived(getSpellWords(known, 'classes').map(getPick('class')))
@@ -160,19 +166,17 @@
 </script>
 
 {#snippet acts()}
-  <Button variant="ghost" size="sm" disabled={busy} onclick={cancel}>Cancel</Button>
+  <IconBtn title="Leave without saving" disabled={busy} onclick={cancel}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
-<Shell drawers title={spell ? `Writing ${spell.name}` : 'New spell'} width="full">
+<Shell loading={!error && !missing && (!draft)} drawers title={spell ? `Writing ${spell.name}` : 'New spell'} width="full">
   {#if missing}
     <p class="quire-alarm" role="alert">{missing}</p>
   {:else if !draft}
     {#if error}
       <p class="quire-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Laying out the spell"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="quire-band">
       <div class="dnd-band-line">
@@ -194,9 +198,15 @@
             </Field>
             <div class="quire-fields">
               <Field id="quire-level" label="Level">
-                <select id="quire-level" bind:value={draft.level}>
-                  {#each LEVELS as level (level)}<option value={level}>{getSpellLevel(level)}</option>{/each}
-                </select>
+                <Dropdown
+                  id="quire-level"
+                  label="Level"
+                  value={String(draft.level)}
+                  options={LEVELS.map((level) => ({ value: String(level), label: getSpellLevel(level) }))}
+                  onchange={(next) => {
+                    if (draft) draft.level = Number(next)
+                  }}
+                />
               </Field>
               <Field id="quire-school" label="School">
                 <input id="quire-school" type="text" list="quire-schools" bind:value={draft.school} />
@@ -316,13 +326,17 @@
                 ? 'Yours, or shared with every player to read.'
                 : 'Yours alone, a campaign you run, or every player to read.'}
           >
-            <select id="quire-keep" bind:value={draft.keep} disabled={kept}>
-              <option value="">Yourself</option>
-              <option value={PUBLIC}>Every player</option>
-              {#if !spell || kept}
-                {#each runs as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-              {/if}
-            </select>
+            <Dropdown
+              id="quire-keep"
+              label="Kept by"
+              bind:value={draft.keep}
+              disabled={kept}
+              options={[
+                { value: '', label: 'Yourself' },
+                { value: PUBLIC, label: 'Every player' },
+                ...(!spell || kept ? runs.map((one) => ({ value: one.id, label: one.name })) : [])
+              ]}
+            />
           </Field>
         </Section>
 
@@ -423,6 +437,7 @@
 
   .quire-foot {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
   }

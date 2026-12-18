@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { deleteSpell, getCampaigns, getSpell, putSpell } from '$lib/api'
   import type { Campaign, Spell } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -6,6 +7,7 @@
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM, type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import SpellBlock from '$components/spell/SpellBlock.svelte'
   import Button from '$components/ui/Button.svelte'
@@ -29,6 +31,7 @@
   let missing = $state('')
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
   let deleting = $state(false)
 
   onMount(() => setTheme(getTheme()))
@@ -40,7 +43,7 @@
     error = null
     void (async () => {
       try {
-        const found = await getSpell(id)
+        const found = takeGuardRow<Spell>(`spell/${id}`) ?? (await getSpell(id))
         if (!live) return
         if (!found) {
           spell = null
@@ -66,12 +69,13 @@
     table ? `Kept by ${table.name}` : owned ? (spell?.is_public ? 'Yours, shared with every player' : 'Yours alone') : 'Shared with every player'
   )
 
-  async function share() {
+  async function share(grant: AccessGrant) {
     if (!spell) return
     busy = true
     error = null
     try {
-      spell = await putSpell(spell.id, { is_public: !spell.is_public })
+      spell = await putSpell(spell.id, { is_public: grant.claims.includes(PUBLIC_CLAIM) })
+      sharing = false
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
     } finally {
@@ -93,41 +97,29 @@
   }
 </script>
 
-<Shell drawers title={spell?.name ?? 'Spell'} width="wide">
+<Shell loading={!error && !missing && (!spell)} drawers title={spell?.name ?? 'Spell'} width="wide" onshare={owned && spell && !table && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="rune-alarm" role="alert">{missing}</p>
   {:else if !spell}
     {#if error}
       <p class="rune-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Opening the spell"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="rune-band">
       <div class="dnd-band-line">
         <span class="rune-lead">
           <IconBtn title="Back to the spells" onclick={() => navigate('/main/spells')}>
-            <Glyph name="back" size="md" />
+            <Glyph name="back" />
           </IconBtn>
           <p class="dnd-label rune-where">{where}</p>
         </span>
         {#if owned}
           <span class="dnd-band-acts">
-            {#if !table}
-              <IconBtn
-                title={spell.is_public ? 'Keep it to yourself' : 'Share it with every player'}
-                active={spell.is_public}
-                disabled={busy}
-                onclick={share}
-              >
-                <Glyph name={spell.is_public ? 'reveal' : 'conceal'} size="md" />
-              </IconBtn>
-            {/if}
             <IconBtn title="Edit this spell" disabled={busy} onclick={() => navigate(`/main/spells/${spell?.id}/build`)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
             <IconBtn title="Delete this spell" disabled={busy} onclick={() => (deleting = true)}>
-              <Glyph name="remove" size="md" />
+              <Glyph name="remove" />
             </IconBtn>
           </span>
         {/if}
@@ -142,14 +134,28 @@
   {/if}
 </Shell>
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" width="32rem">
-  <div class="rune-doom">
-    <p class="rune-note">The spell is gone for good, for everyone who could read it. Sheets that carry it keep their own copy.</p>
-    <div class="rune-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
-    </div>
-  </div>
+{#if sharing && spell}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this spell. Say who reads it."
+    claims={[getPublicClaim(spell.is_public)]}
+    selectedClaims={spell.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a spell shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={share}
+  />
+{/if}
+
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {spell?.name ?? 'this spell'}?" description="The spell is gone for good, for everyone who could read it; sheets that carry it keep their own copy." width="32rem">
+  {#snippet actions()}
+    <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -176,24 +182,5 @@
     background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
-  }
-
-  .rune-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-faint);
-  }
-
-  .rune-doom {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-5);
-  }
-
-  .rune-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 </style>

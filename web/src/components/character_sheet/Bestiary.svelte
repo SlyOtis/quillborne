@@ -1,18 +1,13 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { getMonsters } from '$lib/api'
   import type { Monster } from '$lib/api/types'
-  import { getChallenge, getEntryName, getMonsterSystems } from '$lib/rules/monster'
+  import { getChallenge, getEntryName, getMonsterOrigins, getMonsterSystems, MINE } from '$lib/rules/monster'
+  import { user } from '$lib/stores/auth.store'
   import type { MonsterSystem } from '$lib/rules/monster.types'
   import { navigate } from 'sly-svelte-location-router'
   import Card from '$components/ui/Card.svelte'
   import Ornament from '$components/ui/Ornament.svelte'
-
-  let {
-    campaignId
-  }: {
-    /** The campaign whose bestiary is shown. */
-    campaignId: string
-  } = $props()
 
   let monsters = $state<Monster[]>([])
   let systems = $state<MonsterSystem[]>([])
@@ -20,17 +15,17 @@
   let error = $state<string | null>(null)
 
   $effect(() => {
-    const id = campaignId
+    const reader = $user?.user_id ?? ''
     monsters = []
     error = null
-    if (!id) return
+    if (!reader) return
     let live = true
     loading = true
-    Promise.all([getMonsters(id), getMonsterSystems()])
+    Promise.all([getMonsters(), getMonsterSystems()])
       .then(([found, held]) => {
         if (!live) return
         systems = held
-        monsters = found.sort((a, b) => a.name.localeCompare(b.name))
+        monsters = found.filter((one) => getMonsterOrigins(one, reader, []).includes(MINE)).sort((a, b) => a.name.localeCompare(b.name))
       })
       .catch((reason) => live && (error = reason instanceof Error ? reason.message : String(reason)))
       .finally(() => live && (loading = false))
@@ -49,23 +44,23 @@
 <div class="root">
   <header class="head">
     <h1 class="dnd-heading title">Bestiary</h1>
-    <p class="lede">Every creature this character faces is written here, page by page, as the campaign goes on.</p>
+    <p class="lede">Your own beasts and things, written here page by page.</p>
   </header>
 
   {#if error}
     <p class="foot" role="alert">{error}</p>
   {:else if loading}
-    <div class="dnd-loading" role="status" aria-label="Opening the bestiary"><span class="dnd-spinner"></span></div>
+    <Loader />
   {:else if monsters.length}
-    <div class="pages">
+    <div class="pages dnd-cards dnd-cards-tiles">
       {#each monsters as monster (monster.id)}
         <Card layout="tile" title={monster.name} sub={getSub(monster)} image={monster.image || undefined} tone="verdigris" onclick={() => navigate(`/main/monsters/${monster.id}`)} />
       {/each}
     </div>
   {:else}
     <div class="dnd-empty">
-      <span class="dnd-empty-mark"><Ornament name="dragon" size="sm" tone="metal" /></span>
-      <p class="foot">No creature has crossed this character's path yet.</p>
+      <span class="dnd-empty-mark"><Ornament name="dragon" tone="metal" /></span>
+      <p class="foot">You have written no beast of your own yet.</p>
     </div>
   {/if}
 </div>
@@ -96,14 +91,6 @@
   }
 
   .pages {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-8) * 2.5), 100%), 1fr));
-    gap: var(--space-5);
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pages :global(.dnd-card-tile) {
     width: 100%;
   }
 

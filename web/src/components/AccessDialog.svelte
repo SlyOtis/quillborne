@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { GlyphName } from '$components/ui/Glyph.svelte'
+  import { ACCESS_READ as READ } from '$lib/api/generated_auth'
 
   export type AccessPerson = {
     /** Identity carried for a chosen person. */
@@ -63,16 +64,31 @@
     /** Claims taken off the object, and people taken off a held claim. */
     revoked: AccessRevoke[]
   }
+
+  export const PUBLIC_CLAIM = 'public'
+
+  /** The one claim every signed in player holds, as a row that reads it while it is public. */
+  export function getPublicClaim(isPublic: boolean): AccessClaim {
+    return {
+      id: PUBLIC_CLAIM,
+      label: 'Every player',
+      glyph: 'users',
+      word: 'everyone',
+      meta: 'Everyone who signs in to Quillborne',
+      access: isPublic ? READ : undefined
+    }
+  }
 </script>
 
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
   import { ACCESS_READ } from '$lib/api/generated_auth'
-  import { unfold } from '$lib/unfold'
   import BaseDialog from '$components/BaseDialog.svelte'
   import AccessInput, { type AccessLabels, type AccessOption } from '$components/ui/AccessInput.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick } from '$components/ui/Picker.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
@@ -81,6 +97,7 @@
 
   let {
     isOpen = $bindable(false),
+    mode = 'share',
     claims = [],
     selectedClaims = [],
     people = [],
@@ -91,7 +108,7 @@
     getPerson,
     pending = false,
     title = 'Access',
-    description = 'Share through claims that decide who reads it.',
+    description = '',
     holdersLabel = 'Holders',
     accessLabel = 'Access',
     viaLabel = 'Via',
@@ -115,7 +132,6 @@
     emailLabel = 'Email',
     roleLabel = 'Role',
     confirmLabel = 'Give access',
-    cancelLabel = 'Cancel',
     loading = false,
     busy = false,
     error = null,
@@ -124,6 +140,8 @@
   }: {
     /** Whether the dialog is showing. */
     isOpen: boolean
+    /** What the dialog is for: share gives claims to people, guard only makes a claim and shares nothing. */
+    mode?: 'share' | 'guard'
     /** Claims the dialog lists and picks from, as chips and in the one claims tree, each with its access on the object and its holders when the object holds it. */
     claims?: AccessClaim[]
     /** Claims chosen when the dialog opens. */
@@ -192,8 +210,6 @@
     roleLabel?: string
     /** Label of the confirming button. */
     confirmLabel?: string
-    /** Label of the dismissing button. */
-    cancelLabel?: string
     /** Draws the loading line in the claims list and the people table in place of their rows. */
     loading?: boolean
     /** Blocks both buttons while the host writes the grant. */
@@ -233,7 +249,9 @@
   })
 
   const everyone = $derived([...people, ...known])
-  const pickable = $derived(selectedClaims.filter((id) => claims.some((claim) => claim.id === id && !claim.readonly)))
+  const heldIds = $derived(claims.filter((claim) => isHeld(claim) && !claim.readonly).map((claim) => claim.id))
+  const peopled = $derived(people.length > 0 || Boolean(getPerson))
+  const lede = $derived(description || (mode === 'guard' ? 'Make a claim of your own; only the people you give it read what it guards.' : 'Share through claims that decide who reads it.'))
   const hasVia = $derived(claims.some((claim) => Boolean(claim.via)))
   const roots = $derived(claims.filter((claim) => !claim.parentId || !claims.some((other) => other.id === claim.parentId)))
 
@@ -270,7 +288,7 @@
     pending ||
       accessChanges.length > 0 ||
       revokes.length > 0 ||
-      !same(pickedClaims, pickable) ||
+      !same(pickedClaims, heldIds) ||
       !same(pickedPeople.map((person) => person.id), selected)
   )
   const editing = $derived(claims.find((claim) => claim.id === editingClaim) ?? null)
@@ -462,15 +480,15 @@
         {#if isHeld(claim) && claim.editable}
           {@const gone = isGone(claim, holder)}
           <IconBtn title={gone ? keepLabel : removeHolderLabel} tone={gone ? 'metal' : 'ember'} disabled={busy || struck} onclick={() => revokeHolder(claim, holder)}>
-            <Glyph name={gone ? 'revert' : 'remove'} size="sm" />
+            <Glyph name={gone ? 'revert' : 'remove'} />
           </IconBtn>
         {/if}
       {:else if canEdit(claim)}
         <IconBtn title={changeAccessLabel} active={editingClaim === claim.id} disabled={busy || struck} onclick={() => (editingClaim = editingClaim === claim.id ? '' : claim.id)}>
-          <Glyph name="edit" size="sm" />
+          <Glyph name="edit" />
         </IconBtn>
         <IconBtn title={struck ? keepLabel : removeClaimLabel} tone={struck ? 'metal' : 'ember'} disabled={busy} onclick={() => revokeClaim(claim)}>
-          <Glyph name={struck ? 'revert' : 'remove'} size="sm" />
+          <Glyph name={struck ? 'revert' : 'remove'} />
         </IconBtn>
       {/if}
     </span>
@@ -489,14 +507,13 @@
   {/if}
 {/snippet}
 
-<BaseDialog bind:isOpen {title} width="42rem">
+<BaseDialog bind:isOpen {title} description={lede} width="42rem">
   <div class="access">
     {#if error}
       <p class="access-alarm" role="alert">{error}</p>
     {/if}
 
-    <p class="access-lede">{description}</p>
-
+    {#if mode === 'share'}
     <section class="access-part">
       <div class="access-head">
         <Picker
@@ -512,108 +529,107 @@
         />
         <span class="access-tools">
           {#if pickedClaims.length}<span class="access-count">{pickedClaims.length}</span>{/if}
-          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} active={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
-            <Glyph name={claimsOpen ? 'fold' : 'unfold'} size="sm" />
+          <IconBtn title={claimsOpen ? collapseLabel : expandLabel} expanded={claimsOpen} onclick={() => (claimsOpen = !claimsOpen)}>
+            <Glyph name={ACTION_GLYPHS.fold} />
           </IconBtn>
         </span>
       </div>
 
-      <div class="access-fold" use:unfold={claimsOpen}>
-        <div class="access-list dnd-scroll">
-          {#if loading}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-          {:else if roots.length === 0}
-            <p class="access-empty">{claimsEmptyMessage}</p>
-          {:else}
-            <Tree rows={limbs} columns={claimColumns} search={claimQuery} onopen={pressClaim} cell={claimCell} />
+      <div inert={!claimsOpen} use:collapse={{ open: claimsOpen }}>
+        <div class="access-fold">
+          <div class="access-list dnd-scroll">
+            {#if loading}
+              <Loader />
+            {:else if roots.length === 0}
+              <p class="access-empty">{claimsEmptyMessage}</p>
+            {:else}
+              <Tree rows={limbs} columns={claimColumns} search={claimQuery} onopen={pressClaim} cell={claimCell} />
+            {/if}
+          </div>
+          {#if editing}
+            <div class="access-edit">
+              <div class="access-edit-head">
+                <span class="dnd-label">{changeAccessLabel}: {editing.label}</span>
+                <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" /></IconBtn>
+              </div>
+              <AccessInput
+                value={accessOf(editing)}
+                options={accessOptions}
+                labels={accessLabels}
+                layout="inline"
+                disabled={busy}
+                onchange={(next) => (accessEdits = { ...accessEdits, [editing.id]: next })}
+              />
+            </div>
           {/if}
         </div>
-        {#if editing}
-          <div class="access-edit">
-            <div class="access-edit-head">
-              <span class="dnd-label">{changeAccessLabel}: {editing.label}</span>
-              <IconBtn title={collapseLabel} onclick={() => (editingClaim = '')}><Glyph name="check" size="sm" /></IconBtn>
-            </div>
-            <AccessInput
-              value={accessOf(editing)}
-              options={accessOptions}
-              labels={accessLabels}
-              layout="inline"
-              disabled={busy}
-              onchange={(next) => (accessEdits = { ...accessEdits, [editing.id]: next })}
-            />
-          </div>
-        {/if}
       </div>
     </section>
+    {/if}
 
-    <section class="access-part">
-      <div class="access-head">
-        <Picker
-          id="access-people"
-          label={peopleLabel}
-          note={peopleDescription}
-          picked={peopleChips}
-          options={peopleOptions}
-          onchange={setPeople}
-          onquery={(asked) => (peopleQuery = asked)}
-          more={unlisted}
-          onmore={address}
-          moreWord={addressLabel}
-          placeholder={searchPlaceholder}
-          disabled={busy || looking}
-        />
-        <span class="access-tools">
-          {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
-          <IconBtn title={peopleOpen ? collapseLabel : expandLabel} active={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
-            <Glyph name={peopleOpen ? 'fold' : 'unfold'} size="sm" />
-          </IconBtn>
-        </span>
-      </div>
-
-      <div class="access-fold" use:unfold={peopleOpen}>
-        <div class="access-list dnd-scroll">
-          <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+    {#if peopled}
+      <section class="access-part">
+        <div class="access-head">
+          <Picker
+            id="access-people"
+            label={peopleLabel}
+            note={peopleDescription}
+            picked={peopleChips}
+            options={peopleOptions}
+            onchange={setPeople}
+            onquery={(asked) => (peopleQuery = asked)}
+            more={unlisted}
+            onmore={address}
+            moreWord={addressLabel}
+            placeholder={searchPlaceholder}
+            disabled={busy || looking}
+          />
+          <span class="access-tools">
+            {#if pickedPeople.length}<span class="access-count">{pickedPeople.length}</span>{/if}
+            <IconBtn title={peopleOpen ? collapseLabel : expandLabel} expanded={peopleOpen} onclick={() => (peopleOpen = !peopleOpen)}>
+              <Glyph name={ACTION_GLYPHS.fold} />
+            </IconBtn>
+          </span>
         </div>
-      </div>
-    </section>
+
+        <div inert={!peopleOpen} use:collapse={{ open: peopleOpen }}>
+          <div class="access-fold">
+            <div class="access-list dnd-scroll">
+              <Table columns={peopleColumns} rows={peopleRows} selectedIds={peopleIds} {loading} {emptyMessage} onrow={pressPerson} cell={personCell} />
+            </div>
+          </div>
+        </div>
+      </section>
+    {/if}
 
     {#if children}
       <section class="access-part">
         {@render children()}
       </section>
     {/if}
-
-    <footer class="access-foot">
-      <Button variant="ghost" disabled={busy} onclick={() => (isOpen = false)}>{cancelLabel}</Button>
-      <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
-    </footer>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" disabled={busy || loading || !ready} loading={busy} onclick={() => onconfirm?.(grant)}>{confirmLabel}</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
   .access {
     display: grid;
-    gap: var(--space-5);
-    padding: var(--space-5);
-  }
-
-  .access-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
+    gap: var(--space-4);
   }
 
   .access-part {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-1);
   }
 
   .access-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: start;
-    gap: var(--space-3);
+    align-items: end;
+    gap: var(--space-2);
   }
 
   .access-tools {
@@ -638,14 +654,13 @@
 
   .access-fold {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .access-list {
     --table-ground: linear-gradient(var(--ground-veil), var(--ground-veil)), var(--ground-raised);
     max-height: calc(var(--space-8) * 4);
-    padding: var(--space-2);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--ground-veil);
     overflow-y: auto;
   }
@@ -741,13 +756,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-
-  .access-foot {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-3);
   }
 
   .access-alarm {

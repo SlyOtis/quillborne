@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
@@ -79,17 +80,20 @@ func TestMain(m *testing.M) {
 	}
 	reachable = db.Instance().Ping() == nil
 	code = m.Run()
+	if broker.Instance() != nil {
+		_ = broker.Instance().Close()
+	}
 	db.Instance().Close()
 }
 
-func requireStack(t *testing.T) {
+func requireStack(t testing.TB) {
 	t.Helper()
 	if !reachable {
 		t.Skip("no local debug database, run just dev-db first")
 	}
 }
 
-func call(t *testing.T, actor uuid.UUID, method, target, body string, params map[string]string, run echo.HandlerFunc) (int, envelope) {
+func call(t testing.TB, actor uuid.UUID, method, target, body string, params map[string]string, run echo.HandlerFunc) (int, envelope) {
 	t.Helper()
 	e := echo.New()
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -110,7 +114,7 @@ func call(t *testing.T, actor uuid.UUID, method, target, body string, params map
 	return rec.Code, answer
 }
 
-func id(t *testing.T, answer envelope) string {
+func id(t testing.TB, answer envelope) string {
 	t.Helper()
 	var one struct {
 		ID string `json:"id"`
@@ -121,7 +125,7 @@ func id(t *testing.T, answer envelope) string {
 	return one.ID
 }
 
-func ensureProfile(t *testing.T, actor uuid.UUID, email string) {
+func ensureProfile(t testing.TB, actor uuid.UUID, email string) {
 	t.Helper()
 	status, _ := call(t, actor, http.MethodGet, "/api/profile", "", nil, handler.GetProfile)
 	if status == http.StatusOK {
@@ -133,7 +137,7 @@ func ensureProfile(t *testing.T, actor uuid.UUID, email string) {
 	}
 }
 
-func postCampaign(t *testing.T) string {
+func postCampaign(t testing.TB) string {
 	t.Helper()
 	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign", `{"name":"Test table `+uuid.NewString()[:8]+`"}`, nil, handler.PostCampaign)
 	if status != http.StatusCreated {
@@ -142,7 +146,7 @@ func postCampaign(t *testing.T) string {
 	return id(t, answer)
 }
 
-func seatPlayer(t *testing.T, campaignID string) {
+func seatPlayer(t testing.TB, campaignID string) {
 	t.Helper()
 	ensureProfile(t, player, "pip@quillborne.local")
 	status, answer := call(t, dungeonMaster, http.MethodPost, "/api/campaign/"+campaignID+"/player", `{"email":"pip@quillborne.local"}`, map[string]string{"id": campaignID}, handler.PostCampaignPlayer)
@@ -217,8 +221,8 @@ func TestAHiddenRollIsReadByTheDungeonMasterAlone(t *testing.T) {
 		t.Fatalf("the dungeon master misses an entry")
 	}
 	ownID := id(t, own)
-	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "entry_id": ownID}, handler.DeleteChatEntry); status != http.StatusForbidden {
-		t.Fatalf("the dungeon master deleted a player's entry: %d", status)
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "entry_id": ownID}, handler.DeleteChatEntry); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not delete a player's entry: %d", status)
 	}
 }
 
@@ -231,7 +235,7 @@ func TestOnlyTheDungeonMasterDrawsMaps(t *testing.T) {
 	if status, _ := call(t, player, http.MethodPost, "/", `{"title":"Mine"}`, params, handler.PostMap); status != http.StatusForbidden {
 		t.Fatalf("a player drew a map: %d", status)
 	}
-	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale"}`, params, handler.PostMap)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
 	if status != http.StatusCreated {
 		t.Fatalf("PostMap: %d %+v", status, made.Error)
 	}
@@ -321,6 +325,72 @@ func TestAPageIsReadByThoseItIsSharedWith(t *testing.T) {
 	}
 	if status, _ := call(t, player, http.MethodGet, "/", "", params, handler.GetResource); status == http.StatusOK {
 		t.Fatalf("a player read a page no longer shared")
+	}
+}
+
+func postGrant(t *testing.T, actor, holder uuid.UUID, name, objectID string, access sdb.ClaimAccess) {
+	t.Helper()
+	mask := fmt.Sprint(int(access))
+	status, made := call(t, actor, http.MethodPost, "/api/claim", `{"name":"`+name+`","access":`+mask+`}`, nil, handler.PostClaim)
+	if status != http.StatusCreated {
+		t.Fatalf("PostClaim: %d %+v", status, made.Error)
+	}
+	params := map[string]string{"id": id(t, made)}
+	if status, answer := call(t, actor, http.MethodPost, "/", `{"object_type":"resource","object_id":"`+objectID+`","access":`+mask+`}`, params, handler.PostClaimObject); status != http.StatusCreated {
+		t.Fatalf("PostClaimObject: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, actor, http.MethodPost, "/", `{"user_id":"`+holder.String()+`"}`, params, handler.PostClaimUser); status != http.StatusCreated {
+		t.Fatalf("PostClaimUser: %d %+v", status, answer.Error)
+	}
+}
+
+func TestAPageIsSharedByTheHoldersOfItsOwnerClaimAlone(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's ledger"}`)
+	params := map[string]string{"id": pageID}
+	share := `{"share_users":["` + dungeonMaster.String() + `"]}`
+
+	postGrant(t, player, dungeonMaster, "Ledger writers", pageID, sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Pip's ledger, amended"}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("a holder of the write claim was refused an edit: %d %+v", status, answer.Error)
+	}
+	status, answer := call(t, dungeonMaster, http.MethodPut, "/", share, params, handler.PutResource)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Only the owner shares a page" {
+		t.Fatalf("a writer who does not hold the owner claim shared the page: %d %+v", status, answer.Error)
+	}
+	if status, answer := call(t, player, http.MethodPut, "/", share, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("the page's owner was refused sharing it: %d %+v", status, answer.Error)
+	}
+
+	postGrant(t, player, dungeonMaster, "Ledger keepers", pageID, sdb.ACCESS_OWNER|sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":[]}`, params, handler.PutResource); status != http.StatusOK {
+		t.Fatalf("a holder of the owner claim was refused sharing the page: %d %+v", status, answer.Error)
+	}
+}
+
+func TestAWriterBindsNoMoreThanTheyHoldOnAPage(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, dungeonMaster, "testy@quillborne.local")
+	ensureProfile(t, player, "pip@quillborne.local")
+	pageID := postResource(t, player, `{"kind":"entries","name":"Pip's ledger"}`)
+	postGrant(t, player, dungeonMaster, "Ledger writers", pageID, sdb.ACCESS_WRITE|sdb.ACCESS_READ)
+
+	mask := fmt.Sprint(int(sdb.ACCESS_OWNER | sdb.ACCESS_WRITE | sdb.ACCESS_READ))
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/claim", `{"name":"Ledger usurpers","access":`+mask+`}`, nil, handler.PostClaim)
+	if status != http.StatusCreated {
+		t.Fatalf("PostClaim: %d %+v", status, made.Error)
+	}
+	claimParams := map[string]string{"id": id(t, made)}
+	status, answer := call(t, dungeonMaster, http.MethodPost, "/", `{"object_type":"resource","object_id":"`+pageID+`","access":`+mask+`}`, claimParams, handler.PostClaimObject)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Forbidden" {
+		t.Fatalf("a writer bound the owner mask on a page they only write: %d %+v", status, answer.Error)
+	}
+
+	status, answer = call(t, dungeonMaster, http.MethodPut, "/", `{"share_users":["`+dungeonMaster.String()+`"]}`, map[string]string{"id": pageID}, handler.PutResource)
+	if status != http.StatusForbidden || answer.Error == nil || answer.Error.Message != "Only the owner shares a page" {
+		t.Fatalf("a writer refused the owner binding still shared the page: %d %+v", status, answer.Error)
 	}
 }
 
@@ -742,4 +812,74 @@ func TestAPageAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
 		t.Fatalf("the owner does not list their page")
 	}
 	wantAccess(t, "the owner's list", getAccess(t, row), true)
+}
+
+func TestAPinDoesNotOpenAPageTheReaderCannotRead(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	status, made := call(t, dungeonMaster, http.MethodPost, "/api/resource", `{"kind":"entries","name":"The hidden vault","owner_id":"`+campaignID+`"}`, nil, handler.PostResource)
+	if status != http.StatusCreated {
+		t.Fatalf("PostResource: %d %+v", status, made.Error)
+	}
+	pageID := id(t, made)
+	params := map[string]string{"id": campaignID}
+	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
+	if status != http.StatusCreated {
+		t.Fatalf("PostMap: %d %+v", status, drawn.Error)
+	}
+	mapID := id(t, drawn)
+	pin := `{"markers":[{"id":"vault","title":"The hidden vault","kind":"note","x":0.5,"y":0.5,"is_visible":true,"min_zoom":1,"max_zoom":8,"record_kind":"entry","record_id":"` + pageID + `"}]}`
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", pin, map[string]string{"id": campaignID, "map_id": mapID}, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("PutMap pin: %d %+v", status, answer.Error)
+	}
+	_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+	row := found(t, seen, mapID)
+	markers, _ := row["markers"].([]any)
+	if len(markers) != 1 {
+		t.Fatalf("a seated player reads the pins %v", row["markers"])
+	}
+	if marker, _ := markers[0].(map[string]any); marker["record_kind"] != "entry" || marker["record_id"] != pageID {
+		t.Fatalf("the pin stands for %v %v, not the page %s", marker["record_kind"], marker["record_id"], pageID)
+	}
+	if status, _ := call(t, player, http.MethodGet, "/", "", map[string]string{"id": pageID}, handler.GetResource); status == http.StatusOK {
+		t.Fatalf("a seated player read a page the dungeon master kept to themself through its pin")
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodGet, "/", "", map[string]string{"id": pageID}, handler.GetResource); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not read the page the pin stands for: %d", status)
+	}
+}
+
+func TestAPlayerWhoReadsAMapCanNeitherPinNorRevealNorDeleteIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	status, drawn := call(t, dungeonMaster, http.MethodPost, "/", `{"title":"The vale","is_visible":true}`, params, handler.PostMap)
+	if status != http.StatusCreated {
+		t.Fatalf("PostMap: %d %+v", status, drawn.Error)
+	}
+	mapParams := map[string]string{"id": campaignID, "map_id": id(t, drawn)}
+	_, seen := call(t, player, http.MethodGet, "/?with=access", "", params, handler.GetMaps)
+	row := found(t, seen, id(t, drawn))
+	access, _ := row["access"].(map[string]any)
+	if mask, _ := access["access"].(float64); int(mask)&int(sdb.ACCESS_READ) == 0 || int(mask)&int(sdb.ACCESS_WRITE) != 0 {
+		t.Fatalf("a seated player holds %v on the map, not read alone", row["access"])
+	}
+	pin := `{"markers":[{"id":"camp","title":"Camp","kind":"camp","x":0.5,"y":0.5,"is_visible":true,"min_zoom":1,"max_zoom":8}]}`
+	if status, _ := call(t, player, http.MethodPut, "/", pin, mapParams, handler.PutMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map dropped a pin: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodPut, "/", `{"is_visible":false}`, mapParams, handler.PutMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map hid it: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodDelete, "/", "", mapParams, handler.DeleteMap); status != http.StatusForbidden {
+		t.Fatalf("a player who reads the map deleted it: %d", status)
+	}
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", pin, mapParams, handler.PutMap); status != http.StatusOK {
+		t.Fatalf("the owner could not drop a pin: %d %+v", status, answer.Error)
+	}
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", mapParams, handler.DeleteMap); status != http.StatusOK {
+		t.Fatalf("the owner could not delete the map: %d", status)
+	}
 }

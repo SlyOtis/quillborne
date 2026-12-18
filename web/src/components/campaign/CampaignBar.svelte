@@ -13,21 +13,8 @@
     },
     {
       id: 'people',
-      label: 'Party',
-      under: [
-        { id: 'party', label: 'Characters' },
-        { id: 'npcs', label: 'NPCs' },
-        { id: 'members', label: 'Players' }
-      ]
-    },
-    {
-      id: 'world',
-      label: 'World',
-      under: [
-        { id: 'maps', label: 'Maps' },
-        { id: 'places', label: 'Places' },
-        { id: 'vehicles', label: 'Vehicles' }
-      ]
+      label: 'Players',
+      under: [{ id: 'players', label: 'Players' }]
     },
     {
       id: 'gear',
@@ -50,26 +37,21 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from 'svelte'
-
   const {
     stop,
-    onopen,
-    tail
+    onopen
   }: {
     /** The sub navigation entry the page is showing. */
     stop: string
     /** Runs with the stop the reader picked. */
     onopen: (stop: string) => void
-    /** Controls placed at the end of the bar. */
-    tail?: Snippet
   } = $props()
 
   const section = $derived(getSection(stop))
   const under = $derived(SECTIONS.find((entry) => entry.id === section)?.under ?? [])
 </script>
 
-{#if under.length > 0}
+{#if under.length > 1}
 <nav class="camp-bar" aria-label="Campaign">
   {#each under as entry (entry.id)}
     <button
@@ -82,10 +64,6 @@
       {entry.label}
     </button>
   {/each}
-
-  <span class="camp-bar-run"></span>
-
-  {#if tail}{@render tail()}{/if}
 </nav>
 {/if}
 
@@ -136,10 +114,5 @@
   .camp-jump:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
-  }
-
-  .camp-bar-run {
-    flex: 1;
-    min-width: 0;
   }
 </style>

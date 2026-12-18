@@ -53,6 +53,9 @@ qubo *args:
 gen-types:
     tygo generate
 
+gen-api:
+    cd web && pnpm exec nimquery "http://localhost:$SERVER_PORT/api/status/spec/spec.json"
+
 build-db:
     sh scripts/build-db.sh
 

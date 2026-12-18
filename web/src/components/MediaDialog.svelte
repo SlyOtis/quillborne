@@ -1,11 +1,13 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import { getSize } from '$lib/api'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
-  import Card from '$components/ui/Card.svelte'
-  import Field from '$components/ui/Field.svelte'
-  import Glyph, { getMimeGlyph } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import PillTabs, { type PillTab } from '$components/ui/PillTabs.svelte'
+  import SearchInput from '$components/ui/SearchInput.svelte'
+  import Glyph, { ACTION_GLYPHS, getMimeGlyph } from '$components/ui/Glyph.svelte'
 
   const {
     kind,
@@ -47,9 +49,9 @@
     file: '*/*'
   }
 
-  const TABS: { id: Tab; title: string }[] = [
-    { id: 'pick', title: 'Pick' },
-    { id: 'upload', title: 'Upload' }
+  const TABS: PillTab[] = [
+    { value: 'pick', label: 'Pick', glyph: 'images' },
+    { value: 'upload', label: 'Upload', glyph: 'upload' }
   ]
 
   let tab = $state<Tab>('pick')
@@ -62,6 +64,7 @@
   let dragging = $state(false)
   let error = $state<string | null>(null)
   let input = $state<HTMLInputElement>()
+  let camera = $state<HTMLInputElement>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let asked = 0
 
@@ -101,15 +104,6 @@
     }
   }
 
-  function step(event: KeyboardEvent) {
-    const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (!by) return
-    event.preventDefault()
-    const at = TABS.findIndex((one) => one.id === tab)
-    tab = TABS[(at + by + TABS.length) % TABS.length].id
-    document.getElementById(`dnd-media-tab-${tab}`)?.focus()
-  }
-
   function isFitting(file: File): boolean {
     if (kind === 'file') return true
     if (kind === 'pdf') return file.type === 'application/pdf'
@@ -124,6 +118,15 @@
     }
     error = null
     held = file
+    tab = 'upload'
+    void send(file)
+  }
+
+  function paste(event: ClipboardEvent) {
+    const file = event.clipboardData?.files?.[0]
+    if (!file || uploading) return
+    event.preventDefault()
+    hold(file)
   }
 
   function choose(event: Event) {
@@ -138,285 +141,372 @@
     hold(event.dataTransfer?.files?.[0])
   }
 
-  async function send() {
-    if (!held) return
+  async function send(file: File) {
     uploading = true
     error = null
     try {
-      onclose(await uploadFile(held, kind))
+      onclose(await uploadFile(file, kind))
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
+      held = null
     } finally {
       uploading = false
     }
   }
 </script>
 
+<svelte:window onpaste={paste} />
+
 <BaseDialog
   isOpen={true}
   onClose={() => onclose(null)}
   title="Pick or upload {names.one}"
+  description="Pick {names.one} from your files or upload a new one; it goes in place once you use it or the upload lands."
   width="clamp(20rem, 64vw, 52rem)"
   closeOnBackdropClick={!uploading}
   closeOnEscape={!uploading}
 >
   <div class="dnd-media">
-    <div class="dnd-media-tabs" role="tablist" aria-label="Pick or upload">
-      {#each TABS as one (one.id)}
-        <button
-          type="button"
-          class="dnd-media-tab"
-          class:dnd-media-tab-on={tab === one.id}
-          role="tab"
-          id="dnd-media-tab-{one.id}"
-          aria-selected={tab === one.id}
-          aria-controls="dnd-media-panel-{one.id}"
-          tabindex={tab === one.id ? 0 : -1}
-          disabled={uploading}
-          onclick={() => (tab = one.id)}
-          onkeydown={step}
-        >
-          {one.title}
-        </button>
-      {/each}
-    </div>
+    <PillTabs value={tab} options={TABS} name="dnd-media" onchange={(next) => (tab = uploading ? tab : (next as Tab))} />
 
     {#if tab === 'pick'}
       <div class="dnd-media-panel" role="tabpanel" id="dnd-media-panel-pick" aria-labelledby="dnd-media-tab-pick">
-        <Field id="dnd-media-search" label="Search" help="Words match the name, and a #word narrows to a tag.">
-          <input id="dnd-media-search" type="search" placeholder="A name, or #tag" bind:value={query} />
-        </Field>
+        <SearchInput bind:value={query} placeholder="A name, or #tag" label="Search {names.many}" />
 
         <div class="dnd-media-shelves dnd-scroll">
           {#if loading && found.length === 0}
-            <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-          {:else if shelves.length === 0}
-            <p class="dnd-empty">{query.trim() ? `No ${names.many} match ${query.trim()}.` : `No ${names.many} to pick yet. Upload one.`}</p>
+            <Loader />
           {:else}
+            {#if shelves.length === 0}
+              <p class="dnd-media-none">{query.trim() ? `No ${names.many} match ${query.trim()}.` : `No ${names.many} to pick yet.`}</p>
+            {/if}
             {#each shelves as shelf, index (shelf.folder?.id ?? `loose-${index}`)}
-              <div class="dnd-media-shelf">
-                {#if shelf.folder}
-                  <h3 class="dnd-label dnd-media-shelf-name">{shelf.folder.name}</h3>
-                {/if}
-                <div class="dnd-media-grid">
-                  {#each shelf.assets as asset (asset.id)}
-                    <Card
-                      title={asset.name}
-                      sub={asset.mimeType}
-                      image={asset.mimeType.startsWith('image/') ? asset.url : undefined}
-                      on={picked?.id === asset.id}
-                      onclick={() => (picked = asset)}
-                    />
-                  {/each}
-                </div>
-              </div>
+              {#if shelf.folder}
+                <section class="dnd-media-shelf">
+                  <header class="dnd-media-head">
+                    <h3 class="dnd-heading">{shelf.folder.name}</h3>
+                    <span class="dnd-media-head-note">{shelf.assets.length}</span>
+                  </header>
+                  {@render grid(shelf.assets, index === shelves.length - 1)}
+                </section>
+              {:else}
+                {@render grid(shelf.assets, index === shelves.length - 1)}
+              {/if}
             {/each}
+            {#if shelves.length === 0}
+              <div class="dnd-media-grid">{@render add()}</div>
+            {/if}
           {/if}
         </div>
       </div>
     {:else}
       <div class="dnd-media-panel" role="tabpanel" id="dnd-media-panel-upload" aria-labelledby="dnd-media-tab-upload">
-        <div
-          class="dnd-media-drop"
-          class:dnd-media-drop-live={dragging}
-          role="region"
-          aria-label="Drop zone for {names.one}"
-          ondragover={(event) => {
-            event.preventDefault()
-            dragging = true
-          }}
-          ondragleave={() => (dragging = false)}
-          ondrop={drop}
-        >
-          {#if held}
-            <span class="dnd-media-held">
-              <span class="dnd-media-held-mark" aria-hidden="true">
-                {#if uploading}
-                  <span class="dnd-spinner"></span>
-                {:else}
-                  <Glyph name={getMimeGlyph(held.type)} size="lg" />
-                {/if}
-              </span>
-              <span class="dnd-media-held-text">
-                <span class="dnd-media-held-name">{held.name}</span>
-                <span class="dnd-media-held-note">{getSize(held.size)}, {uploading ? 'uploading' : 'ready to upload'}</span>
-              </span>
+        {#if uploading && held}
+          <div class="dnd-media-held" role="status">
+            <span class="dnd-media-held-name">{held.name}</span>
+            <span class="dnd-media-held-note">{getSize(held.size)}, uploading</span>
+            <span class="dnd-media-progress" aria-hidden="true"></span>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="dnd-media-drop"
+            class:dnd-media-drop-live={dragging}
+            aria-label="Drop {names.one} here, paste it or click to browse"
+            onclick={() => input?.click()}
+            ondragover={(event) => {
+              event.preventDefault()
+              dragging = true
+            }}
+            ondragleave={() => (dragging = false)}
+            ondrop={drop}
+          >
+            <span class="dnd-media-drop-mark" aria-hidden="true"><Glyph name="cloudupload" /></span>
+            <span class="dnd-media-held-note">Drop {names.one} here, paste it or click to browse</span>
+          </button>
+          {#if kind === 'image'}
+            <span class="dnd-media-sources">
+              <IconBtn title="Take a photo" onclick={() => camera?.click()}>
+                <Glyph name="camera" />
+              </IconBtn>
             </span>
-          {:else}
-            <h3 class="dnd-media-drop-title">Drop {names.one} here</h3>
           {/if}
-          <Button variant="secondary" disabled={uploading} onclick={() => input?.click()}>
-            {held ? 'Choose another' : 'Choose a file'}
-          </Button>
-          <input
-            bind:this={input}
-            class="dnd-media-pick"
-            type="file"
-            accept={ACCEPTS[kind]}
-            aria-label="Choose {names.one}"
-            onchange={choose}
-          />
-        </div>
+        {/if}
       </div>
+    {/if}
+
+    <input bind:this={input} class="dnd-media-pick" type="file" accept={ACCEPTS[kind]} aria-label="Choose {names.one}" onchange={choose} />
+    {#if kind === 'image'}
+      <input bind:this={camera} class="dnd-media-pick" type="file" accept="image/*" capture="environment" aria-label="Take a photo" onchange={choose} />
     {/if}
 
     {#if error}
       <p class="dnd-media-alarm" role="alert">{error}</p>
     {/if}
 
-    <footer class="dnd-media-foot">
-      <Button variant="ghost" disabled={uploading} onclick={() => onclose(null)}>Cancel</Button>
-      {#if tab === 'pick'}
-        <Button variant="primary" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
-      {:else}
-        <Button variant="primary" loading={uploading} disabled={!held} onclick={send}>Upload it</Button>
-      {/if}
-    </footer>
+    <span class="dnd-media-foot-note">
+      {#if tab === 'pick'}{picked ? picked.name : `Pick ${names.one}, or upload one`}{:else}{uploading ? 'Uploading' : `It is stored as soon as it lands`}{/if}
+    </span>
   </div>
+  {#snippet actions()}
+    {#if tab === 'pick'}
+      <Button variant="primary" size="sm" disabled={!picked} onclick={() => onclose(picked)}>Use it</Button>
+    {/if}
+  {/snippet}
 </BaseDialog>
+
+{#snippet add()}
+  <button type="button" class="dnd-media-tile dnd-media-add" onclick={() => input?.click()}>
+    <span class="dnd-media-add-mark"><Glyph name={ACTION_GLYPHS.add} /></span>
+    <span>Upload</span>
+  </button>
+{/snippet}
+
+{#snippet grid(assets: MarMediaAsset[], last: boolean)}
+  <div class="dnd-media-grid">
+    {#each assets as asset (asset.id)}
+      <button
+        type="button"
+        class="dnd-media-tile"
+        class:dnd-media-tile-on={picked?.id === asset.id}
+        aria-pressed={picked?.id === asset.id}
+        title={asset.name}
+        onclick={() => (picked = asset)}
+        ondblclick={() => onclose(asset)}
+      >
+        {#if asset.mimeType.startsWith('image/')}
+          <img class="dnd-media-tile-image" src={asset.url} alt="" loading="lazy" />
+        {:else}
+          <span class="dnd-media-tile-mark"><Glyph name={getMimeGlyph(asset.mimeType)} /></span>
+        {/if}
+        <span class="dnd-media-tile-name">{asset.name}</span>
+        {#if picked?.id === asset.id}
+          <span class="dnd-media-tile-check" aria-hidden="true"><Glyph name="check" /></span>
+        {/if}
+      </button>
+    {/each}
+    {#if last}
+      {@render add()}
+    {/if}
+  </div>
+{/snippet}
 
 <style>
   .dnd-media {
     display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5);
-  }
-
-  .dnd-media-tabs {
-    display: flex;
-    gap: var(--space-1);
-    justify-self: start;
-    max-width: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-  }
-
-  .dnd-media-tab {
-    flex: 0 1 auto;
-    min-width: 0;
-    min-height: 2.25rem;
-    padding: var(--space-1) var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: none;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--ink-dim);
-    cursor: pointer;
-    transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease);
-  }
-
-  .dnd-media-tab:hover:not(:disabled) {
-    color: var(--ink);
-  }
-
-  .dnd-media-tab-on,
-  .dnd-media-tab-on:hover:not(:disabled) {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-
-  .dnd-media-tab:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-
-  .dnd-media-tab:disabled {
-    cursor: default;
-    opacity: 0.6;
+    gap: var(--space-3);
   }
 
   .dnd-media-panel {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-3);
     min-width: 0;
   }
 
   .dnd-media-shelves {
     display: grid;
-    gap: var(--space-5);
-    max-height: min(28rem, 50vh);
+    align-content: start;
+    gap: var(--space-4);
+    max-height: min(28rem, 52vh);
     min-height: calc(var(--space-8) * 2);
     padding-inline-end: var(--space-1);
   }
 
   .dnd-media-shelf {
     display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .dnd-media-head {
+    display: flex;
+    align-items: center;
     gap: var(--space-2);
   }
 
-  .dnd-media-shelf-name {
+  .dnd-media-head-note {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-faint);
+  }
+
+  .dnd-media-none {
     margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink-faint);
   }
 
   .dnd-media-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-8) * 3.5)), 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+    gap: var(--space-2);
+  }
+
+  .dnd-media-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink-dim);
+    font: inherit;
+    cursor: pointer;
+    transition: box-shadow var(--speed) var(--ease), background-color var(--speed) var(--ease);
+  }
+
+  .dnd-media-tile-image {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .dnd-media-tile-mark {
+    font-size: var(--text-xl);
+    display: flex;
+    color: var(--metal);
+  }
+
+  .dnd-media-tile-name {
+    position: absolute;
+    inset: auto 0 0;
+    padding: var(--space-1) var(--space-2);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--ground) 82%, transparent);
+    font-size: var(--text-xs);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+    transform: translateY(101%);
+    transition: transform var(--speed) var(--ease);
+  }
+
+  .dnd-media-tile:hover .dnd-media-tile-name,
+  .dnd-media-tile:focus-visible .dnd-media-tile-name,
+  .dnd-media-tile-on .dnd-media-tile-name {
+    transform: none;
+  }
+
+  .dnd-media-tile-check {
+    position: absolute;
+    inset: var(--space-1) var(--space-1) auto auto;
+    display: flex;
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--metal);
+    color: var(--ink-on);
+  }
+
+  .dnd-media-tile-on {
+    box-shadow: 0 0 0 var(--border-width) var(--metal);
+  }
+
+  .dnd-media-tile:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-media-add-mark {
+    display: flex;
+    font-size: var(--text-xl);
+  }
+
+  .dnd-media-add {
+    flex-direction: column;
+    gap: var(--space-1);
+    background: var(--metal-wash);
+    font-size: var(--text-xs);
+    color: var(--ink-dim);
+  }
+
+  .dnd-media-add :global(svg) {
+    color: var(--metal);
+  }
+
+  .dnd-media-add:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--metal) 20%, transparent);
   }
 
   .dnd-media-drop {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-7) var(--space-5);
-    border: var(--border-hair) dashed color-mix(in srgb, var(--ink) 18%, transparent);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-    transition: border-color var(--speed) var(--ease), background-color var(--speed) var(--ease);
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: calc(var(--space-8) * 2);
+    padding: var(--space-4);
+    border: calc(var(--border-hair) * 2) dashed color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink-dim);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-media-drop-live,
-  .dnd-media-drop:focus-within {
+  .dnd-media-drop:hover,
+  .dnd-media-drop:focus-visible {
+    outline: none;
     border-color: var(--metal);
-    border-style: solid;
-    background: var(--metal-wash);
+    color: var(--metal);
   }
 
-  .dnd-media-drop-title {
-    margin: 0;
-    text-align: center;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
+  .dnd-media-progress {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--space-1);
+    margin-block-start: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, transparent, var(--metal), transparent) 0 0 / 40% 100% no-repeat, var(--ground-veil);
+    animation: dnd-media-run 1.2s var(--ease) infinite;
   }
 
-  .dnd-media-pick {
-    display: none;
+  @keyframes dnd-media-run {
+    from {
+      background-position: -40% 0, 0 0;
+    }
+
+    to {
+      background-position: 140% 0, 0 0;
+    }
   }
 
-  .dnd-media-held {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .dnd-media-held-mark {
-    flex: none;
+  .dnd-media-drop-mark {
+    font-size: var(--text-xl);
     display: flex;
     color: var(--metal);
   }
 
-  .dnd-media-held-text {
+  .dnd-media-held {
     display: grid;
+    justify-items: center;
+    padding: var(--space-5) var(--space-4);
     gap: var(--space-0);
     min-width: 0;
+    max-width: 100%;
+    text-align: center;
   }
 
   .dnd-media-held-name {
-    font-weight: 600;
-    color: var(--ink);
+    max-width: 100%;
     overflow: hidden;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--ink);
   }
 
   .dnd-media-held-note {
@@ -424,19 +514,36 @@
     color: var(--ink-faint);
   }
 
+  .dnd-media-sources {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dnd-media-pick {
+    display: none;
+  }
+
   .dnd-media-alarm {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--state-bad) 14%, transparent);
     font-size: var(--text-sm);
     color: var(--ink);
   }
 
-  .dnd-media-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
+  .dnd-media-foot-note {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-faint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dnd-media-progress {
+      animation: none;
+    }
   }
 </style>

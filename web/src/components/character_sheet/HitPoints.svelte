@@ -7,14 +7,19 @@
   import {
     putDamage,
     putHealing,
+    putDeathSaves,
     putTemporaryHitPoints,
     rollDeathSave,
     updateCharacterWithChangeLog
   } from "$lib/engine";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import FrameBtn from "$components/ui/FrameBtn.svelte";
+  import Button from "$components/ui/Button.svelte";
+  import Field from "$components/ui/Field.svelte";
   import Glyph from "$components/ui/Glyph.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
   import Meter from "$components/ui/Meter.svelte";
+  import BaseDialog from "$components/BaseDialog.svelte";
 
   const {onrest}: {
     /** Runs when the player asks to roll hit dice, and opens the short rest. */
@@ -24,7 +29,8 @@
   const {info} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
 
-  let amount = $state(1)
+  let amount = $state<number | null>(null)
+  let changing = $state(false)
 
   const hp = $derived($info.hp)
   const scope = $derived($rules.resolved?.scope)
@@ -33,6 +39,7 @@
   const failures = $derived(scope?.['derived.deathSaveFailures'] ?? 0)
   const hitDice = $derived($rules.resolved?.pools.find((pool) => pool.id === 'hitDice'))
   const die = $derived($info.class?.hitDice?.die || 8)
+  const told = $derived(Math.max(0, Math.floor(Number(amount) || 0)))
 
   function putMax(event: Event) {
     const max = Math.max(1, parseInt((event.target as HTMLInputElement).value) || 1)
@@ -54,18 +61,34 @@
     )
   }
 
-  function putTemp(event: Event) {
-    putTemporaryHitPoints(Math.max(0, parseInt((event.target as HTMLInputElement).value) || 0))
+  function close() {
+    changing = false
+    amount = null
   }
 
   function damage() {
-    putDamage(amount)
-    window.dispatchEvent(new CustomEvent('playSwordHit'))
+    if (told > 0) {
+      putDamage(told)
+      window.dispatchEvent(new CustomEvent('playSwordHit'))
+    }
+    close()
   }
 
   function heal() {
-    putHealing(amount)
-    window.dispatchEvent(new CustomEvent('playHealSpell'))
+    if (told > 0) {
+      putHealing(told)
+      window.dispatchEvent(new CustomEvent('playHealSpell'))
+    }
+    close()
+  }
+
+  function temp() {
+    if (told > hp.temporary) putTemporaryHitPoints(told)
+    close()
+  }
+
+  function getMarked(index: number, count: number): number {
+    return index < count ? index : index + 1
   }
 
   async function deathSave() {
@@ -79,28 +102,18 @@
 
   <div class="vitals-body">
     <div class="vitals-fields">
-      <span class="vitals-field vitals-field-large">
-        <span class="vitals-pair">
-          <input class="dnd-num vitals-inline vitals-now" type="number" value={hp.current} onchange={putCurrent} min="0" max={hp.max} aria-label="Current hit points" title="Current hit points" />
-          <span class="vitals-slash" aria-hidden="true">/</span>
-          <input class="dnd-num vitals-inline" type="number" value={hp.max} onchange={putMax} min="1" aria-label="Maximum hit points" title="Maximum hit points" />
-        </span>
+      <span class="vitals-pair">
+        <input class="dnd-num vitals-inline vitals-now" type="number" value={hp.current} onchange={putCurrent} min="0" max={hp.max} aria-label="Current hit points" title="Current hit points" />
+        <span class="vitals-slash" aria-hidden="true">/</span>
+        <input class="dnd-num vitals-inline" type="number" value={hp.max} onchange={putMax} min="1" aria-label="Maximum hit points" title="Maximum hit points" />
       </span>
-
-      <label class="vitals-field">
-        <span class="vitals-word">Temp</span>
-        <input class="dnd-num vitals-inline" type="number" value={hp.temporary} onchange={putTemp} min="0" title="Temporary hit points" />
-      </label>
+      {#if hp.temporary}
+        <span class="vitals-temp">+{hp.temporary} temp</span>
+      {/if}
     </div>
 
     <div class="vitals-acts">
-      <span class="vitals-step" role="group" aria-label="Damage and healing">
-        <IconBtn title="Take {amount} damage, temporary hit points first" tone="ember" onclick={damage}><Glyph name="minus" size="sm" /></IconBtn>
-        <span class="vitals-cell" title="How many hit points the damage or healing is">
-          <input class="dnd-num vitals-amount" type="number" min="1" bind:value={amount} aria-label="Hit point amount" />
-        </span>
-        <IconBtn title="Heal {amount}, up to the maximum" tone="verdigris" onclick={heal}><Glyph name="add" size="sm" /></IconBtn>
-      </span>
+      <FrameBtn title="Change hit points" onclick={() => (changing = true)}><Glyph name="heart" /></FrameBtn>
     </div>
   </div>
 
@@ -109,54 +122,76 @@
   <div class="vitals-dice">
     <span class="dnd-label">Hit dice</span>
     <span class="vitals-dice-figure">{hitDice?.remaining ?? 0} / {hitDice?.max ?? 0} d{die}</span>
-    <IconBtn title="Roll hit dice" tone="ink" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" size="sm" /></IconBtn>
+    <IconBtn title="Roll hit dice" tone="ink" disabled={!$rules.resolved} onclick={onrest}><Glyph name="dice" /></IconBtn>
   </div>
 
   {#if hp.current === 0}
     <div class="vitals-death" role="group" aria-label="Death saves">
-      <span class="vitals-tally" role="img" aria-label="{saves.successes} of {successes} successes">
+      <span class="vitals-tally" role="group" aria-label="{saves.successes} of {successes} successes">
         <span class="vitals-word">Saved</span>
         {#each Array.from({length: successes}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.successes ? 'verdigris' : 'ink'} />
+          <IconBtn title="{index < saves.successes ? 'Clear' : 'Mark'} success {index + 1}" tone="verdigris" active={index < saves.successes} disabled={!scope} onclick={() => scope && putDeathSaves(getMarked(index, saves.successes), saves.failures, scope)}>
+            <Ornament name="quatrefoil" tone={index < saves.successes ? 'verdigris' : 'ink'} />
+          </IconBtn>
         {/each}
       </span>
-      <span class="vitals-tally" role="img" aria-label="{saves.failures} of {failures} failures">
+      <span class="vitals-tally" role="group" aria-label="{saves.failures} of {failures} failures">
         <span class="vitals-word">Failed</span>
         {#each Array.from({length: failures}, (_, i) => i) as index (index)}
-          <Ornament name="quatrefoil" size="xs" tone={index < saves.failures ? 'ember' : 'ink'} />
+          <IconBtn title="{index < saves.failures ? 'Clear' : 'Mark'} failure {index + 1}" tone="ember" active={index < saves.failures} disabled={!scope} onclick={() => scope && putDeathSaves(saves.successes, getMarked(index, saves.failures), scope)}>
+            <Ornament name="quatrefoil" tone={index < saves.failures ? 'ember' : 'ink'} />
+          </IconBtn>
         {/each}
       </span>
-      <IconBtn title="Roll a death save" disabled={!scope || saves.successes >= successes || saves.failures >= failures} onclick={deathSave}><Glyph name="dice" size="sm" /></IconBtn>
+      <IconBtn title="Roll a death save" disabled={!scope || saves.successes >= successes || saves.failures >= failures} onclick={deathSave}><Glyph name="dice" /></IconBtn>
     </div>
   {/if}
 </div>
+
+<BaseDialog isOpen={changing} onClose={close} title="Change hit points" description="Type an amount, then heal, add temporary hit points or take damage; nothing changes until you do." width="min(22.5rem, 100%)">
+  <form class="vitals-change" onsubmit={(event) => { event.preventDefault(); damage() }}>
+    <span class="vitals-change-now">
+      <span class="vitals-change-figure">{hp.current}</span>
+      <span class="vitals-change-max">/ {hp.max}{hp.temporary ? ` +${hp.temporary} temp` : ''}</span>
+    </span>
+    <Field label="Amount" id="hit-point-amount">
+      <input id="hit-point-amount" type="number" min="0" inputmode="numeric" placeholder="Amount" bind:value={amount} />
+    </Field>
+  </form>
+  {#snippet actions()}
+    <Button variant="secondary" onclick={heal}>Heal</Button>
+    <Button variant="secondary" onclick={temp}>Temp HP</Button>
+    <Button variant="danger" onclick={damage}>Damage</Button>
+  {/snippet}
+</BaseDialog>
 
 <style>
   .vitals {
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: var(--space-4) var(--space-5);
     border-radius: var(--radius-lg);
     background: var(--ground-raised);
   }
 
   .vitals-body {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-3);
     min-width: 0;
   }
 
   .vitals-fields {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-1) var(--space-5);
+    gap: var(--space-1) var(--space-3);
     min-width: 0;
   }
 
@@ -166,20 +201,13 @@
     gap: var(--space-1);
   }
 
-  .vitals-field {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
   .vitals-inline {
     inline-size: calc(3ch + var(--space-3));
     padding: 0 var(--space-1);
     background: none;
     font-family: var(--font-figures);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     font-weight: 600;
     line-height: 1.1;
     color: var(--ink-dim);
@@ -189,15 +217,15 @@
     background: var(--ground-veil);
   }
 
-  .vitals-field-large .vitals-now {
-    font-size: min(var(--text-3xl), 18cqi);
+  .vitals-now {
+    font-size: min(var(--text-2xl), 16cqi);
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 
   .vitals-slash {
     font-family: var(--font-figures);
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     color: var(--ink-faint);
   }
 
@@ -211,26 +239,39 @@
 
   .vitals-acts {
     display: flex;
+    flex: none;
     align-items: center;
   }
 
-  .vitals-step {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-0);
-    padding: var(--space-0);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
+  .vitals-temp {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--verdigris);
   }
 
-  .vitals-cell {
+  .vitals-change {
     display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
-  .vitals-amount {
-    inline-size: calc(3ch + var(--space-4));
-    padding: var(--space-1);
-    background: none;
+  .vitals-change-now {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .vitals-change-figure {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .vitals-change-max {
+    color: var(--ink-faint);
   }
 
   .vitals-bar {
@@ -242,14 +283,14 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
-    padding-block-start: var(--space-3);
+    padding-block-start: var(--space-2);
     background: var(--rule-fade) top / 100% var(--border-hair) no-repeat;
   }
 
   .vitals-dice-figure {
     font-family: var(--font-figures);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     font-weight: 600;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--ink);
@@ -274,8 +315,7 @@
   }
 
   @media (max-width: 40rem) {
-    .vitals-inline,
-    .vitals-amount {
+    .vitals-inline {
       min-block-size: 2.75rem;
     }
   }

@@ -61,9 +61,10 @@ func main() {
 		level = slog.LevelError
 	}
 
-	e := echo.New()
-	e.Logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
-	e.IPExtractor = echo.ExtractIPFromXFFHeader()
+	e := handler.GetEcho(echo.Config{
+		Logger:      slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level})),
+		IPExtractor: echo.ExtractIPFromXFFHeader(),
+	})
 
 	shutdownTelemetry, err := nimtel.Init(context.Background(), nimtel.Config{
 		ServiceName:    os.Getenv("SAUTH_APP_SLUG"),
@@ -88,7 +89,7 @@ func main() {
 	if _, err := sdb.Init(e.Logger); err != nil {
 		log.Fatalf("samna auth db init: %v", err)
 	}
-	if err := broker.Init(context.Background(), db.Instance().DB); err != nil {
+	if err := broker.Init(context.Background(), db.Instance().DB, handler.GetVerdicts); err != nil {
 		log.Fatalf("init broker: %v", err)
 	}
 	if err := storage.Init(context.Background()); err != nil {

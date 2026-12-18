@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SlyOtis/quillborne/internal/broker"
 	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
 )
@@ -187,8 +188,25 @@ func TestTheVehicleStreamsCarryChangesToThoseWhoReadIt(t *testing.T) {
 		t.Fatalf("the dungeon master could not change the table's vehicle: %d %+v", status, answer.Error)
 	}
 	for name, lines := range map[string]<-chan string{"campaign": table, "vehicle": deck} {
-		if line, ok := next(lines, wait); !ok || !strings.Contains(line, vehicleID) || !strings.Contains(line, `"kind":"vehicle"`) {
+		if line, ok := next(lines, broker.KindVehicle, wait); !ok || !strings.Contains(line, vehicleID) || !strings.Contains(line, `"kind":"vehicle"`) {
 			t.Fatalf("the seated player's %s stream did not carry the change: %q", name, line)
 		}
 	}
+}
+
+func TestAVehicleAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	vehicleID := postVehicle(t, `{"system":"voidsea","layout":"jaws-deck","name":"Tern","components":[{"id":"hull"}]}`)
+	params := map[string]string{"id": vehicleID}
+	target := "/api/vehicle/" + vehicleID + "?with=access"
+
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetVehicle); status != http.StatusNotFound {
+		t.Fatalf("a stranger read the vehicle with its access: %d", status)
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetVehicle)
+	if status != http.StatusOK {
+		t.Fatalf("the builder was refused their vehicle: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the builder", getAccess(t, getRow(t, own)), true)
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import * as CANNON from 'cannon-es'
 import { get } from 'svelte/store'
 import { userProfile } from './stores/auth.store'
-import type { DiceStyle } from './engine'
+import type { DiceStyle, DiceThrow } from './engine'
 
 type Point = [number, number, number]
 
@@ -180,7 +180,11 @@ export function getThrows(dice: { shape: DieShape; value: number }[], aspect: nu
   })
 
   const side = random() < 0.5 ? -1 : 1
+  const rows = Math.max(1, Math.floor((halfZ * 2) / 2.6))
   const bodies = dice.map(({ shape }, index) => {
+    const row = index % rows
+    const column = Math.floor(index / rows)
+    const z = (row - (Math.min(dice.length, rows) - 1) / 2) * 2.6
     const body = new CANNON.Body({
       mass: 1,
       material: bone,
@@ -188,14 +192,14 @@ export function getThrows(dice: { shape: DieShape; value: number }[], aspect: nu
         vertices: shape.vertices.map((point) => new CANNON.Vec3(...point)),
         faces: shape.faces
       }),
-      position: new CANNON.Vec3(side * (halfX - 1.5), 4 + index * 0.6, (random() - 0.5) * halfZ * (index % 2 ? -0.8 : 0.8)),
+      position: new CANNON.Vec3(side * (halfX - 1.5 - column * 2.6), 4 + random() * 1.5, z),
       angularDamping: 0.1,
       linearDamping: 0.1
     })
     body.sleepSpeedLimit = 0.2
     body.sleepTimeLimit = 0.25
     body.quaternion.setFromEuler(random() * Math.PI * 2, random() * Math.PI * 2, random() * Math.PI * 2)
-    body.velocity.set(-side * (9 + random() * 7), -2, (random() - 0.5) * 8)
+    body.velocity.set(-side * (9 + random() * 7), -2, -z * 1.4 + (random() - 0.5) * 4)
     body.angularVelocity.set((random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30)
     world.addBody(body)
     return body
@@ -339,8 +343,52 @@ function isStill(): boolean {
     || get(userProfile)?.preferences?.animations_enabled === false
 }
 
-export async function postThrow(groups: { die: number; rolls: number[] }[], dice: DiceStyle): Promise<void> {
-  if (isStill() || groups.every((group) => group.rolls.length === 0)) return
+function postCaption(text: string): HTMLElement | null {
+  if (!text) return null
+  const caption = document.createElement('p')
+  caption.className = 'dnd-dice-caption'
+  caption.setAttribute('aria-live', 'polite')
+  caption.textContent = text
+  caption.style.cssText = `position:fixed;left:50%;bottom:var(--space-7);translate:-50% 0;margin:0;padding:var(--space-1) var(--space-3);border-radius:var(--radius-pill);background:var(--ground-raised);box-shadow:var(--shadow-md);color:var(--ink);font-family:var(--font-display);font-size:var(--text-sm);pointer-events:none;z-index:9001;transition:opacity ${FADE_MS}ms ease`
+  document.body.append(caption)
+  return caption
+}
+
+function deleteLater(parts: (HTMLElement | null)[]) {
+  window.setTimeout(() => {
+    parts.forEach((part) => part && (part.style.opacity = '0'))
+    window.setTimeout(() => {
+      parts.forEach((part) => part?.remove())
+    }, FADE_MS)
+  }, HOLD_MS)
+}
+
+function postFlat(groups: { die: number; rolls: number[] }[], caption: string) {
+  const tray = document.createElement('div')
+  tray.className = 'dnd-dice-flat'
+  tray.setAttribute('aria-hidden', 'true')
+  tray.style.cssText = `position:fixed;inset:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--space-3);pointer-events:none;z-index:9000;transition:opacity ${FADE_MS}ms ease`
+  for (const { die, rolls } of groups) {
+    for (const value of rolls) {
+      const face = document.createElement('span')
+      face.style.cssText = 'display:grid;place-items:center;min-inline-size:4rem;aspect-ratio:1;padding:var(--space-2);border-radius:var(--radius-md);background:var(--ground-raised);box-shadow:var(--shadow-md);font-family:var(--font-figures);font-size:var(--text-2xl);font-weight:600;line-height:1;color:var(--ink)'
+      const label = document.createElement('small')
+      label.textContent = `d${die}`
+      label.style.cssText = 'font-family:var(--font-body);font-size:var(--text-xs);font-weight:500;color:var(--ink-faint)'
+      face.append(String(value), label)
+      tray.append(face)
+    }
+  }
+  document.body.append(tray)
+  deleteLater([tray, postCaption(caption)])
+}
+
+export async function postThrow(groups: { die: number; rolls: number[] }[], dice: DiceStyle, throwing: DiceThrow = '3d', caption = ''): Promise<void> {
+  if (throwing === 'off' || isStill() || groups.every((group) => group.rolls.length === 0)) return
+  if (throwing === 'simple') {
+    postFlat(groups, caption)
+    return
+  }
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
@@ -363,6 +411,7 @@ export async function postThrow(groups: { die: number; rolls: number[] }[], dice
   canvas.setAttribute('aria-hidden', 'true')
   canvas.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000;transition:opacity ${FADE_MS}ms ease`
   document.body.append(canvas)
+  const titled = postCaption(caption)
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera((2 * Math.atan(TRAY_HALF / CAMERA_HEIGHT) * 180) / Math.PI, aspect, 1, 100)
@@ -415,7 +464,9 @@ export async function postThrow(groups: { die: number; rolls: number[] }[], dice
 
   window.setTimeout(() => {
     canvas.style.opacity = '0'
+    if (titled) titled.style.opacity = '0'
     window.setTimeout(() => {
+      titled?.remove()
       scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return
         node.geometry.dispose()

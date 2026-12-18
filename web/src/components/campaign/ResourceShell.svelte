@@ -1,6 +1,10 @@
 <script lang="ts">
-  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset, putAttachments, type UploadScope } from '$lib/api'
-  import type { Campaign, ObjectAsset, Owner } from '$lib/api/types'
+  import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import { collapse } from '$lib/collapse'
+  import { getAssets, getAssetTab, getCampaign, getCampaignCharacters, getCharacters, getCampaignGuards, assetBannerUrl, deleteObjectAsset, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postCampaignGuard, postObjectAsset, putAsset, putAttachments, putResource, type UploadScope } from '$lib/api'
+  import type { Campaign, Guard, ObjectAsset, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -20,26 +24,27 @@
     type ResourceKind
   } from '$lib/resources'
   import { joinDoc, type Session } from '$lib/collab'
-  import { insertBlock, makeBlock, marDocumentFromJson, updateBlock, type MarBlockMention, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
+  import { insertBlock, makeBlock, marDocumentFromJson, putGuarded, takeGuarded, updateBlock, type MarBlockGuard, type MarBlockMention, type MarDocument, type MarMediaAsset, type MarMediaKind, type MarPollData } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader, type BlockEngine, type SlashCommand } from '@nimling/marblocks/svelte'
   import { createYBinding } from '@nimling/marblocks/collab'
-  import { createPoll, slashCommands } from '$lib/blocks'
+  import { createPoll, deleteGuardedBlock, getGuardedBlock, getGuardOptions, postGuardedBlock, putGuardedBlock, putSnapshotContent, slashCommands } from '$lib/blocks'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
+  import AccessDialog from '$components/AccessDialog.svelte'
+  import Field from '$components/ui/Field.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import FrameDialog from '$components/FrameDialog.svelte'
   import GalleryDialog from '$components/GalleryDialog.svelte'
   import MediaDialog from '$components/MediaDialog.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
   import { PORTRAIT_FRAMES, type PortraitFrame } from '$components/ui/Portrait.svelte'
-  import { unfold } from '$lib/unfold'
   import BlockSidebar from '$components/ui/BlockSidebar.svelte'
   import Sidebar from '$components/ui/Sidebar.svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
-  import Shell from '$components/ui/Shell.svelte'
+  import PageHead from '$components/ui/PageHead.svelte'
+  import Shell, { type Crumb } from '$components/ui/Shell.svelte'
   import Tree, { type TreeRow } from '$components/ui/Tree.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
 
@@ -110,9 +115,13 @@
 
   const traced = $derived(PORTRAIT_FRAMES.find((choice) => choice.id === one.frame)?.id ?? null)
 
-  const canWrite = $derived(
-    fixed ? false : fresh || !one.user_id ? Boolean($user) : Boolean($user && one.user_id === $user.user_id)
-  )
+  let answered = $state<AccessClaim | null | undefined>(undefined)
+
+  $effect(() => {
+    answered = takeGuardRow<{ access?: AccessClaim | null }>(`resource/${recordId}`)?.access
+  })
+
+  const canWrite = $derived(fixed ? false : fresh ? Boolean($user) : holds(answered, 'write'))
   let editing = $state(false)
   const writing = $derived(editing || fresh)
 
@@ -147,8 +156,6 @@
   const trail = $derived(fresh ? [] : getTrail(all, recordId))
   const twigs = $derived(getRoots(all).map(limb))
   const crumbs = $derived<Crumb[]>([
-    { id: campaignId ? `/main/campaign/${campaignId}` : '/main', title: campaign ? campaign.name : 'Your own' },
-    { id: under, title: shape.many },
     ...trail.filter((step) => step.id !== recordId).map((step) => ({ id: `${under}/${step.id}`, title: step.title }))
   ])
   const names = $derived<MarBlockMention[]>(all.map((entry) => ({ id: entry.id, label: entry.title, href: entry.id, image: entry.image || undefined })))
@@ -539,6 +546,108 @@
     }
   }
 
+  let guards = $state<Guard[]>([])
+  let guarding = $state(false)
+  let guardOpen = $state(false)
+  let guardName = $state('')
+  let guardNote = $state('')
+  let guardBusy = $state(false)
+  let guardError = $state<string | null>(null)
+  let guardAsked: ((guard: MarBlockGuard | null) => void) | null = null
+
+  $effect(() => {
+    guards = []
+    guarding = false
+    const asked = campaignId
+    if (!asked || !writing || fresh) return
+    void getCampaignGuards(asked)
+      .then((held) => {
+        if (asked !== campaignId) return
+        guards = held
+        guarding = true
+      })
+      .catch(() => undefined)
+  })
+
+  $effect(() => {
+    if (guardOpen || !guardAsked) return
+    guardAsked(null)
+    guardAsked = null
+  })
+
+  const guardHost = $derived(guarding ? { guards: getGuardOptions(guards), requestGuard, createGuarded, updateGuarded, deleteGuarded } : {})
+
+  function requestGuard(): Promise<MarBlockGuard | null> {
+    guardAsked?.(null)
+    guardName = ''
+    guardNote = ''
+    guardError = null
+    guardOpen = true
+    return new Promise((resolve) => (guardAsked = resolve))
+  }
+
+  async function makeGuard() {
+    guardBusy = true
+    guardError = null
+    try {
+      const made = await postCampaignGuard(campaignId, { name: guardName.trim(), description: guardNote.trim() })
+      guards = [...guards, made]
+      guardAsked?.(getGuardOptions([made])[0])
+      guardAsked = null
+      guardOpen = false
+    } catch (reason) {
+      guardError = reason instanceof Error ? reason.message : String(reason)
+    } finally {
+      guardBusy = false
+    }
+  }
+
+  function resolveGuarded(block: string) {
+    return getGuardedBlock(recordId, block)
+  }
+
+  async function createGuarded(block: string, guard: MarBlockGuard, content: MarDocument): Promise<boolean> {
+    const stored = await postGuardedBlock(recordId, block, guard, content).catch((reason) => {
+      fail(reason)
+      return false
+    })
+    if (!stored) return false
+    const guarded = { ...makeBlock('guarded'), id: block }
+    const ids = Object.keys(content.blocks)
+    setTimeout(() => {
+      putSnapshots((doc) => putGuarded(doc, ids, guarded))
+      void keepHidden().catch(fail)
+    }, 0)
+    return true
+  }
+
+  async function updateGuarded(block: string, patch: { guard: MarBlockGuard; content: MarDocument }) {
+    await putGuardedBlock(recordId, block, patch.guard, patch.content).catch((reason) => {
+      fail(reason)
+      throw reason
+    })
+  }
+
+  async function keepHidden() {
+    await putResource(recordId, { body: one.content })
+    await session?.fold()
+  }
+
+  async function deleteGuarded(block: string) {
+    const content = await deleteGuardedBlock(recordId, block).catch((reason) => {
+      fail(reason)
+      return null
+    })
+    if (content) setTimeout(() => putSnapshots((doc) => takeGuarded(doc, block, content)), 0)
+    return content
+  }
+
+  function putSnapshots(change: (doc: MarDocument) => MarDocument) {
+    past = past.map((snapshot) => putSnapshotContent(snapshot, change))
+    ahead = ahead.map((snapshot) => putSnapshotContent(snapshot, change))
+    began = putSnapshotContent(began, change)
+  }
+
   async function createPageBlock(title: string) {
     const id = await postOne(owner, kind, { ...blank(), title, parent_id: recordId })
     await reload()
@@ -581,51 +690,48 @@
 {#snippet actions()}
   {#if writing}
     <IconBtn title="Back" disabled={past.length === 0} onclick={stepBack}>
-      <Glyph name="back" size="md" />
+      <Glyph name={ACTION_GLYPHS.back} />
     </IconBtn>
     <IconBtn title="Forward" disabled={ahead.length === 0} onclick={stepForward}>
-      <Glyph name="forward" size="md" />
+      <Glyph name="forward" />
     </IconBtn>
     <IconBtn title="Revert" disabled={!changed} onclick={revert}>
-      <Glyph name="revert" size="md" />
+      <Glyph name={ACTION_GLYPHS.revert} />
     </IconBtn>
     <IconBtn title="Save" tone="verdigris" disabled={busy || !named} onclick={save}>
-      <Glyph name="save" size="md" />
+      <Glyph name={ACTION_GLYPHS.save} />
     </IconBtn>
     {#if fresh}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
     {/if}
   {:else}
     {#if !fixed}
       <IconBtn title={picture ? 'Change banner' : 'Set banner'} disabled={!canWrite} onclick={() => (picking = true)}>
-        <Glyph name="image" size="md" />
+        <Glyph name="image" />
       </IconBtn>
       {#if picture}
         <IconBtn title="Clear banner" disabled={!canWrite} onclick={clearBanner}>
-          <Glyph name="cross" size="md" />
+          <Glyph name="cross" />
         </IconBtn>
       {/if}
       <IconBtn title={busy ? 'Uploading' : 'Add a picture'} disabled={!canWrite || busy} onclick={() => picker?.click()}>
-        <Glyph name="picture" size="md" />
+        <Glyph name="picture" />
       </IconBtn>
       <IconBtn title={canWrite ? 'Edit' : 'Only the owner may edit this'} disabled={!canWrite} onclick={openWriting}>
-        <Glyph name="edit" size="md" />
-      </IconBtn>
-      <IconBtn title="Access" disabled={!canWrite} onclick={() => (accessOpen = true)}>
-        <Glyph name="key" size="md" />
+        <Glyph name={ACTION_GLYPHS.edit} />
       </IconBtn>
       <IconBtn title="Choose the frame" disabled={!canWrite || !one.image} onclick={openFrame}>
-        <Glyph name="gear" size="md" />
+        <Glyph name="gear" />
       </IconBtn>
       <IconBtn title={canWrite ? `Delete this ${shape.word}` : 'Only the owner may delete this'} disabled={!canWrite || busy} onclick={() => (dropOpen = true)}>
-        <Glyph name="remove" size="md" />
+        <Glyph name={ACTION_GLYPHS.remove} />
       </IconBtn>
     {/if}
     {@render bar?.(one, owner)}
-    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} active={!tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
-      <Glyph name={tabsOpen ? 'fold' : 'unfold'} size="md" />
+    <IconBtn title={tabsOpen ? 'Fold the head' : 'Unfold the head'} expanded={tabsOpen} onclick={() => (tabsOpen = !tabsOpen)}>
+      <Glyph name={ACTION_GLYPHS.fold} />
     </IconBtn>
   {/if}
 {/snippet}
@@ -639,16 +745,18 @@
 {/snippet}
 
 <Shell
+  {loading}
   drawers
   title={fresh ? `New ${shape.one}` : one.title || shape.one}
   width="full"
   backdrop={ground}
+  {crumbs}
+  oncrumb={navigate}
+  onshare={canWrite ? () => (accessOpen = true) : undefined}
 >
   {#snippet crown()}
     <PageHead
       title={one.title}
-      {crumbs}
-      oncrumb={navigate}
       heading={writing ? heading : undefined}
       {actions}
       center={!writing && line ? center : undefined}
@@ -657,9 +765,7 @@
     />
   {/snippet}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {#if !loading}
     <input bind:this={picker} class="page-pick" type="file" accept="image/*" aria-label="Add a picture" onchange={addImage} />
 
     <div class="page-band-grid" class:page-band-grid-bare={!one.image && one.images.length === 0}>
@@ -676,19 +782,21 @@
           {/if}
 
           {#if one.images.length > 0}
-            <div class="page-gallery-fold" use:unfold={tabsOpen}>
-              <div class="page-gallery" aria-label="Pictures">
-                {#each one.images as address, index (address)}
-                  <button
-                    type="button"
-                    class="page-shot"
-                    class:page-shot-on={one.image === address}
-                    title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
-                    onclick={() => openGallery(address)}
-                  >
-                    <StoredImage src={address} alt="" />
-                  </button>
-                {/each}
+            <div inert={!tabsOpen} use:collapse={{ open: tabsOpen }}>
+              <div class="page-gallery-fold">
+                <div class="page-gallery" aria-label="Pictures">
+                  {#each one.images as address, index (address)}
+                    <button
+                      type="button"
+                      class="page-shot"
+                      class:page-shot-on={one.image === address}
+                      title={one.image === address ? 'The main picture' : `Picture ${index + 1}`}
+                      onclick={() => openGallery(address)}
+                    >
+                      <StoredImage src={address} alt="" />
+                    </button>
+                  {/each}
+                </div>
               </div>
             </div>
           {/if}
@@ -699,51 +807,53 @@
         {#if writing}
           <input class="page-lede-host" placeholder="A line that says what this is" aria-label="Description" bind:value={one.description} />
         {/if}
-        <div class="page-head" use:unfold={tabsOpen}>
-          {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
-          {#if word}<p class="page-word">{word}</p>{/if}
+        <div inert={!tabsOpen} use:collapse={{ open: tabsOpen }}>
+          <div class="page-head">
+            {#if error}<p class="page-alarm" role="alert">{error}</p>{/if}
+            {#if word}<p class="page-word">{word}</p>{/if}
 
-          <section class="page-part" aria-label="What it is">
-            {#if writing}
-              <dl class="dnd-facts">
-                {@render form?.(one)}
-                <dt><label for="field-tags">Tags</label></dt>
-                <dd>
-                  <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
-                </dd>
-                {#each one.facts as fact, index (index)}
-                  <dt>
-                    <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
-                  </dt>
-                  <dd class="page-fact-line">
-                    <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
-                    <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
-                      <Glyph name="remove" size="sm" />
-                    </IconBtn>
+            <section class="page-part" aria-label="What it is">
+              {#if writing}
+                <dl class="dnd-facts">
+                  {@render form?.(one)}
+                  <dt><label for="field-tags">Tags</label></dt>
+                  <dd>
+                    <input id="field-tags" type="text" placeholder="Comma, separated" bind:value={tagLine} />
                   </dd>
-                {/each}
-              </dl>
-              <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
-                <Glyph name="add" size="sm" />
-              </IconBtn>
-            {:else}
-              <dl class="dnd-facts">
-                {@render facts?.(one)}
-                {#each one.facts as fact (fact)}
-                  {#if fact.label}
-                    <dt>{fact.label}</dt>
-                    <dd>{fact.value}</dd>
-                  {/if}
-                {/each}
-              </dl>
+                  {#each one.facts as fact, index (index)}
+                    <dt>
+                      <input class="page-fact-label" type="text" size="8" placeholder="Label" aria-label="Label" bind:value={fact.label} />
+                    </dt>
+                    <dd class="page-fact-line">
+                      <input type="text" aria-label={fact.label || 'Value'} bind:value={fact.value} />
+                      <IconBtn title="Remove the label" onclick={() => (one.facts = one.facts.filter((_, at) => at !== index))}>
+                        <Glyph name={ACTION_GLYPHS.remove} />
+                      </IconBtn>
+                    </dd>
+                  {/each}
+                </dl>
+                <IconBtn title="Add a label" onclick={() => (one.facts = [...one.facts, { label: '', value: '' }])}>
+                  <Glyph name={ACTION_GLYPHS.add} />
+                </IconBtn>
+              {:else}
+                <dl class="dnd-facts">
+                  {@render facts?.(one)}
+                  {#each one.facts as fact (fact)}
+                    {#if fact.label}
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    {/if}
+                  {/each}
+                </dl>
 
-              {#if one.tags.length > 0}
-                <div class="page-tags">
-                  {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
-                </div>
+                {#if one.tags.length > 0}
+                  <div class="page-tags">
+                    {#each one.tags as tag (tag)}<Chip onclick={() => uiStore.openSearchDialog(tag)}>#{tag}</Chip>{/each}
+                  </div>
+                {/if}
               {/if}
-            {/if}
-          </section>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -753,18 +863,20 @@
         <header class="page-divide">
           <span class="page-divide-run"></span>
           <IconBtn title={asideOpen ? 'Hide the pages' : 'Show the pages'} active={asideOpen} onclick={() => (asideOpen = !asideOpen)}>
-            <Glyph name="sources" size="sm" />
+            <Glyph name="sources" />
           </IconBtn>
         </header>
       {/if}
 
       {#if kids.length > 0}
-        <div class="page-kids" use:unfold={asideOpen}>
-          {#each kids as kid (kid.id)}
-            <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
-              {kid.title}
-            </button>
-          {/each}
+        <div inert={!asideOpen} use:collapse={{ open: asideOpen }}>
+          <div class="page-kids">
+            {#each kids as kid (kid.id)}
+              <button type="button" class="page-kid" onclick={() => navigate(`${under}/${kid.id}`)}>
+                {kid.title}
+              </button>
+            {/each}
+          </div>
         </div>
       {/if}
 
@@ -787,6 +899,8 @@
             onopenmention={follow}
             {createPageBlock}
             onopenpageblock={openPageBlock}
+            {resolveGuarded}
+            {...guardHost}
           />
         {/if}
         <Sidebar side="end" open={blocksOpen} run="calc(var(--space-8) * 3)">
@@ -799,7 +913,7 @@
         </Sidebar>
         </div>
       {:else}
-        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} />
+        <MarBlockReader value={one.content} readonlyDisplay="block" onopenmention={follow} onopenpageblock={openPageBlock} {resolvePoll} {votePoll} openAsset={getAssetTab} {resolveGuarded} />
       {/if}
     </section>
 
@@ -810,7 +924,7 @@
         <Button variant="primary" loading={busy} disabled={!named} onclick={save}>
           Create the {shape.word}
         </Button>
-        <Button variant="ghost" onclick={() => navigate(under)}>Cancel</Button>
+        <IconBtn title="Leave without creating" onclick={() => navigate(under)}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
       </div>
     {/if}
 
@@ -854,14 +968,10 @@
     {/if}
 
     {#if dropOpen}
-      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}">
-        <div class="page-drop">
-          <p class="page-drop-lede">{one.title} goes for good, with its pictures and every edit written into it. Its sub pages stay on the roll.</p>
-          <div class="page-drop-acts">
-            <Button variant="ghost" disabled={busy} onclick={() => (dropOpen = false)}>Keep it</Button>
-            <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
-          </div>
-        </div>
+      <BaseDialog bind:isOpen={dropOpen} title="Delete {shape.word}" description="{one.title} goes for good, with its pictures and every edit written into it; its sub pages stay on the roll.">
+        {#snippet actions()}
+          <Button variant="danger" loading={busy} onclick={drop}>Delete</Button>
+        {/snippet}
       </BaseDialog>
     {/if}
 
@@ -874,6 +984,27 @@
         bind:one
         onChange={reload}
       />
+    {/if}
+
+    {#if guardOpen}
+      <AccessDialog
+        bind:isOpen={guardOpen}
+        mode="guard"
+        title="New guard"
+        description="A guard is a claim of this campaign. Only the people you give it read what hides behind it."
+        confirmLabel="Make guard"
+        pending={guardName.trim().length > 0}
+        busy={guardBusy}
+        error={guardError}
+        onconfirm={makeGuard}
+      >
+        <Field id="guard-name" label="Name">
+          <input id="guard-name" type="text" bind:value={guardName} disabled={guardBusy} />
+        </Field>
+        <Field id="guard-description" label="Description">
+          <textarea id="guard-description" rows="3" bind:value={guardNote} disabled={guardBusy}></textarea>
+        </Field>
+      </AccessDialog>
     {/if}
   {/if}
 </Shell>
@@ -1074,7 +1205,7 @@
     grid-template-columns: minmax(0, 1fr) var(--page-blocks);
     align-items: stretch;
     min-width: 0;
-    transition: grid-template-columns 250ms var(--ease);
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .page-write-blocks {
@@ -1152,24 +1283,6 @@
     margin: 0;
     font-size: var(--text-sm);
     color: var(--ember);
-  }
-
-  .page-drop {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
-  }
-
-  .page-drop-lede {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
-  .page-drop-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .page-alarm {

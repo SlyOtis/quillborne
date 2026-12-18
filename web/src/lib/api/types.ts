@@ -3,6 +3,7 @@ export type { SamnaUser } from './generated_auth'
 
 import type * as generated from './generated'
 import type { Character as CharacterSheet } from '../character.types'
+import type { DateFormat, TimeFormat, TimeStyle } from '../dates'
 import type { ComponentState, InstalledComponent, Rulings, VehicleOverlay } from '../rules/vehicle.types'
 import type { MonsterStats } from '../rules/monster.types'
 import type { MapDocument } from '../nimap'
@@ -15,6 +16,13 @@ export interface ReturnObject<T> {
 
 export interface ReturnError {
   message: string
+}
+
+export interface StreamEvent {
+  topic: string
+  kind: string
+  op: 'create' | 'update' | 'delete'
+  id: string
 }
 
 export interface Profile extends Omit<generated.Profile, 'preferences'> {
@@ -30,9 +38,16 @@ export interface UserPreferences {
   recent_characters: string[]
   active_characters?: Record<string, string>
   shortcuts?: Shortcut[]
+  date_format?: DateFormat
+  time_format?: TimeFormat
+  time_style?: TimeStyle
+  fold_others?: boolean
+  detail_view?: DetailView
 }
 
 export type SheetLayout = 'sheet' | 'tabs'
+
+export type DetailView = 'panel' | 'dialog' | 'scroll'
 
 export interface Shortcut {
   action: string
@@ -143,10 +158,30 @@ export interface MapLayer {
 export interface CampaignMap extends Omit<generated.CampaignMap, 'layers' | 'markers' | 'plan'> {
   layers: MapLayer[]
   markers: MapMarker[]
-  plan?: MapDocument | null
+  plan: MapDocument | null
 }
 
-export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session'
+export type CampaignRecordKind = 'place' | 'character' | 'item' | 'session' | 'entry'
+
+export type MapAreaShape = 'rect' | 'circle' | 'oval' | 'free'
+
+/** Where a pin kept behind a guard stands on its map, the `fields` of its mark row. */
+export type MapPinFields = Omit<MapMarker, 'id' | 'title' | 'is_visible'>
+
+/** The shape an area covers on its map, `points` as fractions of the picture, the `fields` of its mark row. */
+export interface MapAreaFields {
+  shape: MapAreaShape
+  points: [number, number][]
+  description?: string
+  record_kind?: CampaignRecordKind
+  record_id?: string
+  link_map_id?: string
+}
+
+/** A pin behind a guard or an area: a child row of its map that only the readers its claims bind see. */
+export type MapMark =
+  | (Omit<generated.CampaignMap, 'kind' | 'fields'> & { kind: 'pin'; fields: MapPinFields })
+  | (Omit<generated.CampaignMap, 'kind' | 'fields'> & { kind: 'area'; fields: MapAreaFields })
 
 export type ChatKind = 'message' | 'roll'
 

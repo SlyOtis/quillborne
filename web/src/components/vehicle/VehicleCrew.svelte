@@ -2,9 +2,13 @@
   import type { Character, Vehicle, VehicleCrewman, VehicleFields } from '$lib/api/types'
   import { navigate } from 'sly-svelte-location-router'
   import type { Crewman, CrewPerk, Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
   import CrewPerks from './CrewPerks.svelte'
 
   const {
@@ -79,80 +83,88 @@
 </script>
 
 <div class="vcrew">
-  <section class="vcrew-part" aria-label="Crew">
-    <header class="vcrew-divide">
-      <h2 class="vcrew-name">Crew</h2>
-      <span class="vcrew-note">{vehicle.crew.length} aboard</span>
-    </header>
+  <Section title="Crew" note="{vehicle.crew.length} aboard">
+    {#snippet actions()}
+      {#if free.length > 0}
+        <IconBtn title="Sign on the chosen character" disabled={busy || !bring} onclick={seat}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
+      {/if}
+    {/snippet}
+    <div class="vcrew-part">
+      {#if error}
+        <p class="vcrew-bad" role="alert">{error}</p>
+      {/if}
 
-    {#if error}
-      <p class="vcrew-bad" role="alert">{error}</p>
-    {/if}
-
-    {#if vehicle.crew.length === 0}
-      <p class="vcrew-quiet">Nobody has signed the ship’s articles yet.</p>
-    {:else}
-      <ul class="vcrew-list">
-        {#each vehicle.crew as entry (entry.character_id)}
-          {@const sheet = seats[entry.character_id]}
-          <li class="vcrew-seat">
-            <Card
-              title={sheet?.metadata.name ?? 'A hidden sheet'}
-              sub={sheet ? `${sheet.metadata.race} ${sheet.metadata.class}` : 'Kept private by its player'}
-              image={sheet?.character?.info?.imageUrl}
-              badge={entry.role}
-              tone={entry.user_id === me ? 'ember' : 'metal'}
-              onclick={sheet ? () => navigate(`/main/character/${sheet.id}`) : undefined}
-            />
-            <div class="vcrew-acts">
+      {#if vehicle.crew.length === 0}
+        <p class="vcrew-quiet">Nobody has signed the ship’s articles yet.</p>
+      {:else}
+        <ul class="vcrew-list">
+          {#each vehicle.crew as entry (entry.character_id)}
+            {@const sheet = seats[entry.character_id]}
+            <li class="vcrew-seat">
+              <Card
+                title={sheet?.metadata.name ?? 'A hidden sheet'}
+                sub={sheet ? `${sheet.metadata.race} ${sheet.metadata.class}` : 'Kept private by its player'}
+                image={sheet?.character?.info?.imageUrl}
+                badge={entry.role}
+                tone={entry.user_id === me ? 'ember' : 'metal'}
+                onclick={sheet ? () => navigate(`/main/character/${sheet.id}`) : undefined}
+              >
+                {#snippet acts()}
+                  <Menu label="Actions for {sheet?.metadata.name ?? 'a hidden sheet'}" glyph="morevert" groups={[{ title: sheet?.metadata.name ?? 'A hidden sheet', items: [{ value: 'ashore', label: 'Put ashore' }] }]} onpick={() => !busy && unseat(entry.character_id)} />
+                {/snippet}
+              </Card>
+              <div class="vcrew-acts">
                 <Field id="role-{entry.character_id}" label="Role">
-                    <select id="role-{entry.character_id}" value={entry.role} disabled={busy} onchange={(event) => setRole(entry.character_id, event.currentTarget.value)}>
-                      {#each roles as option (option)}
-                        <option value={option}>{option}</option>
-                      {/each}
-                    </select>
+                  <Dropdown
+                    id="role-{entry.character_id}"
+                    label="Role"
+                    value={entry.role}
+                    disabled={busy}
+                    options={roles.map((option) => ({ value: option, label: option }))}
+                    onchange={(next) => setRole(entry.character_id, next)}
+                  />
                 </Field>
-                <Button variant="ghost" size="sm" disabled={busy} onclick={() => unseat(entry.character_id)}>Put ashore</Button>
               </div>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
 
-    {#if free.length > 0}
-      <div class="vcrew-bring">
-        <Field id="crew-bring" label="Sign on a character">
-          <select id="crew-bring" bind:value={bring} disabled={busy}>
-            <option value="">Choose a sheet</option>
-            {#each free as entry (entry.id)}
-              <option value={entry.id}>{entry.metadata.name}{entry.user_id !== me ? ' (a player’s)' : ''}</option>
-            {/each}
-          </select>
-        </Field>
-        <Field id="crew-role" label="Role">
-          <select id="crew-role" bind:value={role} disabled={busy}>
-            <option value="">Crew</option>
-            {#each roles as option (option)}
-              <option value={option}>{option}</option>
-            {/each}
-          </select>
-        </Field>
-        <Button variant="secondary" size="sm" disabled={busy || !bring} onclick={seat}>Sign on</Button>
-      </div>
-    {/if}
-  </section>
+      {#if free.length > 0}
+        <div class="vcrew-bring">
+          <Field id="crew-bring" label="Sign on a character">
+            <Dropdown
+              id="crew-bring"
+              label="Sign on a character"
+              bind:value={bring}
+              disabled={busy}
+              options={[
+                { value: '', label: 'Choose a sheet' },
+                ...free.map((entry) => ({ value: entry.id, label: `${entry.metadata.name}${entry.user_id !== me ? ' (a player’s)' : ''}` }))
+              ]}
+            />
+          </Field>
+          <Field id="crew-role" label="Role">
+            <Dropdown
+              id="crew-role"
+              label="Role"
+              bind:value={role}
+              disabled={busy}
+              options={[{ value: '', label: 'Crew' }, ...roles.map((option) => ({ value: option, label: option }))]}
+            />
+          </Field>
+        </div>
+      {/if}
+    </div>
+  </Section>
 
-  <section class="vcrew-part" aria-label={system.crew.perks}>
-    <header class="vcrew-divide">
-      <h2 class="vcrew-name">{system.crew.perks}</h2>
-      {#if crewman}<span class="vcrew-note">{crewman.name}</span>{/if}
-    </header>
+  <Section title={system.crew.perks} note={crewman?.name}>
     {#if crewman}
       <CrewPerks {system} {crewman} {rulings} editable={characters.some((entry) => entry.id === crewman.id && entry.user_id === me)} onsave={onperks} />
     {:else}
       <p class="vcrew-quiet">Choose the character you sail as on the deck, and their {system.crew.level} and perks appear here.</p>
     {/if}
-  </section>
+  </Section>
 </div>
 
 <style>
@@ -168,27 +180,6 @@
     flex-direction: column;
     gap: var(--space-4);
     min-width: 0;
-  }
-
-  .vcrew-divide {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .vcrew-name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    color: var(--ink);
-  }
-
-  .vcrew-note {
-    font-size: var(--text-sm);
-    color: var(--ink-faint);
   }
 
   .vcrew-list {

@@ -321,3 +321,23 @@ func TestASeatedPlayerSetsTheStashCoinAndOnlyTheCoinNamedChanges(t *testing.T) {
 		t.Fatalf("a refused coin set changed the stash: %+v", read)
 	}
 }
+
+func TestAStashAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	if status, made := putStash(t, dungeonMaster, campaignID, stashLoot); status != http.StatusCreated {
+		t.Fatalf("the dungeon master could not open the stash: %d %+v", status, made)
+	}
+	params := map[string]string{"id": campaignID}
+	target := "/api/campaign/" + campaignID + "/stash?with=access"
+
+	if status, _ := call(t, player, http.MethodGet, target, "", params, handler.GetStash); status != http.StatusNotFound && status != http.StatusForbidden {
+		t.Fatalf("a player away from the table read the stash with its access: %d", status)
+	}
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetStash)
+	if status != http.StatusOK {
+		t.Fatalf("the dungeon master was refused the stash: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the dungeon master", getAccess(t, getRow(t, own)), true)
+}

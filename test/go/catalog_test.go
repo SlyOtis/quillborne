@@ -60,3 +60,25 @@ func getField(t *testing.T, answer envelope, key string) any {
 	}
 	return record[key]
 }
+
+func TestACatalogEntryAnswersEachReaderWhatTheyMayDoWithIt(t *testing.T) {
+	requireStack(t)
+	ensureProfile(t, player, "pip@quillborne.local")
+	slug := "test-" + uuid.NewString()[:8]
+	params := map[string]string{"kind": "races", "slug": slug}
+	if status, made := call(t, dungeonMaster, http.MethodPut, "/", `{"name":"Emberkin","description":"A race for tests","digest":"d1"}`, params, handler.PutCatalogEntry); status != http.StatusCreated {
+		t.Fatalf("PutCatalogEntry: %d %+v", status, made.Error)
+	}
+	target := "/api/catalog/races/" + slug + "?with=access"
+
+	status, own := call(t, dungeonMaster, http.MethodGet, target, "", params, handler.GetCatalogEntry)
+	if status != http.StatusOK {
+		t.Fatalf("the author was refused their entry: %d %+v", status, own.Error)
+	}
+	wantAccess(t, "the author", getAccess(t, getRow(t, own)), true)
+	status, read := call(t, player, http.MethodGet, target, "", params, handler.GetCatalogEntry)
+	if status != http.StatusOK {
+		t.Fatalf("another member was refused the entry: %d %+v", status, read.Error)
+	}
+	wantAccess(t, "another member", getAccess(t, getRow(t, read)), false)
+}

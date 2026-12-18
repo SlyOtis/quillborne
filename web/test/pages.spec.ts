@@ -11,7 +11,6 @@ const names = [
   'CharacterRacePage',
   'CampaignCreatePage',
   'SourcePage',
-  'UserPage',
   'PlayerPage'
 ] as const
 
@@ -111,11 +110,20 @@ describe('no page carries a magic pixel size', () => {
 
     it(`${name} builds every page variable out of an app token`, () => {
       const own = declared(page).filter((one) => one.property.startsWith('--'))
-      expect(own.length, `${name} declares no page variable`).toBeGreaterThan(0)
       const raw = own.filter((one) => !one.value.includes('var(') && !/^\d+%$/.test(one.value))
       expect(raw.map((one) => `${one.property}: ${one.value}`)).toEqual([])
     })
   }
+
+  it('reads the page variables the pages declare', () => {
+    const own = pages.flatMap(([, page]) => declared(page)).filter((one) => one.property.startsWith('--'))
+    expect(own.length).toBeGreaterThan(0)
+  })
+
+  it('lays the campaign page card grids on the one app card grid', () => {
+    expect(at('CampaignPage').source).toContain('class="dnd-cards"')
+    expect(at('CampaignPage').source).toContain('class="dnd-cards dnd-cards-tiles"')
+  })
 
   it('sizes the two pick steps off one style block', () => {
     expect(styles(at('CharacterClassPage'))).toBe(styles(at('CharacterRacePage')))
@@ -144,35 +152,26 @@ describe('no text character stands in for an icon', () => {
 
   it('draws the toast alarm as a skull and not a warning sign', () => {
     expect(component('src/components/ui/Toast.svelte').source).toMatch(
-      /<span class="dnd-toast-mark"><Ornament name="skull" size="sm" tone="ember" \/><\/span>/
+      /<span class="dnd-toast-mark"><Ornament name="skull" tone="ember" \/><\/span>/
     )
   })
 
   it('draws both empty portrait marks as an ornament and not a star', () => {
     expect(at('CharacterCreatePage').source).toMatch(
-      /<span class="dnd-empty-mark"><Ornament name="portrait" size="sm" tone="metal" \/><\/span>/
-    )
-    expect(at('UserPage').source).toMatch(
-      /<span class="dnd-empty-mark"><Ornament name="quatrefoil" size="sm" tone="metal" \/><\/span>/
+      /<span class="dnd-empty-mark"><Ornament name="portrait" tone="metal" \/><\/span>/
     )
   })
 
   it('draws the score drop as a glyph and not a multiplication sign', () => {
     const page = at('CharacterCreatePage').source
     expect(page).toContain('class="make-score-drop"')
-    expect(page).toMatch(/<Glyph name="close" size="sm" \/><\/button>/)
-  })
-
-  it('sets the user crest on a masked plate', () => {
-    expect(at('UserPage').source).toMatch(
-      /<span class="user-plate dnd-shield"><\/span>\s*<Ornament name="rosette" size="sm" tone="metal" \/>/
-    )
+    expect(page).toMatch(/<Glyph name="close" \/><\/button>/)
   })
 
   it('sets the settled pick in an arched niche', () => {
     for (const name of ['CharacterClassPage', 'CharacterRacePage'] as const) {
       expect(at(name).source, name).toMatch(
-        /<span class="pick-niche-plate dnd-arch"><\/span>\s*<Ornament name="lancet" size="md" tone="metal" \/>/
+        /<span class="pick-niche-plate dnd-arch"><\/span>\s*<Ornament name="lancet" tone="metal" \/>/
       )
     }
   })
@@ -276,7 +275,7 @@ describe('every page imports only what it draws with', () => {
     for (const [name, page] of pages) {
       expect(page.source, name).not.toContain('StoredImage')
     }
-    expect(at('UserPage').source).toContain('<Portrait')
+    expect(at('PlayerPage').source).toContain('<Portrait')
     expect(at('SourcePage').source).toContain('<Portrait')
     expect(at('CharacterCreatePage').source).toContain('<Portrait')
   })
@@ -299,6 +298,39 @@ describe('no derived value reorders the state it reads', () => {
       const code = readFileSync(path, 'utf8')
       const inPlace = [...code.matchAll(/\$derived\(\s*([A-Za-z_$][\w$.]*)\s*\.(sort|reverse)\(/g)].map((m) => `${m[1]}.${m[2]}`)
       expect(inPlace).toEqual([])
+    })
+  }
+})
+
+describe('the frame draws the one page loader', () => {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? sources(join(dir, entry.name)) : entry.name.endsWith('.svelte') ? [join(dir, entry.name)] : []
+    )
+
+  it('Shell takes loading and hands it to the frame, which draws the loader while it holds', () => {
+    expect(shell.source).toMatch(/loading\?: boolean/)
+    expect(frame.source).toMatch(/\{#if \$shell\.loading\}\s*<div class="dnd-shell-loader"><Loader \/><\/div>/)
+    expect(readFileSync('src/App.svelte', 'utf8')).toMatch(/<div class="loading-screen">\s*<Loader \/>/)
+  })
+
+  for (const path of sources('src/pages')) {
+    it(`${path} draws no loader of its own inside its content`, () => {
+      expect(readFileSync(path, 'utf8')).not.toMatch(/dnd-loading/)
+    })
+  }
+
+  for (const path of sources('src')) {
+    it(`${path} waits with the one Loader and no loading block of its own`, () => {
+      expect(readFileSync(path, 'utf8')).not.toMatch(/class="dnd-loading/)
+    })
+  }
+
+  for (const path of [...sources('src/pages'), 'src/components/campaign/ResourceShell.svelte', 'src/components/campaign/ResourceRoll.svelte']) {
+    const code = readFileSync(path, 'utf8')
+    if (!/<Shell\b/.test(code) || !/\bloading\b/.test(code.split('<Shell')[0])) continue
+    it(`${path} hands its loading to Shell`, () => {
+      expect(code).toMatch(/<Shell\b[^>]*\bloading\b/)
     })
   }
 })

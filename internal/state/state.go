@@ -53,11 +53,13 @@ var keyTables = map[string]string{
 	GroupMonster:      "monster",
 	GroupSpell:        "spell",
 	GroupCampaignMap:  "campaign_map",
+	GroupMapMark:      "campaign_map",
 	GroupEncounter:    "encounter",
 	GroupSong:         "song",
 	GroupChatEntry:    "chat_entry",
 	GroupStash:        "stash",
 	GroupResource:     "resource",
+	GroupHidden:       "resource",
 	GroupAsset:        "asset",
 	GroupObjectAsset:  "object_asset",
 	GroupTagObject:    "tag_object",
@@ -203,8 +205,7 @@ func getRouter() *echo.Echo {
 	if router != nil {
 		return router
 	}
-	e := echo.New()
-	e.Logger = slog.New(slog.DiscardHandler)
+	e := handler.GetEcho(echo.Config{Logger: slog.New(slog.DiscardHandler)})
 	handler.PutRoutes(e.Group("/api"), func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
 			actorID, err := uuid.Parse(ctx.Request().Header.Get(actorHeader))
@@ -436,10 +437,12 @@ func GetGroups() []nstate.Definition {
 		getMonsterGroup(),
 		getSpellGroup(),
 		getCampaignMapGroup(),
+		getMapMarkGroup(),
 		getEncounterGroup(),
 		getSongGroup(),
 		getChatEntryGroup(),
 		getResourceGroup(),
+		getHiddenGroup(),
 		getStashGroup(),
 		getAssetGroup(),
 		getObjectAssetGroup(),

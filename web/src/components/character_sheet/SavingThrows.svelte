@@ -1,15 +1,37 @@
 <script lang="ts">
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
-  import {getAppliedItems, getSaveNotes} from "$lib/rules/sheet";
+  import {getAppliedItems, getRollBreakdown, getSaveNotes} from "$lib/rules/sheet";
+  import Definition from "./Definition.svelte";
   import SavingThrow from './SavingThrow.svelte'
-  import Glyph from "$components/ui/Glyph.svelte";
-  import Section from "$components/ui/Section.svelte";
+  import Glyph, {ACTION_GLYPHS} from "$components/ui/Glyph.svelte";
   import {getContext} from "svelte";
   import type {Readable} from "svelte/store";
 
   const {inventory} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
+
+  let opened = $state<string | null>(null)
+  let showing = $state(false)
+
+  const shown = $derived.by(() => {
+    const state = $rules.resolved
+    const save = state?.saves.find((one) => one.id === opened)
+    if (!state || !save) return null
+    const breakdown = getRollBreakdown('save', save.id, getAppliedItems($inventory, state.system), state)
+    const attribute = state.system.attributes.find((one) => one.id === save.attribute)
+    return {
+      title: `${save.title} save`,
+      kind: `Saving throw, ${attribute?.title ?? save.attribute}`,
+      text: attribute?.description,
+      sum: breakdown ?? undefined
+    }
+  })
+
+  function openSave(id: string) {
+    opened = id
+    showing = true
+  }
 
   const notes = $derived($rules.system ? getSaveNotes(getAppliedItems($inventory, $rules.system), $rules.system) : [])
 
@@ -27,10 +49,12 @@
 </script>
 
 <div class="root dnd-frame">
-  <Section title="Saving throws">
+    <header class="head">
+        <h3 class="dnd-heading">Saving throws</h3>
+    </header>
     <div class="saves" style:--save-rows={Math.ceil(saves.length / 2)}>
         {#each saves as save (save.id)}
-            <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient}/>
+            <SavingThrow title={save.title} short={save.short} modifier={save.modifier} proficient={save.proficient} open={showing && opened === save.id} oninfo={() => openSave(save.id)}/>
         {/each}
     </div>
     {#if notes.length > 0}
@@ -38,26 +62,36 @@
             {#each notes as note, at (at)}
                 <li class="note">
                     {#if note.kind === 'advantage'}
-                        <Glyph name="arrowup" size="sm" />
+                        <Glyph name="arrowup" />
                         <span>{note.title} saves {note.note}</span>
                     {:else}
-                        <Glyph name="plus" size="sm" />
+                        <Glyph name={ACTION_GLYPHS.add} />
                         <span>{note.value < 0 ? note.value : `+${note.value}`} {note.title}</span>
                     {/if}
                 </li>
             {/each}
         </ul>
     {/if}
-  </Section>
 </div>
+
+{#if shown}
+  <Definition bind:open={showing} title={shown.title} kind={shown.kind} text={shown.text} sum={shown.sum} />
+{/if}
 
 <style>
     .root {
         container-type: inline-size;
         min-width: 0;
-        padding: var(--space-5);
+        padding: var(--space-3);
         border-radius: var(--radius-lg);
         background: var(--ground-raised);
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
     }
 
     .saves {
@@ -99,4 +133,6 @@
             grid-auto-flow: row;
         }
     }
+
+
 </style>

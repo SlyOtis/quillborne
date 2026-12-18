@@ -18,7 +18,7 @@ import longswordDocument from '../../../public/sources/items/longsword.json'
 import potion from '../../../public/sources/items/potion-of-healing.json'
 import shieldDocument from '../../../public/sources/items/shield.json'
 import { getResolvedCharacter } from './derive'
-import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getReplacedAttunement, getRestRecharges, getSaveNotes, getSheet, getSkillId, getSlotPins, getSpentInventory, getTierId, getWeaponAttacks, getWornSlots, isActionShown } from './sheet'
+import { getAmmunition, getAmmunitionType, getAppliedItems, getArmorClassBreakdown, getAttackActions, getAttackReach, getAttributeId, getAttunedInventory, getAttunement, getCarriedWeight, getChargesLeft, getCoinShares, getCoinValue, getCoinWeight, getContainers, getEncumbrance, getGlossaryEntry, getInventoryValue, getItemFilter, getItemSlot, getRecharging, getReplacedAttunement, getRestRecharges, getRollBreakdown, getSaveNotes, getSheet, getSkillId, getSlotPins, getSpentInventory, getTierId, getWeaponAttacks, getWornSlots, isActionShown } from './sheet'
 import type { RuleSystem, RuleSystemOverlay } from './spec.types'
 import { getMergedSystem } from './system'
 
@@ -153,6 +153,20 @@ describe('what a character wears', () => {
       { kind: 'advantage', title: 'Constitution', note: 'against poison' },
       { kind: 'bonus', title: 'Saving Throws', value: 1 }
     ])
+  })
+
+  it('writes how a save is made, the Cloak of Protection as its own line and the lines summing to the bonus', () => {
+    const cloaked = held(cloak, true, true)
+    const warded = resolve(cloaked)
+    const breakdown = getRollBreakdown('save', 'wis', getAppliedItems([cloaked], core), warded)
+    expect(breakdown?.total).toBe(warded.saves.find((save) => save.id === 'wis')?.value)
+    expect(breakdown?.lines.at(-1)).toEqual({ title: cloak.name, value: 1 })
+    expect(breakdown?.lines.reduce((all, line) => all + line.value, 0)).toBe(breakdown?.total)
+  })
+
+  it('notes a skill held at no tier as not proficient', () => {
+    const skill = bare.skills.find((one) => one.multiplier === 0)!
+    expect(getRollBreakdown('skill', skill.id, [], bare)?.lines[0].note).toBe('not proficient')
   })
 
   it('notes no save for an advantage that names none', () => {
@@ -320,7 +334,7 @@ describe('what a character wears and wields', () => {
       const shown = getArmorClassBreakdown(character.inventory, resolved)
       expect(shown.total).toBe(resolved.scope['derived.armorClass'])
       expect(shown.lines.reduce((all, line) => all + line.value, 0)).toBe(shown.total)
-      return shown
+      return { ...shown, lines: shown.lines.map(({ title, value }) => ({ title, value })), glyphs: shown.lines.map((line) => line.glyph) }
     }
 
     it('shows Brann at 20 as Chain Mail 16, Shield 2, Fighting Style: Defense 1 and Cloak of Protection 1, with no Dexterity', () => {
@@ -346,6 +360,11 @@ describe('what a character wears and wields', () => {
       const shown = breakdown(fighter(17, [scale]))
       expect(shown.lines).toEqual([{ title: 'Scale Mail', value: 14 }, { title: 'Dexterity, up to +2', value: 2 }])
       expect(shown.categories.map((one) => one.id)).toEqual(['medium'])
+    })
+
+    it('marks each line with the glyph of where it comes from: the category of the armor, Dexterity, the unarmored defence', () => {
+      expect(breakdown(fighter(17, [scale])).glyphs).toEqual(['armor', 'wind'])
+      expect(breakdown(fighter(17, [])).glyphs).toEqual(['character'])
     })
 
     it('shows a monk with Dexterity 16 and Wisdom 15 at 15 as one line of Unarmored Defence (Monk)', () => {
@@ -673,5 +692,19 @@ describe('trinkets', () => {
   it('fall under the quick filter that takes what no other does, and are worn in no slot', () => {
     expect(getItemFilter(charm, core)).toBe('misc')
     expect(getItemSlot(charm, core)).toBe('')
+  })
+})
+
+describe('the glossary of sheet terms', () => {
+  it('finds a term by its kind, title, alias or plural', () => {
+    expect(getGlossaryEntry(core, 'languages', 'Elvish')?.id).toBe('languageElvish')
+    expect(getGlossaryEntry(core, 'armor', 'Shield')?.id).toBe('armorShields')
+    expect(getGlossaryEntry(core, 'tools', "thieves' tools")?.id).toBe('toolThieves')
+  })
+
+  it('keeps a word apart by the row it is written in', () => {
+    expect(getGlossaryEntry(core, 'languages', 'Celestial')?.id).toBe('languageCelestial')
+    expect(getGlossaryEntry(core, 'creatureTypes', 'Celestial')?.id).toBe('creatureCelestial')
+    expect(getGlossaryEntry(core, 'weapons', 'Clubs')).toBeUndefined()
   })
 })

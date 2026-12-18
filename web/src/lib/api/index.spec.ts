@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeBlock, makeDocument } from '@nimling/marblocks/core'
-import type { Character, Profile } from './types'
+import type { Character, Profile, StreamEvent } from './types'
 import portraitSource from '../../components/ui/Portrait.svelte?raw'
 import storedImageSource from '../../components/ui/StoredImage.svelte?raw'
 import createPageSource from '../../pages/CharacterCreatePage.svelte?raw'
@@ -22,7 +22,8 @@ const wire = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string; body?: unknown }>,
   replies: new Map<string, unknown>(),
   refusals: new Map<string, number>(),
-  polls: [] as Array<{ path: string; kind: string; stopped: boolean }>
+  polls: [] as Array<{ path: string; kind: string; stopped: boolean }>,
+  heard: [] as StreamEvent[]
 }))
 
 vi.mock('./core', async (original) => {
@@ -40,22 +41,30 @@ vi.mock('./core', async (original) => {
     if (path in wire.answers) return Promise.resolve(wire.answers[path])
     return Promise.resolve(path.includes('?') ? [] : { id: 'a1', name: 'theme.mp3', mime_type: 'audio/mpeg', size_bytes: 3, etag: 'tag-a', uploaded_by: 'lars' })
   }
+  const call =
+    (method: string) =>
+    (template: string, init: { path?: Record<string, string>; query?: Record<string, unknown>; body?: unknown } = {}) => {
+      const search = new URLSearchParams()
+      for (const [key, value] of Object.entries(init.query ?? {})) {
+        if (value === undefined || value === null) continue
+        for (const one of [value].flat()) search.append(key, String(one))
+      }
+      const filled = template.replace(/\{(\w+)\}/g, (_, key: string) => init.path?.[key] ?? '').replace(/^\/api\//, '')
+      const url = search.size > 0 ? `${filled}?${search}` : filled
+      return answer(method, url, init.body).then(
+        (data) => ({ data, error: null }),
+        (error: InstanceType<typeof real.ApiError>) => ({ data: null, error: { status: error.status, message: error.message } })
+      )
+    }
   return {
     ...real,
     getSession: () => ({ user_id: 'lars', email: '' }),
     getSessionId: () => 'lars',
-    unwrap: (url: string, options: { method?: string; body?: unknown } = {}) => {
-      if (options.body instanceof FormData) return real.unwrap(url, options as Parameters<typeof real.unwrap>[1])
-      return answer(options.method ?? 'GET', url, options.body)
-    },
-    request: async (url: string, options: { method?: string } = {}) => {
-      await answer(options.method ?? 'GET', url)
-      return new Response(null)
-    },
-    getStream: (path: string, kind: string, load: () => Promise<unknown>, onChange: (value: unknown) => void) => {
+    getApi: () => ({ get: call('GET'), post: call('POST'), put: call('PUT'), delete: call('DELETE') }),
+    getStream: (path: string, kind: string, load: (heard: StreamEvent[]) => Promise<unknown>, onChange: (value: unknown) => void) => {
       const poll = { path: `/${path}`, kind, stopped: false }
       wire.polls.push(poll)
-      load().then((value) => !poll.stopped && onChange(value))
+      load(wire.heard).then((value) => !poll.stopped && onChange(value))
       return () => (poll.stopped = true)
     }
   }
@@ -78,12 +87,17 @@ import {
   deleteCampaignPlayer,
   deleteProfileFriend,
   getCampaignChatStream,
+  getCampaignPresenceStream,
   getCampaignId,
+  getReachedCampaignId,
+  isCampaignPage,
   getCharacter,
   getCharacterMetadata,
   getCharacters,
+  getMonster,
   getProfile,
   getResources,
+  getSpell,
   postCampaignCharacter,
   postCampaignChat,
   postCampaignPlayer,
@@ -420,9 +434,29 @@ beforeEach(() => {
   wire.replies.clear()
   wire.refusals.clear()
   wire.polls.length = 0
+  wire.heard = []
   wire.reads = []
   wire.deletes = []
   wire.posts = []
+})
+
+describe('who is online at the table', () => {
+  it('folds the presence events heard since the stream opened into the members online', async () => {
+    const seen: unknown[] = []
+    wire.heard = [
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'testy' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'pip' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'create', id: 'brann' },
+      { topic: 'campaign:camp-1', kind: 'presence', op: 'delete', id: 'pip' }
+    ]
+
+    getCampaignPresenceStream('camp-1', (userIds) => seen.push(userIds))
+    await settle()
+
+    expect(seen).toEqual([['brann', 'testy']])
+    expect(wire.polls[0]).toMatchObject({ path: '/campaign:camp-1', kind: 'presence' })
+    expect(wire.calls).toEqual([])
+  })
 })
 
 describe('the campaign chat the table reads', () => {
@@ -435,7 +469,7 @@ describe('the campaign chat the table reads', () => {
 
     expect(wire.calls).toEqual([{ method: 'GET', path: '/campaign/camp-1/chat', body: undefined }])
     expect(seen).toEqual([[{ id: 'one' }]])
-    expect(wire.polls[0]).toMatchObject({ path: '/campaign/camp-1/stream', kind: 'chat' })
+    expect(wire.polls[0]).toMatchObject({ path: '/campaign:camp-1', kind: 'chat' })
   })
 
   it('stops reading once stopped', () => {
@@ -575,6 +609,22 @@ describe('the profile', () => {
     expect(wire.calls.map((call) => call.path)).toEqual(['/profile', '/profile/dis'])
   })
 
+  it('asks what the reader may do with one profile only when told to', async () => {
+    await getProfile('dis', { access: true })
+    await getProfile('dis')
+
+    expect(wire.calls.map((call) => call.path)).toEqual(['/profile/dis?with=access', '/profile/dis'])
+  })
+
+  it('asks what the reader may do with one monster or spell only when told to', async () => {
+    await getMonster('imp', true)
+    await getMonster('imp')
+    await getSpell('bolt', true)
+    await getSpell('bolt')
+
+    expect(wire.calls.map((call) => call.path)).toEqual(['/monster/imp?with=access', '/monster/imp', '/spell/bolt?with=access', '/spell/bolt'])
+  })
+
   it('adds and drops a friend', async () => {
     await postProfileFriend('dis@example.test')
     await deleteProfileFriend('dis')
@@ -603,5 +653,36 @@ describe('the campaign a row belongs to', () => {
     expect(getCampaignId({ owner_id: 'camp' }, null)).toBeNull()
     expect(getCampaignId({ owner_id: 'own' }, profile)).toBeNull()
     expect(getCampaignId({}, profile)).toBeNull()
+  })
+})
+
+describe('the campaign a reader reaches a shared page through', () => {
+  const page = { owner_id: 'home', share_campaigns: ['guest', 'other'] }
+
+  it('is the page own campaign for a member of it, even when also seated where it is shared', () => {
+    expect(getReachedCampaignId(page, [{ id: 'guest' }, { id: 'home' }])).toBe('home')
+  })
+
+  it('is the campaign it is shared into for a member of that campaign only', () => {
+    expect(getReachedCampaignId(page, [{ id: 'other' }])).toBe('other')
+  })
+
+  it('is none for a reader seated at neither, so the page opens outside any campaign', () => {
+    expect(getReachedCampaignId(page, [{ id: 'elsewhere' }])).toBeNull()
+    expect(getReachedCampaignId({ owner_id: 'home' }, [])).toBeNull()
+  })
+})
+
+describe('whether the campaign in a path holds a page', () => {
+  const page = { owner_id: 'home', share_campaigns: ['guest'] }
+
+  it('holds it when it owns it or the page is shared into it', () => {
+    expect(isCampaignPage(page, 'home')).toBe(true)
+    expect(isCampaignPage(page, 'guest')).toBe(true)
+  })
+
+  it('does not hold it otherwise', () => {
+    expect(isCampaignPage(page, 'elsewhere')).toBe(false)
+    expect(isCampaignPage({ owner_id: 'home' }, 'guest')).toBe(false)
   })
 })

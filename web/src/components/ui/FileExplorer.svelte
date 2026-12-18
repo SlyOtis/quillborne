@@ -59,6 +59,7 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte'
+  import { getDateText } from '$lib/dates'
   import AssetTooltip from './AssetTooltip.svelte'
   import FileBanner from './FileBanner.svelte'
   import FilePreview from './FilePreview.svelte'
@@ -527,14 +528,14 @@
       <FileBanner name={preview.name} type={preview.type ?? preview.mimeType} size={preview.size}>
         {#if before || after}
           <IconBtn title="Previous file" disabled={!before} onclick={() => before && onpreview?.(before)}>
-            <Glyph name="arrowleft" size="sm" />
+            <Glyph name="arrowleft" />
           </IconBtn>
           <IconBtn title="Next file" disabled={!after} onclick={() => after && onpreview?.(after)}>
-            <Glyph name="arrowright" size="sm" />
+            <Glyph name="arrowright" />
           </IconBtn>
         {/if}
         <IconBtn title="Close preview" onclick={() => onpreview?.(null)}>
-          <Glyph name="close" size="sm" />
+          <Glyph name="close" />
         </IconBtn>
       </FileBanner>
       <div class="dnd-fileexplorer-preview-body">
@@ -555,7 +556,7 @@
       <div class="dnd-fileexplorer-grid" class:dnd-fileexplorer-grid-add={showAdd && groups} role="list">
         {#if showAdd}
           <button type="button" class="dnd-fileexplorer-add" onclick={onadd}>
-            <span class="dnd-fileexplorer-add-area"><Glyph name={addGlyph} size="lg" /></span>
+            <span class="dnd-fileexplorer-add-area"><Glyph name={addGlyph} /></span>
             <span class="dnd-fileexplorer-add-label">{addLabel}</span>
           </button>
         {/if}
@@ -589,7 +590,7 @@
         type={typeOf(tip.item)}
         format={tip.item.mimeType}
         size={tip.item.size}
-        updated={tip.item.updatedAt ? tip.item.updatedAt.slice(0, 10) : undefined}
+        updated={tip.item.updatedAt ? getDateText(tip.item.updatedAt) : undefined}
         tags={tip.item.tags}
       />
     </div>
@@ -601,9 +602,9 @@
         <div class="dnd-fileexplorer-menu-panel">
           {#each menu.options as option (option.title)}
             <button type="button" class="dnd-fileexplorer-menu-row" class:dnd-fileexplorer-menu-row-bane={option.bane} role="menuitem" onclick={() => run(option)}>
-              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true">{#if option.glyph}<Glyph name={option.glyph} size="sm" />{/if}</span>
+              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true">{#if option.glyph}<Glyph name={option.glyph} />{/if}</span>
               <span class="dnd-fileexplorer-menu-title">{option.title}</span>
-              {#if option.submenu}<span class="dnd-fileexplorer-menu-trail"><Glyph name="chevronright" size="sm" /></span>{/if}
+              {#if option.submenu}<span class="dnd-fileexplorer-menu-trail"><Glyph name="chevronright" /></span>{/if}
             </button>
           {/each}
         </div>
@@ -611,7 +612,7 @@
           <input class="dnd-search dnd-fileexplorer-menu-input" type="text" placeholder={moveSearchPlaceholder} aria-label={moveSearchPlaceholder} bind:value={hunt} />
           {#each sought as target (target.id)}
             <button type="button" class="dnd-fileexplorer-menu-row" role="menuitem" onclick={() => moveTo(target)}>
-              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true"><Glyph name="folder" size="sm" /></span>
+              <span class="dnd-fileexplorer-menu-glyph" aria-hidden="true"><Glyph name="folder" /></span>
               <span class="dnd-fileexplorer-menu-text">
                 <span class="dnd-fileexplorer-menu-title">{target.label}</span>
                 {#if target.path}<span class="dnd-fileexplorer-menu-note">{target.path}</span>{/if}
@@ -628,7 +629,7 @@
 
 <style>
   .dnd-fileexplorer {
-    --fileexplorer-cell: 10em;
+    --fileexplorer-cell: 9em;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -664,7 +665,7 @@
 
   .dnd-fileexplorer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--fileexplorer-cell), 1fr));
+    grid-template-columns: repeat(auto-fill, var(--fileexplorer-cell));
     gap: 0.6667em;
   }
 
@@ -718,7 +719,7 @@
   .dnd-fileexplorer-skeleton-area {
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
   }
 
   .dnd-fileexplorer-skeleton-label {
@@ -745,16 +746,11 @@
     min-width: 0;
     padding: 1em 0.6667em;
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    transition: background var(--speed) var(--ease);
-  }
-
-  .dnd-fileexplorer-add:hover {
-    background: var(--ground-veil);
   }
 
   .dnd-fileexplorer-add-area {
@@ -763,11 +759,10 @@
     justify-content: center;
     width: calc(var(--fileexplorer-cell) * 8 / 15);
     aspect-ratio: 1;
-    border: none;
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
+    border: calc(var(--border-hair) * 2) dashed color-mix(in srgb, var(--ink) 20%, transparent);
+    border-radius: var(--radius-sm);
     color: var(--ink-faint);
-    transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
+    transition: border-color var(--speed) var(--ease), color var(--speed) var(--ease);
   }
 
   .dnd-fileexplorer-add-area :global(svg) {
@@ -776,8 +771,8 @@
   }
 
   .dnd-fileexplorer-add:hover .dnd-fileexplorer-add-area {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
+    border-color: var(--metal);
+    color: var(--metal);
   }
 
   .dnd-fileexplorer-add-label {
@@ -785,8 +780,8 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 500;
     line-height: 1.3;
     text-align: center;
     color: var(--ink-dim);
@@ -816,9 +811,9 @@
     z-index: 30;
     width: calc(var(--space-8) * 4);
     overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--ground-lift);
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--radius-sm);
+    background: var(--ground-deep);
+    box-shadow: var(--shadow-float);
     font-size: var(--text-md);
     outline: none;
     user-select: text;

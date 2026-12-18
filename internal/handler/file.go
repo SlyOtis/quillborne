@@ -134,7 +134,12 @@ func GetAssets(ctx *echo.Context) error {
 		q = q.Where("asset.reserved = ?", reserved)
 	}
 	if excluded := params.GetSlice("exclude_object_types"); len(excluded) > 0 {
-		q = q.Where("NOT EXISTS (SELECT 1 FROM object_asset oa WHERE oa.asset_id = asset.id AND oa.object_type IN (?) AND oa.sa_deleted_at IS NULL)", bun.In(excluded))
+		types := make([]string, 0, len(excluded))
+		for _, objectType := range excluded {
+			table, _ := GetObjectTable(objectType)
+			types = append(types, getObjectTypes(table)...)
+		}
+		q = q.Where("NOT EXISTS (SELECT 1 FROM object_asset oa WHERE oa.asset_id = asset.id AND oa.object_type IN (?) AND oa.sa_deleted_at IS NULL)", bun.In(types))
 	}
 	if value := params.Get("tag"); value != "" {
 		q = q.Where("EXISTS (SELECT 1 FROM tag_object tao JOIN tag t ON t.id = tao.tag_id AND t.sa_deleted_at IS NULL WHERE tao.object_type = ? AND tao.object_id = asset.id AND tao.sa_deleted_at IS NULL AND lower(t.name) = lower(?))", db.OBJECT_TYPE_ASSET, value)
@@ -196,15 +201,16 @@ func GetAsset(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	var asset db.Asset
-	if err := db.Instance().NewSelect().Model(&asset).ColumnExpr("asset.*").ColumnExpr(assetBannerProperties).Where("asset.id = ?", id).Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&asset).ColumnExpr("asset.*").ColumnExpr(assetBannerProperties).Where("asset.id = ?", id)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetAsset: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		asset.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, asset, 1)
 }
@@ -959,15 +965,16 @@ func GetFile(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	file := db.Asset{ID: id}
-	if err := db.Instance().NewSelect().Model(&file).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&file).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_ASSET, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetFile: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		file.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, file, 1)
 }
@@ -986,7 +993,7 @@ func GetObjectAssets(ctx *echo.Context) error {
 	if objectType == "" || err != nil {
 		return respond.Error(ctx, http.StatusBadRequest, "object_type and object_id required")
 	}
-	table, known := getObjectTable(objectType)
+	table, known := GetObjectTable(objectType)
 	if !known {
 		return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 	}
@@ -1005,7 +1012,7 @@ func GetObjectAssets(ctx *echo.Context) error {
 	if err := db.Instance().NewSelect().
 		Model(&items).
 		Relation("Asset").
-		Where("object_asset.object_type = ?", objectType).
+		Where("object_asset.object_type IN (?)", bun.In(getObjectTypes(table))).
 		Where("object_asset.object_id = ?", objectID).
 		Where("EXISTS (SELECT 1 FROM asset a WHERE a.id = object_asset.asset_id AND a.sa_deleted_at IS NULL)").
 		Scan(rctx); err != nil {
@@ -1036,7 +1043,7 @@ func PostObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	table, known := getObjectTable(*body.ObjectType)
+	table, known := GetObjectTable(*body.ObjectType)
 	if !known {
 		return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 	}
@@ -1050,7 +1057,15 @@ func PostObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	w, err := postWriter(rctx, actorID, nil)
+	var ownerID uuid.UUID
+	if err := db.Instance().NewRaw("SELECT sa_owner_id FROM ? WHERE id = ?", bun.Ident(table), *body.ObjectID).Scan(rctx, &ownerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostObjectAsset: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	w, err := postWriter(rctx, actorID, &ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
 			ctx.Logger().Error(err.Error())
@@ -1064,7 +1079,7 @@ func PostObjectAsset(ctx *echo.Context) error {
 	}
 	item := db.ObjectAsset{
 		AssetID:    assetID,
-		ObjectType: *body.ObjectType,
+		ObjectType: table,
 		ObjectID:   *body.ObjectID,
 		Properties: body.Properties,
 		OwnerID:    w.OwnerID,
@@ -1115,7 +1130,7 @@ func PutObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	table, known := getObjectTable(*body.ObjectType)
+	table, known := GetObjectTable(*body.ObjectType)
 	if !known {
 		return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 	}
@@ -1129,7 +1144,15 @@ func PutObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	w, err := postWriter(rctx, actorID, nil)
+	var ownerID uuid.UUID
+	if err := db.Instance().NewRaw("SELECT sa_owner_id FROM ? WHERE id = ?", bun.Ident(table), *body.ObjectID).Scan(rctx, &ownerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutObjectAsset: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	w, err := postWriter(rctx, actorID, &ownerID)
 	if err != nil {
 		if errors.Is(err, errNoOwner) {
 			ctx.Logger().Error(err.Error())
@@ -1143,7 +1166,7 @@ func PutObjectAsset(ctx *echo.Context) error {
 	}
 	item := db.ObjectAsset{
 		AssetID:    assetID,
-		ObjectType: *body.ObjectType,
+		ObjectType: table,
 		ObjectID:   *body.ObjectID,
 		Properties: body.Properties,
 		OwnerID:    w.OwnerID,
@@ -1160,9 +1183,10 @@ func PutObjectAsset(ctx *echo.Context) error {
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		res, err := tx.NewUpdate().
 			Model(&item).
+			Set("object_type = ?", item.ObjectType).
 			Set("properties = ?", item.Properties).
 			Set("sa_updated_at = NOW()").
-			Where("object_type = ?", item.ObjectType).
+			Where("object_type IN (?)", bun.In(getObjectTypes(table))).
 			Where("object_id = ?", item.ObjectID).
 			Where("asset_id = ?", item.AssetID).
 			Returning("*").
@@ -1218,7 +1242,7 @@ func DeleteObjectAsset(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteObjectAsset: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	table, known := getObjectTable(item.ObjectType)
+	table, known := GetObjectTable(item.ObjectType)
 	if !known {
 		return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 	}
@@ -1349,15 +1373,16 @@ func GetTag(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	tag := db.Tag{ID: id}
-	if err := db.Instance().NewSelect().Model(&tag).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&tag).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_TAG, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetTag: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		tag.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, tag, 1)
 }
@@ -1769,11 +1794,21 @@ func getAncestors(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	return ancestors, err
 }
 
-func getObjectTable(objectType string) (string, bool) {
+func GetObjectTable(objectType string) (string, bool) {
 	if table, known := claimObjectTypes[objectType]; known {
 		return table, true
 	}
 	return objectType, strings.HasPrefix(objectType, "public.")
+}
+
+func getObjectTypes(table string) []string {
+	types := []string{table}
+	for short, canonical := range claimObjectTypes {
+		if canonical == table {
+			types = append(types, short)
+		}
+	}
+	return types
 }
 
 func getTagObjectType(objectType string) (string, error) {

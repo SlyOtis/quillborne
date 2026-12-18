@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { getCampaignsQuery } from '$lib/api'
   import type { Song } from '$lib/api/types'
   import Fold from '$components/ui/Fold.svelte'
   import FrameBtn from '$components/ui/FrameBtn.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import { userCampaigns } from '$lib/stores/campaign.store'
+  import Menu from '$components/ui/Menu.svelte'
   import {
     cycleRepeat,
     dequeueSong,
@@ -26,6 +27,8 @@
     track
   } from '$lib/music'
 
+  const campaignList = getCampaignsQuery()
+
   const { campaignId, search = '', onimport }: {
     /** The selected campaign, whose songs are the first group; empty when none is selected. */
     campaignId: string
@@ -40,7 +43,7 @@
   let shut = $state<string[]>([])
 
   const term = $derived(search.trim().toLowerCase())
-  const table = $derived($userCampaigns.find((one) => one.id === campaignId) ?? null)
+  const table = $derived(campaignList.data.value.find((one) => one.id === campaignId) ?? null)
   const groups = $derived([
     ...(campaignId
       ? [
@@ -84,15 +87,12 @@
               <span class="dnd-playlist-name">{song.title}</span>
               <span class="dnd-playlist-time">{getClock(song.duration)}</span>
               <span class="dnd-playlist-acts">
-                <IconBtn title="Move up" disabled={index === 0} onclick={() => moveSong(index, -1)}>
-                  <Glyph name="unfold" size="sm" />
-                </IconBtn>
-                <IconBtn title="Move down" disabled={index === $queue.length - 1} onclick={() => moveSong(index, 1)}>
-                  <Glyph name="fold" size="sm" />
-                </IconBtn>
-                <IconBtn title="Remove from the queue" tone="ink" onclick={() => dequeueSong(index)}>
-                  <Glyph name="close" size="sm" />
-                </IconBtn>
+                <Menu
+                  label="Actions for {song.title}"
+                  glyph="morevert"
+                  groups={[{ title: song.title, items: [...(index === 0 ? [] : [{ value: 'up', label: 'Move up' }]), ...(index === $queue.length - 1 ? [] : [{ value: 'down', label: 'Move down' }]), { value: 'remove', label: 'Remove from the queue' }] }]}
+                  onpick={(value) => (value === 'up' ? moveSong(index, -1) : value === 'down' ? moveSong(index, 1) : dequeueSong(index))}
+                />
               </span>
             </li>
           {/each}
@@ -127,7 +127,7 @@
             </p>
             <span class="dnd-playlist-acts">
               <IconBtn title={group.add} onclick={() => onimport?.(group.id, [])}>
-                <Glyph name="upload" size="sm" />
+                <Glyph name="upload" />
               </IconBtn>
             </span>
           </div>
@@ -142,15 +142,13 @@
                       active={$track?.id === song.id}
                       onclick={() => press(song)}
                     >
-                      <Glyph name={$track?.id === song.id && $playing ? 'pause' : 'play'} size="sm" />
+                      <Glyph name={$track?.id === song.id && $playing ? 'pause' : 'play'} />
                     </IconBtn>
                   </span>
                   <span class="dnd-playlist-name">{song.title}</span>
                   <span class="dnd-playlist-time">{getClock(song.duration)}</span>
                   <span class="dnd-playlist-acts">
-                    <IconBtn title="Add to the queue" onclick={() => enqueueSong(song)}>
-                      <Glyph name="add" size="sm" />
-                    </IconBtn>
+                    <Menu label="Actions for {song.title}" glyph="morevert" groups={[{ title: song.title, items: [{ value: 'queue', label: 'Add to the queue' }] }]} onpick={() => enqueueSong(song)} />
                   </span>
                 </li>
               {/each}
@@ -180,28 +178,30 @@
       <span class="dnd-playlist-time">{getClock($progress.at)}</span>
       <span class="dnd-playlist-acts dnd-playlist-player-acts">
         <IconBtn title={$shuffle ? 'Shuffle on' : 'Shuffle off'} active={$shuffle} onclick={toggleShuffle}>
-          <Glyph name="shuffle" size="sm" />
+          <Glyph name="shuffle" />
         </IconBtn>
-        <FrameBtn title="Previous" size="sm" disabled={!$track} onclick={() => void playPrev()}>
-          <Glyph name="prev" size="md" />
+        <FrameBtn title="Previous" disabled={!$track} onclick={() => void playPrev()}>
+          <Glyph name="prev" />
         </FrameBtn>
-        <FrameBtn
-          title={$playing ? 'Pause' : 'Play'}
-          tone="ember"
-          disabled={!$track && $queue.length === 0}
-          onclick={toggleSong}
-        >
-          <Glyph name={$playing ? 'pause' : 'play'} size="md" />
-        </FrameBtn>
-        <FrameBtn title="Next" size="sm" disabled={$queue.length === 0 && $repeat !== 'all'} onclick={() => void playNext()}>
-          <Glyph name="next" size="md" />
+        <span class="dnd-playlist-play">
+          <FrameBtn
+            title={$playing ? 'Pause' : 'Play'}
+            tone="ember"
+            disabled={!$track && $queue.length === 0}
+            onclick={toggleSong}
+          >
+            <Glyph name={$playing ? 'pause' : 'play'} />
+          </FrameBtn>
+        </span>
+        <FrameBtn title="Next" disabled={$queue.length === 0 && $repeat !== 'all'} onclick={() => void playNext()}>
+          <Glyph name="next" />
         </FrameBtn>
         <IconBtn
           title={$repeat === 'one' ? 'Repeat one' : $repeat === 'all' ? 'Repeat all' : 'Repeat off'}
           active={$repeat !== 'off'}
           onclick={cycleRepeat}
         >
-          <Glyph name={$repeat === 'one' ? 'repeatone' : 'repeat'} size="sm" />
+          <Glyph name={$repeat === 'one' ? 'repeatone' : 'repeat'} />
         </IconBtn>
       </span>
       <span class="dnd-playlist-time">{getClock($progress.length)}</span>
@@ -366,5 +366,10 @@
     height: auto;
     gap: 0;
     min-width: 0;
+  }
+
+  .dnd-playlist-play {
+    display: flex;
+    font-size: calc(1em * 4 / 3);
   }
 </style>

@@ -62,7 +62,7 @@
 
   .dnd-html-view-source:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-html-view-drawn {

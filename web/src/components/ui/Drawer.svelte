@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import BaseDialog from '$components/BaseDialog.svelte'
+  import { detailView } from '$lib/dialogs/theme'
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
   import Sidebar from './Sidebar.svelte'
@@ -7,29 +9,37 @@
   let {
     open = $bindable(false),
     title = '',
+    description = '',
+    head,
+    actions,
     children
   }: {
-    /** Whether the drawer is showing; a press outside it or Escape closes it, and the press still reaches the page. */
+    /** Whether the detail is showing; a press outside it or Escape closes it, and the press still reaches the page. */
     open?: boolean
-    /** The name written at the head of the drawer. */
+    /** The name written at the head of the detail, and its name for a reader when a head is drawn in its place. */
     title?: string
-    /** What the drawer shows. */
+    description?: string
+    /** Drawn in place of the title, such as an item's tile, name and actions, in the panel and the dialog alike. */
+    head?: Snippet
+    /** Buttons beside the title, before the close, in the panel and the dialog alike. */
+    actions?: Snippet
+    /** What the detail shows, the same in the panel and the dialog. */
     children?: Snippet
   } = $props()
 
   let panel = $state<HTMLDivElement>()
-  let shown = $state(false)
+  const dialog = $derived($detailView === 'dialog')
 
   function close() {
     open = false
   }
 
   function shut(event: PointerEvent) {
-    if (open && !(event.target instanceof Element && event.target.closest('[popover]'))) close()
+    if (open && !dialog && !(event.target instanceof Element && event.target.closest('[popover]'))) close()
   }
 
   function press(event: KeyboardEvent) {
-    if (open && event.key === 'Escape') {
+    if (open && !dialog && event.key === 'Escape') {
       event.preventDefault()
       close()
     }
@@ -40,29 +50,37 @@
   }
 
   $effect(() => {
-    if (!open) {
-      shown = false
-      return
-    }
-    const frame = requestAnimationFrame(() => (shown = true))
-    return () => cancelAnimationFrame(frame)
-  })
-
-  $effect(() => {
-    if (open && panel && !panel.contains(document.activeElement)) panel.focus()
+    if (open && !dialog && panel && !panel.contains(document.activeElement)) panel.focus()
   })
 </script>
 
 <svelte:window onkeydown={press} onpointerdown={shut} />
 
-{#if open}
-  <div bind:this={panel} class="dnd-drawer" role="dialog" aria-label={title || undefined} tabindex="-1" popover="manual" {@attach raise}>
-    <Sidebar side="end" open={shown} run="var(--size-chat-max)">
+{#snippet titled()}
+  <span class="dnd-drawer-titled">
+    <h2 class="dnd-drawer-title">{title}</h2>
+    {@render actions?.()}
+  </span>
+{/snippet}
+
+{#if dialog}
+  <BaseDialog bind:isOpen={open} {title} {description} head={head ?? (actions ? titled : undefined)} width="min(var(--size-chat-max), 94vw)">
+    {@render children?.()}
+  </BaseDialog>
+{:else}
+  <div bind:this={panel} class="dnd-drawer" class:dnd-drawer-open={open} role="dialog" aria-label={title || undefined} tabindex="-1" popover="manual" {@attach raise}>
+    <Sidebar side="end" {open} float run="var(--size-chat-max)">
       <div class="dnd-drawer-hold">
         <header class="dnd-drawer-head">
-          {#if title}<h2 class="dnd-drawer-title">{title}</h2>{/if}
+          {#if head}
+            {@render head()}
+          {:else if actions}
+            {@render titled()}
+          {:else if title}
+            <h2 class="dnd-drawer-title">{title}</h2>
+          {/if}
           <IconBtn title="Close {title || 'the drawer'}" tone="bane" onclick={close}>
-            <Glyph name="close" size="sm" />
+            <Glyph name="close" />
           </IconBtn>
         </header>
         <div class="dnd-drawer-body dnd-scroll">
@@ -89,8 +107,12 @@
     border: none;
     background: transparent;
     overflow: hidden;
-    box-shadow: var(--shadow-lg);
     outline: none;
+    pointer-events: none;
+  }
+
+  .dnd-drawer-open {
+    pointer-events: auto;
   }
 
   .dnd-drawer-hold {
@@ -107,6 +129,18 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  .dnd-drawer-titled {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .dnd-drawer-titled .dnd-drawer-title {
+    flex: 1;
   }
 
   .dnd-drawer-title {

@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { takeGuardRow } from "$lib/guard";
+  import { holds } from '$lib/access'
+  import type { AccessClaim } from '$lib/api/generated_auth'
   import * as api from '$lib/api'
-  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesStream, getCharacter, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
+  import { getAssets, getCampaign, getCampaignId, getCampaignVehiclesQueryStream, getCharacter, getVehiclesQuery, postCharacterCopy, postFile, putCharacterLayout, putCharacterPlayed, putProfilePreferences, putProfileRecentCharacters } from '$lib/api'
   import type { Character, UserPreferences } from '$lib/api/types'
   import { getTheme, setTheme, sheetLayout, SHEET_LAYOUTS } from "$lib/dialogs/theme";
   import PlainBox from "$character-sheet/PlainBox.svelte";
@@ -19,43 +22,47 @@
   import InventoryTab from "$character-sheet/main_tabs/InventoryTab.svelte";
   import FeaturesTab from "$character-sheet/main_tabs/FeaturesTab.svelte";
   import BackgroundTab from "$character-sheet/main_tabs/BackgroundTab.svelte";
-  import Bestiary from "$character-sheet/Bestiary.svelte";
   import ActionsTab from "$character-sheet/main_tabs/ActionsTab.svelte";
   import SpellsTab from "$character-sheet/main_tabs/SpellsTab.svelte";
+  import AdditionalSlots from "$character-sheet/main_tabs/AdditionalSlots.svelte";
   import Background from "$components/Background.svelte";
-  import { characterWriteError, getCharacterStore, getHeld, postLongRest, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
+  import { characterWriteError, getCharacterStore, getFeatLeft, getHeld, postLongRest, putFeatureSpent, putSheetReset, putLoadedCharacter, rollView, setCharacterReadOnly } from "$lib/engine";
   import Held from "$character-sheet/Held.svelte";
+  import Carried from "$character-sheet/Carried.svelte";
   import { getRulesStore } from "$lib/rules/store";
   import { getArmorClassBreakdown } from "$lib/rules/sheet";
   import { setContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import Overlay from "$components/Overlay.svelte";
-  import { sidebarStore } from "$lib/navigation";
-  import { uiStore, anyDialogOpen, chatOpen, menuView, soundBoard, postNotice, sheetViews } from "$lib/stores/ui.store";
+  import { putQuery, query, sidebarStore } from "$lib/navigation";
+  import { uiStore, anyDialogOpen, menuView, soundBoard, postNotice } from "$lib/stores/ui.store";
   import { navigate, resolvedRoute } from "sly-svelte-location-router";
   import Shell from "$components/ui/Shell.svelte";
   import VehiclesPage from "./VehiclesPage.svelte";
   import VehiclePage from "./VehiclePage.svelte";
   import Portrait, { PORTRAIT_FRAMES } from "$components/ui/Portrait.svelte";
   import Stat from "$components/ui/Stat.svelte";
+  import Definition from "$components/character_sheet/Definition.svelte";
+  import Glyph, { type GlyphName } from "$components/ui/Glyph.svelte";
   import Drawer from "$components/ui/Drawer.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Section from "$components/ui/Section.svelte";
+  import Switch from "$components/ui/Switch.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Field from "$components/ui/Field.svelte";
   import Button from "$components/ui/Button.svelte";
-  import Chip from "$components/ui/Chip.svelte";
+  import Pool from "$components/ui/Pool.svelte";
   import ToggleGroup from "$components/ui/ToggleGroup.svelte";
   import Meter from "$components/ui/Meter.svelte";
   import PageTab, { type PageTabItem } from "$components/ui/PageTab.svelte";
-  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
-  import Fold from "$components/ui/Fold.svelte";
   import PillTabs from "$components/ui/PillTabs.svelte";
+  import DynamicGrid from "$components/ui/DynamicGrid.svelte";
   import type { DynamicGridItem, DynamicGridMode, DynamicGridPlacement } from "$lib/dynamic-grid";
   import BaseDialog from "$components/BaseDialog.svelte";
   import MediaDialog from "$components/MediaDialog.svelte";
+  import GalleryDialog from "$components/GalleryDialog.svelte";
   import type { MarMediaAsset } from "@nimling/marblocks/core";
   import { postUIAction } from "$lib/chat";
-  import { user, userProfile } from "$lib/stores/auth.store";
+  import { userProfile } from "$lib/stores/auth.store";
   import { currentCharacterId, getRecentCharacters } from "$lib/stores/character.store";
 
   const characterId = untrack(() => $resolvedRoute.path.split('/')[3]) || "local";
@@ -86,30 +93,28 @@
     return () => (gone = true);
   });
 
-  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'bestiary', label: 'Bestiary', glyph: 'bestiary' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
+  const VIEWS = [{ id: 'sheet', label: 'Character', glyph: 'character' }, { id: 'dock', label: 'Dock', glyph: 'anchor' }] as const;
   const sheetPath = `/main/character/${characterId}`;
   const dockPath = `${sheetPath}/dock`;
   const tail = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(3));
-  const view = $derived(tail[0] === 'dock' || tail[0] === 'bestiary' ? tail[0] : 'sheet');
+  const view = $derived(tail[0] === 'dock' ? tail[0] : 'sheet');
   const vessel = $derived(tail[1] ?? '');
-  const views = $derived(VIEWS.filter((one) => one.id === 'sheet' || (one.id === 'bestiary' ? Boolean(campaign) : Boolean(fleet))));
-
-  $effect(() => {
-    sheetViews.set({ characterId, views: views.length > 1 ? [...views] : [] });
-  });
-
   function openView(next: string) {
     if (next !== view || vessel) navigate(next === 'sheet' ? sheetPath : `${sheetPath}/${next}`);
   }
 
+  const fleetRead = getVehiclesQuery(() => campaign?.id ?? null);
+
   $effect(() => {
-    if (!campaign) return;
-    return getCampaignVehiclesStream(campaign.id, (vehicles) => (fleet = vehicles.length));
+    if (campaign && fleetRead.status.value === 'success') fleet = fleetRead.data.value.length;
+  });
+
+  $effect(() => {
+    if (campaign) return getCampaignVehiclesQueryStream(campaign.id);
   });
 
   $effect(() => {
     if (view === 'dock' && fleet === 0) openView('sheet');
-    if (view === 'bestiary' && fleet === 0 && !campaign) openView('sheet');
   });
   const {unsubscribe, ...chStore} = getCharacterStore(characterId)
   const unsubscribeSidebar = sidebarStore.subscribe(() => {});
@@ -126,7 +131,7 @@
     setDialogState: uiStore.setDialogState
   });
 
-  const {info, inventory} = chStore;
+  const {info, inventory, feats, special} = chStore;
 
   let loaded = $state(false);
   let missing = $state("");
@@ -140,17 +145,35 @@
     { id: 'story', label: 'Story', glyph: 'scroll' }
   ];
   const carved = $derived($sheetLayout === 'sheet');
-  const paged = $derived(loaded && view === 'sheet' && !missing);
-  let leaf = $state(PAGES[0].id);
-  const kin = $derived([[$info.size, $info.creatureType].filter(Boolean).join(' '), `${$info.race?.name || 'Unknown'} ${$info.class?.name || 'Unknown'}`].filter(Boolean).join(', '));
+  const paged = $derived(loaded && !missing);
+  const leaf = $derived(PAGES.find((one) => one.id === $query.get('tab'))?.id ?? PAGES[0].id);
+  const kin = $derived([`Level ${$info.level || 1} ${$info.race?.name || 'Unknown'}`, $info.class?.name || 'Unknown', [$info.size, $info.creatureType].filter(Boolean).join(' '), $info.alignment].filter(Boolean).join(' · '));
+  const opened = $derived(view === 'sheet' ? (leaf === PAGES[0].id ? '' : PAGES.find((one) => one.id === leaf)?.label ?? '') : VIEWS.find((one) => one.id === view)?.label ?? '');
   const focus = $derived(getHeld($info, Date.now()).find((one) => one.kind === 'concentration'));
+  const crowned = $derived(leaf === PAGES[0].id);
+  const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const limited = $derived($feats.filter((feat) => feat.uses && !feat.uses.pool && feat.uses.max > 0));
+  const counters = $derived($rules.resolved?.pools.filter((pool) => !['hitPoints', 'hitDice', 'inspiration'].includes(pool.id) && pool.max > 0) ?? []);
 
 
   const DESK = PAGES.filter((one) => one.id !== 'overview').map((one) => ({ value: one.id, label: one.label, glyph: one.glyph }));
-  let desk = $state(DESK[0].value);
+  const desk = $derived(DESK.find((one) => one.value === $query.get('panel'))?.value ?? DESK[0].value);
+
+  function openPanel(next: string) {
+    putQuery({ panel: next === DESK[0].value ? null : next }, 'push');
+  }
 
   function openLeaf(next: string) {
-    leaf = next;
+    putQuery({ tab: next === PAGES[0].id ? null : next }, 'push');
+  }
+
+  const bandTabs = $derived<PageTabItem[]>([...PAGES, ...(fleet ? [{ id: 'dock', label: 'Dock', glyph: 'anchor' as const }] : [])]);
+  const bandTab = $derived(view === 'dock' ? 'dock' : leaf);
+
+  function openBand(next: string) {
+    if (next === 'dock') openView('dock');
+    else if (view !== 'sheet') navigate(next === PAGES[0].id ? sheetPath : `${sheetPath}?tab=${next}`);
+    else openLeaf(next);
   }
 
   async function putPreferences(next: Partial<UserPreferences>) {
@@ -164,21 +187,21 @@
   onMount(() => {
     setTheme(getTheme());
 
-    getCharacter(characterId)
+    Promise.resolve(takeGuardRow<Awaited<ReturnType<typeof getCharacter>>>(`character/${characterId}`) ?? getCharacter(characterId, true))
       .then((document) => {
         if (!document?.character) {
           missing = "That character does not exist, or it is not shared with you.";
           return;
         }
 
-        setCharacterReadOnly(document.user_id !== $user?.user_id);
+        setCharacterReadOnly(!holds(document.access, "write"));
         putLoadedCharacter(document.character, document.revision);
-        ownerId = document.user_id;
+        access = document.access ?? null;
         layout = document.metadata.layout ?? {};
         currentCharacterId.set(characterId);
         putProfileRecentCharacters(getRecentCharacters($userProfile?.preferences?.recent_characters ?? [], characterId))
           .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
-        if (document.user_id === $user?.user_id) {
+        if (holds(document.access, "write")) {
           putCharacterPlayed(characterId)
             .catch((reason) => characterWriteError.set(reason instanceof Error ? reason.message : String(reason)));
         } else {
@@ -229,20 +252,19 @@
   onDestroy(() => {
     currentCharacterId.set(null);
     soundBoard.set(null);
-    sheetViews.set(null);
     unsubscribe();
     unsubscribeSidebar();
   });
 
-  let ownerId = $state('')
+  let access = $state<AccessClaim | null>(null)
   let naming = $state(false)
   let draftName = $state('')
   let nameInput = $state<HTMLInputElement>()
   let deleting = $state(false)
   let working = $state(false)
 
-  const owned = $derived(Boolean(ownerId) && ownerId === $user?.user_id)
-  const reading = $derived(Boolean(ownerId) && !owned)
+  const owned = $derived(holds(access, 'owner'))
+  const reading = $derived(Boolean(sheetRow) && !holds(access, 'write'))
 
   const EDITS = 'input, select, textarea, [contenteditable="true"]'
   const BROWSE = '[role="tab"], [aria-expanded]'
@@ -326,27 +348,19 @@
       .finally(() => (working = false))
   }
 
-  let room = $state(0)
-  let shut = $state<Record<string, boolean>>({})
 
-  const tight = $derived(room > 0 && room < 760)
 
   const ROW = 4
   const GAP = 8
-  let heights = $state<Record<string, number>>({})
-  let natural = $state<Record<string, number>>({})
-
-  $effect(() => {
-    for (const [id, height] of Object.entries(heights)) {
-      const rows = Math.ceil((height + GAP) / (ROW + GAP))
-      if (untrack(() => natural[id]) !== rows) natural = { ...untrack(() => natural), [id]: rows }
-    }
-  })
-
   const sheetPlaces: DynamicGridItem[] = [
-    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 9 },
-    { id: 'skills', x: 0, y: 12, w: 3, h: 78, minW: 2, minH: 18 },
-    { id: 'rules', x: 3, y: 78, w: 9, h: 21, minW: 3, minH: 9 }
+    { id: 'saves', x: 0, y: 0, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'senses', x: 0, y: 1, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'defences', x: 0, y: 2, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'proficiencies', x: 0, y: 3, w: 3, h: 12, minW: 2, minH: 6 },
+    { id: 'skills', x: 3, y: 0, w: 3, h: 60, minW: 2, minH: 18 },
+    { id: 'conditions', x: 0, y: 4, w: 6, h: 12, minW: 3, minH: 6 },
+    { id: 'rules', x: 0, y: 5, w: 6, h: 21, minW: 3, minH: 9 },
+    { id: 'actions', x: 6, y: 0, w: 6, h: 66, minW: 4, minH: 24 }
   ]
   let layout = $state<Record<string, { x: number; y: number; w: number; h: number }>>({})
   let arranging = $state(false)
@@ -367,7 +381,23 @@
   }
 
   let picking = $state(false)
+  let viewing = $state(false)
+  const portraits = $derived([...new Set([$info.imageUrl, ...($info.pictures ?? []).map((one) => one.url)].filter((one): one is string => Boolean(one)))])
   let shortResting = $state(false)
+
+  let resetting = $state(false)
+  let resetTimer: ReturnType<typeof setTimeout> | undefined
+
+  function resetSheet() {
+    clearTimeout(resetTimer)
+    if (!resetting) {
+      resetting = true
+      resetTimer = setTimeout(() => (resetting = false), 3000)
+      return
+    }
+    resetting = false
+    putSheetReset()
+  }
 
   function longRest() {
     if (!$rules.resolved) return
@@ -387,30 +417,12 @@
   const speed = $derived($rules.resolved?.speeds[0])
   const armor = $derived($rules.resolved ? getArmorClassBreakdown($inventory, $rules.resolved) : null)
   let armorOpen = $state(false)
-  const wrapped = $derived(5 - slots.length < 2)
-  const slotPlaces = $derived<DynamicGridItem[]>([
-    { id: 'hp', x: 3, y: 0, w: 2, h: 12, minW: 2, minH: 9 },
-    ...['initiative', 'armor', ...slots.map((slot) => slot.id)].map((id, at) => ({ id: `slot/${id}`, x: 5 + at, y: 0, w: 1, h: 12, minW: 1, minH: 9 })),
-    wrapped
-      ? { id: 'defences', x: 3, y: 12, w: 9, h: 12, minW: 2, minH: 9 }
-      : { id: 'defences', x: 7 + slots.length, y: 0, w: 5 - slots.length, h: 12, minW: 2, minH: 9 },
-    { id: 'actions', x: 3, y: wrapped ? 24 : 12, w: 9, h: 66, minW: 4, minH: 24 }
-  ])
-  const grownPlaces = $derived([...sheetPlaces, ...slotPlaces].filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
+  let setting = $state(false)
+  const places = $derived(sheetPlaces.filter((place) => place.id !== 'rules' || rulePanels.length > 0).map((place) => {
     const own = layout[place.id]
-    const grown = place.id === 'actions' ? undefined : natural[place.id]
-    const h = own && own.h > 0 ? Math.max(own.h, grown ?? 1) : (grown ?? place.h)
-    return { ...place, ...own, h }
+    return own && own.h > 0 ? { ...place, ...own } : { ...place, ...own, h: place.h }
   }))
-  const columnFoot = $derived(grownPlaces.filter((place) => place.x === 0).reduce((all, place) => all + place.h, 0))
-  const inRow = (id: string) => id === 'hp' || id.startsWith('slot/') || (id === 'defences' && !wrapped)
-  const slotRow = $derived(Math.max(0, ...grownPlaces.filter((place) => inRow(place.id)).map((place) => place.h)))
-  const actionsTop = $derived(slotRow + (wrapped ? Math.max(0, ...grownPlaces.filter((place) => place.id === 'defences').map((place) => place.h)) : 0))
-  const places = $derived(grownPlaces.map((place) => {
-    if (place.id === 'actions' && !(layout.actions?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, columnFoot - actionsTop) }
-    if (inRow(place.id) && !(layout[place.id]?.h > 0)) return { ...place, h: Math.max(place.minH ?? 1, slotRow) }
-    return place
-  }))
+  const boarded = $derived(!arranging && Object.keys(layout).length === 0)
 
 
   let imageUrl = $derived.by(() => {
@@ -430,31 +442,22 @@
 
 <Overlay />
 
-{#snippet saves()}<SavingThrows/>{/snippet}
+{#snippet saves()}<SavingThrows />{/snippet}
 {#snippet ruleBlocks()}<RulePanels skip={['abilities', 'defence', 'saves', 'senses']}/>{/snippet}
-{#snippet skills()}<Skills/>{/snippet}
-{#snippet defences()}
-  <DefensesNConditions />
-{/snippet}
+{#snippet skills()}<Skills />{/snippet}
+{#snippet defences()}<DefensesNConditions part="defences" />{/snippet}
+{#snippet conditions()}<DefensesNConditions part="conditions" />{/snippet}
+{#snippet senses()}<Senses />{/snippet}
+{#snippet proficiencies()}<Proficiencies />{/snippet}
 {#snippet tabs()}
-  <section class="sheet-desk" class:sheet-desk-held={!tight} aria-label="Actions and inventory">
-    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={(next) => (desk = next)} />
+  <section class="sheet-desk" aria-label="Actions and inventory">
+    <PillTabs value={desk} options={DESK} name="sheet-desk" onchange={openPanel} />
     {#key desk}
       <div class="sheet-desk-pane" role="tabpanel" id="sheet-desk-panel-{desk}" aria-labelledby="sheet-desk-tab-{desk}" in:fly={{ y: 8, duration: 180 }}>
-        {@render part(desk)}
+        {@render part(desk, true)}
       </div>
     {/key}
   </section>
-{/snippet}
-
-{#snippet group(id: string, title: string, body: Snippet)}
-  {#if tight}
-    <Fold {title} open={shut[id] !== true} ontoggle={() => (shut = { ...shut, [id]: shut[id] !== true })}>
-      {@render body()}
-    </Fold>
-  {:else}
-    {@render body()}
-  {/if}
 {/snippet}
 
 {#snippet hitPoints()}
@@ -468,14 +471,16 @@
   {@render armorStat()}
   <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
   {@render paceStats()}
+  <Inspiration />
   {#each slots as slot (slot.id)}
     <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
   {/each}
 {/snippet}
-{#snippet part(id: string)}
+{#snippet part(id: string, rows = false)}
   {#if id === 'overview'}
     <Held />
-    <div class="sheet-vitals" style:--sheet-tiles={4 + slots.length}>{@render vitals()}</div>
+    <div class="sheet-vitals">{@render vitals()}</div>
+    <Carried />
     <div class="sheet-stats">
       <Abilities/>
     </div>
@@ -493,13 +498,13 @@
     <DefensesNConditions part="conditions" />
     {@render ruleBlocks()}
   {:else if id === 'actions'}
-    <ActionsTab/>
+    <ActionsTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'spells'}
-    <SpellsTab/>
+    <SpellsTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'features'}
-    <FeaturesTab/>
+    <FeaturesTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'items'}
-    <InventoryTab/>
+    <InventoryTab view={rows ? 'rows' : 'cards'} />
   {:else if id === 'story'}
     <BackgroundTab />
   {/if}
@@ -510,9 +515,9 @@
     type="button"
     class="sheet-face"
     class:sheet-face-crest={size === 'sm'}
-    title={owned ? 'Choose the portrait picture' : $info.name || 'Character'}
-    disabled={!owned}
-    onclick={() => (picking = true)}
+    title="View portrait"
+    disabled={portraits.length === 0}
+    onclick={() => (viewing = true)}
   >
     <Portrait
       src={$info.imageUrl}
@@ -538,40 +543,67 @@
   {:else}
     <h1 class="dnd-heading sheet-name">{$info.name || 'Unnamed Character'}</h1>
   {/if}
-  <IconBtn title="Change design" tone="ink" onclick={() => postUIAction('openThemeDialog')}>
-    <Glyph name="gear" size="sm" />
+  <IconBtn title="Character settings" onclick={() => (setting = true)}>
+    <Glyph name="gear" />
   </IconBtn>
 {/snippet}
 
 {#snippet armorStat()}
-  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
+  <Stat label="Armor" value={bespoke('armorClass') ?? $info.ac} glyph="shield" tone="metal" frame="shield" title="Show armor class" onclick={() => (armorOpen = true)} />
 {/snippet}
 
 {#snippet paceStats()}
   <PlainBox value={$rules.resolved?.proficiency ?? $info.proficiencyBonus}
             title="Proficiency"
             prefix="+"
+            glyph="star"
   />
   {#if speed}
-    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" frame="shield" />
+    <Stat over={speed.title} value={speed.value} unit={speed.unit} label="Speed" glyph="sportshoe" frame="shield" />
   {:else}
-    <Stat over="Walking" value={$info.speed} label="Speed" frame="shield" />
+    <Stat over="Walking" value={$info.speed} label="Speed" glyph="sportshoe" frame="shield" />
   {/if}
+{/snippet}
+
+{#snippet marks()}
+  <span class="sheet-marks" aria-label="Spell slots and limited use features">
+    <span class="sheet-marks-row">
+      {#each SLOT_LEVELS as level (level)}
+        <AdditionalSlots {level} view="dots" />
+      {/each}
+      <AdditionalSlots view="dots" />
+    </span>
+    <span class="sheet-marks-row">
+    {#each limited as feat (feat.id)}
+      {@const own = (feat.uses?.options ?? []).filter((one) => one.max !== undefined)}
+      {#if own.length}
+        {#each own as option (option.id)}
+          <Pool title={option.title} max={option.max ?? 0} current={getFeatLeft($feats, feat, option)} view="dots" onput={(current) => putFeatureSpent(feat.id, (option.max ?? 0) - current, option.id)} />
+        {/each}
+      {:else}
+        <Pool title={feat.title} max={feat.uses?.max ?? 0} current={getFeatLeft($feats, feat)} view="dots" onput={(current) => putFeatureSpent(feat.id, (feat.uses?.max ?? 0) - current)} />
+      {/if}
+    {/each}
+    {#if $special && $special.max > 0}
+      <Pool title={$special.name} note={$special.regain} max={$special.max} current={$special.current} view="dots" onput={(current) => special.update((held) => ({ ...held, current }))} />
+    {/if}
+    {#each counters as pool (pool.id)}
+      <Pool title={pool.title} note={pool.description} max={pool.max} current={pool.remaining} view="dots" />
+    {/each}
+    </span>
+  </span>
 {/snippet}
 
 {#snippet rests()}
   <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
+    {@render marks()}
     <IconBtn title="Short rest" tone="ink" frame="corners" disabled={!$rules.resolved} onclick={() => (shortResting = true)}>
-      <Glyph name="bonfire" size="sm" />
+      <Glyph name="bonfire" />
     </IconBtn>
     <IconBtn title="Long rest" frame="corners" disabled={!$rules.resolved} onclick={longRest}>
-      <Glyph name="moon" size="sm" />
+      <Glyph name="moon" />
     </IconBtn>
   </span>
-  <IconBtn title="Roll history" tone="ink" frame="corners" active={$chatOpen} onclick={uiStore.toggleChat}>
-    <Glyph name="dice" size="sm" />
-  </IconBtn>
-  <Inspiration />
 {/snippet}
 
 {#snippet alarm()}
@@ -580,124 +612,40 @@
   {/if}
 {/snippet}
 
-{#snippet layoutToggle()}
-  <span class="sheet-layout"><ToggleGroup label="Sheet layout">
-    {#each SHEET_LAYOUTS as one (one.id)}
-      <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" />
-      </IconBtn>
-    {/each}
-  </ToggleGroup></span>
-{/snippet}
-
 {#snippet nav()}
   <nav class="sheet-nav" class:dnd-rail={true} aria-label="Sheet pages">
-    {#if !carved}
-      <span class="sheet-nav-tabs"><PageTab value={leaf} tabs={PAGES} onchange={openLeaf} /></span>
-    {/if}
-    <span class="sheet-pills">
-      {@render layoutToggle()}
-      <span class="sheet-pill">
-        <Chip still glyph="heart">{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</Chip>
-        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" size="sm" /></span>
+    <span class="sheet-nav-tabs"><PageTab value={bandTab} tabs={bandTabs} onchange={openBand} /></span>
+    <span class="sheet-pills" aria-label="Hit points and armor class">
+      <span class="sheet-pill sheet-pill-life" title="Hit points">
+        <Glyph name="heart" />
+        <span>{$info.hp.current}/{$info.hp.max}{$info.hp.temporary ? ` +${$info.hp.temporary}` : ''}</span>
+        <span class="sheet-pill-bar"><Meter value={$info.hp.current} max={$info.hp.max} tone="life" /></span>
       </span>
-      <span class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
-        <Chip glyph="shield" onclick={() => (armorOpen = true)}>Armor {bespoke('armorClass') ?? $info.ac}</Chip>
-      </span>
+      <span class="sheet-pill-sep" aria-hidden="true"></span>
+      <button type="button" class="sheet-pill" title="Show armor class" onclick={() => (armorOpen = true)}>
+        <Glyph name="shield" />
+        <span>{bespoke('armorClass') ?? $info.ac}</span>
+      </button>
       {#if focus}
-        <Chip still glyph="eye">{focus.title}</Chip>
+        <span class="sheet-pill-sep" aria-hidden="true"></span>
+        <span class="sheet-pill sheet-pill-focus" title="Concentrating on {focus.title}">
+          <Glyph name="eye" />
+          <span>{focus.title}</span>
+        </span>
       {/if}
     </span>
   </nav>
 {/snippet}
 
 <Shell
-  title={$info.name || 'Character'}
+  loading={!loaded && !missing}
+  title={opened || $info.name || 'Character'}
   width="full"
   drawers
+  crumbs={opened ? [{ id: sheetPath, title: $info.name || 'Character' }] : []}
+  oncrumb={(id) => navigate(id)}
   band={paged ? nav : undefined}
 >
-  {#snippet tools()}
-    {#if owned}
-      <button type="button" class="sheet-tool" onclick={openName}>
-        <span class="sheet-tool-glyph"><Glyph name="edit" size="sm" /></span>
-        <span class="sheet-tool-word">Rename this character</span>
-      </button>
-    {/if}
-    {#if owned}
-      <button type="button" class="sheet-tool" aria-pressed={$menuView === 'soundboard'} onclick={uiStore.openSoundboard}>
-        <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
-        <span class="sheet-tool-word">Soundboard</span>
-      </button>
-    {/if}
-    <button type="button" class="sheet-tool" onclick={() => postUIAction('exportCharacter')}>
-      <span class="sheet-tool-glyph"><Glyph name="export" size="sm" /></span>
-      <span class="sheet-tool-word">Export this character</span>
-    </button>
-    {#if owned}
-      <button type="button" class="sheet-tool" onclick={() => postUIAction('openLevelUpDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="levelup" size="sm" /></span>
-        <span class="sheet-tool-word">Level up</span>
-      </button>
-      <button type="button" class="sheet-tool" onclick={() => postUIAction('openSourceImport')}>
-        <span class="sheet-tool-glyph"><Glyph name="sources" size="sm" /></span>
-        <span class="sheet-tool-word">Import sources</span>
-      </button>
-      {#if carved}
-      <button type="button" class="sheet-tool" aria-pressed={arranging} onclick={() => (arranging = !arranging)}>
-        <span class="sheet-tool-glyph"><Glyph name="blocks" size="sm" /></span>
-        <span class="sheet-tool-word">Lay out the sheet</span>
-      </button>
-      {#if arranging}
-        <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'fixed'} onclick={() => (gridMode = 'fixed')}>
-          <span class="sheet-tool-glyph"><Glyph name="rectangle" size="sm" /></span>
-          <span class="sheet-tool-word">Fixed grid</span>
-        </button>
-        <button type="button" class="sheet-tool sheet-tool-under" aria-pressed={gridMode === 'flow'} onclick={() => (gridMode = 'flow')}>
-          <span class="sheet-tool-glyph"><Glyph name="lines" size="sm" /></span>
-          <span class="sheet-tool-word">Flowing grid</span>
-        </button>
-      {/if}
-      {/if}
-      <button type="button" class="sheet-tool" onclick={() => postUIAction('openFrameDialog')}>
-        <span class="sheet-tool-glyph"><Glyph name="gear" size="sm" /></span>
-        <span class="sheet-tool-word">Choose the portrait frame</span>
-      </button>
-    {/if}
-    {#each SHEET_LAYOUTS as one (one.id)}
-      <button type="button" class="sheet-tool sheet-tool-layout" aria-pressed={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
-        <span class="sheet-tool-glyph"><Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} size="sm" /></span>
-        <span class="sheet-tool-word">{one.title} layout</span>
-      </button>
-    {/each}
-    <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.sound_enabled !== false} onclick={() => putPreferences({ sound_enabled: $userProfile?.preferences?.sound_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sound" size="sm" /></span>
-      <span class="sheet-tool-word">Sound</span>
-    </button>
-    <button type="button" class="sheet-tool" aria-pressed={$userProfile?.preferences?.animations_enabled !== false} onclick={() => putPreferences({ animations_enabled: $userProfile?.preferences?.animations_enabled === false })}>
-      <span class="sheet-tool-glyph"><Glyph name="sparkles" size="sm" /></span>
-      <span class="sheet-tool-word">Animations</span>
-    </button>
-    <button type="button" class="sheet-tool" aria-pressed={$rollView.labels} onclick={() => rollView.update((held) => ({ ...held, labels: !held.labels }))}>
-      <span class="sheet-tool-glyph"><Glyph name="tag" size="sm" /></span>
-      <span class="sheet-tool-word">Labels</span>
-    </button>
-    <button type="button" class="sheet-tool" onclick={() => postUIAction('openThemeDialog')}>
-      <span class="sheet-tool-glyph"><Glyph name="theme" size="sm" /></span>
-      <span class="sheet-tool-word">Change theme</span>
-    </button>
-    <button type="button" class="sheet-tool" disabled={working} onclick={postCopy}>
-      <span class="sheet-tool-glyph"><Glyph name="copy" size="sm" /></span>
-      <span class="sheet-tool-word">Copy this character</span>
-    </button>
-    {#if owned}
-      <button type="button" class="sheet-tool" disabled={working} onclick={() => (deleting = true)}>
-        <span class="sheet-tool-glyph"><Glyph name="remove" size="sm" /></span>
-        <span class="sheet-tool-word">Delete this character</span>
-      </button>
-    {/if}
-  {/snippet}
-
   {#snippet backdrop()}
     <Background />
   {/snippet}
@@ -712,11 +660,8 @@
         <VehiclesPage dock={{ campaignId: campaign.id, base: dockPath }} />
       {/if}
     </div>
-  {:else if loaded && view === 'bestiary' && campaign}
-    <div class="sheet-bestiary">
-      <Bestiary campaignId={campaign.id} />
-    </div>
   {:else if loaded}
+    {#if crowned}
     <div class="sheet-band">
       <header class="sheet-crown">
         {@render face('sm')}
@@ -725,7 +670,7 @@
             {@render named()}
           </span>
           <span class="sheet-meta">
-            <span class="sheet-kin">Level {$info.level || 1} · {kin}</span>
+            <span class="sheet-kin">{kin}</span>
             {#if campaign}
               <a class="sheet-campaign" href="/main/campaign/{campaign.id}">{campaign.name}</a>
             {:else}
@@ -738,20 +683,44 @@
         </span>
       </header>
     </div>
+    {/if}
 
     <ShortRestDialog bind:isOpen={shortResting} />
 
     {@render alarm()}
 
-    {#if carved}
+    {#if carved && leaf === PAGES[0].id}
     <div class="sheet-still" class:sheet-still-on={reading} use:still={reading}>
       <div class="sheet-page">
         <Held />
+        <div class="sheet-vitals">{@render vitals()}</div>
+        <Carried />
         <div class="sheet-stats">
           <Abilities/>
-          {@render paceStats()}
         </div>
-        <div class="sheet-grid" class:sheet-grid-arranging={arranging} bind:clientWidth={room}>
+        {#if boarded}
+        <div class="sheet-board">
+          <div class="sheet-board-left">
+            {@render saves()}
+            {@render senses()}
+            {@render defences()}
+            {@render proficiencies()}
+          </div>
+          <div class="sheet-board-skills">
+            {@render skills()}
+          </div>
+          <div class="sheet-board-under">
+            {@render conditions()}
+            {#if rulePanels.length > 0}
+              {@render ruleBlocks()}
+            {/if}
+          </div>
+          <div class="sheet-board-desk sheet-tabs">
+            {@render tabs()}
+          </div>
+        </div>
+        {:else}
+        <div class="sheet-grid" class:sheet-grid-arranging={arranging}>
           <DynamicGrid
             items={places}
             columns={12}
@@ -766,35 +735,35 @@
             onresize={(placements) => putLayout(placements, true)}
           >
             {#snippet item(placed)}
-              <div class="sheet-cell" class:sheet-cell-fill={(layout[placed.id]?.h ?? 0) > 0 || placed.id === 'actions'} class:sheet-cell-row={inRow(placed.id)} bind:offsetHeight={heights[placed.id]}>
-              {#if placed.id === 'hp'}
-                {@render hitPoints()}
-              {:else if placed.id === 'saves'}
-                {@render group('saves', 'Saving throws', saves)}
-              {:else if placed.id === 'rules'}
-                {@render group('rules', 'Rules', ruleBlocks)}
-              {:else if placed.id === 'skills'}
-                {@render group('skills', 'Skills', skills)}
-              {:else if placed.id === 'defences'}
-                {@render group('defences', 'Defences and conditions', defences)}
-              {:else if placed.id === 'slot/initiative'}
-                <Initiative initiative={bespoke('initiative') ?? $info.initiative}/>
-              {:else if placed.id === 'slot/armor'}
-                {@render armorStat()}
-              {:else if placed.id.startsWith('slot/')}
-                {@const slot = slots.find((one) => `slot/${one.id}` === placed.id)}
-                {#if slot}
-                  <PlainBox value={slot.value} title={slot.title} subTitle={slot.unit}/>
-                {/if}
-              {:else if placed.id === 'actions'}
-                <div class="sheet-tabs">
-                  {@render group('actions', 'Actions and inventory', tabs)}
+              {#if placed.id === 'actions'}
+                <div class="sheet-cell sheet-cell-fill">
+                  <div class="sheet-tabs">
+                    {@render tabs()}
+                  </div>
                 </div>
+              {:else}
+              <div class="sheet-cell sheet-cell-fill">
+              {#if placed.id === 'saves'}
+                {@render saves()}
+              {:else if placed.id === 'rules'}
+                {@render ruleBlocks()}
+              {:else if placed.id === 'skills'}
+                {@render skills()}
+              {:else if placed.id === 'senses'}
+                {@render senses()}
+              {:else if placed.id === 'defences'}
+                {@render defences()}
+              {:else if placed.id === 'proficiencies'}
+                {@render proficiencies()}
+              {:else if placed.id === 'conditions'}
+                {@render conditions()}
               {/if}
               </div>
+              {/if}
             {/snippet}
           </DynamicGrid>
         </div>
+        {/if}
       </div>
     </div>
     {:else}
@@ -811,6 +780,8 @@
   {/if}
 </Shell>
 
+<GalleryDialog bind:isOpen={viewing} images={portraits} main={$info.imageUrl} alt={$info.name || 'Character'} canWrite={owned} onmain={(address) => info.update((state) => ({...state, imageUrl: address}))} />
+
 {#if picking}
   <MediaDialog
     kind="image"
@@ -821,30 +792,88 @@
   />
 {/if}
 
-<Drawer bind:open={armorOpen} title="Armor class">
-  {#if armor}
-    <div class="sheet-armor">
-      <dl class="dnd-facts">
-        {#each armor.lines as line, index (index)}<dt>{line.title}</dt><dd>{line.value}</dd>{/each}
-        <dt>Total</dt><dd>{armor.total}</dd>
-      </dl>
-      {#each armor.categories as category (category.id)}
-        {#if category.description}<p class="sheet-armor-note"><b>{category.title}.</b> {category.description}</p>{/if}
-      {/each}
-    </div>
-  {/if}
+{#snippet tool(glyph: GlyphName, word: string, act: () => void, pressed?: boolean, warn = false, off = false)}
+  <button type="button" class="sheet-tool" class:sheet-tool-warn={warn} aria-pressed={pressed} disabled={off} onclick={act}>
+    <span class="sheet-tool-glyph"><Glyph name={glyph} /></span>
+    <span class="sheet-tool-word">{word}</span>
+  </button>
+{/snippet}
+
+{#snippet switchRow(label: string, hint: string, on: boolean, change: (next: boolean) => void)}
+  <div class="dnd-setting">
+    <span class="dnd-setting-title">{label}</span><span class="dnd-setting-hint">{hint}</span>
+    <div class="dnd-setting-control"><Switch {label} {on} onchange={change} /></div>
+  </div>
+{/snippet}
+
+<Drawer bind:open={setting} title="{$info.name || 'Character'} settings" description="What the character and its sheet do, and how the sheet is laid out">
+  {#snippet head()}
+    <span class="sheet-setting-head">
+      <Portrait src={$info.imageUrl} alt={$info.name || 'Character'} frame={PORTRAIT_FRAMES.find((choice) => choice.id === $info.imageFrame)?.id ?? 'arch'} />
+      <span class="sheet-setting-name">{$info.name || 'Unnamed Character'}</span>
+    </span>
+  {/snippet}
+  <div class="sheet-setting">
+    <Section title="Character">
+      <div class="sheet-setting-acts">
+        {#if owned}
+          {@render tool('edit', 'Rename', () => { setting = false; openName() })}
+          {@render tool('picture', 'Portrait picture', () => { setting = false; picking = true })}
+          {@render tool('gear', 'Portrait frame', () => { setting = false; postUIAction('openFrameDialog') })}
+          {@render tool('levelup', 'Level up', () => { setting = false; postUIAction('openLevelUpDialog') })}
+        {/if}
+        {@render tool('export', 'Export', () => postUIAction('exportCharacter'))}
+        {@render tool('copy', 'Copy', postCopy, undefined, false, working)}
+      </div>
+    </Section>
+    <Section title="Sheet">
+      <div class="dnd-setting">
+        <span class="dnd-setting-title">Layout</span><span class="dnd-setting-hint">{SHEET_LAYOUTS.find((one) => one.id === $sheetLayout)?.note}</span>
+        <div class="dnd-setting-control">
+          <ToggleGroup label="Sheet layout">
+            {#each SHEET_LAYOUTS as one (one.id)}
+              <IconBtn title="{one.title}: {one.note}" active={$sheetLayout === one.id} onclick={() => putPreferences({ sheet_layout: one.id })}>
+                <Glyph name={one.id === 'sheet' ? 'alignjustify' : 'blocks'} />
+              </IconBtn>
+            {/each}
+          </ToggleGroup>
+        </div>
+      </div>
+      {@render switchRow('Labels', 'Names written beside the figures on rolls', $rollView.labels, (next) => rollView.update((held) => ({ ...held, labels: next })))}
+      {@render switchRow('Sound', 'Dice, spells and blows make their sound', $userProfile?.preferences?.sound_enabled !== false, (next) => putPreferences({ sound_enabled: next }))}
+      {@render switchRow('Animations', 'Dice roll and words fly when something happens', $userProfile?.preferences?.animations_enabled !== false, (next) => putPreferences({ animations_enabled: next }))}
+      <div class="sheet-setting-acts">
+        {#if owned && carved}
+          {@render tool('blocks', 'Lay out the sheet', () => (arranging = !arranging), arranging)}
+          {#if arranging}
+            {@render tool('rectangle', 'Fixed grid', () => (gridMode = 'fixed'), gridMode === 'fixed')}
+            {@render tool('lines', 'Flowing grid', () => (gridMode = 'flow'), gridMode === 'flow')}
+          {/if}
+        {/if}
+        {#if owned}
+          {@render tool('sound', 'Soundboard', () => { setting = false; uiStore.openSoundboard() }, $menuView === 'soundboard')}
+          {@render tool('sources', 'Import sources', () => { setting = false; postUIAction('openSourceImport') })}
+        {/if}
+        {@render tool('theme', 'Theme', () => { setting = false; postUIAction('openThemeDialog') })}
+      </div>
+    </Section>
+    {#if owned}
+      <Section title="Danger">
+        <div class="sheet-setting-acts">
+          {@render tool('revert', resetting ? 'Press again to reset' : 'Reset the whole sheet', resetSheet, undefined, resetting)}
+          {@render tool('remove', 'Delete this character', () => { setting = false; deleting = true }, undefined, false, working)}
+        </div>
+      </Section>
+    {/if}
+  </div>
 </Drawer>
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" width="32rem">
-  <div class="sheet-doom">
-    <p class="sheet-doom-note">
-      The sheet and the source material stored with it are removed for good. A copy made earlier stays.
-    </p>
-    <div class="sheet-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
-    </div>
-  </div>
+<Definition bind:open={armorOpen} title="Armor class" kind="Defence" glyph="shield" score sum={armor ?? undefined} notes={(armor?.categories ?? []).filter(category => category.description).map(category => ({term: category.title, text: category.description ?? ''}))} />
+
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {$info.name || 'this character'}?" description="The sheet and the source material stored with it are removed for good; a copy made earlier stays." width="32rem">
+  {#snippet actions()}
+    <Button variant="danger" loading={working} onclick={deleteCharacter}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -865,28 +894,39 @@
     color: var(--ink);
   }
 
-  .sheet-dock,
-  .sheet-bestiary {
+  .sheet-dock {
     min-width: 0;
   }
 
-  .sheet-bestiary {
+  .sheet-setting {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    inline-size: 100%;
-    min-block-size: 100%;
-  }
-
-  .sheet-armor {
-    display: grid;
     gap: var(--space-4);
+    min-width: 0;
   }
 
-  .sheet-armor-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
+  .sheet-setting-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .sheet-setting-name {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sheet-setting-acts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-1);
   }
 
   .sheet-tool {
@@ -922,6 +962,11 @@
   .sheet-tool:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+  }
+
+  .sheet-tool-warn .sheet-tool-word,
+  .sheet-tool-warn .sheet-tool-glyph {
+    color: var(--state-bad);
   }
 
   .sheet-tool-glyph {
@@ -975,25 +1020,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-  }
-
-  .sheet-doom {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-5);
-  }
-
-  .sheet-doom-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
-  .sheet-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
+    font-size: var(--text-lg);
   }
 
   .sheet-name::first-letter {
@@ -1006,7 +1033,7 @@
     margin: 0;
     overflow: hidden;
     font-size: var(--text-3xl);
-    line-height: 1.1;
+    line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1014,6 +1041,7 @@
   .sheet-kin {
     overflow: hidden;
     font-size: var(--text-sm);
+    line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-dim);
@@ -1025,7 +1053,7 @@
 
   .sheet-crown {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
@@ -1034,7 +1062,7 @@
 
   .sheet-lines {
     display: grid;
-    flex: 1 1 12rem;
+    flex: 0 1 auto;
     gap: var(--space-1);
     min-width: 0;
   }
@@ -1064,12 +1092,64 @@
     box-shadow: var(--focus-ring);
   }
 
+  .sheet-board {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 6fr);
+    grid-template-areas:
+      'left skills desk'
+      'under under desk';
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .sheet-board-left,
+  .sheet-board-skills,
+  .sheet-board-under {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .sheet-board-left {
+    grid-area: left;
+  }
+
+  .sheet-board-skills {
+    grid-area: skills;
+  }
+
+  .sheet-board-under {
+    grid-area: under;
+  }
+
+  .sheet-board-desk {
+    grid-area: desk;
+  }
+
+  .sheet-board-left > :global(:last-child),
+  .sheet-board-skills > :global(:last-child),
+  .sheet-board-under > :global(:last-child),
+  .sheet-board-desk > :global(:last-child) {
+    flex: 1 1 auto;
+  }
+
+  @container page (max-width: 48rem) {
+    .sheet-board {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'left' 'skills' 'under' 'desk';
+      grid-template-rows: none;
+    }
+  }
+
   .sheet-grid {
     min-width: 0;
   }
 
   .sheet-grid :global(.dnd-grid-item) {
-    overflow: visible;
+    overflow: auto;
   }
 
   .sheet-cell {
@@ -1080,10 +1160,6 @@
 
   .sheet-cell-fill {
     block-size: 100%;
-  }
-
-  .sheet-cell-row {
-    min-block-size: 100%;
   }
 
   .sheet-cell > :global(*) {
@@ -1107,23 +1183,21 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 0;
     contain: inline-size;
+  }
+
+  .sheet-cell > .sheet-tabs {
+    flex: none;
   }
 
   .sheet-desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    justify-items: start;
+    align-content: start;
     gap: var(--space-4);
     min-width: 0;
-    padding: var(--space-4);
-    flex: 1 1 auto;
-    min-block-size: 0;
-    border-radius: var(--radius-xl);
-    background: var(--ground-deep);
     container-type: inline-size;
+    font-size: var(--text-sm);
   }
 
   .sheet-desk-pane {
@@ -1132,12 +1206,6 @@
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
-  }
-
-  .sheet-desk-held .sheet-desk-pane {
-    --stick-top: 0;
-    min-block-size: 0;
-    overflow-y: auto;
   }
 
   .sheet-leaf {
@@ -1150,8 +1218,10 @@
 
   .sheet-head-tools {
     display: flex;
-    flex-wrap: wrap;
-    flex: none;
+    flex-wrap: nowrap;
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
     align-items: center;
     gap: var(--space-1);
     margin-inline-start: auto;
@@ -1175,12 +1245,43 @@
   }
 
   .sheet-pills {
+    position: relative;
+    container: pills / inline-size;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
+    flex: 1 1 auto;
+    max-inline-size: 36rem;
     margin-inline-start: auto;
+    margin-inline-end: auto;
+    padding: var(--space-1) var(--space-5);
+    background:
+      linear-gradient(color-mix(in srgb, var(--metal) 38%, transparent), color-mix(in srgb, var(--metal) 38%, transparent)) left var(--space-3) top 0 / calc(100% - 2 * var(--space-3)) var(--border-hair) no-repeat,
+      linear-gradient(color-mix(in srgb, var(--metal) 38%, transparent), color-mix(in srgb, var(--metal) 38%, transparent)) left var(--space-3) bottom 0 / calc(100% - 2 * var(--space-3)) var(--border-hair) no-repeat;
+  }
+
+  .sheet-pills::before,
+  .sheet-pills::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: var(--space-4);
+    background: var(--metal);
+    opacity: 0.6;
+    -webkit-mask: var(--mark-capsule) center / 100% 100% no-repeat;
+    mask: var(--mark-capsule) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .sheet-pills::before {
+    inset-inline-start: calc(-1 * var(--border-hair));
+  }
+
+  .sheet-pills::after {
+    inset-inline-end: calc(-1 * var(--border-hair));
+    transform: scaleX(-1);
   }
 
   .sheet-pill {
@@ -1188,10 +1289,139 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display-axes);
+    font-size: var(--text-md);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: var(--tracking-wide);
+    line-height: 1.5;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .sheet-pill > :global(svg) {
+    flex: none;
+    color: var(--metal);
+  }
+
+  button.sheet-pill {
+    cursor: pointer;
+    transition: color var(--speed) var(--ease);
+  }
+
+  button.sheet-pill:hover {
+    color: var(--metal-bright);
+  }
+
+  button.sheet-pill:focus-visible {
+    outline: none;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--focus-ring);
+  }
+
+  .sheet-pill-focus > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sheet-pill-focus {
+    max-inline-size: 14rem;
+  }
+
+  .sheet-pill-life {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .sheet-pill-bar {
-    inline-size: var(--space-7);
+    flex: 1 1 auto;
+    min-inline-size: var(--space-4);
+  }
+
+  @media (max-width: 90rem) {
+    .sheet-pills {
+      max-inline-size: 30rem;
+    }
+  }
+
+  @media (max-width: 64rem) {
+    .sheet-pills {
+      max-inline-size: 24rem;
+    }
+  }
+
+  @container pills (width < 18rem) {
+    .sheet-pill {
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+    }
+  }
+
+  @container pills (width < 12rem) {
+    .sheet-pill-bar {
+      display: none;
+    }
+  }
+
+  .sheet-pill-sep {
+    position: relative;
+    align-self: stretch;
+    flex: none;
+    inline-size: var(--space-1);
+    background: linear-gradient(color-mix(in srgb, var(--metal) 50%, transparent), color-mix(in srgb, var(--metal) 50%, transparent)) center / var(--border-hair) calc(100% - 2 * var(--space-2)) no-repeat;
+  }
+
+  .sheet-pill-sep::before,
+  .sheet-pill-sep::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inline-size: 0.2rem;
+    block-size: 0.2rem;
+    background: var(--metal);
+    opacity: 0.7;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .sheet-pill-sep::before {
+    inset-block-start: var(--space-1);
+  }
+
+  .sheet-pill-sep::after {
+    inset-block-end: var(--space-1);
+  }
+
+  .sheet-marks {
+    display: grid;
+    flex: 0 1 auto;
+    grid-auto-rows: 1lh;
+    row-gap: var(--space-1);
+    justify-items: end;
+    min-width: 0;
+    max-inline-size: min(62vw, 47.5rem);
+    margin-inline-end: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .sheet-marks-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    max-inline-size: 100%;
+    block-size: 1lh;
+    overflow: hidden;
+  }
+
+  .sheet-marks-row:empty {
+    display: none;
   }
 
   .sheet-page {
@@ -1203,25 +1433,21 @@
   }
 
   .sheet-vitals {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: var(--space-3);
     min-width: 0;
   }
 
-  .sheet-vitals > .sheet-still > :global(*) {
-    grid-column: 1 / -1;
+  .sheet-vitals > :global(*) {
+    flex: 1 1 0;
+    min-width: 6rem;
   }
 
-  @container page (min-width: 1100px) {
-    .sheet-vitals {
-      grid-template-columns: minmax(0, 2.3fr) repeat(var(--sheet-tiles), minmax(0, 1fr));
-    }
-
-    .sheet-vitals > .sheet-still > :global(*) {
-      grid-column: auto;
-    }
+  .sheet-vitals > .sheet-still > :global(*) {
+    flex: 2.3 1 0;
+    min-width: 12rem;
   }
 
   .sheet-stats {
@@ -1236,13 +1462,6 @@
     .sheet-stats {
       grid-auto-flow: row;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @container page (max-width: 40rem) {
-    .sheet-vitals {
-      grid-template-columns: repeat(var(--sheet-tiles), minmax(0, 1fr));
-      gap: var(--space-1);
     }
   }
 
@@ -1271,10 +1490,6 @@
     }
   }
 
-  .sheet-tool.sheet-tool-layout {
-    display: none;
-  }
-
 
   @media (max-width: 40rem) {
     .sheet-nav {
@@ -1290,17 +1505,28 @@
     }
 
     .sheet-pills {
-      flex-wrap: nowrap;
+      justify-self: stretch;
+      justify-content: space-between;
+      margin-inline-start: 0;
+      max-inline-size: none;
     }
 
-    .sheet-layout,
-    .sheet-pill-bar,
-    .sheet-pills > .sheet-still {
+    .sheet-pill-bar {
+      min-inline-size: var(--space-6);
+    }
+  }
+
+  @media (max-width: 43.75rem) {
+    .sheet-crown {
+      flex-wrap: wrap;
+    }
+
+    .sheet-lines {
+      flex: 1 1 12rem;
+    }
+
+    .sheet-marks {
       display: none;
-    }
-
-    .sheet-tool.sheet-tool-layout {
-      display: flex;
     }
   }
 </style>

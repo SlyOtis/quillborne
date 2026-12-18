@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { getCampaigns } from '$lib/api'
+  import { getCampaignsQuery } from '$lib/api'
   import { onMount, setContext } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
+  import { putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import { anyDialogOpen, postNotice, uiStore } from '$lib/stores/ui.store'
-  import Button from '$components/ui/Button.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import CampaignsPanel from './main/CampaignsPanel.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   setContext('dialogState', {
     get isAnyDialogOpen() {
@@ -16,34 +19,29 @@
     setDialogState: uiStore.setDialogState
   })
 
-  let loading = $state(true)
-  let search = $state('')
+  const loading = $derived(campaignList.status.value === 'pending')
+  const search = $derived($query.get('q') ?? '')
 
-  onMount(async () => {
-    setTheme(getTheme())
-
-    try {
-      userCampaigns.set(await getCampaigns())
-    } catch (reason) {
-      postNotice(reason instanceof Error ? reason.message : 'The archive did not answer')
-    } finally {
-      loading = false
-    }
+  $effect(() => {
+    const failed = campaignList.error.value
+    if (failed) postNotice(failed.message || 'The archive did not answer')
   })
+
+  onMount(() => setTheme(getTheme()))
 
   function createCampaign() {
     navigate('/main/create/campaign')
   }
 </script>
 
-<Shell drawers title="Campaigns" width="wide">
+<Shell {loading} drawers title="Campaigns" width="wide">
   <div class="camps">
     <header class="camps-crown">
       <div class="camps-words">
         <h1 class="camps-name">Campaigns</h1>
-        <p class="camps-lede">{$userCampaigns.length} under way</p>
+        <p class="camps-lede">{campaignList.data.value.length} under way</p>
       </div>
-      <Button variant="primary" onclick={createCampaign}>New campaign</Button>
+      <IconBtn title="Start a new campaign" onclick={createCampaign}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
     </header>
 
     <section class="camps-part" aria-label="Campaigns">
@@ -52,9 +50,10 @@
         class="dnd-search camps-search"
         placeholder="Search campaigns"
         aria-label="Search campaigns"
-        bind:value={search}
+        value={search}
+        oninput={(event) => putQuery({ q: event.currentTarget.value || null })}
       />
-      <CampaignsPanel {loading} {search} />
+      <CampaignsPanel {search} />
     </section>
   </div>
 </Shell>

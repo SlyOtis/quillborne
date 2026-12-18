@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +31,7 @@ type BodySpell struct {
 	Duration        *string    `json:"duration"`
 	IsConcentration *bool      `json:"is_concentration"`
 	IsRitual        *bool      `json:"is_ritual"`
+	IsHomebrew      *bool      `json:"is_homebrew"`
 	School          *string    `json:"school"`
 	AttackSave      *string    `json:"attack_save"`
 	DamageEffect    *string    `json:"damage_effect"`
@@ -43,7 +45,7 @@ type BodySpell struct {
 }
 
 func putSpellBody(item *db.Spell, body BodySpell) []string {
-	columns := make([]string, 0, 19)
+	columns := make([]string, 0, 20)
 	if body.Name != nil {
 		item.Name = strings.TrimSpace(*body.Name)
 		columns = append(columns, "name")
@@ -79,6 +81,10 @@ func putSpellBody(item *db.Spell, body BodySpell) []string {
 	if body.IsRitual != nil {
 		item.IsRitual = *body.IsRitual
 		columns = append(columns, "is_ritual")
+	}
+	if body.IsHomebrew != nil {
+		item.IsHomebrew = *body.IsHomebrew
+		columns = append(columns, "is_homebrew")
 	}
 	if body.School != nil {
 		item.School = *body.School
@@ -175,6 +181,13 @@ func GetSpells(ctx *echo.Context) error {
 			q = q.Where("user_id = ?", userID)
 		}
 	}
+	if raw := ctx.QueryParam("homebrew"); raw != "" {
+		homebrew, err := strconv.ParseBool(raw)
+		if err != nil {
+			return respond.Error(ctx, http.StatusBadRequest, "Homebrew must be true or false")
+		}
+		q = q.Where("spell.is_homebrew = ?", homebrew)
+	}
 	if withAccess {
 		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ))
 	} else {
@@ -201,8 +214,7 @@ func GetSpell(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, spellID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, spellID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -210,15 +222,16 @@ func GetSpell(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Spell{ID: spellID}
-	if err := db.Instance().NewSelect().Model(&item).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&item).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_SPELL, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetSpell: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
@@ -239,7 +252,7 @@ func PostSpell(ctx *echo.Context) error {
 	var campaign *db.Campaign
 	var ownerID *uuid.UUID
 	if body.OwnerID != nil {
-		if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.OwnerID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.OwnerID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
 			if errors.Is(err, sdb.ErrNotFound) {
 				return respond.Error(ctx, http.StatusNotFound, "Not found")
 			}

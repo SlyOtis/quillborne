@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -16,6 +17,7 @@ import (
 	"github.com/SlyOtis/quillborne/internal/db"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
+	"github.com/nimling/nimbody/v2"
 	"github.com/nimling/nimbody/v2/query"
 	"github.com/nimling/nimbody/v2/respond"
 	sdb "github.com/nimling/samna-auth-middleware/v2/disciple/sdb"
@@ -33,6 +35,9 @@ type BodyMap struct {
 	MaxZoom     *float64         `json:"max_zoom"`
 	Plan        *json.RawMessage `json:"plan"`
 	ParentMapID *uuid.UUID       `json:"parent_map_id"`
+	Unit        *string          `json:"unit"`
+	UnitPerPx   *float64         `json:"unit_per_px"`
+	Grid        *float64         `json:"grid"`
 }
 
 type BodyShare struct {
@@ -150,7 +155,7 @@ func GetMaps(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	maps := make([]db.CampaignMap, 0)
-	q := db.Instance().NewSelect().Model(&maps).Where("campaign_map.sa_owner_id = ?", campaign.ID)
+	q := db.Instance().NewSelect().Model(&maps).Where("campaign_map.sa_owner_id = ?", campaign.ID).Where("campaign_map.kind = ?", db.CAMPAIGN_MAP_KIND_MAP)
 	if withAccess {
 		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ))
 	} else {
@@ -160,7 +165,17 @@ func GetMaps(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(maps))
+	for _, item := range maps {
+		ids = append(ids, item.ID)
+	}
+	visible, err := GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
 	for i := range maps {
+		maps[i].IsVisible = visible[maps[i].ID]
 		if maps[i].ParentID != maps[i].ID {
 			parent := maps[i].ParentID
 			maps[i].ParentMapID = &parent
@@ -178,7 +193,7 @@ func PostMap(ctx *echo.Context) error {
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
-	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
+	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, getToolAccess(db.MAP_TOOL_ADD)); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -210,9 +225,11 @@ func PostMap(ctx *echo.Context) error {
 	}
 	item := db.CampaignMap{
 		ID:        uuid.New(),
+		Kind:      db.CAMPAIGN_MAP_KIND_MAP,
 		UserID:    actorID,
 		Layers:    json.RawMessage(`[]`),
 		Markers:   json.RawMessage(`[]`),
+		Fields:    json.RawMessage(`{}`),
 		MinZoom:   1,
 		MaxZoom:   8,
 		OwnerID:   w.OwnerID,
@@ -222,7 +239,7 @@ func PostMap(ctx *echo.Context) error {
 	item.RootID = item.ID
 	if body.ParentMapID != nil {
 		parent := db.CampaignMap{ID: *body.ParentMapID}
-		if err := db.Instance().NewSelect().Model(&parent).WherePK().Where("sa_owner_id = ?", campaign.ID).Scan(rctx); err != nil {
+		if err := db.Instance().NewSelect().Model(&parent).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
 			return respond.Error(ctx, http.StatusBadRequest, "parent_map_id is not a map of this campaign")
 		}
 		item.ParentID = parent.ID
@@ -246,6 +263,15 @@ func PostMap(ctx *echo.Context) error {
 	if body.Plan != nil {
 		item.Plan = *body.Plan
 	}
+	if body.Unit != nil {
+		item.Unit = *body.Unit
+	}
+	if body.UnitPerPx != nil {
+		item.UnitPerPx = *body.UnitPerPx
+	}
+	if body.Grid != nil {
+		item.Grid = *body.Grid
+	}
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewInsert().Model(&item).ExcludeColumn("sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
 			return err
@@ -264,7 +290,7 @@ func PostMap(ctx *echo.Context) error {
 		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
 			want[*ownerClaim] = sdb.ACCESS_ALL
 		}
-		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil {
+		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil && item.IsVisible {
 			want[*memberClaim] = sdb.ACCESS_READ
 		}
 		return putBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, want, nil)
@@ -315,7 +341,11 @@ func PutMap(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
 	}
 	rctx := ctx.Request().Context()
-	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	need := getToolAccess(db.MAP_TOOL_PINS)
+	if body.Unit != nil || body.UnitPerPx != nil || body.Grid != nil {
+		need |= getToolAccess(db.MAP_TOOL_PLAN)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, need)
 	if err != nil || ac == nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
@@ -327,7 +357,7 @@ func PutMap(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.CampaignMap{ID: mapID}
-	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Scan(rctx); err != nil {
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -351,10 +381,6 @@ func PutMap(ctx *echo.Context) error {
 		item.Markers = *body.Markers
 		columns = append(columns, "markers")
 	}
-	if body.IsVisible != nil {
-		item.IsVisible = *body.IsVisible
-		columns = append(columns, "is_visible")
-	}
 	if body.MinZoom != nil {
 		item.MinZoom = *body.MinZoom
 		columns = append(columns, "min_zoom")
@@ -367,12 +393,80 @@ func PutMap(ctx *echo.Context) error {
 		item.Plan = *body.Plan
 		columns = append(columns, "plan")
 	}
+	if body.Unit != nil {
+		item.Unit = *body.Unit
+		columns = append(columns, "unit")
+	}
+	if body.UnitPerPx != nil {
+		item.UnitPerPx = *body.UnitPerPx
+		columns = append(columns, "unit_per_px")
+	}
+	if body.Grid != nil {
+		item.Grid = *body.Grid
+		columns = append(columns, "grid")
+	}
+	var w *Writer
+	var held membership
+	if body.IsVisible != nil {
+		if w, err = postWriter(rctx, actorID, &item.OwnerID); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		held = memberships[campaign.ID]
+	}
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	shown := visible[item.ID]
+	item.IsVisible = shown
+	if w != nil && held.memberClaim != nil {
+		item.IsVisible = *body.IsVisible
+	}
 	item.UpdatedAt = time.Now()
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model(&item).Column(columns...).WherePK().Exec(tctx); err != nil {
 			return err
 		}
-		return sdb.Write(tctx, tx, "PutMap", "update", db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, item.OwnerID, ac.UserClaimID, item.Title)
+		if err := sdb.Write(tctx, tx, "PutMap", "update", db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, item.OwnerID, ac.UserClaimID, item.Title); err != nil {
+			return err
+		}
+		if w == nil || held.memberClaim == nil {
+			return nil
+		}
+		want := map[uuid.UUID]sdb.ClaimAccess{}
+		if *body.IsVisible {
+			want[*held.memberClaim] = sdb.ACCESS_READ
+		}
+		if err := putBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, item.ID, want, []uuid.UUID{*held.memberClaim}); err != nil {
+			return err
+		}
+		areas := make([]uuid.UUID, 0)
+		if err := tx.NewSelect().Model((*db.CampaignMap)(nil)).Column("id").Where("sa_parent_id = ?", item.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_AREA).Scan(tctx, &areas); err != nil {
+			return err
+		}
+		guards, err := getHiddenGuards(tctx, db.OBJECT_TYPE_CAMPAIGN_MAP, item.OwnerID, areas)
+		if err != nil {
+			return err
+		}
+		for _, area := range areas {
+			if guards[area] != nil {
+				continue
+			}
+			if err := putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, area, nil, *body.IsVisible, held); err != nil {
+				return err
+			}
+		}
+		return nil
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -381,7 +475,11 @@ func PutMap(ctx *echo.Context) error {
 		parent := item.ParentID
 		item.ParentMapID = &parent
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), broker.OpUpdate)
+	eventID := item.ID.String()
+	if shown && !item.IsVisible {
+		eventID = campaign.ID.String()
+	}
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, eventID, broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }
 
@@ -416,7 +514,7 @@ func DeleteMap(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
 	}
 	rctx := ctx.Request().Context()
-	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, getToolAccess(db.MAP_TOOL_DELETE))
 	if err != nil || ac == nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
@@ -428,7 +526,7 @@ func DeleteMap(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.CampaignMap{ID: mapID}
-	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Scan(rctx); err != nil {
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -444,7 +542,476 @@ func DeleteMap(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteMap: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, item.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindMap, campaign.ID.String(), broker.OpDelete)
+	return respond.NoContent(ctx, http.StatusOK)
+}
+
+type BodyMark struct {
+	Kind    *string          `json:"kind"`
+	Title   *string          `json:"title"`
+	Fields  *json.RawMessage `json:"fields"`
+	GuardID *uuid.UUID       `json:"guard_id"`
+}
+
+func getMarkFields(kind string, raw json.RawMessage) (json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
+		return nil, errors.New("fields must be an object")
+	}
+	if kind != db.CAMPAIGN_MAP_KIND_AREA {
+		return json.RawMessage(trimmed), nil
+	}
+	area := struct {
+		Shape  string       `json:"shape"`
+		Points [][2]float64 `json:"points"`
+	}{}
+	if err := json.Unmarshal(trimmed, &area); err != nil {
+		return nil, errors.New("an area's points are [x, y] pairs")
+	}
+	if !slices.Contains([]string{"rect", "circle", "oval", "free"}, area.Shape) {
+		return nil, errors.New("an area's shape is rect, circle, oval or free")
+	}
+	return json.RawMessage(trimmed), nil
+}
+
+func GetCampaignMapMarks(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	campaign := &db.Campaign{}
+	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	mapID, err := uuid.Parse(ctx.Param("map_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMarks: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMarks: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	marks := make([]db.CampaignMap, 0)
+	q := db.Instance().NewSelect().Model(&marks).
+		Where("campaign_map.sa_owner_id = ?", campaign.ID).
+		Where("campaign_map.sa_parent_id = ?", mapID).
+		Where("campaign_map.kind <> ?", db.CAMPAIGN_MAP_KIND_MAP)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ))
+	} else {
+		q = sdb.ObjectWhere(q, actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ, nil, nil, 0)
+	}
+	if err := q.OrderExpr("campaign_map.sa_created_at").Scan(rctx); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMarks: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	ids := make([]uuid.UUID, 0, len(marks))
+	for _, mark := range marks {
+		ids = append(ids, mark.ID)
+	}
+	guards, err := getHiddenGuards(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMarks: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for i := range marks {
+		parent := marks[i].ParentID
+		marks[i].ParentMapID = &parent
+		marks[i].Guard = guards[marks[i].ID]
+	}
+	return respond.JSON(ctx, http.StatusOK, marks, len(marks))
+}
+
+func GetCampaignMapMark(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	withAccess, err := getWithAccess(ctx)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	campaign := &db.Campaign{}
+	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	mapID, err := uuid.Parse(ctx.Param("map_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
+	}
+	markID, err := uuid.Parse(ctx.Param("mark_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid mark_id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark := db.CampaignMap{ID: markID}
+	q := db.Instance().NewSelect().Model(&mark).WherePK().
+		Where("campaign_map.sa_owner_id = ?", campaign.ID).
+		Where("campaign_map.sa_parent_id = ?", mapID).
+		Where("campaign_map.kind <> ?", db.CAMPAIGN_MAP_KIND_MAP)
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	guards, err := getHiddenGuards(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.OwnerID, []uuid.UUID{mark.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark.ParentMapID = &mapID
+	mark.Guard = guards[mark.ID]
+	return respond.JSON(ctx, http.StatusOK, mark, 1)
+}
+
+func PostCampaignMapMark(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaign := &db.Campaign{}
+	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	mapID, err := uuid.Parse(ctx.Param("map_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
+	}
+	var body BodyMark
+	if err := ctx.Bind(&body); err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	if body.Kind == nil || (*body.Kind != db.CAMPAIGN_MAP_KIND_PIN && *body.Kind != db.CAMPAIGN_MAP_KIND_AREA) {
+		return respond.Error(ctx, http.StatusBadRequest, "kind must be pin or area")
+	}
+	if body.Fields == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "fields required")
+	}
+	fields, err := getMarkFields(*body.Kind, *body.Fields)
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, err.Error())
+	}
+	if *body.Kind == db.CAMPAIGN_MAP_KIND_PIN && body.GuardID == nil {
+		return respond.Error(ctx, http.StatusBadRequest, "a pin is kept as a mark only behind a guard, guard_id required")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, mapID, db.OBJECT_TYPE_CAMPAIGN_MAP, getToolAccess(db.MAP_TOOL_PINS)); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if body.GuardID != nil {
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.GuardID, sdb.OBJECT_TYPE_CLAIM, sdb.ACCESS_WRITE); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			if errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+	}
+	item := db.CampaignMap{ID: mapID}
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	held := memberships[campaign.ID]
+	var guard *db.Guard
+	if body.GuardID != nil {
+		if guard = getGuard(held.guards, *body.GuardID); guard == nil {
+			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
+		}
+	}
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	w, err := postWriter(rctx, actorID, &campaign.ID)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark := db.CampaignMap{
+		ID:        uuid.New(),
+		Kind:      *body.Kind,
+		UserID:    actorID,
+		Fields:    fields,
+		ParentID:  item.ID,
+		RootID:    item.RootID,
+		OwnerID:   w.OwnerID,
+		CreatedBy: w.Access.UserClaimID,
+	}
+	if body.Title != nil {
+		mark.Title = *body.Title
+	}
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(&mark).ExcludeColumn("image_url", "layers", "markers", "min_zoom", "max_zoom", "plan", "unit", "unit_per_px", "grid", "sa_created_at", "sa_updated_at", "sa_deleted_at").Returning("*").Exec(tctx); err != nil {
+			return err
+		}
+		if err := sdb.Write(tctx, tx, "PostCampaignMapMark", "create", db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, mark.OwnerID, w.Access.UserClaimID, mark.Title); err != nil {
+			return err
+		}
+		if err := postOwnerBinding(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, sdb.ACCESS_MEMBER); err != nil {
+			return err
+		}
+		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, visible[item.ID], held)
+	}); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark.ParentMapID = &mapID
+	if guard != nil {
+		mark.Guard = &db.Guard{ID: guard.ID, Name: guard.Name, Description: guard.Description, UserIDs: []uuid.UUID{}}
+	}
+	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindMap, mark.ID.String(), broker.OpCreate)
+	return respond.JSON(ctx, http.StatusCreated, mark, 1)
+}
+
+func PutCampaignMapMark(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaign := &db.Campaign{}
+	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	mapID, err := uuid.Parse(ctx.Param("map_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
+	}
+	markID, err := uuid.Parse(ctx.Param("mark_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid mark_id, expected UUID")
+	}
+	var body BodyMark
+	val, err := nimbody.Bind(ctx, &body)
+	if err != nil || val.IsEmpty() {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid JSON body")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if body.GuardID != nil {
+		if _, err := sdb.Instance().MutationAccess(rctx, actorID, *body.GuardID, sdb.OBJECT_TYPE_CLAIM, sdb.ACCESS_WRITE); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			if errors.Is(err, sdb.ErrNoAccess) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+	}
+	item := db.CampaignMap{ID: mapID}
+	if err := db.Instance().NewSelect().Model(&item).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("kind = ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark := db.CampaignMap{ID: markID}
+	if err := db.Instance().NewSelect().Model(&mark).WherePK().Where("sa_parent_id = ?", item.ID).Where("kind <> ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if body.Kind != nil && *body.Kind != mark.Kind {
+		return respond.Error(ctx, http.StatusBadRequest, "kind is set when the mark is made")
+	}
+	columns := []string{"sa_updated_at"}
+	if body.Title != nil {
+		mark.Title = *body.Title
+		columns = append(columns, "title")
+	}
+	if body.Fields != nil {
+		if mark.Fields, err = getMarkFields(mark.Kind, *body.Fields); err != nil {
+			return respond.Error(ctx, http.StatusBadRequest, err.Error())
+		}
+		columns = append(columns, "fields")
+	}
+	rebound := val.HasKey("guard_id")
+	if rebound && body.GuardID == nil && mark.Kind == db.CAMPAIGN_MAP_KIND_PIN {
+		return respond.Error(ctx, http.StatusBadRequest, "a pin is kept as a mark only behind a guard, guard_id required")
+	}
+	var held membership
+	var w *Writer
+	visible := map[uuid.UUID]bool{}
+	if rebound {
+		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		held = memberships[campaign.ID]
+		if body.GuardID != nil && getGuard(held.guards, *body.GuardID) == nil {
+			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
+		}
+		if visible, err = GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID}); err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		if w, err = postWriter(rctx, actorID, &mark.OwnerID); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+	}
+	mark.UpdatedAt = time.Now()
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().Model(&mark).Column(columns...).WherePK().Exec(tctx); err != nil {
+			return err
+		}
+		if err := sdb.Write(tctx, tx, "PutCampaignMapMark", "update", db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, mark.OwnerID, ac.UserClaimID, mark.Title); err != nil {
+			return err
+		}
+		if w == nil {
+			return nil
+		}
+		return putHiddenBindings(tctx, tx, w, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, body.GuardID, visible[item.ID], held)
+	}); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	guards, err := getHiddenGuards(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, mark.OwnerID, []uuid.UUID{mark.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark.ParentMapID = &mapID
+	mark.Guard = guards[mark.ID]
+	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindMap, mark.ID.String(), broker.OpUpdate)
+	return respond.JSON(ctx, http.StatusOK, mark, 1)
+}
+
+func DeleteCampaignMapMark(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaign := &db.Campaign{}
+	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	mapID, err := uuid.Parse(ctx.Param("map_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid map_id, expected UUID")
+	}
+	markID, err := uuid.Parse(ctx.Param("mark_id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid mark_id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_READ); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	ac, err := sdb.Instance().MutationAccess(rctx, actorID, markID, db.OBJECT_TYPE_CAMPAIGN_MAP, sdb.ACCESS_WRITE)
+	if err != nil || ac == nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	mark := db.CampaignMap{ID: markID}
+	if err := db.Instance().NewSelect().Model(&mark).WherePK().Where("sa_owner_id = ?", campaign.ID).Where("sa_parent_id = ?", mapID).Where("kind <> ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(rctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().Model(&mark).Set("sa_deleted_at = NOW()").WherePK().Exec(tctx); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "DeleteCampaignMapMark", "delete", db.OBJECT_TYPE_CAMPAIGN_MAP, mark.ID, mark.OwnerID, ac.UserClaimID, mark.Title)
+	}); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("DeleteCampaignMapMark: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	broker.Post(rctx, broker.CampaignTopic(campaign.ID), broker.KindMap, mapID.String(), broker.OpUpdate)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
@@ -501,7 +1068,7 @@ func PostEncounter(ctx *echo.Context) error {
 	if campaign.ID, ok = getUUID(ctx.Param("id")); !ok {
 		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
 	}
-	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+	if _, err := sdb.Instance().MutationAccess(ctx.Request().Context(), actorID, campaign.ID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -525,7 +1092,11 @@ func PostEncounter(ctx *echo.Context) error {
 	rctx := ctx.Request().Context()
 	w, err := postWriter(rctx, actorID, &campaign.ID)
 	if err != nil {
-		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+		if errors.Is(err, errNoOwner) {
+			ctx.Logger().Error(err.Error())
+			return respond.ErrorInternal(ctx)
+		}
+		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
 		ctx.Logger().Error(fmt.Sprintf("PostEncounter: %v", err))
@@ -759,7 +1330,7 @@ func DeleteEncounter(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteEncounter: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, item.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindEncounter, campaign.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
@@ -1008,7 +1579,7 @@ func DeleteSong(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
-		broker.Post(rctx, broker.CampaignTopic(item.OwnerID), broker.KindSong, item.ID.String(), broker.OpDelete)
+		broker.Post(rctx, broker.CampaignTopic(item.OwnerID), broker.KindSong, item.OwnerID.String(), broker.OpDelete)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
 }
@@ -1053,6 +1624,18 @@ func GetChatEntries(ctx *echo.Context) error {
 	if err := q.OrderExpr("chat_entry.sa_created_at").Scan(ctx.Request().Context()); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
 		return respond.ErrorInternal(ctx)
+	}
+	ids := make([]uuid.UUID, 0, len(entries))
+	for _, entry := range entries {
+		ids = append(ids, entry.ID)
+	}
+	visible, err := GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CHAT_ENTRY, campaign.ID, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for i := range entries {
+		entries[i].IsHidden = !visible[entries[i].ID]
 	}
 	return respond.JSON(ctx, http.StatusOK, entries, len(entries))
 }
@@ -1149,7 +1732,7 @@ func PostChatEntry(ctx *echo.Context) error {
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
 		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
-			want[*ownerClaim] = sdb.ACCESS_READ
+			want[*ownerClaim] = sdb.ACCESS_ALL
 		}
 		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil && !entry.IsHidden {
 			want[*memberClaim] = sdb.ACCESS_READ
@@ -1207,7 +1790,7 @@ func PutChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
@@ -1227,17 +1810,58 @@ func PutChatEntry(ctx *echo.Context) error {
 		entry.CardKind = *body.CardKind
 		columns = append(columns, "card_kind")
 	}
+	var w *Writer
+	var held membership
+	if body.IsHidden != nil {
+		if w, err = postWriter(rctx, actorID, &entry.OwnerID); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		held = memberships[campaign.ID]
+	}
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CHAT_ENTRY, campaign.ID, []uuid.UUID{entry.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	wasHidden := !visible[entry.ID]
+	entry.IsHidden = wasHidden
+	if w != nil && held.memberClaim != nil {
+		entry.IsHidden = *body.IsHidden
+	}
 	entry.UpdatedAt = time.Now()
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model(&entry).Column(columns...).WherePK().Exec(tctx); err != nil {
 			return err
 		}
-		return sdb.Write(tctx, tx, "PutChatEntry", "update", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind)
+		if err := sdb.Write(tctx, tx, "PutChatEntry", "update", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind); err != nil {
+			return err
+		}
+		if w == nil || held.memberClaim == nil {
+			return nil
+		}
+		want := map[uuid.UUID]sdb.ClaimAccess{}
+		if !*body.IsHidden {
+			want[*held.memberClaim] = sdb.ACCESS_READ
+		}
+		return putBindings(tctx, tx, w, db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, want, []uuid.UUID{*held.memberClaim})
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpUpdate)
+	eventID := entry.ID.String()
+	if !wasHidden && entry.IsHidden {
+		eventID = campaign.ID.String()
+	}
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, eventID, broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, entry, 1)
 }
 
@@ -1281,7 +1905,7 @@ func DeleteChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
@@ -1297,13 +1921,23 @@ func DeleteChatEntry(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("DeleteChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpDelete)
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, campaign.ID.String(), broker.OpDelete)
 	return respond.NoContent(ctx, http.StatusOK)
 }
 
 func getUUID(raw string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(raw)
 	return id, err == nil
+}
+
+func getToolAccess(verb string) sdb.ClaimAccess {
+	switch verb {
+	case "owner":
+		return sdb.ACCESS_OWNER
+	case "write":
+		return sdb.ACCESS_WRITE
+	}
+	return sdb.ACCESS_READ
 }
 
 func getWithAccess(ctx *echo.Context) (bool, error) {
@@ -1462,8 +2096,7 @@ func GetStash(ctx *echo.Context) error {
 		empty := db.Stash{Items: json.RawMessage(`[]`), Coin: coin, OwnerID: campaignID}
 		return respond.JSON(ctx, http.StatusOK, empty, 1)
 	}
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, stash.ID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -1474,7 +2107,13 @@ func GetStash(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	if withAccess {
-		stash.Access = uc
+		if err := db.Instance().NewSelect().Model(&stash).WherePK().Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_STASH, sdb.ACCESS_READ)).Scan(rctx); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return respond.Error(ctx, http.StatusNotFound, "Not found")
+			}
+			ctx.Logger().Error(fmt.Sprintf("GetStash: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
 	}
 	return respond.JSON(ctx, http.StatusOK, stash, 1)
 }

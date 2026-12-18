@@ -281,6 +281,9 @@ func PostClaimObject(ctx *echo.Context) error {
 		}
 		return sdb.Write(tctx, tx, "PostClaimObject", "create", sdb.OBJECT_TYPE_CLAIM_OBJECT, body.ObjectID, w.OwnerID, w.Access.UserClaimID, "Bound claim to object")
 	}); err != nil {
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
 		ctx.Logger().Error(fmt.Sprintf("PostClaimObject: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
@@ -343,4 +346,101 @@ func DeleteClaimObject(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	return respond.NoContent(ctx, http.StatusOK)
+}
+
+type BodyGuard struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+func GetCampaignGuards(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_OWNER); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignGuards: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	memberships, err := getMemberships(rctx, []uuid.UUID{campaignID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetCampaignGuards: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	guards := memberships[campaignID].guards
+	if guards == nil {
+		guards = []db.Guard{}
+	}
+	return respond.JSON(ctx, http.StatusOK, guards, len(guards))
+}
+
+func PostCampaignGuard(ctx *echo.Context) error {
+	actorID, ok := ctx.Get("user_id").(uuid.UUID)
+	if !ok {
+		return respond.Error(ctx, http.StatusUnauthorized, "Unauthorized")
+	}
+	campaignID, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		return respond.Error(ctx, http.StatusBadRequest, "Invalid id, expected UUID")
+	}
+	var body BodyGuard
+	if err := ctx.Bind(&body); err != nil || strings.TrimSpace(body.Name) == "" {
+		return respond.Error(ctx, http.StatusBadRequest, "name required")
+	}
+	name := strings.TrimSpace(body.Name)
+	rctx := ctx.Request().Context()
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, sdb.OBJECT_TYPE_ORGANIZATION, sdb.ACCESS_OWNER); err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	memberships, err := getMemberships(rctx, []uuid.UUID{campaignID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for _, guard := range memberships[campaignID].guards {
+		if guard.Name == name {
+			return respond.Error(ctx, http.StatusConflict, "the campaign already has a guard of that name")
+		}
+	}
+	w, err := postWriter(rctx, actorID, &campaignID)
+	if err != nil {
+		if errors.Is(err, sdb.ErrNotFound) {
+			return respond.Error(ctx, http.StatusNotFound, "Not found")
+		}
+		if errors.Is(err, sdb.ErrNoAccess) {
+			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+		}
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	var guardID uuid.UUID
+	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
+		var err error
+		if guardID, err = postGuard(tctx, tx, w, campaignID, name, body.Description); err != nil {
+			return err
+		}
+		return sdb.Write(tctx, tx, "PostCampaignGuard", "create", sdb.OBJECT_TYPE_CLAIM, guardID, w.OwnerID, w.Access.UserClaimID, name)
+	}); err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PostCampaignGuard: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	return respond.JSON(ctx, http.StatusCreated, db.Guard{ID: guardID, Name: name, Description: body.Description, UserIDs: []uuid.UUID{}}, 1)
 }

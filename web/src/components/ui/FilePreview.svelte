@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from './Loader.svelte'
   import { onDestroy } from 'svelte'
   import Glyph from './Glyph.svelte'
 
@@ -125,12 +126,12 @@
 
 <div class="dnd-filepreview" class:dnd-filepreview-uploading={uploading} data-kind={kind}>
   {#if uploading}
-    <div class="dnd-filepreview-veil"><span class="dnd-spinner"></span></div>
+    <div class="dnd-filepreview-veil"><Loader /></div>
   {/if}
 
   {#if !url}
     <div class="dnd-filepreview-fallback">
-      <Glyph name="file" size="lg" />
+      <span class="dnd-filepreview-mark"><Glyph name="file" /></span>
       <span class="dnd-filepreview-fallback-name">{name || 'file'}</span>
     </div>
   {:else if kind === 'image'}
@@ -153,12 +154,11 @@
   {:else if kind === 'font' || kind === 'code'}
     {#if status === 'loading'}
       <div class="dnd-filepreview-state">
-        <span class="dnd-spinner"></span>
-        <span>{kind === 'font' ? 'Loading font' : 'Loading preview'}</span>
+        <Loader />
       </div>
     {:else if status === 'error'}
       <div class="dnd-filepreview-state">
-        <Glyph name="trianglealert" size="lg" />
+        <span class="dnd-filepreview-mark"><Glyph name="trianglealert" /></span>
         <span class="dnd-filepreview-state-name">{name || 'file'}</span>
         <span>{error}</span>
         <a class="dnd-filepreview-link" href={url} target="_blank" rel="noopener noreferrer">Open in new tab</a>
@@ -183,7 +183,7 @@
     {/if}
   {:else}
     <div class="dnd-filepreview-fallback">
-      <Glyph name="file" size="lg" />
+      <span class="dnd-filepreview-mark"><Glyph name="file" /></span>
       <span class="dnd-filepreview-fallback-name">{name || 'file'}</span>
       <a class="dnd-filepreview-link" href={url} target="_blank" rel="noopener noreferrer">Open in new tab</a>
     </div>
@@ -309,6 +309,11 @@
   .dnd-filepreview-font-s3 {
     margin-top: 0.3125em;
     font-size: 2em;
+  }
+
+  .dnd-filepreview-mark {
+    display: flex;
+    font-size: var(--text-xl);
   }
 
   .dnd-filepreview-state,

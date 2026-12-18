@@ -32,6 +32,7 @@ for pid in $(pgrep -fx 'just dev' || true); do
 done
 docker rm -f "$name-$slug-db" "$name-$slug-blob" > /dev/null 2>&1 || true
 docker volume rm "$name-$slug-db-data" > /dev/null 2>&1 || true
+docker volume rm "$name-$slug-blob-data" > /dev/null 2>&1 || true
 docker image rm "$name-$slug-db" > /dev/null 2>&1 || true
 
 git worktree remove "$tree"

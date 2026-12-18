@@ -143,7 +143,11 @@ func getCrew(ctx context.Context, raw json.RawMessage) (json.RawMessage, []uuid.
 func postVehicleEvents(ctx context.Context, item *db.Vehicle, op string) {
 	broker.Post(ctx, broker.VehicleTopic(item.ID), broker.KindVehicle, item.ID.String(), op)
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && item.OwnerID != home {
-		broker.Post(ctx, broker.CampaignTopic(item.OwnerID), broker.KindVehicle, item.ID.String(), op)
+		eventID := item.ID.String()
+		if op == broker.OpDelete {
+			eventID = item.OwnerID.String()
+		}
+		broker.Post(ctx, broker.CampaignTopic(item.OwnerID), broker.KindVehicle, eventID, op)
 	}
 }
 
@@ -191,8 +195,7 @@ func GetVehicle(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, vehicleID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, vehicleID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -200,15 +203,16 @@ func GetVehicle(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	item := db.Vehicle{ID: vehicleID}
-	if err := db.Instance().NewSelect().Model(&item).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&item).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_VEHICLE, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
 		ctx.Logger().Error(fmt.Sprintf("GetVehicle: %v", err))
 		return respond.ErrorInternal(ctx)
-	}
-	if withAccess {
-		item.Access = uc
 	}
 	return respond.JSON(ctx, http.StatusOK, item, 1)
 }

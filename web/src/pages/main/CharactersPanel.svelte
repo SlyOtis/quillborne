@@ -1,19 +1,20 @@
 <script lang="ts">
+  import { getCharactersQuery } from '$lib/api'
   import Glyph from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
-  import { getRecentFirst, userCharacters } from "$lib/stores/character.store";
+  import { getRecentFirst } from "$lib/stores/character.store";
   import { userProfile } from "$lib/stores/auth.store";
   import Card from "$components/ui/Card.svelte";
 
+  const characterList = getCharactersQuery()
+
   let {
-    loading = false,
     search = ''
   }: {
-    loading?: boolean
     search?: string
   } = $props();
 
-  let shown = $derived(getRecentFirst($userCharacters, $userProfile?.preferences?.recent_characters ?? []).filter((entry) =>
+  let shown = $derived(getRecentFirst(characterList.data.value, $userProfile?.preferences?.recent_characters ?? []).filter((entry) =>
     entry.metadata.name.toLowerCase().includes(search.toLowerCase()) ||
     entry.metadata.class.toLowerCase().includes(search.toLowerCase()) ||
     entry.metadata.race.toLowerCase().includes(search.toLowerCase())
@@ -24,15 +25,13 @@
   }
 </script>
 
-{#if loading}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-{:else if shown.length === 0}
+{#if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="character" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="character" /></span>
     <span>No character carries your name yet</span>
   </div>
 {:else}
-  <div class="roll-grid">
+  <div class="dnd-cards dnd-cards-tiles">
     {#each shown as entry (entry.id)}
       <Card
         layout="tile"
@@ -56,18 +55,6 @@
 {/if}
 
 <style>
-  .roll-grid {
-    --roll-seat: 10.5rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--roll-seat), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .roll-grid :global(.dnd-card-tile) {
-    width: 100%;
-  }
-
   .roll-kin {
     flex: 1 0 100%;
     font-size: var(--text-sm);

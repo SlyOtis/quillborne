@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { userCampaigns } from '$lib/stores/campaign.store'
+  import { getCampaignsQuery } from '$lib/api'
   import { getItemType, type Item } from '$lib/resources'
   import type { Snippet } from 'svelte'
-  import Chip from '$components/ui/Chip.svelte'
   import Row from '$components/ui/Row.svelte'
+
+  const campaignList = getCampaignsQuery()
 
   const {
     item,
@@ -30,7 +31,7 @@
     acts?: Snippet
   } = $props()
 
-  const table = $derived(room ? ($userCampaigns.find((one) => one.id === item.owner_id)?.name ?? '') : '')
+  const table = $derived(room ? (campaignList.data.value.find((one) => one.id === item.owner_id)?.name ?? '') : '')
 </script>
 
 <Row
@@ -45,13 +46,14 @@
   {onopen}
   {acts}
 >
-  {#if room}
-    <Chip still glyph={item.source === 'general' ? 'gem' : 'edit'}>{item.source === 'general' ? 'General' : 'Homebrew'}</Chip>
-  {/if}
-  {#if item.locked}<Chip still glyph="lock">Locked</Chip>{/if}
+  {#if room}<span>{item.source === 'general' ? 'General' : 'Homebrew'}</span>{/if}
+  {#if item.locked}<span>Locked</span>{/if}
   <span>{item.rarity}</span>
   {#if item.attunement}<span>Requires attunement</span>{/if}
+  {#if item.consumable}<span>Consumable</span>{/if}
+  {#if item.properties?.magic}<span>+{item.properties?.magic}</span>{/if}
   {#if item.grants.charges.max > 0}<span>{item.grants.charges.max} {item.grants.charges.max === 1 ? 'charge' : 'charges'}</span>{/if}
+  {#if item.weight}<span>{item.weight} lb</span>{/if}
   {#if item.value}<span>{item.value} gp</span>{/if}
   {#if table}<span>{table}</span>{/if}
   {#if item.tags.length > 0}

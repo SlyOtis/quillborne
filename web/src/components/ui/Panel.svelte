@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { getSlug } from '$lib/navigation'
 
   const {
     title,
@@ -23,7 +24,7 @@
 
 <section class="dnd-panel dnd-panelbox dnd-panelbox-pad-{pad} dnd-panelbox-span-{span}" aria-label={title}>
   <header class="dnd-panelbox-head">
-    <h2 class="dnd-heading dnd-panelbox-title">{title}</h2>
+    <h2 class="dnd-heading dnd-panelbox-title" id={getSlug(title)}>{title}</h2>
     {#if actions}
       <div class="dnd-panelbox-actions">{@render actions()}</div>
     {/if}

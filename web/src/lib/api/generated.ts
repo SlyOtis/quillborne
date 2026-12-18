@@ -23,10 +23,20 @@ export const OBJECT_TYPE_SPELL = "public.spell";
 export const OBJECT_TYPE_STASH = "public.stash";
 export const MIME_TYPE_FOLDER = "inode/directory";
 export const MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json";
+export const MAP_TOOL_ADD = "write";
+export const MAP_TOOL_PINS = "write";
+export const MAP_TOOL_LAYERS = "write";
+export const MAP_TOOL_REVEAL = "write";
+export const MAP_TOOL_PLAN = "write";
+export const MAP_TOOL_DELETE = "owner";
+export const CAMPAIGN_MAP_KIND_MAP = "map";
+export const CAMPAIGN_MAP_KIND_PIN = "pin";
+export const CAMPAIGN_MAP_KIND_AREA = "area";
 export interface Profile {
   user_id: string;
   email: string;
   display_name: string;
+  description: string;
   photo_url: string;
   preferences: any;
   friends: string[];
@@ -51,6 +61,7 @@ export interface Campaign {
 }
 export interface CampaignMap {
   id: string;
+  kind: string;
   user_id: string;
   title: string;
   image_url: string;
@@ -60,7 +71,12 @@ export interface CampaignMap {
   min_zoom: number /* float64 */;
   max_zoom: number /* float64 */;
   plan: any;
+  fields: any;
+  unit: string;
+  unit_per_px: number /* float64 */;
+  grid: number /* float64 */;
   parent_map_id?: string;
+  guard?: Guard;
   owner_id: string;
   created_at: string;
   updated_at: string;
@@ -135,6 +151,7 @@ export interface Spell {
   duration: string;
   is_concentration: boolean;
   is_ritual: boolean;
+  is_homebrew: boolean;
   school: string;
   attack_save: string;
   damage_effect: string;
@@ -211,6 +228,20 @@ export interface Resource extends Share {
   created_at: string;
   updated_at: string;
   access?: AccessClaim;
+}
+export const RESOURCE_KIND_HIDDEN = "hidden";
+export interface Guard {
+  id: string;
+  name: string;
+  description: string;
+  user_ids: string[];
+}
+export interface Hidden {
+  id: string;
+  page_id: string;
+  block: string;
+  content: any;
+  guard?: Guard;
 }
 export interface ResourceUpdate {
   id: string;

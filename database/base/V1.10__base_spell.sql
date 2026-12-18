@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS spell (
     duration          TEXT NOT NULL DEFAULT '',
     is_concentration  BOOLEAN NOT NULL DEFAULT FALSE,
     is_ritual         BOOLEAN NOT NULL DEFAULT FALSE,
+    is_homebrew       BOOLEAN NOT NULL DEFAULT FALSE,
     school            TEXT NOT NULL DEFAULT '',
     attack_save       TEXT NOT NULL DEFAULT '',
     damage_effect     TEXT NOT NULL DEFAULT '',

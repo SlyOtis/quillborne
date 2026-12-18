@@ -7,8 +7,10 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"slices"
 
 	"github.com/SlyOtis/quillborne/internal/db"
+	"github.com/SlyOtis/quillborne/internal/handler"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	nstate "github.com/nimling/nimbody/v2/state"
@@ -16,6 +18,7 @@ import (
 
 const (
 	GroupCampaignMap = "campaign_map"
+	GroupMapMark     = "map_mark"
 	GroupEncounter   = "encounter"
 	GroupSong        = "song"
 	GroupChatEntry   = "chat_entry"
@@ -26,6 +29,7 @@ var markerGroups = map[string]string{
 	"place":     GroupResource,
 	"item":      GroupResource,
 	"session":   GroupResource,
+	"entry":     GroupResource,
 	"character": GroupCharacter,
 }
 
@@ -41,6 +45,9 @@ type CampaignMapData struct {
 	MaxZoom     float64         `json:"max_zoom"`
 	Plan        json.RawMessage `json:"plan,omitempty"`
 	ParentMapID *string         `json:"parent_map_id,omitempty"`
+	Unit        string          `json:"unit,omitempty"`
+	UnitPerPx   float64         `json:"unit_per_px,omitempty"`
+	Grid        float64         `json:"grid,omitempty"`
 }
 
 type EncounterData struct {
@@ -168,11 +175,14 @@ func getCampaignMapGroup() nstate.Group[CampaignMapData] {
 			"image_url":     getProperty("string", "The stored address of the map picture."),
 			"layers":        getJSON("The image layers drawn over the map."),
 			"markers":       getJSON("The markers placed on the map, each pointing at a record by record_kind and record_id; the ids are those of the export and are mapped on import."),
-			"is_visible":    getProperty("boolean", "Whether the players see the map."),
+			"is_visible":    getProperty("boolean", "Whether the table sees the map: the Player claim reads it only while it is true."),
 			"min_zoom":      getProperty("number", "The smallest zoom the map allows."),
 			"max_zoom":      getProperty("number", "The largest zoom the map allows."),
 			"plan":          getJSON("The drawn plan as a nimap document, shown in 3D."),
 			"parent_map_id": getRef(GroupCampaignMap),
+			"unit":          getProperty("string", "The unit the map is measured in, empty when it has no scale."),
+			"unit_per_px":   getProperty("number", "How many units one pixel of the map picture spans, 0 when it has no scale."),
+			"grid":          getProperty("number", "The size of one grid cell in units, 0 when the map has no grid."),
 		}, "owner_id", "user_id", "title"),
 		DependsOn: []string{GroupCampaign, GroupCharacter, GroupResource},
 		Refs:      map[string]string{"owner_id": GroupCampaign, "parent_map_id": GroupCampaignMap},
@@ -190,6 +200,21 @@ func exportCampaignMaps(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 	if err := getRows(ctx, query, db.OBJECT_TYPE_CAMPAIGN_MAP, "campaign_map", &rows, "campaign_map.sa_created_at ASC, campaign_map.id ASC"); err != nil {
 		return nil, err
 	}
+	rows = slices.DeleteFunc(rows, func(row db.CampaignMap) bool { return row.Kind != db.CAMPAIGN_MAP_KIND_MAP })
+	campaigns := map[uuid.UUID][]uuid.UUID{}
+	for _, row := range rows {
+		campaigns[row.OwnerID] = append(campaigns[row.OwnerID], row.ID)
+	}
+	visible := make(map[uuid.UUID]bool, len(rows))
+	for campaignID, mapIDs := range campaigns {
+		shown, err := handler.GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CAMPAIGN_MAP, campaignID, mapIDs)
+		if err != nil {
+			return nil, err
+		}
+		for mapID := range shown {
+			visible[mapID] = true
+		}
+	}
 	return getRecords(ctx, GroupCampaignMap, query, rows, func(row db.CampaignMap) uuid.UUID { return row.ID }, func(row db.CampaignMap) CampaignMapData {
 		data := CampaignMapData{
 			OwnerID:   row.OwnerID.String(),
@@ -198,10 +223,13 @@ func exportCampaignMaps(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 			ImageURL:  row.ImageURL,
 			Layers:    getRaw(row.Layers),
 			Markers:   getRaw(row.Markers),
-			IsVisible: row.IsVisible,
+			IsVisible: visible[row.ID],
 			MinZoom:   row.MinZoom,
 			MaxZoom:   row.MaxZoom,
 			Plan:      getRaw(row.Plan),
+			Unit:      row.Unit,
+			UnitPerPx: row.UnitPerPx,
+			Grid:      row.Grid,
 		}
 		if row.ParentID != row.ID && row.ParentID != uuid.Nil {
 			data.ParentMapID = getText(&row.ParentID)
@@ -223,11 +251,14 @@ func importCampaignMap(ctx *nstate.Context, record nstate.Record[CampaignMapData
 		return "", err
 	}
 	body := map[string]any{
-		"title":      record.Data.Title,
-		"image_url":  record.Data.ImageURL,
-		"is_visible": record.Data.IsVisible,
-		"min_zoom":   record.Data.MinZoom,
-		"max_zoom":   record.Data.MaxZoom,
+		"title":       record.Data.Title,
+		"image_url":   record.Data.ImageURL,
+		"is_visible":  record.Data.IsVisible,
+		"min_zoom":    record.Data.MinZoom,
+		"max_zoom":    record.Data.MaxZoom,
+		"unit":        record.Data.Unit,
+		"unit_per_px": record.Data.UnitPerPx,
+		"grid":        record.Data.Grid,
 	}
 	if record.Data.Layers != nil {
 		body["layers"] = record.Data.Layers
@@ -242,6 +273,146 @@ func importCampaignMap(ctx *nstate.Context, record nstate.Record[CampaignMapData
 		body["parent_map_id"] = *record.Data.ParentMapID
 	}
 	return importPart(ctx, GroupCampaignMap, owner, record.Data.OwnerID, record.ID, record.Key, "map", body)
+}
+
+type MapMarkData struct {
+	OwnerID  string          `json:"owner_id"`
+	ParentID string          `json:"parent_id"`
+	UserID   string          `json:"user_id"`
+	Kind     string          `json:"kind"`
+	Title    string          `json:"title"`
+	Guard    string          `json:"guard,omitempty"`
+	Fields   json.RawMessage `json:"fields,omitempty"`
+}
+
+func getMapMarkGroup() nstate.Group[MapMarkData] {
+	return nstate.Group[MapMarkData]{
+		Name: GroupMapMark,
+		Schema: getSchema(map[string]any{
+			"owner_id":  getRef(GroupCampaign),
+			"parent_id": getRef(GroupCampaignMap),
+			"user_id":   getOwner("The dungeon master who marked it."),
+			"kind":      getProperty("string", "pin or area."),
+			"title":     getProperty("string", "The name of the mark."),
+			"guard":     getProperty("string", "The name of the guard it is kept behind, one of the guards of the map's campaign; empty for an area whoever reads the map reads."),
+			"fields":    getJSON("For a pin {x, y, kind, description, record_kind, record_id, link_map_id, min_zoom, max_zoom}, for an area {shape, points, description, record_kind, record_id, link_map_id}; record_id and link_map_id are those of the export and are mapped on import."),
+		}, "owner_id", "parent_id", "user_id", "kind"),
+		DependsOn: []string{GroupCampaignMap, GroupCampaign, GroupCharacter, GroupResource},
+		Refs:      map[string]string{"owner_id": GroupCampaign, "parent_id": GroupCampaignMap},
+		Filters:   []string{"owner_id", "user_id"},
+		Export:    exportMapMarks,
+		Import:    importMapMark,
+		Delete:    deleteMapMark,
+	}
+}
+
+func exportMapMarks(ctx *nstate.Context, query nstate.Query) ([]nstate.Record[MapMarkData], error) {
+	rows := make([]db.CampaignMap, 0)
+	if err := getRows(ctx, query, db.OBJECT_TYPE_CAMPAIGN_MAP, "campaign_map", &rows, "campaign_map.sa_created_at ASC, campaign_map.id ASC"); err != nil {
+		return nil, err
+	}
+	rows = slices.DeleteFunc(rows, func(row db.CampaignMap) bool { return row.Kind == db.CAMPAIGN_MAP_KIND_MAP })
+	caller, err := getCaller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	guards := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		data, err := call(ctx, caller, http.MethodGet, "/api/campaign/"+row.OwnerID.String()+"/map/"+row.ParentID.String()+"/mark/"+row.ID.String(), nil)
+		if err != nil {
+			return nil, err
+		}
+		mark := db.CampaignMap{}
+		if err := json.Unmarshal(data, &mark); err != nil {
+			return nil, err
+		}
+		if mark.Guard != nil {
+			guards[row.ID] = mark.Guard.Name
+		}
+	}
+	return getRecords(ctx, GroupMapMark, query, rows, func(row db.CampaignMap) uuid.UUID { return row.ID }, func(row db.CampaignMap) MapMarkData {
+		return MapMarkData{
+			OwnerID:  row.OwnerID.String(),
+			ParentID: row.ParentID.String(),
+			UserID:   row.UserID.String(),
+			Kind:     row.Kind,
+			Title:    row.Title,
+			Guard:    guards[row.ID],
+			Fields:   getRaw(row.Fields),
+		}
+	})
+}
+
+func importMapMark(ctx *nstate.Context, record nstate.Record[MapMarkData]) (string, error) {
+	owner, err := getOptionalID(&record.Data.UserID, "user_id")
+	if err != nil {
+		return "", err
+	}
+	actor, err := getActor(ctx, owner)
+	if err != nil {
+		return "", err
+	}
+	if _, err := uuid.Parse(record.Data.OwnerID); err != nil {
+		return "", echo.NewHTTPError(http.StatusBadRequest, "owner_id invalid")
+	}
+	fields := map[string]any{}
+	if record.Data.Fields != nil {
+		if err := json.Unmarshal(record.Data.Fields, &fields); err != nil {
+			return "", echo.NewHTTPError(http.StatusBadRequest, "fields must be an object")
+		}
+	}
+	rctx := ctx.Request().Context()
+	if recordID, ok := fields["record_id"].(string); ok && recordID != "" {
+		kind, _ := fields["record_kind"].(string)
+		if group := markerGroups[kind]; group != "" {
+			if id, err := (resolver{}).GetID(rctx, group, recordID); err == nil && id != "" {
+				fields["record_id"] = id
+			}
+		}
+	}
+	if linkID, ok := fields["link_map_id"].(string); ok && linkID != "" {
+		if id, err := (resolver{}).GetID(rctx, GroupCampaignMap, linkID); err == nil && id != "" {
+			fields["link_map_id"] = id
+		}
+	}
+	body := map[string]any{"kind": record.Data.Kind, "title": record.Data.Title, "fields": fields, "guard_id": nil}
+	if record.Data.Guard != "" {
+		guardID, err := getHiddenGuardID(ctx, actor, record.Data.OwnerID, record.Data.Guard)
+		if err != nil {
+			return "", err
+		}
+		body["guard_id"] = guardID
+	}
+	target, method := "/api/campaign/"+record.Data.OwnerID+"/map/"+record.Data.ParentID+"/mark", http.MethodPost
+	if record.ID != "" {
+		target, method = target+"/"+record.ID, http.MethodPut
+	}
+	data, err := call(ctx, actor, method, target, body)
+	if err != nil {
+		return "", err
+	}
+	id, err := getID(data)
+	if err != nil {
+		return "", err
+	}
+	return id.String(), putKey(rctx, GroupMapMark, record.Key, id)
+}
+
+func deleteMapMark(ctx *nstate.Context, id string) error {
+	actor, err := getCaller(ctx)
+	if err != nil {
+		return err
+	}
+	rowID, err := getRecordID(id)
+	if err != nil {
+		return err
+	}
+	row := db.CampaignMap{ID: rowID}
+	if err := db.Instance().NewSelect().Model(&row).WherePK().Where("kind <> ?", db.CAMPAIGN_MAP_KIND_MAP).Scan(ctx.Request().Context()); err != nil {
+		return echo.NewHTTPError(http.StatusNotFound, "Not found")
+	}
+	_, err = call(ctx, actor, http.MethodDelete, "/api/campaign/"+row.OwnerID.String()+"/map/"+row.ParentID.String()+"/mark/"+id, nil)
+	return err
 }
 
 func getEncounterGroup() nstate.Group[EncounterData] {
@@ -411,7 +582,7 @@ func getChatEntryGroup() nstate.Group[ChatEntryData] {
 			"kind":        getProperty("string", "message or roll."),
 			"body":        getProperty("string", "The message text."),
 			"query":       getProperty("string", "The question asked of the assistant."),
-			"is_hidden":   getProperty("boolean", "Whether only the dungeon master and the author read the entry."),
+			"is_hidden":   getProperty("boolean", "Whether the table is kept from the entry: the Player claim reads it only while it is false."),
 			"card_kind":   getProperty("string", "The card the entry is drawn as."),
 			"roll_kind":   getProperty("string", "What the roll was for."),
 			"formula":     getProperty("string", "The dice formula rolled."),
@@ -435,6 +606,20 @@ func exportChatEntries(ctx *nstate.Context, query nstate.Query) ([]nstate.Record
 	if err := getRows(ctx, query, db.OBJECT_TYPE_CHAT_ENTRY, "chat_entry", &rows, "chat_entry.sa_created_at ASC, chat_entry.id ASC"); err != nil {
 		return nil, err
 	}
+	campaigns := map[uuid.UUID][]uuid.UUID{}
+	for _, row := range rows {
+		campaigns[row.OwnerID] = append(campaigns[row.OwnerID], row.ID)
+	}
+	visible := make(map[uuid.UUID]bool, len(rows))
+	for campaignID, entryIDs := range campaigns {
+		shown, err := handler.GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CHAT_ENTRY, campaignID, entryIDs)
+		if err != nil {
+			return nil, err
+		}
+		for entryID := range shown {
+			visible[entryID] = true
+		}
+	}
 	return getRecords(ctx, GroupChatEntry, query, rows, func(row db.ChatEntry) uuid.UUID { return row.ID }, func(row db.ChatEntry) ChatEntryData {
 		return ChatEntryData{
 			OwnerID:    row.OwnerID.String(),
@@ -443,7 +628,7 @@ func exportChatEntries(ctx *nstate.Context, query nstate.Query) ([]nstate.Record
 			Kind:       row.Kind,
 			Body:       row.Body,
 			Query:      row.Query,
-			IsHidden:   row.IsHidden,
+			IsHidden:   !visible[row.ID],
 			CardKind:   row.CardKind,
 			RollKind:   row.RollKind,
 			Formula:    row.Formula,

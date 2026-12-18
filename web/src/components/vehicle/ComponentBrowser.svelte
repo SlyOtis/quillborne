@@ -3,6 +3,8 @@
   import type { ComponentDef, InstalledComponent, Rulings, Slot, StatDiff, VehicleContext } from '$lib/rules/vehicle.types'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import { putQuery, query } from '$lib/navigation'
 
   const {
     ctx,
@@ -25,8 +27,8 @@
 
   const TIERS = ['Basic', 'Superior', 'Masterwork']
 
-  let search = $state('')
-  let category = $state('')
+  const search = $derived($query.get('componentSearch') ?? '')
+  const category = $derived($query.get('componentCategory') ?? '')
   let loose = $state(false)
   let chosen = $state<string | null>(null)
   let reason = $state('')
@@ -99,16 +101,20 @@
   <div class="cb-list">
     <div class="cb-filters">
       <Field id="cb-search" label="Search">
-        <input id="cb-search" type="search" placeholder="Cannon, mast, hull…" bind:value={search} />
+        <input id="cb-search" type="search" placeholder="Cannon, mast, hull…" value={search} oninput={(event) => putQuery({ componentSearch: event.currentTarget.value || null })} />
       </Field>
       <Field id="cb-category" label="Category">
-        <select id="cb-category" value={shown} onchange={(event) => (category = event.currentTarget.value)}>
-          {#if slot}<option value="fit">Fits this slot</option>{/if}
-          <option value="all">All categories</option>
-          {#each system.categories as entry (entry.key)}
-            <option value={entry.key}>{entry.name}</option>
-          {/each}
-        </select>
+        <Dropdown
+          id="cb-category"
+          label="Category"
+          value={shown}
+          options={[
+            ...(slot ? [{ value: 'fit', label: 'Fits this slot' }] : []),
+            { value: 'all', label: 'All categories' },
+            ...system.categories.map((entry) => ({ value: entry.key, label: entry.name }))
+          ]}
+          onchange={(next) => putQuery({ componentCategory: next })}
+        />
       </Field>
       {#if slot}
         <label class="cb-loose">
@@ -149,27 +155,33 @@
 
   <aside class="cb-side dnd-inset" aria-label="The chosen component">
     {#if candidate}
-      <p class="dnd-label">{current ? `Replacing ${current.name}` : 'Chosen'}</p>
-      <h3 class="dnd-heading cb-side-title">{candidate.def.name}</h3>
-      {#if candidate.def.description}
-        <p class="cb-text">{candidate.def.description}</p>
-      {/if}
-      <table class="cb-table">
-        <thead>
-          <tr><th>Stat</th><th>{current ? 'Now' : ''}</th><th>Chosen</th></tr>
-        </thead>
-        <tbody>
-          {#each diff as row (row.label)}
-            <tr>
-              <td>{row.label}</td>
-              <td class="cb-dim">{row.before}</td>
-              <td class="cb-dir-{row.direction}">{row.after} <small>{arrow(row.direction)}</small></td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      <header class="cb-head">
+        <h3 class="dnd-heading">{candidate.def.name}</h3>
+        <span class="cb-note">{current ? `Replacing ${current.name}` : 'Chosen'}</span>
+      </header>
+      <div class="cb-side-body">
+        {#if candidate.def.description}
+          <p class="cb-text">{candidate.def.description}</p>
+        {/if}
+        <table class="cb-table">
+          <thead>
+            <tr><th>Stat</th><th>{current ? 'Now' : ''}</th><th>Chosen</th></tr>
+          </thead>
+          <tbody>
+            {#each diff as row (row.label)}
+              <tr>
+                <td>{row.label}</td>
+                <td class="cb-dim">{row.before}</td>
+                <td class="cb-dir-{row.direction}">{row.after} <small>{arrow(row.direction)}</small></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
       {#if after}
-        <p class="dnd-label">The vessel after</p>
+        <header class="cb-head">
+          <h3 class="dnd-heading">The vessel after</h3>
+        </header>
         <dl class="dnd-facts cb-after">
           {#each after as { line, before } (line.key)}
             <dt>{line.label}</dt>
@@ -345,9 +357,22 @@
     padding: var(--space-4);
   }
 
-  .cb-side-title {
-    margin: 0;
-    font-size: var(--text-lg);
+  .cb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .cb-note {
+    font-size: var(--text-xs);
+    color: var(--ink-faint);
+  }
+
+  .cb-side-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .cb-text {

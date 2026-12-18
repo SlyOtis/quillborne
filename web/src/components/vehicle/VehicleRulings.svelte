@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Rulings, VehicleSystem } from '$lib/rules/vehicle.types'
+  import Dropdown from '$components/ui/Dropdown.svelte'
 
   const {
     system,
@@ -36,14 +37,15 @@
         <p class="vr-text">{question.description}</p>
         <p class="vr-note">Touches: {question.affects}</p>
         {#if editable}
-          <label class="vr-pick">
+          <div class="vr-pick">
             <span class="dnd-label">Ruling</span>
-            <select value={chosen} onchange={(event) => onrule?.(question.id, event.currentTarget.value)}>
-              {#each question.options as option (option.key)}
-                <option value={option.key}>{option.label}{option.key === question.provisionalOption ? ' (provisional)' : ''}</option>
-              {/each}
-            </select>
-          </label>
+            <Dropdown
+              label="Ruling on {question.title}"
+              value={chosen}
+              options={question.options.map((option) => ({ value: option.key, label: `${option.label}${option.key === question.provisionalOption ? ' (provisional)' : ''}` }))}
+              onchange={(next) => onrule?.(question.id, next)}
+            />
+          </div>
         {:else}
           <p class="vr-text">
             <strong>{question.options.find((option) => option.key === chosen)?.label}</strong>
@@ -122,17 +124,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-  }
-
-  .vr-pick select {
-    min-width: 0;
-    padding: var(--space-1) var(--space-3);
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--ground-veil);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
   }
 
   .vr-pending {

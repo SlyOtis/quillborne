@@ -1,8 +1,9 @@
 <script lang="ts">
   import { getPerkSummary, getSigned } from '$lib/rules/vehicle'
   import type { Crewman, VehicleContext } from '$lib/rules/vehicle.types'
-  import Button from '$components/ui/Button.svelte'
   import Fold from '$components/ui/Fold.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
 
   const {
     ctx,
@@ -43,32 +44,36 @@
       </div>
     {/each}
   </dl>
-
-  <section class="ds-part" aria-label={ctx.system.crew.perks}>
-    <div class="ds-line">
-      <h3 class="dnd-label ds-head">{ctx.system.crew.perks}{crewman ? ` ${used}/${crewman.crewLevel}` : ''}</h3>
-      {#if onperks}
-        <Button variant="secondary" size="sm" onclick={onperks}>Perks</Button>
+  <section class="ds-perks">
+    <header class="ds-head">
+      <h3 class="dnd-heading">{ctx.system.crew.perks}</h3>
+      {#if crewman}<span class="ds-note">{used}/{crewman.crewLevel}</span>{/if}
+      <span class="ds-acts">
+        {#if onperks}
+          <IconBtn title="Open the {ctx.system.crew.perks.toLowerCase()}" onclick={onperks}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+        {/if}
+      </span>
+    </header>
+    <div class="ds-part">
+      {#if !crewman}
+        <p class="ds-quiet">Choose who you sail as to see their perks.</p>
+      {:else}
+        {#each perks as { perk, count, tree } (perk.id)}
+          <Fold title="{perk.name}{count > 1 ? ` ×${count}` : ''}" variant="row" open={open.includes(perk.id)} ontoggle={() => toggle(perk.id)}>
+            <div class="ds-perk-body">
+              <p class="ds-meta"><span class="ds-tree ds-tree-{tree % 4}"></span>{ctx.system.perkTrees[tree]?.name ?? perk.tree} · {perk.actionType}{perk.range ? ` · ${perk.range}` : ''}{perk.duration ? ` · ${perk.duration}` : ''}</p>
+              <p class="ds-text">{perk.description}</p>
+              {#if perk.additional}<p class="ds-quiet">{perk.additional}</p>{/if}
+            </div>
+          </Fold>
+          {#if !open.includes(perk.id)}
+            <p class="ds-meta ds-summary"><span class="ds-tree ds-tree-{tree % 4}"></span>{getPerkSummary(perk, count, crewman)}</p>
+          {/if}
+        {:else}
+          <p class="ds-quiet">No perks taken yet.</p>
+        {/each}
       {/if}
     </div>
-    {#if !crewman}
-      <p class="ds-quiet">Choose who you sail as to see their perks.</p>
-    {:else}
-      {#each perks as { perk, count, tree } (perk.id)}
-        <Fold title="{perk.name}{count > 1 ? ` ×${count}` : ''}" variant="row" open={open.includes(perk.id)} ontoggle={() => toggle(perk.id)}>
-          <div class="ds-perk-body">
-            <p class="ds-meta"><span class="ds-tree ds-tree-{tree % 4}"></span>{ctx.system.perkTrees[tree]?.name ?? perk.tree} · {perk.actionType}{perk.range ? ` · ${perk.range}` : ''}{perk.duration ? ` · ${perk.duration}` : ''}</p>
-            <p class="ds-text">{perk.description}</p>
-            {#if perk.additional}<p class="ds-quiet">{perk.additional}</p>{/if}
-          </div>
-        </Fold>
-        {#if !open.includes(perk.id)}
-          <p class="ds-meta ds-summary"><span class="ds-tree ds-tree-{tree % 4}"></span>{getPerkSummary(perk, count, crewman)}</p>
-        {/if}
-      {:else}
-        <p class="ds-quiet">No perks taken yet.</p>
-      {/each}
-    {/if}
   </section>
 </div>
 
@@ -109,22 +114,36 @@
     color: var(--ink);
   }
 
+  .ds-perks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .ds-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ds-note {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--ink-faint);
+  }
+
+  .ds-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+  }
+
   .ds-part {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-
-  .ds-head {
-    margin: 0;
-  }
-
-  .ds-line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    block-size: var(--space-6);
   }
 
   .ds-perk-body {

@@ -1,10 +1,13 @@
 <script lang="ts">
+  import Loader from '$components/ui/Loader.svelte'
   import type { CharacterSourceData } from '../lib/character.types';
   import BaseDialog from './BaseDialog.svelte';
-  import Button from '$components/ui/Button.svelte';
   import Field from '$components/ui/Field.svelte';
-  import Glyph from '$components/ui/Glyph.svelte';
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte';
+  import IconBtn from '$components/ui/IconBtn.svelte';
+  import Menu from '$components/ui/Menu.svelte';
   import { aiService } from '$lib/ai';
+  import { getDateText } from '$lib/dates';
   import { getSource, getSourceKind, SOURCE_ACCEPT } from '$lib/sources';
 
   let { isOpen = $bindable(false) } = $props();
@@ -12,7 +15,6 @@
   let sources = $state<any[]>([]);
   let dragActive = $state(false);
   let processing = $state(false);
-  let processingMessage = $state('Processing character source with AI...');
   let errorMessage = $state<string | undefined>(undefined);
   let successMessage = $state<string | undefined>(undefined);
   let showImportDialog = $state(false);
@@ -400,7 +402,7 @@
         return;
       }
 
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = getDateText(new Date(), 'iso');
       
       const itemsBlob = new Blob([itemsSchemaData], {type: 'application/json'});
       const itemsLink = document.createElement('a');
@@ -449,7 +451,7 @@
 
   function getSourceDescription(source: any): string {
     const className = source.extractedData?.className;
-    const processedAt = new Date(source.processedAt).toLocaleDateString();
+    const processedAt = getDateText(source.processedAt);
     
     if (className) {
       return `${className} - imported ${processedAt}`;
@@ -516,14 +518,6 @@
         type: fileType,
         content: file
       };
-
-      if (fileType === 'pdf') {
-        processingMessage = `Extracting text from PDF with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else if (fileType === 'image') {
-        processingMessage = `Analyzing image content with Claude AI... (${(file.size / 1024 / 1024).toFixed(1)}MB)`;
-      } else {
-        processingMessage = 'Processing character source with AI...';
-      }
 
       const extractedData = await processCharacterSource(sourceData);
       
@@ -724,56 +718,49 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 </script>
 
 {#if isOpen && !showImportDialog}
-  <BaseDialog bind:isOpen title="Character sources" onClose={closeDialog} width="48rem">
+  <BaseDialog bind:isOpen title="Character sources" description="The class books and pages your sheet levels up from; add one, switch it off or remove it here." onClose={closeDialog} width="48rem">
     <div class="content">
-      <p class="description">Manage character progression sources for level-up capabilities</p>
+      <section class="part">
+        <header class="head">
+          <h3 class="dnd-heading">Sources</h3>
+          <span class="head-acts">
+            <IconBtn title="Import a source" onclick={openImportDialog}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+            <IconBtn title="Rebuild the database" onclick={buildAndSaveStructuredData}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+            <IconBtn title="Export the database" onclick={exportStructuredData}><Glyph name={ACTION_GLYPHS.export} /></IconBtn>
+          </span>
+        </header>
+        {#if sources.length === 0}
+          <div class="niche">
+            <h3 class="niche-title">No sources yet</h3>
+            <p class="niche-note">Import D&D sourcebooks, class descriptions, or character sheets to unlock level-up capabilities.</p>
+          </div>
+        {:else}
+          <ul class="sources">
+            {#each sources as source, index}
+              <li class="source" class:source-dim={!source.enabled}>
+                <input
+                  class="source-toggle"
+                  type="checkbox"
+                  id="source-{index}"
+                  checked={source.enabled}
+                  aria-label="Use {getFileName(source)}"
+                  onchange={() => toggleSource(index)}
+                />
 
-      <div class="actions">
-        <Button variant="primary" onclick={openImportDialog}>
-          <Glyph name="sources" size="sm" />
-          Import a source
-        </Button>
-        <Button variant="secondary" onclick={buildAndSaveStructuredData}>Rebuild the database</Button>
-        <Button variant="secondary" onclick={exportStructuredData}>
-          <Glyph name="export" size="sm" />
-          Export the database
-        </Button>
-      </div>
+                <div class="source-info">
+                  <h4 class="source-name">{getFileName(source)}</h4>
+                  <p class="source-note">{getSourceDescription(source)}</p>
+                  {#if source.extractedData?.levels}
+                    <span class="source-levels">{source.extractedData.levels.length} levels available</span>
+                  {/if}
+                </div>
 
-      {#if sources.length === 0}
-        <div class="niche">
-          <h3 class="niche-title">No sources yet</h3>
-          <p class="niche-note">Import D&D sourcebooks, class descriptions, or character sheets to unlock level-up capabilities.</p>
-          <Button variant="primary" onclick={openImportDialog}>Import the first source</Button>
-        </div>
-      {:else}
-        <ul class="sources">
-          {#each sources as source, index}
-            <li class="source" class:source-dim={!source.enabled}>
-              <input
-                class="source-toggle"
-                type="checkbox"
-                id="source-{index}"
-                checked={source.enabled}
-                aria-label="Use {getFileName(source)}"
-                onchange={() => toggleSource(index)}
-              />
-
-              <div class="source-info">
-                <h4 class="source-name">{getFileName(source)}</h4>
-                <p class="source-note">{getSourceDescription(source)}</p>
-                {#if source.extractedData?.levels}
-                  <span class="source-levels">{source.extractedData.levels.length} levels available</span>
-                {/if}
-              </div>
-
-              <Button variant="danger" size="sm" title="Remove source" onclick={() => removeSource(index)}>
-                <Glyph name="close" size="sm" />
-              </Button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+                <Menu label="Actions for {getFileName(source)}" glyph="morevert" groups={[{ title: getFileName(source), items: [{ value: 'remove', label: 'Remove' }] }]} onpick={() => removeSource(index)} />
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
 
       <p class="tally">
         <strong>Enabled</strong> {sources.filter(s => s.enabled).length} / {sources.length}
@@ -785,15 +772,10 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 {/if}
 
 {#if showImportDialog}
-  <BaseDialog bind:isOpen={showImportDialog} title="Import a character source" onClose={closeImportDialog} width="40rem">
+  <BaseDialog bind:isOpen={showImportDialog} title="Import a character source" description="Drop in a class description, a PDF or an image; its level progression is read out and kept among your sources." onClose={closeImportDialog} width="40rem">
     <div class="content">
-      <p class="description">Upload character class descriptions, PDFs, or images to extract level progression data</p>
-
       {#if processing}
-        <div class="reading">
-          <span class="dnd-spinner"></span>
-          <p class="reading-note">{processingMessage}</p>
-        </div>
+        <Loader />
       {:else}
         <div
           class="drop"
@@ -813,35 +795,38 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
 
       {#if errorMessage}
         <div class="message message-bad" role="alert">
-          <span class="message-mark"><Glyph name="close" size="sm" /></span>
+          <span class="message-mark"><Glyph name="close" /></span>
           <p class="message-text">{errorMessage}</p>
         </div>
       {/if}
 
       {#if successMessage}
         <div class="message message-good" role="status">
-          <span class="message-mark"><Glyph name="check" size="sm" /></span>
+          <span class="message-mark"><Glyph name="check" /></span>
           <p class="message-text">{successMessage}</p>
-          <Button variant="secondary" size="sm" onclick={closeImportDialog}>Done</Button>
         </div>
       {/if}
 
-      <div class="formats">
-        <h4 class="formats-title">Supported formats</h4>
-        <ul class="formats-list">
-          <li><strong>JSON:</strong> Structured character class data (recommended)</li>
-          <li><strong>Text:</strong> Plain text class descriptions with level info</li>
-          <li><strong>PDF:</strong> Extract text and process with Claude 4 Sonnet</li>
-          <li><strong>Images:</strong> Analyze character sheets with Claude 4 Sonnet</li>
-        </ul>
-        <div class="formats-note formats-note-schema">
-          <h5 class="formats-note-title">JSON shape</h5>
-          <small>Your JSON should include: <code>className</code>, <code>hitDie</code>, and <code>levels[]</code> array with level progression data.</small>
-        </div>
-        <div class="formats-note formats-note-tip">
-          <small><strong>Tip:</strong> For best results, use the JSON format with structured level progression data.</small>
-        </div>
-      </div>
+      <section class="part">
+        <header class="head">
+          <h3 class="dnd-heading">Supported formats</h3>
+        </header>
+        <div class="formats">
+          <ul class="formats-list">
+            <li><strong>JSON:</strong> Structured character class data (recommended)</li>
+            <li><strong>Text:</strong> Plain text class descriptions with level info</li>
+            <li><strong>PDF:</strong> Extract text and process with Claude 4 Sonnet</li>
+            <li><strong>Images:</strong> Analyze character sheets with Claude 4 Sonnet</li>
+          </ul>
+          <div class="formats-note formats-note-schema">
+            <h5 class="formats-note-title">JSON shape</h5>
+            <small>Your JSON should include: <code>className</code>, <code>hitDie</code>, and <code>levels[]</code> array with level progression data.</small>
+          </div>
+          <div class="formats-note formats-note-tip">
+            <small><strong>Tip:</strong> For best results, use the JSON format with structured level progression data.</small>
+          </div>
+          </div>
+      </section>
     </div>
   </BaseDialog>
 {/if}
@@ -851,19 +836,26 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-5);
   }
 
-  .description {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
-  .actions {
+  .part {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
     gap: var(--space-2);
+  }
+
+  .head-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
   }
 
   .niche {
@@ -982,21 +974,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     margin-inline: var(--space-2);
   }
 
-  .reading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-6);
-  }
-
-  .reading-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-    text-align: center;
-  }
-
   .drop {
     display: flex;
     flex-direction: column;
@@ -1063,16 +1040,6 @@ Answer with JSON and nothing else: className, hitDie, primaryAbility, savingThro
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--ground-veil);
-  }
-
-  .formats-title {
-    margin: 0;
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink);
   }
 
   .formats-list {

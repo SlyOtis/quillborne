@@ -1,23 +1,24 @@
 <script lang="ts">
   import Glyph from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
-  import { userCampaigns } from "$lib/stores/campaign.store";
   import { user } from "$lib/stores/auth.store";
   import type { Campaign, Profile } from "$lib/api/types";
   import Card from "$components/ui/Card.svelte";
-  import { getCampaignPicture } from '$lib/api';
+  import Chip from "$components/ui/Chip.svelte";
+  import { getCampaignPicture, getCampaignsQuery } from '$lib/api';
+  import { getDateText } from '$lib/dates';
+
+  const campaignList = getCampaignsQuery()
 
   let {
-    loading = false,
     search = '',
     profiles = {} as Record<string, Profile>
   }: {
-    loading?: boolean
     search?: string
     profiles?: Record<string, Profile>
   } = $props();
 
-  let shown = $derived($userCampaigns.filter((entry) =>
+  let shown = $derived(campaignList.data.value.filter((entry) =>
     entry.name.toLowerCase().includes(search.toLowerCase()) ||
     entry.description.toLowerCase().includes(search.toLowerCase())
   ));
@@ -37,7 +38,7 @@
   let pictures = $state<Record<string, string>>({});
 
   $effect(() => {
-    const held = $userCampaigns;
+    const held = campaignList.data.value;
     Promise.all(held.map(async (entry) => [entry.id, await getCampaignPicture(entry.id)] as const)).then((pairs) => {
       pictures = Object.fromEntries(pairs);
     });
@@ -48,52 +49,26 @@
   }
 </script>
 
-{#if loading}
-  <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-{:else if shown.length === 0}
+{#if shown.length === 0}
   <div class="dnd-empty">
-    <span class="dnd-empty-mark"><Glyph name="campaign" size="lg" /></span>
+    <span class="dnd-empty-mark"><Glyph name="campaign" /></span>
     <span>No chronicle has been opened</span>
   </div>
 {:else}
-  <div class="camps-band">
+  <div class="dnd-cards dnd-cards-wide">
     {#each shown as entry (entry.id)}
       <Card
+        layout="banner"
         title={entry.name}
         image={pictures[entry.id]}
-        sub="Campaign started {new Date(entry.created_at).toLocaleDateString()}"
+        map
+        sub="Campaign started {getDateText(entry.created_at)}"
         tone="verdigris"
         members={getMembers(entry)}
         onclick={() => openCampaign(entry.id)}
       >
-        <span class="camps-role" class:camps-role-dm={entry.dm_id === $user?.user_id}>{entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</span>
+        <Chip still on={entry.dm_id === $user?.user_id}>{entry.dm_id === $user?.user_id ? 'Dungeon master' : 'Player'}</Chip>
       </Card>
     {/each}
   </div>
 {/if}
-
-<style>
-  .camps-band {
-    --camps-seat: calc(var(--space-8) * 4);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--camps-seat), 100%), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .camps-role {
-    align-self: flex-start;
-    margin-block-start: var(--space-2);
-    padding: var(--space-0) var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--ground-veil);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-dim);
-  }
-
-  .camps-role-dm {
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-  }
-</style>

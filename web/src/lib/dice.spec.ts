@@ -89,3 +89,30 @@ describe('a throw settles on the number already rolled', () => {
     }
   })
 })
+
+describe('dice thrown together', () => {
+  const closest = (throws: ReturnType<typeof getThrows>) => {
+    const pairs: { gap: number; touch: number }[] = []
+    for (let a = 0; a < throws.length; a++) {
+      for (let b = a + 1; b < throws.length; b++) {
+        const steps = Math.max(throws[a].frames.length, throws[b].frames.length)
+        let gap = Infinity
+        for (let step = 0; step < steps; step++) {
+          const p = throws[a].frames[Math.min(step, throws[a].frames.length - 1)].position
+          const q = throws[b].frames[Math.min(step, throws[b].frames.length - 1)].position
+          gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))
+        }
+        pairs.push({ gap, touch: throws[a].shape.radius + throws[b].shape.radius })
+      }
+    }
+    return pairs
+  }
+
+  for (const seed of [3, 7, 11, 19, 23]) {
+    it(`knock into each other and never pass through, seed ${seed}`, () => {
+      const pairs = closest(getThrows([...getShapes(6, 1), ...getShapes(6, 2), ...getShapes(6, 3), ...getShapes(20, 4)], 16 / 9, seeded(seed)))
+      expect(pairs.some((pair) => pair.gap < pair.touch)).toBe(true)
+      for (const pair of pairs) expect(pair.gap).toBeGreaterThan(pair.touch * 0.45)
+    })
+  }
+})

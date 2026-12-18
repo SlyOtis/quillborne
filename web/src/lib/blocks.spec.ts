@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { childIds, deltaText, marDocumentFromJson, marDocumentToMarkdown, normalize, type MarDocument } from '@nimling/marblocks/core'
-import { createPoll, getInline, getSafeHtml, slashCommands } from './blocks'
+import { marked } from 'marked'
+import { childIds, deltaText, makeBlock, marDocumentFromJson, marDocumentToMarkdown, normalize, putGuarded, type MarDocument } from '@nimling/marblocks/core'
+import { createPoll, getInline, getMentionLink, getMentionTargets, getSafeHtml, getShownMaps, putSnapshotContent, slashCommands } from './blocks'
 import { converted } from './blocks.fixture'
+import type { CampaignMap } from '$lib/api/types'
+import type { Resource } from '$lib/resources'
 
 const read = (value: string): MarDocument => normalize(marDocumentFromJson(value))
 const kinds = (document: MarDocument, ids: string[] = document.root): string[] => ids.map((id) => document.blocks[id]?.kind ?? '')
@@ -129,5 +132,58 @@ describe('the runs a stat block line is made of', () => {
 
   it('leaves an underscore inside a word and a sigil inside a word alone', () => {
     expect(getInline('snake_case_name and mail@host')).toEqual([{ text: 'snake_case_name and mail@host' }])
+  })
+})
+
+describe('a step back snapshot of the page shell', () => {
+  const page = '{"root":["p1","p2"],"blocks":{"p1":{"id":"p1","kind":"paragraph","content":[{"insert":"Open"}],"options":{}},"p2":{"id":"p2","kind":"paragraph","content":[{"insert":"The baron is the lich"}],"options":{}}}}'
+  const snapshot = JSON.stringify({ title: 'Moonfall', content: page, created_at: null, id: null }) + '|lore, moon'
+  const guarded = { ...makeBlock('guarded'), id: 'g1' }
+
+  it('holds the guarded block in place of the hidden text once it is hidden', () => {
+    const next = putSnapshotContent(snapshot, (doc) => putGuarded(doc, ['p2'], guarded))
+    const body = JSON.parse(next.slice(0, next.lastIndexOf('|'))) as { title: string; content: string }
+    expect(next).not.toContain('lich')
+    expect(body.title).toBe('Moonfall')
+    expect(next.endsWith('|lore, moon')).toBe(true)
+    expect(kinds(read(body.content)).slice(0, 2)).toEqual(['paragraph', 'guarded'])
+  })
+
+  it('keeps a snapshot it cannot read as it is', () => {
+    expect(putSnapshotContent('not a snapshot', (doc) => doc)).toBe('not a snapshot')
+    expect(putSnapshotContent('{broken|tags', (doc) => doc)).toBe('{broken|tags')
+  })
+})
+
+describe('what a mention can point at', () => {
+  const pages = [{ id: 'p1', title: 'The Gilded Inn' }, { id: 'p2', title: '' }] as Resource[]
+  const maps = [
+    { id: 'm1', title: 'Harbour', is_visible: true, markers: [{ id: 'k1', title: 'Gilded Gate', is_visible: true }, { id: 'k2', title: 'Smugglers Den', is_visible: false }] },
+    { id: 'm2', title: 'Undercroft', is_visible: false, markers: [{ id: 'k3', title: 'Crypt', is_visible: true }] }
+  ] as unknown as CampaignMap[]
+
+  it('shows a player only the visible maps and their visible pins, and the dungeon master everything', () => {
+    const shown = getShownMaps(maps, false)
+    expect(shown.map((map) => map.id)).toEqual(['m1'])
+    expect(shown[0].markers.map((pin) => pin.id)).toEqual(['k1'])
+    expect(getShownMaps(maps, true)).toBe(maps)
+  })
+
+  it('offers the pages and pins whose name holds the words, as the links they are written with', () => {
+    const found = getMentionTargets('gilded', pages, maps, ['page', 'pin'])
+
+    expect(found.map((one) => getMentionLink(one))).toEqual(['[@The Gilded Inn](#page:p1)', '[@Gilded Gate](#pin:m1:k1)'])
+    expect(found[1].note).toBe('Harbour')
+  })
+
+  it('writes a mention of a name that holds a bracket as a link that reads back to the same target', () => {
+    const html = marked.parseInline(getMentionLink({ label: 'Vault ] sealed [', href: '#page:p9' })) as string
+
+    expect(html).toBe('<a href="#page:p9">@Vault ] sealed [</a>')
+  })
+
+  it('offers only the kinds asked for, and names a page without a title Untitled', () => {
+    expect(getMentionTargets('', pages, maps, ['page', 'map']).map((one) => `${one.kind} ${one.label}`)).toEqual(['page The Gilded Inn', 'page Untitled', 'map Harbour', 'map Undercroft'])
+    expect(getMentionTargets('nowhere', pages, maps, ['page', 'map', 'pin'])).toEqual([])
   })
 })

@@ -11,12 +11,14 @@
 <script lang="ts">
   import Glyph from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
+  import Menu, { type MenuGroup } from './Menu.svelte'
 
   const {
     value = null,
     tabs,
     glyph = 'scroll',
     addLabel = '',
+    choices,
     onchange,
     onadd
   }: {
@@ -28,10 +30,12 @@
     glyph?: GlyphName
     /** Tooltip of the trailing add button; its presence adds the button. */
     addLabel?: string
+    /** What the add button offers in a menu in place of adding at once; the pick reaches onadd. */
+    choices?: MenuGroup['items']
     /** Runs with the id of the tab the reader picked. */
     onchange?: (id: string) => void
     /** Runs when the add button is pressed. */
-    onadd?: () => void
+    onadd?: (choice?: string) => void
   } = $props()
 
   let listEl = $state<HTMLElement>()
@@ -72,7 +76,7 @@
 <div class="dnd-pagetab">
   {#if before || after}
     <IconBtn title="Earlier pages" disabled={!before} onclick={() => scrollBy(-1)}>
-      <Glyph name="chevronleft" size="sm" />
+      <Glyph name="chevronleft" />
     </IconBtn>
   {/if}
 
@@ -88,7 +92,7 @@
           title={tab.label}
           onclick={() => onchange?.(tab.id)}
         >
-          <span class="dnd-pagetab-glyph"><Glyph name={tab.glyph ?? glyph} size="sm" /></span>
+          <span class="dnd-pagetab-glyph"><Glyph name={tab.glyph ?? glyph} /></span>
           <span class="dnd-pagetab-label">{tab.label}</span>
         </button>
       {/each}
@@ -97,13 +101,15 @@
 
   {#if before || after}
     <IconBtn title="Later pages" disabled={!after} onclick={() => scrollBy(1)}>
-      <Glyph name="chevronright" size="sm" />
+      <Glyph name="chevronright" />
     </IconBtn>
   {/if}
 
-  {#if addLabel}
-    <IconBtn title={addLabel} onclick={onadd}>
-      <Glyph name="add" size="sm" />
+  {#if addLabel && choices}
+    <Menu label={addLabel} title={addLabel} glyph="add" groups={[{ title: addLabel, items: choices }]} onpick={(choice) => onadd?.(choice)} />
+  {:else if addLabel}
+    <IconBtn title={addLabel} onclick={() => onadd?.()}>
+      <Glyph name="add" />
     </IconBtn>
   {/if}
 </div>
@@ -116,6 +122,11 @@
     gap: var(--space-1);
     width: 100%;
     min-width: 0;
+    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--metal) 35%, transparent);
+  }
+
+  :global(.dnd-rail) .dnd-pagetab {
+    border-block-end: none;
   }
 
   .dnd-pagetab-list {
@@ -123,6 +134,7 @@
     --pagetab-fade-end: 0rem;
     display: flex;
     align-items: stretch;
+    align-self: flex-end;
     flex: 1 1 auto;
     min-width: 0;
     overflow-x: auto;
@@ -157,15 +169,16 @@
     flex: 0 0 auto;
     min-width: 0;
     position: relative;
-    min-height: 2rem;
-    padding: var(--space-1) var(--space-3);
+    isolation: isolate;
+    padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
     font-size: var(--text-xs);
     font-weight: 600;
+    line-height: 1.5;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     white-space: nowrap;
@@ -174,9 +187,23 @@
     transition: color var(--speed) var(--ease), background-color var(--speed) var(--ease), transform var(--speed) var(--ease);
   }
 
+  .dnd-pagetab-item::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-1) var(--space-0);
+    z-index: -1;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    transition: background-color var(--speed) var(--ease);
+  }
+
   .dnd-pagetab-item:hover {
-    background: var(--ground-lift);
+    background: none;
     color: var(--ink);
+  }
+
+  .dnd-pagetab-item:hover::before {
+    background: var(--ground-veil);
   }
 
   .dnd-pagetab-item:active {
@@ -185,26 +212,13 @@
 
   .dnd-pagetab-item-on,
   .dnd-pagetab-item-on:hover {
-    background: transparent;
-    color: var(--metal);
+    background: none;
+    color: var(--metal-bright);
   }
 
-  .dnd-pagetab-item::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--space-3);
-    inset-block-end: var(--border-hair);
-    height: 0.5rem;
-    background: var(--metal);
-    -webkit-mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    mask: var(--mark-vine) left center / 3rem 100% repeat-x;
-    opacity: 0;
-    transition: opacity var(--speed) var(--ease);
-    pointer-events: none;
-  }
-
-  .dnd-pagetab-item-on::after {
-    opacity: 0.85;
+  .dnd-pagetab-item-on::before,
+  .dnd-pagetab-item-on:hover::before {
+    background: var(--metal-wash);
   }
 
   .dnd-pagetab-item:focus-visible {

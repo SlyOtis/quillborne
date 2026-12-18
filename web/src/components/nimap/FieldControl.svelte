@@ -1,7 +1,9 @@
 <script lang="ts">
   import { AUTO, MIXED, type Field as InspectorField, type FieldValue } from '$lib/nimap'
-  import Button from '$components/ui/Button.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import NumberField from './NumberField.svelte'
 
   const {
@@ -34,7 +36,7 @@
     {onchange}
   >
     {#snippet action()}
-      <Button size="sm" variant={field.value === AUTO ? 'primary' : 'ghost'} disabled={field.value === AUTO} onclick={() => onchange(AUTO)}>{control.auto ?? 'Auto'}</Button>
+      <IconBtn title={`Set to ${(control.auto ?? 'Auto').toLowerCase()}`} active={field.value === AUTO} disabled={field.value === AUTO} onclick={() => onchange(AUTO)}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
     {/snippet}
   </NumberField>
 {:else if control.type === 'text'}
@@ -48,14 +50,13 @@
   </label>
 {:else}
   <Field label={field.label} {id}>
-    <select {id} value={shown} onchange={e => onchange(e.currentTarget.value)}>
-      {#if mixed}
-        <option value="" disabled>Mixed</option>
-      {/if}
-      {#each options as option (option.value)}
-        <option value={option.value}>{option.label}</option>
-      {/each}
-    </select>
+    <Dropdown
+      {id}
+      label={field.label}
+      value={shown}
+      options={[...(mixed ? [{ value: '', label: 'Mixed', disabled: true }] : []), ...options.map((option) => ({ value: String(option.value), label: option.label }))]}
+      {onchange}
+    />
   </Field>
 {/if}
 

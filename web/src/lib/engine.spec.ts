@@ -116,11 +116,23 @@ import {
   putCondition,
   putDamage,
   putDeathSave,
+  putDeathSaves,
+  getHeldAfterLongRest,
+  getHitDieHealing,
   putHealing,
   putItem,
   putSlots,
   putTemporaryHitPoints,
-  setCharacterReadOnly
+  setCharacterReadOnly,
+  getRollLog,
+  postSaveCall,
+  putSuperCrit,
+  rollAttack,
+  rollDamage,
+  superCrits,
+  rollTally,
+  putRollTally,
+  deleteRollLog
 } from './engine'
 
 const vault = (): Character => {
@@ -293,12 +305,27 @@ describe('hit points taken and given back', () => {
     expect(hp(store)).toMatchObject({ current: 30, deathSaves: { successes: 0, failures: 0 } })
   })
 
-  it('replaces temporary hit points rather than stacking them', () => {
+  it('keeps the higher temporary hit points rather than stacking them', () => {
     const { store } = opened()
     putTemporaryHitPoints(6)
     putTemporaryHitPoints(4)
+    expect(hp(store).temporary).toBe(6)
 
-    expect(hp(store).temporary).toBe(4)
+    putTemporaryHitPoints(9)
+    expect(hp(store).temporary).toBe(9)
+  })
+
+  it('ends concentration when damage takes the character to zero, temporary hit points first', () => {
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, held: [{ id: 'heroism', title: 'Heroism', kind: 'concentration' }, { id: 'starryDragon', title: 'Dragon', kind: 'form' }] }))
+    putTemporaryHitPoints(5)
+    putDamage(26)
+    expect(hp(store).current).toBe(1)
+    expect(get(store.info).held?.[0]).toMatchObject({ id: 'heroism', damage: 26 })
+
+    putDamage(1)
+    expect(hp(store).current).toBe(0)
+    expect(get(store.info).held).toEqual([{ id: 'starryDragon', title: 'Dragon', kind: 'form' }])
   })
 })
 
@@ -331,6 +358,37 @@ describe('a death save rolled at zero hit points', () => {
     putDeathSave(20, rules(store).scope)
 
     expect(hp(store)).toMatchObject({ current: 1, deathSaves: { successes: 0, failures: 0 } })
+  })
+
+  it('sets the saves by hand within the most the system allows', () => {
+    const store = dying()
+    putDeathSaves(2, 5, rules(store).scope)
+
+    expect(hp(store).deathSaves).toEqual({ successes: 2, failures: 3 })
+  })
+})
+
+describe('hit dice and the rests', () => {
+  it('heals the roll and Constitution per die, doubled when an item grants the doubling', () => {
+    const { store } = opened()
+    store.abilities.set([{ id: 'con', title: 'Constitution', score: 14, modifier: 2 }])
+    const plain = rules(store).scope
+    expect(getHitDieHealing(7, 2, plain)).toBe(11)
+
+    expect(plain['derived.hitDieMultiplier']).toBe(1)
+
+    const doubled = getResolvedCharacter(system, { systems: ['dnd5e'], level: 1, attributes: { con: 14 }, proficiencies: {}, pools: {}, bonuses: { hitDieDoubling: 1 }, reaches: {} }).scope
+    expect(doubled['derived.hitDieMultiplier']).toBe(2)
+    expect(getHitDieHealing(7, 2, doubled)).toBe(22)
+  })
+
+  it('ends concentration and forms on a long rest and keeps what lasts on its own', () => {
+    expect(getHeldAfterLongRest([
+      { id: 'heroism', title: 'Heroism', kind: 'concentration' },
+      { id: 'starryDragon', title: 'Dragon', kind: 'form' },
+      { id: 'mageArmor', title: 'Mage Armor', kind: 'spell' },
+      { id: 'omen', title: 'Cosmic Omen: Weal', kind: 'omen' }
+    ]).map((one) => one.id)).toEqual(['mageArmor', 'omen'])
   })
 })
 
@@ -869,10 +927,9 @@ describe('the statistics an entry keeps', () => {
     expect(getCountedEntry(once, { roll: 1, healing: 5, click: 2 }, later)).toEqual({ ...once, roll_count: 2, healing_total: 5, click_count: 2 })
   })
 
-  it('writes the quiet line as the last use and the count, or that it is not used yet', () => {
+  it('writes the quiet line as the last use alone, the count kept for the detail, or that it is not used yet', () => {
     expect(getUseLine(bless)).toBe('Not used yet')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11 Dec 2026, 14:30 · 3 uses')
-    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 1 })).toBe('Last used 11 Dec 2026, 14:30 · 1 use')
+    expect(getUseLine({ last_used_at: new Date(2026, 11, 11, 14, 30).toISOString(), use_count: 3 })).toBe('Last used 11.12.2026 14:30')
   })
 
   it('lists only the statistics an entry holds in its detail', () => {
@@ -966,5 +1023,145 @@ describe('the omen a rest reads', () => {
 
     expect(held.map((one) => one.title)).toEqual(['Bless', 'Cosmic Omen: Weal'])
     expect(held[1]).toMatchObject({ kind: 'omen', tone: 'good' })
+  })
+})
+
+describe('spells kept prepared through their classes', () => {
+  const spell = (over: Partial<CharacterSpell>): CharacterSpell => ({ id: crypto.randomUUID(), title: 'Spell', level: 1, prepared: true, ...over })
+  const classes = [
+    { id: 'druid', title: 'Druid', ability: 'wis', level: 7, prepares: 2, cantrips: 1 },
+    { id: 'cleric', title: 'Cleric', ability: 'wis', level: 2 }
+  ]
+
+  it('counts the prepared spells and the cantrips of each class, leaving out the always prepared and the unprepared', async () => {
+    const { getPreparedCounts } = await import('./engine')
+    const counts = getPreparedCounts([
+      spell({ class: 'druid' }),
+      spell({ class: 'druid', alwaysPrepared: true }),
+      spell({ class: 'druid', prepared: false }),
+      spell({ class: 'druid', level: 0 }),
+      spell({ class: 'cleric' })
+    ], classes)
+
+    expect(counts).toEqual([
+      { id: 'druid', title: 'Druid', level: 7, prepared: 1, prepares: 2, cantrips: 1, cantripsMax: 1 },
+      { id: 'cleric', title: 'Cleric', level: 2, prepared: 1, cantrips: 0 }
+    ])
+  })
+
+  it('refuses a spell to a full class, takes it to the next class that names it, and leaves a class without a limit open', async () => {
+    const { getPreparedCounts, getPreparingClass, hasPreparedRoom } = await import('./engine')
+    const counts = getPreparedCounts([spell({ class: 'druid' }), spell({ class: 'druid' }), spell({ class: 'druid', level: 0 })], classes)
+
+    expect(hasPreparedRoom(counts[0], 1)).toBe(false)
+    expect(hasPreparedRoom(counts[0], 0)).toBe(false)
+    expect(getPreparingClass(counts, ['Druid'], 1)).toBeNull()
+    expect(getPreparingClass(counts, ['druid', 'Cleric'], 1)).toBe('cleric')
+    expect(getPreparingClass(counts, ['Wizard'], 1)).toBeUndefined()
+  })
+
+  it('dates a spell when it is prepared, keeps the date while it stays prepared and drops it when unprepared', async () => {
+    const { getPreparedSpell, getPreparedLine } = await import('./engine')
+    const fresh = getPreparedSpell(spell({ prepared: true }), undefined, '2026-12-16T15:03:00.000Z')
+    const kept = getPreparedSpell({ ...fresh, title: 'Renamed' }, fresh, '2026-12-17T10:00:00.000Z')
+    const dropped = getPreparedSpell({ ...kept, prepared: false }, kept)
+
+    expect(fresh.prepared_at).toBe('2026-12-16T15:03:00.000Z')
+    expect(kept.prepared_at).toBe('2026-12-16T15:03:00.000Z')
+    expect(dropped).not.toHaveProperty('prepared_at')
+    expect(getPreparedLine(fresh)).toMatch(/^Prepared 16\.12\.2026 /)
+    expect(getPreparedLine(dropped)).toBe('')
+  })
+
+  it('casts a ritual with no slot spent', async () => {
+    const { postCast } = await import('./engine')
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, spells: { modifier: 'wis', slots: { 1: 2 }, expended: {} } }))
+
+    expect(await postCast(spell({ title: 'Detect Magic', ritual: true }), 0, null)).toBe(true)
+    expect(get(store.info).spells?.expended?.[1] ?? 0).toBe(0)
+  })
+})
+
+describe('the attack cards rolling as one', () => {
+  const dice = (...faces: number[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => faces.join('\n') + '\n' })))
+  const { rollStore } = getRollLog()
+  const logged = () => get(rollStore).map((one) => one.text)
+
+  beforeEach(() => {
+    rollStore.set([])
+    superCrits.set([])
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('answers the natural roll of the d20 to hit', async () => {
+    dice(20)
+    expect(await rollAttack('Quarterstaff', 5)).toBe(20)
+    dice(7)
+    expect(await rollAttack('Quarterstaff', 5)).toBe(7)
+  })
+
+  it('adds the maximum of the dice to a super crit and says so in the log', async () => {
+    dice(3, 4)
+    await rollDamage('Quarterstaff', 6, 2, 2, undefined, true)
+
+    expect(get(rollStore).at(-1)).toMatchObject({ total: 21, text: 'Rolled Quarterstaff damage 2d6, super crit plus 12' })
+  })
+
+  it('marks an attack for a super crit and clears it again', () => {
+    putSuperCrit('Thorn Whip', true)
+    putSuperCrit('Thorn Whip', true)
+    expect(get(superCrits)).toEqual(['Thorn Whip'])
+
+    putSuperCrit('Thorn Whip', false)
+    expect(get(superCrits)).toEqual([])
+  })
+
+  it('calls the save and its DC into the log', () => {
+    postSaveCall('Toll the Dead', 16, 'WIS')
+
+    expect(get(rollStore).at(-1)).toMatchObject({ type: 'save', total: 16, text: 'Toll the Dead: DC 16, the target makes a WIS save. Damage follows.' })
+  })
+
+  it('calls the save of a save spell before its damage', async () => {
+    const { store } = opened()
+    store.info.update((info) => ({ ...info, spells: { modifier: 'wis', slots: {}, expended: {} } }))
+    dice(5)
+    await postCast({ id: 'sacred-flame', title: 'Sacred Flame', level: 0, prepared: true, save: 'dex', damage: [{ dice: 8, amount: 1, bonus: 0, type: 'radiant' }] } as CharacterSpell, 0, rules(store))
+
+    expect(logged()[0]).toMatch(/^Sacred Flame: DC \d+, the target makes a DEX save\. Damage follows\.$/i)
+    expect(logged()[1]).toBe('Rolled Sacred Flame damage 1d8')
+  })
+
+  it('rolls the dice of a feature option and calls its save when it is used', async () => {
+    const { store } = opened()
+    store.feats.set([{
+      id: 'channel-divinity', level: 2, source: 'class', title: 'Channel Divinity', description: '',
+      uses: { max: 2, spent: 0, recharge: 'shortRest', options: [{ id: 'balm', title: 'Balm of Peace', roll: '2d6 + 4' }, { id: 'turn', title: 'Turn Undead', save: 'wis' }] }
+    }])
+    dice(3, 5)
+
+    expect(postFeatureUse('channel-divinity', 'balm', system)).toBe(true)
+    await vi.waitFor(() => expect(logged()).toHaveLength(1))
+    expect(get(rollStore)[0]).toMatchObject({ text: 'Rolled Channel Divinity: Balm of Peace 2d6+4', total: 12 })
+
+    expect(postFeatureUse('channel-divinity', 'turn', system)).toBe(true)
+    expect(logged()[1]).toMatch(/^Channel Divinity: Turn Undead: DC \d+, the target makes a WIS save\. Damage follows\.$/i)
+  })
+})
+
+describe('the tally this device keeps beside the log', () => {
+  it('adds damage taken, slots and uses spent, and clears with the log', () => {
+    deleteRollLog()
+    putRollTally({ taken: 7 })
+    putRollTally({ spells: 1, features: 2 })
+
+    expect(get(rollTally)).toEqual({ taken: 7, spells: 1, features: 2 })
+
+    deleteRollLog()
+    expect(get(rollTally)).toEqual({ taken: 0, spells: 0, features: 0 })
   })
 })

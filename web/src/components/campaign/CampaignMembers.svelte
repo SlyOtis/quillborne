@@ -4,27 +4,40 @@
   import { navigate } from 'sly-svelte-location-router'
   import { deleteResources } from '$lib/resources'
   import { user, userProfile } from '$lib/stores/auth.store'
-  import { userCampaigns } from '$lib/stores/campaign.store'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Card from '$components/ui/Card.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Panel from '$components/ui/Panel.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   let {
     campaign = $bindable(),
     characters,
+    npcs,
+    onnpc,
     onchange
   }: {
     /** The campaign the table is gathered around, rewritten as it is saved. */
     campaign: Campaign
     /** The character sheets brought to the campaign. */
     characters: Character[]
+    /** The NPC sheets the campaign keeps. */
+    npcs: Character[]
+    /** Starts a new NPC in the campaign. */
+    onnpc: () => void
     /** Runs after the roll of characters changed so the page reads it back. */
     onchange: () => Promise<void>
   } = $props()
 
   const EXPERIENCE: CampaignSettings['experience_mode'][] = ['milestone', 'individual', 'shared']
+  const ANSWERS = [
+    { value: 'true', label: 'Yes' },
+    { value: 'false', label: 'No' }
+  ]
 
   let players = $state<Profile[]>([])
   let mine = $state<Character[]>([])
@@ -41,9 +54,16 @@
   let busy = $state(false)
   let error = $state<string | null>(null)
   let dropOpen = $state(false)
+  let seating = $state(false)
+  let bringing = $state(false)
   let read = $state('')
 
   const isDm = $derived(Boolean($user && campaign.dm_id === $user.user_id))
+
+  function ownerOf(userId: string): string {
+    const found = players.find((one) => one.user_id === userId)
+    return found ? found.display_name || found.email : 'Another player'
+  }
   const free = $derived(mine.filter((entry) => !getCampaignId(entry, $userProfile)))
   const changed = $derived(
     name.trim() !== campaign.name ||
@@ -85,7 +105,6 @@
   async function reread() {
     const found = await getCampaign(campaign.id)
     if (found) campaign = found
-    userCampaigns.update((all) => all.map((entry) => (entry.id === campaign.id ? campaign : entry)))
   }
 
   function save() {
@@ -110,6 +129,7 @@
     void write(async () => {
       await postCampaignPlayer(campaign.id, wanted)
       invite = ''
+      seating = false
       await reread()
     })
   }
@@ -128,6 +148,7 @@
     void write(async () => {
       await postCampaignCharacter(campaign.id, id)
       bring = ''
+      bringing = false
       await reread()
       await fill()
       await onchange()
@@ -150,92 +171,116 @@
     void write(async () => {
       await deleteResources({ at: 'campaign', id }, userId)
       await deleteCampaign(id)
-      userCampaigns.update((all) => all.filter((entry) => entry.id !== id))
       dropOpen = false
       navigate('/main')
     })
   }
 </script>
 
+{#snippet tile(entry: Character)}
+  {@const own = entry.user_id === $user?.user_id}
+  <Card
+    layout="tile"
+    frame={own ? 'heavy' : 'thin'}
+    title={entry.metadata.name}
+    sub="Level {entry.metadata.level} {entry.metadata.race} {entry.metadata.class}"
+    image={entry.character?.info?.imageUrl}
+    badge={String(entry.metadata.level)}
+    tone={own ? 'ember' : 'metal'}
+    onclick={() => navigate(`/main/character/${entry.id}`)}
+  >
+    {#if !own}<span class="table-owner">{ownerOf(entry.user_id)}</span>{/if}
+    <span>HP {entry.character?.info?.hp?.current ?? 0}/{entry.character?.info?.hp?.max ?? 0}</span>
+    <span>AC {entry.character?.info?.ac ?? 10}</span>
+    {#snippet acts()}
+      {#if isDm || own}
+        <Menu label="More for {entry.metadata.name}" glyph="morevert" groups={[{ title: entry.metadata.name, items: [{ value: 'out', label: 'Take out' }] }]} onpick={() => dropCharacter(entry.id)} />
+      {/if}
+    {/snippet}
+  </Card>
+{/snippet}
+
 <div class="table">
   {#if error}
     <p class="table-alarm" role="alert">{error}</p>
   {/if}
 
-  <Panel title="At the table">
-    <div class="table-body">
-      <div class="table-cards">
-        {#each players as player (player.user_id)}
-          <Card
-            title={player.display_name || player.email}
-            sub={player.user_id === campaign.dm_id ? 'Dungeon master' : 'Player'}
-            image={player.photo_url}
-            tone={player.user_id === campaign.dm_id ? 'verdigris' : 'metal'}
-          />
+  <Section title="Players" note="{players.length} at the table" peek>
+    {#snippet actions()}
+      {#if isDm}
+        <IconBtn title="Seat a player" disabled={busy} onclick={() => (seating = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
+      {/if}
+    {/snippet}
+    <div class="dnd-cards dnd-cards-tiles">
+      {#each players as player (player.user_id)}
+        {@const seated = player.user_id !== campaign.dm_id}
+        <Card
+          layout="tile"
+          frame={player.user_id === $user?.user_id ? 'heavy' : 'thin'}
+          title={player.display_name || player.email}
+          sub={seated ? 'Player' : 'Dungeon master'}
+          image={player.photo_url}
+          corner="crown"
+        >
+          {#snippet acts()}
+            {#if isDm && seated}
+              <Menu label="More for {player.display_name || player.email}" glyph="morevert" groups={[{ title: player.display_name || player.email, items: [{ value: 'out', label: 'Remove from the table' }] }]} onpick={() => dropPlayer(player.user_id)} />
+            {/if}
+          {/snippet}
+        </Card>
+      {/each}
+    </div>
+  </Section>
+
+  <Section title="Characters" note="{characters.length} brought" peek>
+    {#snippet actions()}
+      <IconBtn title="Forge a new character" onclick={() => navigate(`/main/create/character?campaign=${campaign.id}`)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+      {#if free.length > 0}
+        <IconBtn title="Bring a character" disabled={busy} onclick={() => (bringing = true)}><Glyph name={ACTION_GLYPHS.seat} /></IconBtn>
+      {/if}
+    {/snippet}
+    {#if characters.length === 0}
+      <p class="table-note">No character has been brought to the campaign.</p>
+    {:else}
+      <div class="dnd-cards dnd-cards-tiles">
+        {#each characters as entry (entry.id)}
+          {@render tile(entry)}
         {/each}
       </div>
+    {/if}
+  </Section>
 
+  <Section title="NPCs" note="{npcs.length} met" peek>
+    {#snippet actions()}
       {#if isDm}
-        <ul class="table-list">
-          {#each players.filter((entry) => entry.user_id !== campaign.dm_id) as player (player.user_id)}
-            <li class="table-row">
-              <span class="table-row-name">{player.display_name || player.email}</span>
-              <Button variant="ghost" size="sm" disabled={busy} onclick={() => dropPlayer(player.user_id)}>Remove</Button>
-            </li>
-          {/each}
-        </ul>
-
-        <div class="table-line">
-          <Field id="campaign-invite" label="Seat a player by email">
-            <input
-              id="campaign-invite"
-              type="email"
-              placeholder="them@example.com"
-              bind:value={invite}
-              disabled={busy}
-            />
-          </Field>
-          <Button variant="secondary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
-        </div>
+        <IconBtn title="Add an NPC" onclick={onnpc}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/if}
-    </div>
-  </Panel>
-
-  <Panel title="Characters brought">
-    <div class="table-body">
-      {#if characters.length === 0}
-        <p class="table-note">No character has been brought to the campaign.</p>
-      {:else}
-        <ul class="table-list">
-          {#each characters as entry (entry.id)}
-            <li class="table-row">
-              <span class="table-row-name">{entry.metadata.name}, level {entry.metadata.level} {entry.metadata.class}</span>
-              {#if isDm || entry.user_id === $user?.user_id}
-                <Button variant="ghost" size="sm" disabled={busy} onclick={() => dropCharacter(entry.id)}>Take out</Button>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-
-      {#if free.length > 0}
-        <div class="table-line">
-          <Field id="campaign-bring" label="Bring a character" help="One of yours that is not in a campaign yet.">
-            <select id="campaign-bring" bind:value={bring} disabled={busy}>
-              <option value="">Choose one of yours</option>
-              {#each free as entry (entry.id)}
-                <option value={entry.id}>{entry.metadata.name}</option>
-              {/each}
-            </select>
-          </Field>
-          <Button variant="secondary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
-        </div>
-      {/if}
-    </div>
-  </Panel>
+    {/snippet}
+    {#if npcs.length === 0}
+      <p class="table-note">Nobody has been met yet.</p>
+    {:else}
+      <div class="dnd-cards dnd-cards-tiles">
+        {#each npcs as entry (entry.id)}
+          {@render tile(entry)}
+        {/each}
+      </div>
+    {/if}
+  </Section>
 
   {#if isDm}
-    <Panel title="Settings">
+    <Section title="Settings">
+      {#snippet actions()}
+        <IconBtn title="Save the settings" disabled={busy || !changed || !name.trim()} onclick={save}><Glyph name={ACTION_GLYPHS.save} /></IconBtn>
+        <IconBtn title={campaign.is_active ? 'Archive this campaign' : 'Bring this campaign back'} disabled={busy} onclick={archive}>
+          <Glyph name={campaign.is_active ? ACTION_GLYPHS.conceal : ACTION_GLYPHS.reveal} />
+        </IconBtn>
+        <Menu
+          label="Actions for {campaign.name}"
+          glyph="morevert"
+          groups={[{ title: campaign.name, items: [{ value: 'remove', label: 'Delete this campaign' }] }]}
+          onpick={() => !busy && (dropOpen = true)}
+        />
+      {/snippet}
       <div class="table-body">
         <Field id="campaign-name" label="Name">
           <input id="campaign-name" type="text" bind:value={name} disabled={busy} />
@@ -244,62 +289,95 @@
         <Field id="campaign-description" label="Description">
           <textarea id="campaign-description" rows="4" bind:value={description} disabled={busy}></textarea>
         </Field>
-
         <div class="table-grid">
           <Field id="campaign-editing" label="Players edit their sheets">
-            <select id="campaign-editing" bind:value={settings.allow_character_editing} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-editing"
+              label="Players edit their sheets"
+              value={String(settings.allow_character_editing)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.allow_character_editing = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-sheets" label="Sheets are shared at the table">
-            <select id="campaign-sheets" bind:value={settings.share_character_sheets} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-sheets"
+              label="Sheets are shared at the table"
+              value={String(settings.share_character_sheets)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.share_character_sheets = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-notes" label="Players keep private notes">
-            <select id="campaign-notes" bind:value={settings.private_notes} disabled={busy}>
-              <option value={true}>Yes</option>
-              <option value={false}>No</option>
-            </select>
+            <Dropdown
+              id="campaign-notes"
+              label="Players keep private notes"
+              value={String(settings.private_notes)}
+              disabled={busy}
+              options={ANSWERS}
+              onchange={(next) => (settings.private_notes = next === 'true')}
+            />
           </Field>
 
           <Field id="campaign-experience" label="Experience">
-            <select id="campaign-experience" bind:value={settings.experience_mode} disabled={busy}>
-              {#each EXPERIENCE as mode (mode)}
-                <option value={mode}>{mode}</option>
-              {/each}
-            </select>
+            <Dropdown
+              id="campaign-experience"
+              label="Experience"
+              value={settings.experience_mode}
+              disabled={busy}
+              options={EXPERIENCE.map((mode) => ({ value: mode, label: mode }))}
+              onchange={(next) => (settings.experience_mode = next as CampaignSettings['experience_mode'])}
+            />
           </Field>
         </div>
-
-        <div class="table-acts">
-          <Button variant="secondary" size="sm" disabled={busy} onclick={archive}>
-            {campaign.is_active ? 'Archive' : 'Bring back'}
-          </Button>
-          <Button variant="danger" size="sm" disabled={busy} onclick={() => (dropOpen = true)}>Delete</Button>
-          <Button variant="primary" size="sm" disabled={busy || !changed || !name.trim()} onclick={save}>Save</Button>
-        </div>
       </div>
-    </Panel>
+    </Section>
   {/if}
 </div>
 
-{#if dropOpen}
-  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}">
+{#if seating}
+  <BaseDialog bind:isOpen={seating} title="Seat a player" description="Type the email of someone you play with; Seat gives them a place at {campaign.name}.">
     <div class="table-drop">
-      <p class="table-note">
-        The campaign goes for good, with its maps, its encounters and everything you wrote in it. Every character
-        sheet stays with its player.
-      </p>
-      <div class="table-acts">
-        <Button variant="ghost" disabled={busy} onclick={() => (dropOpen = false)}>Keep it</Button>
-        <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
-      </div>
+      <Field id="campaign-invite" label="Their email">
+        <input id="campaign-invite" type="email" placeholder="them@example.com" bind:value={invite} disabled={busy} />
+      </Field>
     </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !invite.trim()} onclick={addPlayer}>Seat</Button>
+    {/snippet}
+  </BaseDialog>
+{/if}
+
+{#if bringing}
+  <BaseDialog bind:isOpen={bringing} title="Bring a character" description="The character you bring joins {campaign.name} and plays at its table from then on.">
+    <div class="table-drop">
+      <Field id="campaign-bring" label="One of yours" help="One of yours that is not in a campaign yet.">
+        <Dropdown
+          id="campaign-bring"
+          label="Bring a character"
+          bind:value={bring}
+          disabled={busy}
+          options={[{ value: '', label: 'Choose one of yours' }, ...free.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+        />
+      </Field>
+    </div>
+
+    {#snippet actions()}
+      <Button variant="primary" size="sm" disabled={busy || !bring} onclick={bringCharacter}>Bring</Button>
+    {/snippet}
+  </BaseDialog>
+{/if}
+
+{#if dropOpen}
+  <BaseDialog bind:isOpen={dropOpen} title="Delete {campaign.name}" description="The campaign goes for good, with its maps, its encounters and everything you wrote in it; every character sheet stays with its player.">
+    {#snippet actions()}
+      <Button variant="danger" loading={busy} onclick={dropCampaign}>Delete</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -316,12 +394,9 @@
     min-width: 0;
   }
 
-  .table-cards {
-    --table-card: calc(var(--space-8) * 2.5);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--table-card), 100%), 1fr));
-    gap: var(--space-3);
-    min-width: 0;
+  .table-owner {
+    flex-basis: 100%;
+    color: var(--ink-faint);
   }
 
   .table-grid {
@@ -329,53 +404,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--table-field), 100%), 1fr));
     gap: var(--space-3);
-  }
-
-  .table-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-3);
-  }
-
-  .table-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
-  }
-
-  .table-list {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .table-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: var(--space-7);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border: none;
-    border-block-end: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
-    background: transparent;
-    transition: background-color var(--speed) var(--ease);
-  }
-
-  .table-row:hover {
-    background: var(--ground-veil);
-  }
-
-  .table-row-name {
-    min-width: 0;
-    font-size: var(--text-md);
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .table-note {
@@ -387,7 +415,6 @@
   .table-drop {
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
   }
 
   .table-alarm {
@@ -398,4 +425,5 @@
     font-size: var(--text-sm);
     color: var(--ink);
   }
+
 </style>

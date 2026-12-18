@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  export type Crumb = {
+    id: string
+    title: string
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { shell } from '$lib/stores/ui.store'
@@ -12,6 +19,11 @@
     crown,
     band,
     tools,
+    side,
+    crumbs = [],
+    oncrumb,
+    onshare,
+    loading = false,
     children
   }: {
     /** The name written on the bar beside the crest. */
@@ -32,16 +44,26 @@
     band?: Snippet
     /** Screen actions placed on the bar before the profile chip. */
     tools?: Snippet
+    /** What the page docks in the end drawer in place of the chat while the address holds `side`. */
+    side?: Snippet
+    /** The way to this page, drawn on the bar after back and forward; the page itself, its title, ends the trail and is never a crumb. */
+    crumbs?: Crumb[]
+    /** Runs with the id of the crumb pressed. Without it the crumbs are plain words. */
+    oncrumb?: (id: string) => void
+    /** Opens the sharing of the thing the page shows, from a share button after the trail; a page with nothing to share leaves it out. */
+    onshare?: () => void
+    /** Holds the page behind the frame's one page loader until the page's own data has loaded, then shows it whole. */
+    loading?: boolean
     /** The scrolling body of the page. */
     children?: Snippet
   } = $props()
 
   $effect.pre(() => {
-    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools }
+    const mine = { title, width, flush, drawers, backdrop, nav, crown, band, tools, side, crumbs, oncrumb, onshare, loading }
     shell.set(mine)
     return () =>
       shell.update((now) =>
-        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined } : now
+        now === mine ? { ...now, backdrop: undefined, nav: undefined, crown: undefined, band: undefined, tools: undefined, side: undefined, crumbs: [], oncrumb: undefined, onshare: undefined, loading: false } : now
       )
   })
 </script>

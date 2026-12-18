@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { collapse } from '$lib/collapse'
   import { getAssetTab, getCampaign } from '$lib/api'
   import type { Campaign, Owner } from '$lib/api/types'
   import { onMount, setContext, type Snippet } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import { getSlug, putQuery, query } from '$lib/navigation'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
   import { user } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
@@ -18,9 +20,9 @@
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
-  import Button from '$components/ui/Button.svelte'
+  import { getGuardedBlock } from '$lib/blocks'
   import Chip from '$components/ui/Chip.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import PageHead from '$components/ui/PageHead.svelte'
   import SearchInput from '$components/ui/SearchInput.svelte'
@@ -73,12 +75,12 @@
   let groups = $state<Resource[]>([])
   let loading = $state(true)
   let error = $state<string | null>(null)
-  let hunt = $state('')
+  const hunt = $derived($query.get('q') ?? '')
+  const layout = $derived($query.get('layout') === 'list' ? 'list' : 'grid')
 
   const canArrange = $derived(Boolean(campaign && $user && campaign.dm_id === $user.user_id))
 
-  let picked = $state<string[]>([])
-  let took = $state('')
+  const picked = $derived(($query.get('tags') ?? '').split(',').filter(Boolean))
 
   let arranging = $state(false)
   let naming = $state(false)
@@ -92,12 +94,9 @@
   let peeked = $state<Resource | null>(null)
   const opening = $derived(peeked ? (open ? open(peeked) : `${under}/${peeked.id}`) : null)
 
-  $effect(() => {
-    const asked = new URLSearchParams($resolvedRoute.search).get('tag') ?? ''
-    if (asked === took) return
-    took = asked
-    picked = asked ? [asked] : []
-  })
+  function putTags(next: string[]) {
+    putQuery({ tags: next.join(',') || null })
+  }
 
   const allTags = $derived([...new Set(rows.flatMap((row) => row.tags))].sort())
 
@@ -247,6 +246,11 @@
   }
 </script>
 
+{#snippet head()}
+  <SearchInput value={hunt} tags={picked} onsearch={(next) => putQuery({ q: next || null })} ontags={putTags} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
+  {@render tools?.()}
+{/snippet}
+
 {#snippet leaf(one: Resource)}
   <div
     class="roll-leaf"
@@ -260,7 +264,7 @@
   </div>
 {/snippet}
 
-<Shell drawers title={shape.many} width="full">
+<Shell loading={loading} drawers title={shape.many} width="full">
   {#snippet nav()}
     <Stops
       stops={SECTIONS.find((one) => one.id === getSection(kind))?.under ?? []}
@@ -273,30 +277,26 @@
     <PageHead
       title={shape.many}
       count="{shown.length} of {rows.length}{groups.length > 0 ? `, in ${groups.length} groups` : ''}"
-      crumbs={[{ id: '', title: campaign ? campaign.name : load ? 'All you reach' : 'Your own' }]}
-      {tools}
+      tools={head}
     >
       {#snippet actions()}
         {#if arranging}
           <IconBtn title="New group" disabled={busy} onclick={() => (naming = true)}>
-            <Glyph name="group" size="md" />
+            <Glyph name={ACTION_GLYPHS.add} />
           </IconBtn>
           <IconBtn title="Done arranging" tone="verdigris" active onclick={() => (arranging = false)}>
-            <Glyph name="save" size="md" />
+            <Glyph name={ACTION_GLYPHS.save} />
           </IconBtn>
         {:else}
           <IconBtn title="Add {shape.word}" onclick={() => navigate(`${under}/create`)}>
-            <Glyph name="add" size="md" />
+            <Glyph name={ACTION_GLYPHS.add} />
           </IconBtn>
           {#if canArrange}
             <IconBtn title="Arrange into groups" onclick={() => (arranging = true)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name={ACTION_GLYPHS.edit} />
             </IconBtn>
           {/if}
         {/if}
-      {/snippet}
-      {#snippet center()}
-        <SearchInput bind:value={hunt} bind:tags={picked} options={allTags} placeholder="Search the {shape.words}..." label="Search {shape.many}" />
       {/snippet}
     </PageHead>
   {/snippet}
@@ -310,7 +310,7 @@
       {#if allTags.length > 0}
         <div class="roll-chips" role="group" aria-label="Filter by tag">
           {#each allTags as tag (tag)}
-            <Chip on={picked.includes(tag)} onclick={() => (picked = picked.includes(tag) ? picked.filter((one) => one !== tag) : [...picked, tag])}>#{tag}</Chip>
+            <Chip on={picked.includes(tag)} onclick={() => putTags(picked.includes(tag) ? picked.filter((one) => one !== tag) : [...picked, tag])}>#{tag}</Chip>
           {/each}
         </div>
       {/if}
@@ -324,14 +324,12 @@
           }}
         >
           <input class="dnd-search" placeholder="Name the group" aria-label="Group name" bind:value={groupName} />
-          <Button variant="primary" size="sm" disabled={!groupName.trim()}>Make it</Button>
-          <Button variant="ghost" size="sm" onclick={() => (naming = false)}>Cancel</Button>
+          <IconBtn title="Make the group" disabled={!groupName.trim()} onclick={addGroup}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
+          <IconBtn title="Stop naming the group" onclick={() => (naming = false)}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
         </form>
       {/if}
 
-      {#if loading}
-        <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-      {:else if shown.length === 0 && limbs.length === 0}
+            {#if shown.length === 0 && limbs.length === 0}
         <p class="roll-note">Nothing here yet.</p>
       {:else}
         {@render tree()}
@@ -346,11 +344,11 @@
           <span class="roll-peek-run"></span>
           {#if opening}
             <IconBtn title="Open" onclick={() => opening && navigate(opening)}>
-              <Glyph name="forward" size="sm" />
+              <Glyph name={ACTION_GLYPHS.open} />
             </IconBtn>
           {/if}
           <IconBtn title="Close" onclick={() => (peeked = null)}>
-            <Glyph name="close" size="sm" />
+            <Glyph name={ACTION_GLYPHS.close} />
           </IconBtn>
         </header>
 
@@ -370,7 +368,7 @@
         {/if}
 
         <div class="roll-peek-body">
-          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} />
+          <MarBlockReader value={peeked.content} readonlyDisplay="block" openAsset={getAssetTab} resolveGuarded={(block) => getGuardedBlock(peeked?.id ?? '', block)} />
         </div>
       </aside>
     {/if}
@@ -401,26 +399,26 @@
                   }}
                 />
               {:else}
-                <h2 class="roll-group-title">{limb.group.title}</h2>
+                <h2 class="roll-group-title" id={getSlug(limb.group.title)}>{limb.group.title}</h2>
               {/if}
               <span class="roll-group-count">{limb.kids.length}</span>
               <span class="roll-group-run"></span>
 
               {#if arranging}
                 <IconBtn title="Rename the group" disabled={busy} onclick={() => (renaming = limb.group.id)}>
-                  <Glyph name="edit" size="sm" />
+                  <Glyph name={ACTION_GLYPHS.edit} />
                 </IconBtn>
                 <IconBtn title="Dissolve the group" tone="ember" disabled={busy} onclick={() => dropGroup(limb.group)}>
-                  <Glyph name="remove" size="sm" />
+                  <Glyph name={ACTION_GLYPHS.remove} />
                 </IconBtn>
               {/if}
               <IconBtn title={open ? `Fold ${limb.group.title}` : `Unfold ${limb.group.title}`} expanded={open} onclick={() => (shut = { ...shut, [limb.group.id]: open })}>
-                <Glyph name={open ? 'fold' : 'unfold'} size="sm" />
+                <Glyph name={ACTION_GLYPHS.fold} />
               </IconBtn>
             </header>
 
-            <div class="roll-group-body" class:roll-group-body-open={open} inert={!open}>
-              <div class="roll-list">
+            <div class="roll-group-body" inert={!open} use:collapse={{ open }}>
+              <div class="roll-list dnd-cards" class:roll-list-rows={layout === 'list'}>
                 {#each limb.kids as one (one.id)}
                   {@render leaf(one)}
                 {/each}
@@ -433,7 +431,8 @@
         {/each}
 
         <div
-          class="roll-list roll-loose"
+          class="roll-list dnd-cards roll-loose"
+          class:roll-list-rows={layout === 'list'}
           class:roll-group-over={over === ''}
           role="presentation"
           ondragover={(event) => hover(event, '')}
@@ -442,7 +441,7 @@
         >
           {#if limbs.length > 0 && loose.length > 0}
             <header class="roll-group-band">
-              <h2 class="roll-group-title">Ungrouped</h2>
+              <h2 class="roll-group-title" id="ungrouped">Ungrouped</h2>
               <span class="roll-group-count">{loose.length}</span>
               <span class="roll-group-run"></span>
             </header>
@@ -486,11 +485,12 @@
   }
 
   .roll-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-8) * 4), 100%), 1fr));
     align-items: stretch;
-    gap: var(--space-3);
-    min-width: 0;
+  }
+
+  .roll-list-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
   }
 
   .roll-loose {
@@ -569,21 +569,6 @@
   .roll-peek-run {
     flex: 1;
     min-width: 0;
-  }
-
-  .roll-group-body {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows var(--speed) var(--ease);
-  }
-
-  .roll-group-body-open {
-    grid-template-rows: 1fr;
-  }
-
-  .roll-group-body > * {
-    min-height: 0;
-    overflow: hidden;
   }
 
   .roll-group-name {

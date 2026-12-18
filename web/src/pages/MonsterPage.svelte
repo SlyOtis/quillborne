@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
   import { deleteMonster, getAssetTab, getCampaignId, getCampaigns, getMonster, getMonsters, getObjectTags, postMonster, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Campaign, type Monster, type Tag } from '$lib/api/types'
   import { getTheme, setTheme } from '$lib/dialogs/theme'
@@ -8,6 +9,7 @@
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM, type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import { MarBlockReader } from '@nimling/marblocks/svelte'
@@ -42,6 +44,7 @@
   let error = $state<string | null>(null)
   let added = $state('')
   let busy = $state(false)
+  let sharing = $state(false)
   let deleting = $state(false)
   let choosing = $state(false)
 
@@ -69,7 +72,7 @@
           missing = ''
           return
         }
-        const found = await getMonster(id)
+        const found = takeGuardRow<Monster>(`monster/${id}`) ?? (await getMonster(id))
         if (!live) return
         if (!found) {
           monster = null
@@ -150,12 +153,13 @@
     }
   }
 
-  async function share() {
+  async function share(grant: AccessGrant) {
     if (!monster) return
     busy = true
     error = null
     try {
-      monster = await putMonster(monster.id, { is_public: !monster.is_public })
+      monster = await putMonster(monster.id, { is_public: grant.claims.includes(PUBLIC_CLAIM) })
+      sharing = false
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason)
     } finally {
@@ -177,21 +181,19 @@
   }
 </script>
 
-<Shell drawers title={read?.name ?? 'Monster'} width="wide">
+<Shell loading={!error && !missing && (!read || !system)} drawers title={read?.name ?? 'Monster'} width="wide" onshare={owned && monster && !getCampaignId(monster, $userProfile) && !busy ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="beast-alarm" role="alert">{missing}</p>
   {:else if !read || !system}
     {#if error}
       <p class="beast-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Summoning the monster"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="beast-band">
       <div class="dnd-band-line">
         <span class="beast-lead">
           <IconBtn title="Back to the monsters" onclick={() => navigate('/main/monsters')}>
-            <Glyph name="back" size="md" />
+            <Glyph name="back" />
           </IconBtn>
           <p class="dnd-label beast-eyebrow">
             {owned && monster ? (monster.is_public ? 'Yours, shared with every player' : 'Homebrew, yours alone') : (source?.title ?? 'From the bestiary')}
@@ -200,30 +202,20 @@
         <span class="dnd-band-acts">
           {#if !owned}
             <IconBtn title="Copy {read.name} to your homebrew" disabled={busy} onclick={copy}>
-              <Glyph name="copy" size="md" />
+              <Glyph name="copy" />
             </IconBtn>
           {/if}
           {#if ruled.length}
             <IconBtn title="Add {read.name} to the bestiary" disabled={busy} onclick={shelve}>
-              <Glyph name="book" size="md" />
+              <Glyph name="book" />
             </IconBtn>
           {/if}
           {#if owned && monster}
-            {#if !getCampaignId(monster, $userProfile)}
-              <IconBtn
-                title={monster.is_public ? 'Keep it to yourself' : 'Share it with every player'}
-                active={monster.is_public}
-                disabled={busy}
-                onclick={share}
-              >
-                <Glyph name={monster.is_public ? 'reveal' : 'conceal'} size="md" />
-              </IconBtn>
-            {/if}
             <IconBtn title="Edit this monster" disabled={busy} onclick={() => navigate(`/main/monsters/${monster?.id}/build`)}>
-              <Glyph name="edit" size="md" />
+              <Glyph name="edit" />
             </IconBtn>
             <IconBtn title="Delete this monster" disabled={busy} onclick={() => (deleting = true)}>
-              <Glyph name="remove" size="md" />
+              <Glyph name="remove" />
             </IconBtn>
           {/if}
         </span>
@@ -275,26 +267,37 @@
   {/if}
 </Shell>
 
-<BaseDialog isOpen={choosing} onClose={() => (choosing = false)} title="Add {read?.name ?? 'this monster'} to a bestiary" width="32rem">
+{#if sharing && monster}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this monster. Say who reads it."
+    claims={[getPublicClaim(monster.is_public)]}
+    selectedClaims={monster.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a monster shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Save"
+    {busy}
+    {error}
+    onconfirm={share}
+  />
+{/if}
+
+<BaseDialog isOpen={choosing} onClose={() => (choosing = false)} title="Add {read?.name ?? 'this monster'} to a bestiary" description="Pick a campaign you run; a copy of the monster is written into its bestiary." width="32rem">
   <div class="beast-doom">
     {#each ruled as campaign (campaign.id)}
       <Row title={campaign.name} mark={holding[campaign.id] ? 'In it' : 'Add'} on={holding[campaign.id]} onclick={() => bind(campaign)} />
     {/each}
     <p class="beast-note" role="status">{added}</p>
-    <div class="beast-doom-acts">
-      <Button variant="secondary" size="sm" onclick={() => (choosing = false)}>Done</Button>
-    </div>
   </div>
 </BaseDialog>
 
-<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" width="32rem">
-  <div class="beast-doom">
-    <p class="beast-note">The monster leaves the bestiary for good, for everyone who could read it.</p>
-    <div class="beast-doom-acts">
-      <Button variant="ghost" onclick={() => (deleting = false)}>Keep</Button>
-      <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
-    </div>
-  </div>
+<BaseDialog isOpen={deleting} onClose={() => (deleting = false)} title="Delete {monster?.name ?? 'this monster'}?" description="The monster leaves the bestiary for good, for everyone who could read it." width="32rem">
+  {#snippet actions()}
+    <Button variant="danger" loading={busy} onclick={remove}>Delete</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -381,13 +384,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-5);
-  }
-
-  .beast-doom-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   @container page (max-width: 860px) {

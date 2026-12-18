@@ -1,13 +1,39 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { navigate } from "sly-svelte-location-router";
   import { aiService, type CharacterImport } from "$lib/ai";
   import { getCatalog, postCatalogReading, type CatalogEntry } from "$lib/catalog";
   import { getSource } from "$lib/sources";
   import CatalogList from "$components/CatalogList.svelte";
   import Button from "$components/ui/Button.svelte";
+  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import IconBtn from "$components/ui/IconBtn.svelte";
   import Ornament from "$components/ui/Ornament.svelte";
   import Shell from "$components/ui/Shell.svelte";
+
+  const {
+    chosen,
+    picking,
+    onchoose,
+    onpicking,
+    onback,
+    onnext,
+    onlost
+  }: {
+    /** The class the address names as chosen. */
+    chosen: string;
+    /** Shows the list instead of the class read from the source material. */
+    picking: boolean;
+    /** Runs with the name of the class the reader chose. */
+    onchoose: (name: string) => void;
+    /** Runs when the reader asks for the list. */
+    onpicking: () => void;
+    /** Runs when the reader goes back to the character step. */
+    onback: () => void;
+    /** Runs when the chosen class is carried to the race step. */
+    onnext: () => void;
+    /** Runs when no character is carried from the character step. */
+    onlost: () => void;
+  } = $props();
 
   interface CharacterData {
     name: string;
@@ -25,16 +51,14 @@
   let error = $state<string | null>(null);
   let aiAnalysis = $state<CharacterImport | null>(null);
   let availableClasses = $state<CatalogEntry[]>([]);
-  let selectedClass = $state<string>('');
   let reading = $state<string | null>(null);
-  let picking = $state(false);
-
+  const selectedClass = $derived(chosen);
   const settled = $derived(Boolean(characterData?.suggestedClass) && !picking);
 
   onMount(async () => {
     const savedData = sessionStorage.getItem('characterCreationData');
     if (!savedData) {
-      navigate('/main/create/character');
+      onlost();
       return;
     }
 
@@ -53,11 +77,11 @@
       return;
     }
 
-    if (characterData.suggestedClass) {
+    if (characterData.suggestedClass && !chosen) {
       const named = availableClasses.find(
         (entry) => entry.name.toLowerCase() === characterData!.suggestedClass!.toLowerCase()
       );
-      selectedClass = named?.name ?? characterData.suggestedClass;
+      onchoose(named?.name ?? characterData.suggestedClass);
     }
 
     if (!characterData.sources?.length) {
@@ -91,10 +115,6 @@
     }
   }
 
-  function selectClass(className: string) {
-    selectedClass = className;
-  }
-
   async function postOwnClass(files: File[]) {
     error = null;
 
@@ -109,7 +129,7 @@
       const made = await postCatalogReading('classes', texts);
 
       availableClasses = [made, ...availableClasses.filter((entry) => entry.id !== made.id)];
-      selectedClass = made.name;
+      onchoose(made.name);
     } catch (reason) {
       error = reason instanceof Error ? reason.message : String(reason);
     } finally {
@@ -136,11 +156,11 @@
       return;
     }
 
-    navigate('/main/create/character/race');
+    onnext();
   }
 </script>
 
-<Shell title="Choose a Class">
+<Shell loading={isAnalyzing} title="Choose a Class">
   <header class="pick-crown">
     <ol class="pick-steps" aria-label="Steps">
       <li class="pick-step pick-step-done">Character</li>
@@ -150,29 +170,22 @@
     <h1 class="pick-name">Choose your class</h1>
   </header>
 
-  {#if isAnalyzing}
-    <div class="dnd-loading pick-wait">
-      <span class="dnd-spinner"></span>
-      <p class="pick-wait-note">
-        Reading the classes{characterData?.sources?.length ? ' and the material you brought' : ''}…
-      </p>
-    </div>
-  {:else if error}
+  {#if error}
     <p class="pick-alarm" role="alert">{error}</p>
   {:else if settled}
     <div class="pick-settled">
       <span class="pick-niche">
         <span class="pick-niche-plate dnd-arch"></span>
-        <Ornament name="lancet" size="md" tone="metal" />
+        <Ornament name="lancet" tone="metal" />
       </span>
       <p class="dnd-label pick-settled-eyebrow">Read from your source material</p>
       <p class="pick-settled-name">{selectedClass}</p>
       <p class="pick-settled-note">Nothing to choose. Change it if the reading got it wrong.</p>
-      <Button variant="ghost" size="sm" onclick={() => (picking = true)}>Choose a different class</Button>
+      <IconBtn title="Choose a different class" onclick={onpicking}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
     </div>
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={() => navigate('/main/create/character')}>Back</Button>
+      <IconBtn title="Go back to the character" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" onclick={continueToNext}>Continue as {selectedClass}</Button>
     </div>
   {:else}
@@ -181,12 +194,12 @@
       entries={availableClasses}
       selected={selectedClass}
       {reading}
-      onpick={(entry) => selectClass(entry.name)}
+      onpick={(entry) => onchoose(entry.name)}
       onupload={postOwnClass}
     />
 
     <div class="pick-acts">
-      <Button variant="secondary" onclick={() => navigate('/main/create/character')}>Back</Button>
+      <IconBtn title="Go back to the character" onclick={onback}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
       <Button variant="primary" disabled={!selectedClass} onclick={continueToNext}>
         {selectedClass ? `Continue as ${selectedClass}` : 'Choose a class'}
       </Button>
@@ -207,7 +220,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3) var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -218,9 +231,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-1) 0;
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
+    line-height: var(--space-5);
     font-weight: 600;
     color: var(--ink-faint);
     counter-increment: pick-step;
@@ -231,8 +245,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    flex: none;
+    width: calc(var(--space-5) + var(--space-2) * 2);
+    height: calc(var(--space-5) + var(--space-2) * 2);
+    margin-block: calc(var(--space-2) * -1);
     border-radius: var(--radius-pill);
     background: var(--ground-veil);
     font-family: var(--font-figures);
@@ -271,17 +287,6 @@
     overflow-wrap: anywhere;
   }
 
-  .pick-wait {
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .pick-wait-note {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--ink-dim);
-  }
-
   .pick-alarm {
     margin: 0;
     padding: var(--space-3) var(--space-4);
@@ -305,6 +310,7 @@
   }
 
   .pick-niche {
+    font-size: var(--text-2xl);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -349,6 +355,7 @@
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
     padding-block: var(--space-4);

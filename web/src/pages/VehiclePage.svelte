@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
+  import { holds } from '$lib/access'
   import { getCampaign, getCampaignCharacters, getCampaignId, getCharacter, getCharacters, getProfiles, getVehicleStream, putCharacter, putVehicle } from '$lib/api'
   import type { Campaign, Character, Vehicle, VehicleFields } from '$lib/api/types'
   import { onMount, setContext } from 'svelte'
@@ -20,9 +22,11 @@
   import type { ResolvedCharacter } from '$lib/rules/spec.types'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import Fold from '$components/ui/Fold.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
   import Shell from '$components/ui/Shell.svelte'
   import Stat from '$components/ui/Stat.svelte'
   import Stops from '$components/ui/Stops.svelte'
@@ -114,6 +118,11 @@
     if (!id) return
     loading = true
     error = null
+    const guarded = takeGuardRow<Vehicle>(`vehicle/${id}`)
+    if (guarded) {
+      vehicle = guarded
+      loading = false
+    }
     const live = getVehicleStream(id, (loaded) => {
       vehicle = loaded
       loading = false
@@ -170,7 +179,7 @@
   })
 
   const me = $derived($user?.user_id ?? '')
-  const steward = $derived(Boolean(vehicle && me && (vehicle.user_id === me || campaign?.dm_id === me)))
+  const steward = $derived(holds(vehicle?.access, 'owner'))
   const system = $derived(base && vehicle ? getMergedVehicleSystem(base, vehicle.overlay) : null)
   const layout = $derived(system && vehicle ? (getLayout(system, vehicle.layout) ?? null) : null)
   const ctx = $derived(
@@ -237,7 +246,8 @@
 
   async function save(fields: VehicleFields) {
     if (!vehicle) return
-    vehicle = await putVehicle(vehicle.id, fields)
+    const access = vehicle.access
+    vehicle = { ...(await putVehicle(vehicle.id, fields)), access }
   }
 
   function putState(id: string, state: ComponentState) {
@@ -268,12 +278,12 @@
 
 {#if dock}
   <div class="ves-stops">
-    <Button variant="ghost" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+    <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     <Stops stops={STOPS} {stop} onopen={open} />
   </div>
   {@render body()}
 {:else}
-<Shell drawers title={vehicle?.name ?? 'Vehicle'} width="full">
+<Shell loading={loading || (Boolean(vehicle) && !(problem || (error && !system)) && (!system || !layout || !ctx))} drawers title={vehicle?.name ?? 'Vehicle'} width="full">
   {#snippet nav()}
     <Stops stops={STOPS} {stop} onopen={open} />
   {/snippet}
@@ -284,21 +294,17 @@
 
 {#snippet body()}
 
-  {#if loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if !vehicle}
+  {#if !loading && !vehicle}
     <div class="ves-void">
       <p class="dnd-empty">That vehicle does not exist, or you do not sail with it.</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+      <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
-  {:else if problem || (error && !system)}
+  {:else if vehicle && (problem || (error && !system))}
     <div class="ves-void">
       <p class="ves-alarm" role="alert">{problem ?? error}</p>
-      <Button variant="secondary" size="sm" onclick={() => navigate(back)}>Back to the dock</Button>
+      <IconBtn title="Back to the dock" onclick={() => navigate(back)}><Glyph name={ACTION_GLYPHS.back} /></IconBtn>
     </div>
-  {:else if !system || !layout || !ctx}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else}
+  {:else if vehicle && system && layout && ctx}
     <div class="ves">
       {#if stop === 'deck'}
         <header class="ves-line">
@@ -343,12 +349,13 @@
                   ? `${system.crew.level} ${crewman.crewLevel} · PB +${crewman.proficiency} · ${crewman.perks.reduce((sum, entry) => sum + entry.count, 0)} perks`
                   : 'To hit and DCs name the ability; pick a character to fill in the numbers.'}
               >
-                <select id="ves-aboard" value={aboard} onchange={(event) => choose(event.currentTarget.value)}>
-                  <option value={NOBODY}>No character</option>
-                  {#each choices as entry (entry.id)}
-                    <option value={entry.id}>{entry.metadata.name}</option>
-                  {/each}
-                </select>
+                <Dropdown
+                  id="ves-aboard"
+                  label="Aboard"
+                  value={aboard}
+                  options={[{ value: NOBODY, label: 'No character' }, ...choices.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+                  onchange={choose}
+                />
               </Field>
             </div>
             <DeckSheet {ctx} {crewman} onperks={() => open('crew')} />
@@ -372,7 +379,7 @@
             {#if chosen}
               <ComponentPanel {ctx} component={chosen} {crewman} editable onstate={putState}>
                 {#snippet actions()}
-                  <Button variant="ghost" size="sm" onclick={() => open('design')}>Design</Button>
+                  <IconBtn title="Edit the design" onclick={() => open('design')}><Glyph name={ACTION_GLYPHS.edit} /></IconBtn>
                 {/snippet}
               </ComponentPanel>
             {:else}

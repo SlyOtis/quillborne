@@ -44,7 +44,7 @@ const wire = vi.hoisted(() => {
 vi.mock('../api', () => ({}))
 
 import { userProfile } from '../stores/auth.store'
-import { availableThemes, getTheme, setTheme, sheetLayout } from './theme'
+import { availableThemes, detailView, getDisplay, getTheme, setDisplay, setTheme, sheetLayout } from './theme'
 
 const KEY = 'dnd_theme'
 
@@ -120,5 +120,52 @@ describe('the sheet layout a reader wears', () => {
     expect(get(sheetLayout)).toBe('tabs')
     userProfile.set(null)
     expect(get(sheetLayout)).toBe('tabs')
+  })
+})
+
+describe('the detail view a reader wears', () => {
+  const wear = (detail_view?: string) => userProfile.set({ preferences: { detail_view } } as unknown as Profile)
+
+  it('wears the view the profile holds', () => {
+    wear('dialog')
+    expect(get(detailView)).toBe('dialog')
+    wear('panel')
+    expect(get(detailView)).toBe('panel')
+    wear('scroll')
+    expect(get(detailView)).toBe('scroll')
+  })
+
+  it('falls to the panel when the profile holds none, one not listed, or no profile', () => {
+    wear()
+    expect(get(detailView)).toBe('panel')
+    wear('sheet')
+    expect(get(detailView)).toBe('panel')
+    userProfile.set(null)
+    expect(get(detailView)).toBe('panel')
+  })
+})
+
+describe('the display a reader keeps on the device', () => {
+  beforeEach(() => {
+    delete wire.values['dnd_display']
+  })
+
+  it('reads normal text, motion and flourishes when nothing is kept', () => {
+    expect(getDisplay()).toEqual({ text: 'md', motion: true, flourish: true })
+  })
+
+  it('keeps the display and sets it on the root for the tokens to read', () => {
+    setDisplay({ text: 'lg', motion: false, flourish: false })
+
+    expect(getDisplay()).toEqual({ text: 'lg', motion: false, flourish: false })
+    expect(wire.attributes['data-text']).toBe('lg')
+    expect(wire.attributes['data-motion']).toBe('off')
+    expect(wire.attributes['data-flourish']).toBe('off')
+  })
+
+  it('falls back to the default for a kept value it does not know', () => {
+    wire.values['dnd_display'] = JSON.stringify({ text: 'huge', motion: 'yes' })
+
+    expect(getDisplay()).toEqual({ text: 'md', motion: true, flourish: true })
   })
 })

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { takeGuardRow } from '$lib/guard'
+  import { collapse } from '$lib/collapse'
   import { deleteTagObject, getAssets, getAssetTab, getCampaignId, getMonster, getObjectTags, postFile, postMonster, postTag, postTagObject, putMonster } from '$lib/api'
   import { OBJECT_TYPE_MONSTER, type Monster, type Tag } from '$lib/api/types'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
@@ -6,7 +8,6 @@
   import { FORMULA_DICE } from '$lib/engine'
   import { getEntryName, getHitDice, getMonsterBlock, getMonsterSources, getMonsterStats, getMonsterSystem, getMonsterSystems, getNewMonster } from '$lib/rules/monster'
   import type { MonsterAttack, MonsterDamage, MonsterEntry, MonsterFeature, MonsterSave, MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
-  import { unfold } from '$lib/unfold'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { anyDialogOpen, uiStore } from '$lib/stores/ui.store'
   import { onMount, setContext } from 'svelte'
@@ -15,9 +16,11 @@
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import { MarBlockEditor } from '@nimling/marblocks/svelte'
   import { createPoll, slashCommands } from '$lib/blocks'
+  import AccessDialog, { getPublicClaim, PUBLIC_CLAIM } from '$components/AccessDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
   import Picker, { type Pick as Chip } from '$components/ui/Picker.svelte'
   import Portrait from '$components/ui/Portrait.svelte'
@@ -65,6 +68,7 @@
   let missing = $state('')
   let error = $state<string | null>(null)
   let busy = $state(false)
+  let sharing = $state(false)
   let tried = $state(false)
   let picking = $state(false)
   let media = $state<{ kind: MarMediaKind; current?: string; resolve: (asset: MarMediaAsset | null) => void } | null>(null)
@@ -93,7 +97,7 @@
           start(null)
           return
         }
-        const found = await getMonster(id)
+        const found = takeGuardRow<Monster>(`monster/${id}`) ?? (await getMonster(id))
         if (!live) return
         if (!found) {
           missing = 'That monster does not exist, or it is someone else\'s homebrew.'
@@ -132,6 +136,24 @@
 
   const shown = $derived(draft ? { ...draft, stats: getStoredStats(draft.stats) } : null)
   const block = $derived(system && shown ? getMonsterBlock(system, shown) : null)
+  const tiers = $derived((system?.tiers ?? []).map((one) => ({ value: String(one.value), label: one.name })))
+  const abilities = $derived((system?.abilities ?? []).map((one) => ({ value: one.id, label: one.name })))
+  const challenges = $derived.by(() => {
+    const held = system
+    if (!held) return []
+    return held.challenges.map((one) => ({ value: String(one.value), label: `${one.name} (${held.labels.experience} ${one.xp.toLocaleString('en-US')})` }))
+  })
+  const recharges = $derived.by(() => {
+    const held = system
+    if (!held) return []
+    return [
+      { value: '0', label: 'None' },
+      ...Array.from({ length: held.rechargeDie - 1 }, (_, step) => step + 2).map((low) => ({
+        value: String(low),
+        label: low < held.rechargeDie ? `${low}\u2013${held.rechargeDie}` : String(low)
+      }))
+    ]
+  })
   const unnamed = $derived(tried && !draft?.name.trim())
   const tagOptions = $derived(tags.map((tag) => ({ id: tag.id, mark: '#', name: tag.name })))
   const defences = $derived<{ key: ListKey; label: string; entries: MonsterEntry[]; free?: boolean }[]>(
@@ -286,47 +308,51 @@
           <input id="{at}-{index}-dice" type="number" min="0" bind:value={line.dice} />
         </Field>
         <Field id="{at}-{index}-die" label="Die">
-          <select id="{at}-{index}-die" bind:value={line.die}>
-            {#each FORMULA_DICE as die (die)}<option value={die}>d{die}</option>{/each}
-          </select>
+          <Dropdown
+            id="{at}-{index}-die"
+            label="Die"
+            bind:value={() => String(line.die), (value) => (line.die = Number(value))}
+            options={FORMULA_DICE.map((die) => ({ value: String(die), label: `d${die}` }))}
+          />
         </Field>
         <Field id="{at}-{index}-bonus" label="Flat bonus">
           <input id="{at}-{index}-bonus" type="number" bind:value={line.bonus} />
         </Field>
         <Field id="{at}-{index}-type" label="Damage type">
-          <select id="{at}-{index}-type" bind:value={line.type}>
-            {#each system?.damageTypes ?? [] as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-          </select>
+          <Dropdown
+            id="{at}-{index}-type"
+            label="Damage type"
+            bind:value={line.type}
+            options={(system?.damageTypes ?? []).map((one) => ({ value: one.id, label: one.name }))}
+          />
         </Field>
         <label class="forge-check">
           <input type="checkbox" bind:checked={line.ability} />
           <span>Add the modifier</span>
         </label>
         <IconBtn title="Remove this damage" onclick={() => put(lines.filter((_, place) => place !== index))}>
-          <Glyph name="remove" size="sm" />
+          <Glyph name="remove" />
         </IconBtn>
       </div>
     {/each}
-    <Button variant="plain" size="sm" onclick={() => put([...lines, getDamage()])}>
-      <Glyph name="add" size="sm" />Add damage
-    </Button>
+    <IconBtn title="Add damage" onclick={() => put([...lines, getDamage()])}>
+      <Glyph name={ACTION_GLYPHS.add} />
+    </IconBtn>
   </div>
 {/snippet}
 
 {#snippet acts()}
-  <Button variant="ghost" size="sm" disabled={busy} onclick={cancel}>Cancel</Button>
+  <IconBtn title="Leave without saving" disabled={busy} onclick={cancel}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
   <Button variant="primary" size="sm" loading={busy} onclick={save}>Save</Button>
 {/snippet}
 
-<Shell drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full">
+<Shell loading={!error && !missing && (!draft || !shown || !system || !block)} drawers title={monster ? `Building ${monster.name}` : 'New monster'} width="full" onshare={draft && (!monster || !getCampaignId(monster, $userProfile)) ? () => (sharing = true) : undefined}>
   {#if missing}
     <p class="forge-alarm" role="alert">{missing}</p>
   {:else if !draft || !shown || !system || !block}
     {#if error}
       <p class="forge-alarm" role="alert">{error}</p>
-    {:else}
-      <div class="dnd-loading" role="status" aria-label="Laying out the builder"><span class="dnd-spinner"></span></div>
-    {/if}
+      {/if}
   {:else}
     <header class="forge-band">
       <div class="dnd-band-line">
@@ -363,26 +389,21 @@
             </Field>
             <div class="forge-fields">
               <Field id="forge-size" label="Size">
-                <select id="forge-size" bind:value={draft.size}>
-                  {#each system.sizes as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-size" label="Size" bind:value={draft.size} options={system.sizes.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-type" label="Type">
-                <select id="forge-type" bind:value={draft.type}>
-                  {#each system.types as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-type" label="Type" bind:value={draft.type} options={system.types.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-alignment" label="Alignment">
-                <select id="forge-alignment" bind:value={draft.alignment}>
-                  {#each system.alignments as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                </select>
+                <Dropdown id="forge-alignment" label="Alignment" bind:value={draft.alignment} options={system.alignments.map((one) => ({ value: one.id, label: one.name }))} />
               </Field>
               <Field id="forge-challenge" label="Challenge">
-                <select id="forge-challenge" bind:value={draft.challenge}>
-                  {#each system.challenges as one (one.value)}
-                    <option value={one.value}>{one.name} ({system.labels.experience} {one.xp.toLocaleString('en-US')})</option>
-                  {/each}
-                </select>
+                <Dropdown
+                  id="forge-challenge"
+                  label="Challenge"
+                  bind:value={() => String(draft?.challenge), (value) => draft && (draft.challenge = Number(value))}
+                  options={challenges}
+                />
               </Field>
             </div>
             <Picker
@@ -413,9 +434,12 @@
               <input id="forge-dice" type="number" min="1" bind:value={draft.stats.hit_dice} />
             </Field>
             <Field id="forge-initiative" label={system.labels.initiative}>
-              <select id="forge-initiative" bind:value={draft.stats.initiative}>
-                {#each system.tiers as one (one.value)}<option value={one.value}>{one.name}</option>{/each}
-              </select>
+              <Dropdown
+                id="forge-initiative"
+                label={system.labels.initiative}
+                bind:value={() => String(draft?.stats.initiative), (value) => draft && (draft.stats.initiative = Number(value))}
+                options={tiers}
+              />
             </Field>
           </div>
         </Section>
@@ -459,13 +483,13 @@
           <div class="forge-fields">
             {#each system.skills as skill (skill.id)}
               <Field id="forge-skill-{skill.id}" label={skill.name}>
-                <select
+                <Dropdown
                   id="forge-skill-{skill.id}"
-                  value={draft.stats.skills[skill.id] ?? 0}
-                  onchange={(event) => draft && (draft.stats.skills[skill.id] = Number(event.currentTarget.value))}
-                >
-                  {#each system.tiers as one (one.value)}<option value={one.value}>{one.name}</option>{/each}
-                </select>
+                  label={skill.name}
+                  value={String(draft.stats.skills[skill.id] ?? 0)}
+                  options={tiers}
+                  onchange={(next) => draft && (draft.stats.skills[skill.id] = Number(next))}
+                />
               </Field>
             {/each}
           </div>
@@ -489,13 +513,12 @@
         {#each system.features as kind (kind.id)}
           <Section title={kind.name}>
             {#snippet actions()}
-              <Button
-                variant="ghost"
-                size="sm"
+              <IconBtn
+                title="Add {kind.one.toLowerCase()}"
                 onclick={() => draft && (draft.stats.features[kind.id] = [...(draft.stats.features[kind.id] ?? []), getDraftFeature({ name: '', text: '' })])}
               >
-                Add {kind.one.toLowerCase()}
-              </Button>
+                <Glyph name={ACTION_GLYPHS.add} />
+              </IconBtn>
             {/snippet}
             <div class="forge-group">
               {#if kind.legendary}
@@ -521,7 +544,7 @@
                     title="Remove this {kind.one.toLowerCase()}"
                     onclick={() => draft && (draft.stats.features[kind.id] = draft.stats.features[kind.id].filter((_, place) => place !== index))}
                   >
-                    <Glyph name="remove" size="sm" />
+                    <Glyph name="remove" />
                   </IconBtn>
                   <div class="forge-shape">
                     <label class="forge-check">
@@ -533,12 +556,12 @@
                       <span>Saving throw</span>
                     </label>
                     <Field id="{at}-recharge" label={system.labels.recharge}>
-                      <select id="{at}-recharge" bind:value={feature.recharge}>
-                        <option value={0}>None</option>
-                        {#each Array.from({ length: system.rechargeDie - 1 }, (_, step) => step + 2) as low (low)}
-                          <option value={low}>{low < system.rechargeDie ? `${low}\u2013${system.rechargeDie}` : low}</option>
-                        {/each}
-                      </select>
+                      <Dropdown
+                        id="{at}-recharge"
+                        label={system.labels.recharge}
+                        bind:value={() => String(feature.recharge), (value) => (feature.recharge = Number(value))}
+                        options={recharges}
+                      />
                     </Field>
                     <Field id="{at}-uses" label="Uses per day">
                       <input id="{at}-uses" type="number" min="0" bind:value={feature.uses} />
@@ -549,52 +572,50 @@
                       </Field>
                     {/if}
                   </div>
-                  <div class="forge-shape-part" use:unfold={feature.attacks}>
-                    <div class="forge-fields">
-                      <Field id="{at}-attack-ability" label="Attack ability">
-                        <select id="{at}-attack-ability" bind:value={feature.attack.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-attack-bonus" label="Bonus to hit">
-                        <input id="{at}-attack-bonus" type="number" bind:value={feature.attack.bonus} />
-                      </Field>
-                      <Field id="{at}-attack-reach" label="{system.labels.reach} ({system.distance})">
-                        <input id="{at}-attack-reach" type="number" min="0" step="5" bind:value={feature.attack.reach} />
-                      </Field>
-                      <Field id="{at}-attack-range" label="{system.labels.range} ({system.distance})">
-                        <input id="{at}-attack-range" type="number" min="0" step="5" bind:value={feature.attack.range} />
-                      </Field>
-                      <Field id="{at}-attack-long" label="Long range ({system.distance})">
-                        <input id="{at}-attack-long" type="number" min="0" step="5" bind:value={feature.attack.long_range} />
-                      </Field>
+                  <div class="forge-shape-fold" inert={!feature.attacks} use:collapse={{ open: feature.attacks }}>
+                    <div class="forge-shape-part">
+                      <div class="forge-fields">
+                        <Field id="{at}-attack-ability" label="Attack ability">
+                          <Dropdown id="{at}-attack-ability" label="Attack ability" bind:value={feature.attack.ability} options={abilities} />
+                        </Field>
+                        <Field id="{at}-attack-bonus" label="Bonus to hit">
+                          <input id="{at}-attack-bonus" type="number" bind:value={feature.attack.bonus} />
+                        </Field>
+                        <Field id="{at}-attack-reach" label="{system.labels.reach} ({system.distance})">
+                          <input id="{at}-attack-reach" type="number" min="0" step="5" bind:value={feature.attack.reach} />
+                        </Field>
+                        <Field id="{at}-attack-range" label="{system.labels.range} ({system.distance})">
+                          <input id="{at}-attack-range" type="number" min="0" step="5" bind:value={feature.attack.range} />
+                        </Field>
+                        <Field id="{at}-attack-long" label="Long range ({system.distance})">
+                          <input id="{at}-attack-long" type="number" min="0" step="5" bind:value={feature.attack.long_range} />
+                        </Field>
+                      </div>
+                      {@render damages(`${at}-attack`, feature.attack.damage, (next) => (feature.attack.damage = next))}
                     </div>
-                    {@render damages(`${at}-attack`, feature.attack.damage, (next) => (feature.attack.damage = next))}
                   </div>
-                  <div class="forge-shape-part" use:unfold={feature.saves}>
-                    <div class="forge-fields">
-                      <Field id="{at}-save-ability" label="Saving throw of">
-                        <select id="{at}-save-ability" bind:value={feature.save.ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-save-dc" label="{system.labels.dc} set by">
-                        <select id="{at}-save-dc" bind:value={feature.save.dc_ability}>
-                          {#each system.abilities as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-                        </select>
-                      </Field>
-                      <Field id="{at}-save-bonus" label="Bonus to the {system.labels.dc}">
-                        <input id="{at}-save-bonus" type="number" bind:value={feature.save.bonus} />
-                      </Field>
-                      <Field id="{at}-save-area" label="Who it reaches">
-                        <input id="{at}-save-area" type="text" placeholder="each creature in a 60-foot Cone" bind:value={feature.save.area} />
-                      </Field>
-                      <label class="forge-check">
-                        <input type="checkbox" bind:checked={feature.save.half} />
-                        <span>{system.labels.success}: {system.labels.half}</span>
-                      </label>
+                  <div class="forge-shape-fold" inert={!feature.saves} use:collapse={{ open: feature.saves }}>
+                    <div class="forge-shape-part">
+                      <div class="forge-fields">
+                        <Field id="{at}-save-ability" label="Saving throw of">
+                          <Dropdown id="{at}-save-ability" label="Saving throw of" bind:value={feature.save.ability} options={abilities} />
+                        </Field>
+                        <Field id="{at}-save-dc" label="{system.labels.dc} set by">
+                          <Dropdown id="{at}-save-dc" label="{system.labels.dc} set by" bind:value={feature.save.dc_ability} options={abilities} />
+                        </Field>
+                        <Field id="{at}-save-bonus" label="Bonus to the {system.labels.dc}">
+                          <input id="{at}-save-bonus" type="number" bind:value={feature.save.bonus} />
+                        </Field>
+                        <Field id="{at}-save-area" label="Who it reaches">
+                          <input id="{at}-save-area" type="text" placeholder="each creature in a 60-foot Cone" bind:value={feature.save.area} />
+                        </Field>
+                        <label class="forge-check">
+                          <input type="checkbox" bind:checked={feature.save.half} />
+                          <span>{system.labels.success}: {system.labels.half}</span>
+                        </label>
+                      </div>
+                      {@render damages(`${at}-save`, feature.save.damage, (next) => (feature.save.damage = next))}
                     </div>
-                    {@render damages(`${at}-save`, feature.save.damage, (next) => (feature.save.damage = next))}
                   </div>
                 </div>
               {:else}
@@ -639,29 +660,23 @@
           </div>
         </Section>
 
-        <Section title="Portrait and sharing">
+        <Section title="Portrait">
           <div class="forge-group">
             <div class="forge-face">
               {#if draft.image}
                 <Portrait src={draft.image} alt={draft.name} size="md" />
               {/if}
               <span class="forge-face-acts">
-                <Button variant="secondary" size="sm" onclick={() => (picking = true)}>
-                  {draft.image ? 'Change the portrait' : 'Choose a portrait'}
-                </Button>
+                <IconBtn title={draft.image ? 'Change the portrait' : 'Choose a portrait'} onclick={() => (picking = true)}>
+                  <Glyph name={draft.image ? ACTION_GLYPHS.edit : ACTION_GLYPHS.add} />
+                </IconBtn>
                 {#if draft.image}
                   <IconBtn title="Remove the portrait" onclick={() => draft && (draft.image = '')}>
-                    <Glyph name="remove" size="sm" />
+                    <Glyph name="remove" />
                   </IconBtn>
                 {/if}
               </span>
             </div>
-            {#if !monster || !getCampaignId(monster, $userProfile)}
-              <label class="forge-check">
-                <input type="checkbox" bind:checked={draft.is_public} />
-                <span>Share it with every player</span>
-              </label>
-            {/if}
           </div>
         </Section>
 
@@ -688,6 +703,25 @@
     </div>
   {/if}
 </Shell>
+
+{#if sharing && draft}
+  <AccessDialog
+    bind:isOpen={sharing}
+    title="Access"
+    description="You own this monster. Say who reads it once it is saved."
+    claims={[getPublicClaim(Boolean(monster?.is_public))]}
+    selectedClaims={draft.is_public ? [PUBLIC_CLAIM] : []}
+    accessOptions={['read']}
+    claimsLabel="Readers"
+    claimsDescription="Every player reads a monster shared with everyone; otherwise it stays yours."
+    claimPlaceholder="Type who"
+    confirmLabel="Keep"
+    onconfirm={(grant) => {
+      if (draft) draft.is_public = grant.claims.includes(PUBLIC_CLAIM)
+      sharing = false
+    }}
+  />
+{/if}
 
 {#if picking}
   <MediaDialog
@@ -815,10 +849,14 @@
     grid-column: 1 / -1;
   }
 
+  .forge-shape-fold {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
   .forge-shape-part {
     display: grid;
     gap: var(--space-3);
-    grid-column: 1 / -1;
     min-width: 0;
   }
 
@@ -859,6 +897,7 @@
 
   .forge-foot {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-3);
   }

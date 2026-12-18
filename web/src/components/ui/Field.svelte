@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import Glyph, { type GlyphName } from './Glyph.svelte'
 
   const {
     label,
@@ -7,20 +8,23 @@
     error,
     valid = false,
     required = false,
-    inline = false,
+    layout = 'stack',
+    glyph,
     id,
     children,
     action
   }: {
     /** Text shown above the control. */
     label: string
-    /** Sets the label beside the control when the row has room, above it when it does not. */
-    inline?: boolean
+    /** The label above the control, beside it when the row has room, or in the first column of a grid the Fields around it share. */
+    layout?: 'stack' | 'inline' | 'column'
+    /** A glyph set before the label, in the ink `--field-glyph-ink` names, metal when none does. */
+    glyph?: GlyphName
     /** Guidance shown under the control when there is no error. */
     help?: string
     /** Replaces the help line and marks the field as invalid. */
     error?: string
-    /** Marks the field as accepted and lights the rim green. */
+    /** Marks the field as accepted with its green mark. */
     valid?: boolean
     /** Adds the required marker after the label. */
     required?: boolean
@@ -34,12 +38,12 @@
 </script>
 
 <div
-  class="dnd-field"
-  class:dnd-field-inline={inline}
+  class="dnd-field dnd-field-{layout}"
   class:dnd-field-invalid={Boolean(error)}
   class:dnd-field-valid={valid && !error}
 >
   <label class="dnd-field-label" for={id}>
+    {#if glyph}<span class="dnd-field-glyph"><Glyph name={glyph} /></span>{/if}
     {label}
     {#if required}<span class="dnd-field-required" aria-hidden="true">*</span>{/if}
   </label>
@@ -67,6 +71,7 @@
     flex-direction: column;
     gap: var(--space-2);
     --field-light: transparent;
+    --field-end: var(--space-4);
   }
 
   .dnd-field-inline {
@@ -90,10 +95,36 @@
   .dnd-field-label {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-1);
     font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--ink-dim);
+  }
+
+  .dnd-field-glyph {
+    display: flex;
+    color: var(--field-glyph-ink, var(--metal));
+  }
+
+  .dnd-field-column {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .dnd-field-column > .dnd-field-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  .dnd-field-column > .dnd-field-message {
+    grid-column: 2;
   }
 
   .dnd-field-required {
@@ -118,7 +149,7 @@
   .dnd-field-mark {
     position: absolute;
     top: 50%;
-    right: var(--space-3);
+    inset-inline-end: var(--space-3);
     width: 0.5rem;
     height: 0.5rem;
     transform: translateY(-50%);
@@ -126,6 +157,11 @@
     background: var(--field-light);
     pointer-events: none;
     transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-field-well:has(> :global(.dnd-dropdown)) > .dnd-field-mark,
+  .dnd-field-well:has(> :global(input[type="number"])) > .dnd-field-mark {
+    inset-inline-end: calc(var(--field-end) + var(--space-5));
   }
 
   .dnd-field-message {
@@ -147,8 +183,7 @@
   }
 
   .dnd-field :global(input),
-  .dnd-field :global(textarea),
-  .dnd-field :global(select) {
+  .dnd-field :global(textarea) {
     width: 100%;
     min-height: 2.25rem;
     padding: var(--space-1) var(--space-3);
@@ -159,7 +194,43 @@
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--text-sm);
-    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+    transition: background-color var(--speed) var(--ease);
+  }
+
+  .dnd-field :global(.dnd-dropdown) {
+    flex: 1;
+    width: 100%;
+    min-height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: var(--ground-veil);
+    color: var(--ink);
+  }
+
+  .dnd-field :global(.dnd-dropdown:hover) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  .dnd-field :global(.dnd-dropdown-pick) {
+    min-height: 2.25rem;
+    padding: var(--space-1) calc(var(--field-end) + var(--space-5) + var(--space-3)) var(--space-1) var(--space-3);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .dnd-field :global(.dnd-dropdown-chevron) {
+    inset-inline-end: var(--field-end);
+  }
+
+  .dnd-field :global(input[type="number"]) {
+    padding-inline-end: var(--field-end);
+    appearance: textfield;
+  }
+
+  .dnd-field :global(input[type="number"]::-webkit-inner-spin-button),
+  .dnd-field :global(input[type="number"]::-webkit-outer-spin-button) {
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   .dnd-field :global(textarea) {
@@ -174,24 +245,14 @@
   }
 
   .dnd-field :global(input:hover),
-  .dnd-field :global(textarea:hover),
-  .dnd-field :global(select:hover) {
+  .dnd-field :global(textarea:hover) {
     background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
-  .dnd-field-valid :global(input),
-  .dnd-field-valid :global(textarea),
-  .dnd-field-valid :global(select),
-  .dnd-field-invalid :global(input),
-  .dnd-field-invalid :global(textarea),
-  .dnd-field-invalid :global(select) {
-    box-shadow: inset 0 0 0 var(--border-hair) color-mix(in srgb, var(--field-light) 60%, transparent);
-  }
-
   .dnd-field :global(input:focus),
-  .dnd-field :global(textarea:focus),
-  .dnd-field :global(select:focus) {
+  .dnd-field :global(textarea:focus) {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 </style>

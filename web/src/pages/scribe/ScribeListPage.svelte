@@ -167,15 +167,13 @@
   {@const one = pageOf(row)}
   {#if one}
     <IconBtn title="Open in lore" onclick={(event) => { event.stopPropagation(); navigate(scribe.loreOf(one)) }}>
-      <Glyph name="forward" size="sm" />
+      <Glyph name="forward" />
     </IconBtn>
   {/if}
 {/snippet}
 
 <section class="scribe-main" aria-label="Pages">
-  {#if scribe.table.loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if scribe.table.pages.length === 0 && scribe.view !== 'grid'}
+  {#if scribe.table.pages.length === 0 && scribe.view !== 'grid'}
     <p class="scribe-empty">No page written yet. Press New page to begin.</p>
   {:else if scribe.shown.length === 0 && scribe.table.pages.length > 0}
     <p class="scribe-empty">No page matches.</p>

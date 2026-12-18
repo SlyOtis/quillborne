@@ -8,6 +8,11 @@
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
+  import IconBtn from '$components/ui/IconBtn.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
 
   const {
     vehicle,
@@ -178,90 +183,101 @@
     <p class="vp-bad" role="alert">{error}</p>
   {/if}
 
-  <section class="vp-part" aria-label="Name">
-    <h2 class="dnd-label vp-head">The vessel</h2>
-    <Field id="vp-name" label="What she is called">
-      <input id="vp-name" type="text" maxlength="120" bind:value={name} disabled={busy} onkeydown={(event) => event.key === 'Enter' && rename()} />
-      {#snippet action()}
-        <Button variant="secondary" size="sm" disabled={busy || !name.trim() || name.trim() === vehicle.name} onclick={rename}>Rename</Button>
-      {/snippet}
-    </Field>
-    <dl class="dnd-facts">
-      <dt>System</dt>
-      <dd>{system.title} {system.version}</dd>
-      <dt>Built from</dt>
-      <dd>{template ? `${template.name} v${vehicle.template_version}` : 'A bare keel'}</dd>
-      <dt>Revision</dt>
-      <dd>{vehicle.revision}</dd>
-    </dl>
-    <div class="vp-acts">
-      <Button variant="secondary" size="sm" onclick={exportIt}>Export</Button>
-      <Button variant="secondary" size="sm" loading={busy} onclick={duplicate}>Duplicate</Button>
+  <Section title="The vessel">
+    {#snippet actions()}
       {#if steward}
-        <Button variant="danger" size="sm" disabled={busy} onclick={() => (scuttling = true)}>Scuttle</Button>
+        <IconBtn title="Scuttle this vessel" tone="bane" disabled={busy} onclick={() => (scuttling = true)}><Glyph name={ACTION_GLYPHS.remove} /></IconBtn>
       {/if}
+      <IconBtn title="Export this vessel" onclick={exportIt}><Glyph name={ACTION_GLYPHS.export} /></IconBtn>
+      <IconBtn title="Duplicate this vessel" disabled={busy} onclick={duplicate}><Glyph name={ACTION_GLYPHS.copy} /></IconBtn>
+    {/snippet}
+    <div class="vp-part">
+      <Field id="vp-name" label="What she is called">
+        <input id="vp-name" type="text" maxlength="120" bind:value={name} disabled={busy} onkeydown={(event) => event.key === 'Enter' && rename()} />
+        {#snippet action()}
+          <IconBtn title="Rename the vessel" disabled={busy || !name.trim() || name.trim() === vehicle.name} onclick={rename}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
+        {/snippet}
+      </Field>
+      <dl class="dnd-facts">
+        <dt>System</dt>
+        <dd>{system.title} {system.version}</dd>
+        <dt>Built from</dt>
+        <dd>{template ? `${template.name} v${vehicle.template_version}` : 'A bare keel'}</dd>
+        <dt>Revision</dt>
+        <dd>{vehicle.revision}</dd>
+      </dl>
     </div>
-  </section>
+  </Section>
 
   {#if template}
-    <section class="vp-part" aria-label="Template">
-      <h2 class="dnd-label vp-head">{template.name}, version {template.version}</h2>
-      {#if template.version !== vehicle.template_version}
-        <p class="vp-warn">The template moved to version {template.version} since this vessel was built from version {vehicle.template_version}.</p>
+    <Section title={template.name} note="version {template.version}">
+      {#snippet actions()}
+        {#if drift.length > 0}
+          <IconBtn title="Take the ticked slots from the template" disabled={busy || taking.length === 0} onclick={takeTemplate}><Glyph name={ACTION_GLYPHS.revert} /></IconBtn>
+        {/if}
+      {/snippet}
+      <div class="vp-part">
+        {#if template.version !== vehicle.template_version}
+          <p class="vp-warn">The template moved to version {template.version} since this vessel was built from version {vehicle.template_version}.</p>
+        {/if}
+        {#if drift.length === 0}
+          <p class="vp-quiet">Every slot carries what the template does.</p>
+        {:else}
+          <p class="vp-quiet">These slots differ from the template. Tick the ones to take from it; the rest stay as the crew made them.</p>
+          <ul class="vp-drift">
+            {#each drift as row (row.slot)}
+              <li>
+                <label class="vp-take">
+                  <input
+                    type="checkbox"
+                    checked={taking.includes(row.slot)}
+                    onchange={(event) => (taking = event.currentTarget.checked ? [...taking, row.slot] : taking.filter((entry) => entry !== row.slot))}
+                  />
+                  <span><strong>{row.slot}</strong> {row.heldName ?? 'Empty'} → {row.wantedName}</span>
+                </label>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    </Section>
+  {/if}
+
+  <Section title="Homebrew">
+    {#snippet actions()}
+      {#if base}
+        <IconBtn title="Forge the component" disabled={busy || !forge.name.trim()} onclick={forgeIt}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
       {/if}
-      {#if drift.length === 0}
-        <p class="vp-quiet">Every slot carries what the template does.</p>
-      {:else}
-        <p class="vp-quiet">These slots differ from the template. Tick the ones to take from it; the rest stay as the crew made them.</p>
+    {/snippet}
+    <div class="vp-part">
+      <p class="vp-quiet">Components this vessel alone carries, on top of the {system.title} catalogue.</p>
+      {#if homebrew.length}
         <ul class="vp-drift">
-          {#each drift as row (row.slot)}
-            <li>
-              <label class="vp-take">
-                <input
-                  type="checkbox"
-                  checked={taking.includes(row.slot)}
-                  onchange={(event) => (taking = event.currentTarget.checked ? [...taking, row.slot] : taking.filter((entry) => entry !== row.slot))}
-                />
-                <span><strong>{row.slot}</strong> {row.heldName ?? 'Empty'} → {row.wantedName}</span>
-              </label>
+          {#each homebrew as entry (entry.key)}
+            <li class="vp-brew">
+              <span><strong>{entry.name}</strong> · {entry.category} · AC {entry.stats.ac} · HP {entry.stats.hp}</span>
+              {#if !vehicle.components.some((row) => row.component === entry.key)}
+                <Menu label="Actions for {entry.name}" glyph="morevert" groups={[{ title: entry.name, items: [{ value: 'remove', label: `Remove ${entry.name}` }] }]} onpick={() => !busy && unforge(entry.key)} />
+              {/if}
             </li>
           {/each}
         </ul>
-        <Button variant="primary" size="sm" loading={busy} disabled={taking.length === 0} onclick={takeTemplate}>Take from the template</Button>
       {/if}
-    </section>
-  {/if}
-
-  <section class="vp-part" aria-label="Homebrew">
-    <h2 class="dnd-label vp-head">Homebrew</h2>
-    <p class="vp-quiet">Components this vessel alone carries, on top of the {system.title} catalogue.</p>
-    {#if homebrew.length}
-      <ul class="vp-drift">
-        {#each homebrew as entry (entry.key)}
-          <li class="vp-brew">
-            <span><strong>{entry.name}</strong> · {entry.category} · AC {entry.stats.ac} · HP {entry.stats.hp}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy || vehicle.components.some((row) => row.component === entry.key)}
-                title={vehicle.components.some((row) => row.component === entry.key) ? 'Installed: remove it from the deck first' : `Remove ${entry.name}`}
-                onclick={() => unforge(entry.key)}>Remove</Button
-              >
-          </li>
-        {/each}
-      </ul>
-    {/if}
       <Field id="vp-base" label="Forge one, starting from">
-        <select id="vp-base" bind:value={forgeBase} disabled={busy}>
-          <option value="">Choose a component</option>
-          {#each system.categories as category (category.key)}
-            <optgroup label={category.name}>
-              {#each system.components.filter((entry) => entry.category === category.key) as entry (entry.key)}
-                <option value={entry.key}>{entry.name}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
+        <Dropdown
+          id="vp-base"
+          label="Forge one, starting from"
+          bind:value={forgeBase}
+          disabled={busy}
+          options={[
+            { value: '', label: 'Choose a component' },
+            ...system.categories.flatMap((category) =>
+              system.components
+                .filter((entry) => entry.category === category.key)
+                .map((entry) => ({ value: entry.key, label: entry.name, group: category.name }))
+            )
+          ]}
+        />
       </Field>
       {#if base}
         <div class="vp-forge">
@@ -269,11 +285,7 @@
             <input id="vp-forge-name" type="text" maxlength="80" bind:value={forge.name} />
           </Field>
           <Field id="vp-forge-size" label="Size">
-            <select id="vp-forge-size" bind:value={forge.size}>
-              {#each system.sizes as size (size)}
-                <option value={size}>{size}</option>
-              {/each}
-            </select>
+            <Dropdown id="vp-forge-size" label="Size" bind:value={forge.size} options={system.sizes.map((size) => ({ value: size, label: size }))} />
           </Field>
           {#each ['ac', 'dt', 'hp', 'it', 'con'] as key (key)}
             <Field id="vp-forge-{key}" label={key.toUpperCase()}>
@@ -289,23 +301,17 @@
             <input type="checkbox" bind:checked={forge.open} />
             <span>Approved for players</span>
           </label>
-          <div class="vp-acts vp-wide">
-            <Button variant="primary" size="sm" loading={busy} disabled={!forge.name.trim()} onclick={forgeIt}>Forge</Button>
-          </div>
         </div>
       {/if}
-  </section>
+    </div>
+  </Section>
 </div>
 
 {#if scuttling}
-  <BaseDialog bind:isOpen={scuttling} title="Scuttle {vehicle.name}">
-    <div class="vp-drop">
-      <p class="vp-quiet">The vessel goes for good, with its history. The crew keep their sheets and their perks.</p>
-      <div class="vp-acts">
-        <Button variant="ghost" disabled={busy} onclick={() => (scuttling = false)}>Keep her</Button>
-        <Button variant="danger" loading={busy} onclick={scuttle}>Scuttle</Button>
-      </div>
-    </div>
+  <BaseDialog bind:isOpen={scuttling} title="Scuttle {vehicle.name}" description="The vessel goes for good, with its history; the crew keep their sheets and their perks.">
+    {#snippet actions()}
+      <Button variant="danger" loading={busy} onclick={scuttle}>Scuttle</Button>
+    {/snippet}
   </BaseDialog>
 {/if}
 
@@ -323,18 +329,6 @@
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
-  }
-
-  .vp-head {
-    margin: 0;
-    color: var(--metal-bright);
-  }
-
-  .vp-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .vp-quiet {
@@ -390,11 +384,5 @@
 
   .vp-wide {
     grid-column: 1 / -1;
-  }
-
-  .vp-drop {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) var(--space-6);
   }
 </style>

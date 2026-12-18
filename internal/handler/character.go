@@ -137,7 +137,11 @@ func putSheet(ctx context.Context, character *db.Character, name, message string
 func postCharacterEvents(ctx context.Context, character *db.Character, op string) {
 	broker.Post(ctx, broker.CharacterTopic(character.ID), broker.KindCharacter, character.ID.String(), op)
 	if home, err := uuid.Parse(os.Getenv("SERVER_OWNER_ID")); err == nil && character.OwnerID != home {
-		broker.Post(ctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, character.ID.String(), op)
+		eventID := character.ID.String()
+		if op == broker.OpDelete {
+			eventID = character.OwnerID.String()
+		}
+		broker.Post(ctx, broker.CampaignTopic(character.OwnerID), broker.KindCharacter, eventID, op)
 	}
 }
 
@@ -240,8 +244,7 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.Error(ctx, http.StatusBadRequest, err.Error())
 	}
 	rctx := ctx.Request().Context()
-	uc, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ)
-	if err != nil {
+	if _, err := sdb.Instance().MutationAccess(rctx, actorID, characterID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ); err != nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -252,7 +255,11 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	character := db.Character{ID: characterID}
-	if err := db.Instance().NewSelect().Model(&character).WherePK().Scan(rctx); err != nil {
+	q := db.Instance().NewSelect().Model(&character).WherePK()
+	if withAccess {
+		q = q.Apply(db.ApplyWithAccess(actorID, db.OBJECT_TYPE_CHARACTER, sdb.ACCESS_READ))
+	}
+	if err := q.Scan(rctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
@@ -260,9 +267,6 @@ func GetCharacter(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	putCharacterMetadata(&character)
-	if withAccess {
-		character.Access = uc
-	}
 	return respond.JSON(ctx, http.StatusOK, character, 1)
 }
 

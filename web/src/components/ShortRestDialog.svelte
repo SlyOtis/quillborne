@@ -37,28 +37,24 @@
   }
 </script>
 
-<BaseDialog bind:isOpen title="Short rest" width="26rem">
+<BaseDialog bind:isOpen title="Short rest" description="Choose how many hit dice to roll for the rest; Rest rolls them and heals you by what they come to." width="26rem">
   <div class="dnd-shortrest">
-    <p class="dnd-shortrest-note">
-      Choose how many hit dice to roll for the rest. {remaining} of {hitDice?.max ?? 0} d{die} left.
-    </p>
+    <p class="dnd-shortrest-note">{remaining} of {hitDice?.max ?? 0} d{die} left.</p>
 
     <div class="dnd-shortrest-dice">
       <IconBtn title="One fewer hit die" disabled={dice <= 0} onclick={() => (dice -= 1)}>
-        <Glyph name="minus" size="lg" />
+        <Glyph name="minus" />
       </IconBtn>
       <Stat label="Hit dice to spend" value={dice} sub="d{die}" tone="ember" lit={dice > 0} title="Hit dice to spend" />
       <IconBtn title="One more hit die" disabled={dice >= remaining} onclick={() => (dice += 1)}>
-        <Glyph name="add" size="lg" />
+        <Glyph name="add" />
       </IconBtn>
     </div>
     <p class="dnd-shortrest-help">Zero rests without rolling a die.</p>
-
-    <div class="dnd-shortrest-acts">
-      <Button variant="ghost" size="sm" onclick={() => (isOpen = false)}>Cancel</Button>
-      <Button variant="primary" size="sm" loading={resting} disabled={!$rules.resolved} onclick={rest}>Rest</Button>
-    </div>
   </div>
+  {#snippet actions()}
+    <Button variant="primary" size="sm" loading={resting} disabled={!$rules.resolved} onclick={rest}>Rest</Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -66,7 +62,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-5);
   }
 
   .dnd-shortrest-note {
@@ -90,11 +85,5 @@
     font-size: var(--text-xs);
     text-align: center;
     color: var(--ink-faint);
-  }
-
-  .dnd-shortrest-acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
   }
 </style>

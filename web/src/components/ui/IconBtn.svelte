@@ -62,9 +62,11 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-    padding: var(--space-2);
+    aspect-ratio: 1;
+    inline-size: auto;
+    block-size: var(--size-icon);
+    max-block-size: 100%;
+    padding: 0;
     border: none;
     border-radius: var(--radius-pill);
     background: none;
@@ -96,16 +98,19 @@
 
   .dnd-iconbtn > :global(svg) {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
+    inline-size: 70%;
+    block-size: 70%;
     margin: 0;
   }
 
   .dnd-iconbtn > :global(svg) {
-    transition: filter var(--speed) var(--ease);
+    transition: transform var(--speed) cubic-bezier(0.4, 0, 0.2, 1), filter var(--speed) var(--ease);
   }
 
-  .dnd-iconbtn:hover:not(:disabled) > :global(svg),
+  .dnd-iconbtn:hover:not(:disabled) {
+    background: var(--ground-veil);
+  }
+
   .dnd-iconbtn-on > :global(svg) {
     filter: drop-shadow(0 0 var(--space-1) color-mix(in srgb, currentColor 55%, transparent));
   }
@@ -148,13 +153,13 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--metal) 70%, transparent);
+    background: color-mix(in srgb, var(--metal) 35%, transparent);
     -webkit-mask:
-      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+      var(--frame-bracket-tr) right top / calc(var(--frame-arm-sm) * 0.55) no-repeat,
+      var(--frame-bracket-bl) left bottom / calc(var(--frame-arm-sm) * 0.55) no-repeat;
     mask:
-      var(--frame-bracket-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-bracket-bl) left bottom / var(--frame-arm-sm) no-repeat;
+      var(--frame-bracket-tr) right top / calc(var(--frame-arm-sm) * 0.55) no-repeat,
+      var(--frame-bracket-bl) left bottom / calc(var(--frame-arm-sm) * 0.55) no-repeat;
     pointer-events: none;
   }
 
@@ -165,12 +170,12 @@
 
   .dnd-iconbtn:focus-visible {
     outline: none;
+    background: var(--ground-veil);
     box-shadow: var(--focus-ring);
   }
 
   @media (max-width: 40rem) {
     .dnd-iconbtn {
-      min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
     }
   }

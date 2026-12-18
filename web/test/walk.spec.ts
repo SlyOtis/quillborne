@@ -75,12 +75,12 @@ describe('the walk measures the sideways run', () => {
     for (const route of [
       '/main',
       '/main/create/character',
-      '/main/create/character/class',
-      '/main/create/character/race',
+      '/main/create/character?step=class',
+      '/main/create/character?step=race',
       '/main/create/campaign',
-      '/main/user'
+      '/main/player/$me?tab=settings'
     ]) {
-      expect(walk, route).toContain(`visit ${route} "`)
+      expect(walk, route).toContain(route.includes('?') ? `visit "${route}" "` : `visit ${route} "`)
     }
 
     expect(walk).toContain("location.pathname.startsWith('/main/campaign/')")
@@ -94,7 +94,7 @@ describe("the walk's sign in waits for the hearth", () => {
 
   it('declares the hearth predicate above the sign in that waits with it', () => {
     expect(walk).toContain(
-      `hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loading') === null"`
+      `hearth="document.querySelector('.hall-hero-name') !== null && document.querySelector('.dnd-loader') === null"`
     )
     expect(walk.indexOf('hearth="')).toBeLessThan(walk.indexOf('page="sign in"'))
     expect(signIn).toContain('$hearth')

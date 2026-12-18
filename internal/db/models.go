@@ -34,6 +34,21 @@ const (
 	MIME_TYPE_DOCUMENT = "application/vnd.mar.document+json"
 )
 
+const (
+	MAP_TOOL_ADD    = "write"
+	MAP_TOOL_PINS   = "write"
+	MAP_TOOL_LAYERS = "write"
+	MAP_TOOL_REVEAL = "write"
+	MAP_TOOL_PLAN   = "write"
+	MAP_TOOL_DELETE = "owner"
+)
+
+const (
+	CAMPAIGN_MAP_KIND_MAP  = "map"
+	CAMPAIGN_MAP_KIND_PIN  = "pin"
+	CAMPAIGN_MAP_KIND_AREA = "area"
+)
+
 type Profile struct {
 	bun.BaseModel `json:"-" bun:"table:profile"`
 
@@ -41,6 +56,7 @@ type Profile struct {
 	UserID      uuid.UUID        `bun:"user_id" json:"user_id"`
 	Email       string           `bun:"email" json:"email"`
 	DisplayName string           `bun:"display_name" json:"display_name"`
+	Description string           `bun:"description" json:"description"`
 	PhotoURL    string           `bun:"photo_url" json:"photo_url"`
 	Preferences json.RawMessage  `bun:"preferences,type:jsonb" json:"preferences"`
 	Friends     []uuid.UUID      `bun:"friends,array" json:"friends"`
@@ -76,16 +92,22 @@ type CampaignMap struct {
 	bun.BaseModel `json:"-" bun:"table:campaign_map"`
 
 	ID          uuid.UUID        `bun:"id,pk,default:gen_random_uuid()" json:"id"`
+	Kind        string           `bun:"kind" json:"kind"`
 	UserID      uuid.UUID        `bun:"user_id" json:"user_id"`
 	Title       string           `bun:"title" json:"title"`
 	ImageURL    string           `bun:"image_url" json:"image_url"`
 	Layers      json.RawMessage  `bun:"layers,type:jsonb" json:"layers"`
 	Markers     json.RawMessage  `bun:"markers,type:jsonb" json:"markers"`
-	IsVisible   bool             `bun:"is_visible" json:"is_visible"`
+	IsVisible   bool             `bun:"-" json:"is_visible"`
 	MinZoom     float64          `bun:"min_zoom" json:"min_zoom"`
 	MaxZoom     float64          `bun:"max_zoom" json:"max_zoom"`
 	Plan        json.RawMessage  `bun:"plan,type:jsonb,nullzero" json:"plan"`
+	Fields      json.RawMessage  `bun:"fields,type:jsonb" json:"fields"`
+	Unit        string           `bun:"unit" json:"unit"`
+	UnitPerPx   float64          `bun:"unit_per_px" json:"unit_per_px"`
+	Grid        float64          `bun:"grid" json:"grid"`
 	ParentMapID *uuid.UUID       `bun:"-" json:"parent_map_id,omitempty"`
+	Guard       *Guard           `bun:"-" json:"guard,omitempty"`
 	OwnerID     uuid.UUID        `bun:"sa_owner_id" json:"owner_id"`
 	ParentID    uuid.UUID        `bun:"sa_parent_id" json:"-"`
 	RootID      uuid.UUID        `bun:"sa_root_id" json:"-"`
@@ -186,6 +208,7 @@ type Spell struct {
 	Duration        string           `bun:"duration" json:"duration"`
 	IsConcentration bool             `bun:"is_concentration" json:"is_concentration"`
 	IsRitual        bool             `bun:"is_ritual" json:"is_ritual"`
+	IsHomebrew      bool             `bun:"is_homebrew" json:"is_homebrew"`
 	School          string           `bun:"school" json:"school"`
 	AttackSave      string           `bun:"attack_save" json:"attack_save"`
 	DamageEffect    string           `bun:"damage_effect" json:"damage_effect"`
@@ -213,7 +236,7 @@ type ChatEntry struct {
 	Kind       string           `bun:"kind" json:"kind"`
 	Body       string           `bun:"body" json:"body"`
 	Query      string           `bun:"query" json:"query"`
-	IsHidden   bool             `bun:"is_hidden" json:"is_hidden"`
+	IsHidden   bool             `bun:"-" json:"is_hidden"`
 	CardKind   string           `bun:"card_kind" json:"card_kind"`
 	RollKind   string           `bun:"roll_kind" json:"roll_kind"`
 	Formula    string           `bun:"formula" json:"formula"`
@@ -299,6 +322,23 @@ type Resource struct {
 	UpdatedAt   time.Time        `bun:"sa_updated_at,nullzero,default:now()" json:"updated_at"`
 	DeletedAt   bun.NullTime     `bun:"sa_deleted_at,soft_delete,nullzero" json:"-"`
 	Access      *sdb.AccessClaim `bun:"embed:access_" json:"access,omitempty"`
+}
+
+const RESOURCE_KIND_HIDDEN = "hidden"
+
+type Guard struct {
+	ID          uuid.UUID   `json:"id"`
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	UserIDs     []uuid.UUID `json:"user_ids"`
+}
+
+type Hidden struct {
+	ID      uuid.UUID       `json:"id"`
+	PageID  uuid.UUID       `json:"page_id"`
+	Block   string          `json:"block"`
+	Content json.RawMessage `json:"content"`
+	Guard   *Guard          `json:"guard"`
 }
 
 type ResourceUpdate struct {

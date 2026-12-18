@@ -6,7 +6,24 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+func GetEcho(config echo.Config) *echo.Echo {
+	config.Router = echo.NewRouter(echo.RouterConfig{UnescapePathParamValues: true, AllowOverwritingRoute: true})
+	return echo.NewWithConfig(config)
+}
+
 func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
+	stream := api.Group("/stream", userAuth)
+	for _, route := range []echo.Route{
+		{Method: http.MethodGet, Path: "", Handler: GetStream},
+		{Method: http.MethodPut, Path: "/:id/topic/:topic", Handler: PutStreamTopic},
+		{Method: http.MethodDelete, Path: "/:id/topic/:topic", Handler: DeleteStreamTopic},
+	} {
+		route.Name = echo.HandlerName(route.Handler)
+		if _, err := stream.AddRoute(route); err != nil {
+			panic(err)
+		}
+	}
+
 	profile := api.Group("/profile", userAuth)
 	for _, route := range []echo.Route{
 		{Method: http.MethodGet, Path: "", Handler: GetProfile},
@@ -121,6 +138,11 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/map", Handler: PostMap},
 		{Method: http.MethodPut, Path: "/:id/map/:map_id", Handler: PutMap},
 		{Method: http.MethodDelete, Path: "/:id/map/:map_id", Handler: DeleteMap},
+		{Method: http.MethodGet, Path: "/:id/map/:map_id/mark", Handler: GetCampaignMapMarks},
+		{Method: http.MethodPost, Path: "/:id/map/:map_id/mark", Handler: PostCampaignMapMark},
+		{Method: http.MethodGet, Path: "/:id/map/:map_id/mark/:mark_id", Handler: GetCampaignMapMark},
+		{Method: http.MethodPut, Path: "/:id/map/:map_id/mark/:mark_id", Handler: PutCampaignMapMark},
+		{Method: http.MethodDelete, Path: "/:id/map/:map_id/mark/:mark_id", Handler: DeleteCampaignMapMark},
 		{Method: http.MethodGet, Path: "/:id/encounter", Handler: GetEncounters},
 		{Method: http.MethodPost, Path: "/:id/encounter", Handler: PostEncounter},
 		{Method: http.MethodPut, Path: "/:id/encounter/:encounter_id", Handler: PutEncounter},
@@ -136,6 +158,8 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/stash/items", Handler: PostStashItem},
 		{Method: http.MethodDelete, Path: "/:id/stash/items/:item_id", Handler: DeleteStashItem},
 		{Method: http.MethodPut, Path: "/:id/stash/coin", Handler: PutStashCoin},
+		{Method: http.MethodGet, Path: "/:id/guard", Handler: GetCampaignGuards},
+		{Method: http.MethodPost, Path: "/:id/guard", Handler: PostCampaignGuard},
 	} {
 		route.Name = echo.HandlerName(route.Handler)
 		if _, err := campaign.AddRoute(route); err != nil {
@@ -155,6 +179,10 @@ func PutRoutes(api *echo.Group, userAuth echo.MiddlewareFunc) {
 		{Method: http.MethodPost, Path: "/:id/update", Handler: PostResourceUpdate},
 		{Method: http.MethodPut, Path: "/:id/update", Handler: PutResourceUpdates},
 		{Method: http.MethodDelete, Path: "/:id/update", Handler: DeleteResourceUpdates},
+		{Method: http.MethodPost, Path: "/:id/hidden", Handler: PostResourceHidden},
+		{Method: http.MethodGet, Path: "/:id/hidden/:block", Handler: GetResourceHidden},
+		{Method: http.MethodPut, Path: "/:id/hidden/:block", Handler: PutResourceHidden},
+		{Method: http.MethodDelete, Path: "/:id/hidden/:block", Handler: DeleteResourceHidden},
 	} {
 		route.Name = echo.HandlerName(route.Handler)
 		if _, err := resource.AddRoute(route); err != nil {

@@ -13,58 +13,75 @@
     tone = 'metal',
     layout = 'row',
     frame = 'thin',
+    corner,
+    kind,
+    mark,
     on = false,
+    map = false,
     onclick,
+    acts,
     children
   }: {
     /** The name written on the card. */
     title: string
     /** A smaller line written under the name. */
     sub?: string
-    /** Portrait shown in the medallion, or the ground of a square. The first letter of the title stands in when it is missing. */
+    /** Portrait shown in the medallion, or the ground of a banner. The first letter of the title stands in when it is missing. */
     image?: string
     /** Short mark drawn in the upper right of the card. */
     badge?: string
     /** Hash words written under the name. */
     tags?: string[]
-    /** The people seated at the card, stacked in its top row above the name. */
+    /** The people seated at the card: at the foot of a banner beside its stats, above the name otherwise. */
     members?: PresenceUser[]
     /** Colours the initial and the edge against the active theme. */
     tone?: 'metal' | 'ember' | 'verdigris'
-    /** Row fills the width of a column. Tile is a fixed width portrait for a rail. Face centres the words and the stat column with no medallion. Square lays the words over the picture and cuts the sub line where the square ends. */
-    layout?: 'row' | 'tile' | 'face' | 'square'
+    /** Row fills the width of a column. Tile is a portrait that fills its cell in a grid of tiles. Face centres the words and the stat column with no medallion. Banner lays the picture, or the contour map and the initial, under the whole card with the words over its foot. Pin is the compact card a map mark opens on hover, its sub held to one line. */
+    layout?: 'row' | 'tile' | 'face' | 'banner' | 'pin'
     /** Heavy tints the card gold, the mark of the reader's own. */
     frame?: 'thin' | 'heavy'
+    /** The corner drawing of the kind the card stands for, in place of the tone's own: a knot for an item, a rune for a spell, a crown for a player, a compass for a map mark. */
+    corner?: 'knot' | 'rune' | 'crown' | 'compass'
+    /** The kind of thing the card stands for, a quiet word over its name. */
+    kind?: string
+    /** Drawn in the medallion in place of the initial when there is no picture, such as a map mark's glyph. */
+    mark?: Snippet
     /** Marks the card as the one being read. */
     on?: boolean
+    /** Draws the contour map behind the initial when the card has no picture, the mark of a campaign without a banner. */
+    map?: boolean
     /** Runs when the card is pressed. */
     onclick?: (event: MouseEvent) => void
-    /** The stat row written under the sub line. */
+    /** Controls behind the card's three dots, drawn at its lower right apart from the press. */
+    acts?: Snippet
+    /** The stat row written under the sub line; in a banner, at its foot beside the people seated. */
     children?: Snippet
   } = $props()
 
   const initial = $derived(title.charAt(0).toUpperCase())
 </script>
 
-<button
-  type="button"
-  class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame}"
-  class:dnd-card-on={on}
-  aria-current={on ? 'page' : undefined}
-  {onclick}
->
-  {#if layout === 'square' && image}
-    <span class="dnd-card-ground"><StoredImage src={image} alt="" /></span>
+{#snippet face()}
+  {#if layout === 'banner'}
+    <span class="dnd-card-ground" class:dnd-map={!image && map} class:dnd-map-full={!image && map}>
+      {#if image}
+        <StoredImage src={image} alt="" />
+      {:else}
+        <span class="dnd-card-initial">{initial}</span>
+      {/if}
+    </span>
   {/if}
 
-  {#if members && members.length > 0}
+  {#if members && members.length > 0 && layout !== 'banner'}
     <span class="dnd-card-members"><Presence users={members} /></span>
   {/if}
 
-  {#if layout === 'row' || layout === 'tile' || (layout === 'face' && image)}
-    <span class="dnd-card-medallion">
+  {#if layout === 'row' || layout === 'tile' || layout === 'pin' || (layout === 'face' && image)}
+    <span class="dnd-card-medallion" class:dnd-map={layout === 'tile' || (map && !image)} class:dnd-map-full={layout === 'tile' || (map && !image)}>
       {#if image}
         <span class="dnd-card-portrait"><StoredImage src={image} alt="" /></span>
+      {:else if mark}
+        <span class="dnd-card-mark">{@render mark()}</span>
       {:else}
         <span class="dnd-card-initial">{initial}</span>
       {/if}
@@ -72,6 +89,7 @@
   {/if}
 
   <span class="dnd-card-body">
+    {#if kind}<span class="dnd-label dnd-card-kind">{kind}</span>{/if}
     <span class="dnd-card-title">{title}</span>
     {#if tags && tags.length > 0}
       <span class="dnd-card-tags">
@@ -79,14 +97,40 @@
       </span>
     {/if}
     {#if sub}<span class="dnd-card-sub">{sub}</span>{/if}
-    {#if children}<span class="dnd-card-stats">{@render children()}</span>{/if}
+    {#if layout === 'banner'}
+      {#if (members && members.length > 0) || children}
+        <span class="dnd-card-foot">
+          {#if members && members.length > 0}<span class="dnd-card-members"><Presence users={members} /></span>{/if}
+          {@render children?.()}
+        </span>
+      {/if}
+    {:else if children}
+      <span class="dnd-card-stats">{@render children()}</span>
+    {/if}
   </span>
 
   {#if badge}
     <span class="dnd-card-badge">{badge}</span>
   {/if}
+{/snippet}
 
-</button>
+{#if acts}
+  <div class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} dnd-card-acted {corner ? `dnd-card-${corner}` : ''}" class:dnd-card-on={on} role="group" aria-label={title}>
+    <button type="button" class="dnd-card-hit" aria-label={title} aria-current={on ? 'page' : undefined} {onclick}></button>
+    {@render face()}
+    <span class="dnd-card-acts">{@render acts()}</span>
+  </div>
+{:else}
+  <button
+    type="button"
+    class="dnd-card dnd-card-{tone} dnd-card-{layout} dnd-card-{frame} {corner ? `dnd-card-${corner}` : ''}"
+    class:dnd-card-on={on}
+    aria-current={on ? 'page' : undefined}
+    {onclick}
+  >
+    {@render face()}
+  </button>
+{/if}
 
 <style>
   .dnd-card {
@@ -97,6 +141,11 @@
     text-align: start;
     cursor: pointer;
     --card-light: var(--metal);
+    --card-arm: var(--frame-arm-sm);
+    --card-corner-tl: var(--frame-leaf-tl);
+    --card-corner-tr: var(--frame-leaf-tr);
+    --card-corner-br: var(--frame-leaf-br);
+    --card-corner-bl: var(--frame-leaf-bl);
     color: var(--ink);
     background: var(--ground-raised);
     border: none;
@@ -106,10 +155,52 @@
 
   .dnd-card-ember {
     --card-light: var(--ember);
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-curl-tl);
+    --card-corner-tr: var(--frame-curl-tr);
+    --card-corner-br: var(--frame-curl-br);
+    --card-corner-bl: var(--frame-curl-bl);
   }
 
   .dnd-card-verdigris {
     --card-light: var(--verdigris);
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-fern-tl);
+    --card-corner-tr: var(--frame-fern-tr);
+    --card-corner-br: var(--frame-fern-br);
+    --card-corner-bl: var(--frame-fern-bl);
+  }
+
+  .dnd-card-knot {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-knot-tl);
+    --card-corner-tr: var(--frame-knot-tr);
+    --card-corner-br: var(--frame-knot-br);
+    --card-corner-bl: var(--frame-knot-bl);
+  }
+
+  .dnd-card-rune {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-rune-tl);
+    --card-corner-tr: var(--frame-rune-tr);
+    --card-corner-br: var(--frame-rune-br);
+    --card-corner-bl: var(--frame-rune-bl);
+  }
+
+  .dnd-card-crown {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-crown-tl);
+    --card-corner-tr: var(--frame-crown-tr);
+    --card-corner-br: var(--frame-crown-br);
+    --card-corner-bl: var(--frame-crown-bl);
+  }
+
+  .dnd-card-compass {
+    --card-arm: calc(var(--radius-lg) * 2.5);
+    --card-corner-tl: var(--frame-compass-tl);
+    --card-corner-tr: var(--frame-compass-tr);
+    --card-corner-br: var(--frame-compass-br);
+    --card-corner-bl: var(--frame-compass-bl);
   }
 
   .dnd-card::after {
@@ -120,23 +211,23 @@
     border-radius: inherit;
     background: color-mix(in srgb, var(--card-light) 55%, transparent);
     -webkit-mask:
-      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+      var(--card-corner-tl) left top / var(--card-arm) no-repeat,
+      var(--card-corner-tr) right top / var(--card-arm) no-repeat,
+      var(--card-corner-br) right bottom / var(--card-arm) no-repeat,
+      var(--card-corner-bl) left bottom / var(--card-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat;
     mask:
-      var(--frame-leaf-tl) left top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-tr) right top / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-br) right bottom / var(--frame-arm-sm) no-repeat,
-      var(--frame-leaf-bl) left bottom / var(--frame-arm-sm) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--frame-arm-sm)) var(--border-hair) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat,
-      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--frame-arm-sm)) no-repeat;
+      var(--card-corner-tl) left top / var(--card-arm) no-repeat,
+      var(--card-corner-tr) right top / var(--card-arm) no-repeat,
+      var(--card-corner-br) right bottom / var(--card-arm) no-repeat,
+      var(--card-corner-bl) left bottom / var(--card-arm) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center top / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center bottom / calc(100% - 2 * var(--card-arm)) var(--border-hair) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat,
+      linear-gradient(var(--ink), var(--ink)) right center / var(--border-hair) calc(100% - 2 * var(--card-arm)) no-repeat;
     pointer-events: none;
   }
 
@@ -146,15 +237,6 @@
 
   .dnd-card:hover {
     background: linear-gradient(color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)), var(--ground-raised);
-    transform: translateY(calc(-2 * var(--border-hair)));
-  }
-
-  .dnd-card-portrait :global(img) {
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .dnd-card:hover .dnd-card-portrait :global(img) {
-    transform: scale(1.03);
   }
 
   .dnd-card:active {
@@ -164,6 +246,39 @@
   .dnd-card:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted {
+    cursor: default;
+  }
+
+  .dnd-card-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .dnd-card-hit:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .dnd-card-acted > .dnd-card-body,
+  .dnd-card-acted > .dnd-card-medallion {
+    pointer-events: none;
+  }
+
+  .dnd-card-acts {
+    position: absolute;
+    right: var(--space-1);
+    bottom: var(--space-1);
+    z-index: 2;
+    display: flex;
   }
 
   .dnd-card-heavy,
@@ -188,7 +303,6 @@
   .dnd-card-tile {
     flex-direction: column;
     gap: var(--space-3);
-    width: 11.4rem;
     padding: var(--space-3) var(--space-3) var(--space-4);
   }
 
@@ -198,27 +312,35 @@
     text-align: center;
   }
 
-  .dnd-card-square {
+  .dnd-card-banner {
     flex-direction: column;
     justify-content: flex-end;
-    aspect-ratio: 1;
+    aspect-ratio: 16 / 9;
     padding: var(--space-4);
-    overflow: hidden;
-    isolation: isolate;
-    container-type: inline-size;
   }
 
   .dnd-card-members {
     display: flex;
+    font-size: var(--text-xs);
   }
 
-  .dnd-card-row:has(.dnd-card-members) {
-    grid-template-areas: 'members members' 'medallion body';
-    row-gap: var(--space-3);
+  .dnd-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
   }
 
-  .dnd-card-row .dnd-card-members {
-    grid-area: members;
+  .dnd-card-banner .dnd-card-members :global(.dnd-presence-item) {
+    --presence-ring: var(--ground-deep);
+  }
+
+  .dnd-card-banner .dnd-card-initial {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-5);
+    font-size: var(--text-3xl);
   }
 
   .dnd-card-face .dnd-card-members {
@@ -228,8 +350,9 @@
 
   .dnd-card-members :global(.dnd-presence-item) {
     --presence-ring: var(--ground-raised);
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+    inline-size: 2em;
+    block-size: 2em;
+    font-size: inherit;
   }
 
   .dnd-card-medallion {
@@ -254,21 +377,6 @@
     height: 4.5rem;
     margin: 0 auto var(--space-3);
     border-radius: var(--radius-pill);
-  }
-
-  .dnd-card-tile .dnd-card-medallion::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: color-mix(in srgb, var(--metal) 18%, transparent);
-    -webkit-mask: var(--map-contours) center / cover no-repeat;
-    mask: var(--map-contours) center / cover no-repeat;
-    pointer-events: none;
-  }
-
-  .dnd-card-tile .dnd-card-portrait,
-  .dnd-card-tile .dnd-card-initial {
-    position: relative;
   }
 
   .dnd-card-tile .dnd-card-medallion {
@@ -349,7 +457,7 @@
     align-items: center;
   }
 
-  .dnd-card-square .dnd-card-body {
+  .dnd-card-banner .dnd-card-body {
     position: relative;
     z-index: 1;
     flex: none;
@@ -371,14 +479,14 @@
 
   .dnd-card-row .dnd-card-title,
   .dnd-card-tile .dnd-card-title,
-  .dnd-card-square .dnd-card-title {
+  .dnd-card-banner .dnd-card-title {
     display: block;
     max-block-size: calc(2 * 1.25em);
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  .dnd-card-square .dnd-card-title,
+  .dnd-card-banner .dnd-card-title,
   .dnd-card-tile .dnd-card-title {
     font-size: var(--text-lg);
   }
@@ -413,16 +521,8 @@
     white-space: normal;
   }
 
-  .dnd-card-square .dnd-card-sub {
-    --card-head: calc(var(--space-4) * 2 + var(--text-lg) * 2.5 + var(--text-xs) * 1.4 + var(--space-1) * 2);
-    --card-line: calc(var(--text-sm) * 1.4);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: calc(round(down, (100cqi - var(--card-head)) / var(--card-line), 1));
-    line-clamp: calc(round(down, (100cqi - var(--card-head)) / var(--card-line), 1));
-    min-block-size: 0;
+  .dnd-card-banner .dnd-card-sub {
     color: var(--ink);
-    white-space: normal;
   }
 
   .dnd-card-tags {
@@ -485,9 +585,48 @@
   }
 
   .dnd-card-tile .dnd-card-badge,
-  .dnd-card-square .dnd-card-badge {
+  .dnd-card-banner .dnd-card-badge {
     top: var(--space-4);
     right: var(--space-4);
     background: linear-gradient(var(--metal-wash), var(--metal-wash)), color-mix(in srgb, var(--ground-deep) 80%, transparent);
+  }
+
+  .dnd-card-pin {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'medallion body';
+    align-items: center;
+    column-gap: var(--space-3);
+    inline-size: min(16rem, 80vw);
+    padding: var(--space-3);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dnd-card-pin .dnd-card-medallion {
+    grid-area: medallion;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: var(--radius-pill);
+  }
+
+  .dnd-card-pin .dnd-card-body {
+    grid-area: body;
+    gap: 0;
+  }
+
+  .dnd-card-pin .dnd-card-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dnd-card-mark {
+    display: inline-flex;
+    font-size: var(--text-lg);
+    color: var(--metal-bright);
+  }
+
+  .dnd-card-kind {
+    line-height: 1.2;
   }
 </style>

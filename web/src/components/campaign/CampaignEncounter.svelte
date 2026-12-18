@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { deleteCampaignEncounter, getCampaignEncountersStream, getMonsters, postCampaignEncounter, postMonster, putCampaignEncounter } from '$lib/api'
+  import { deleteCampaignEncounter, getCampaignEncountersQuery, getCampaignEncountersQueryStream, getMonsters, postCampaignEncounter, postMonster, putCampaignEncounter } from '$lib/api'
   import type { Campaign, Encounter, EncounterCombatant, Monster } from '$lib/api/types'
   import type * as api from '$lib/api/types'
   import { rollDice, rollDie } from '$lib/engine'
@@ -24,15 +24,18 @@
     LEGENDARY
   } from '$lib/rules/monster'
   import type { MonsterSource, MonsterStats, MonsterSystem } from '$lib/rules/monster.types'
-  import { user } from '$lib/stores/auth.store'
+  import { holds } from '$lib/access'
+  import { putQuery, query } from '$lib/navigation'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Field from '$components/ui/Field.svelte'
-  import Glyph from '$components/ui/Glyph.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
+  import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Panel from '$components/ui/Panel.svelte'
+  import Menu from '$components/ui/Menu.svelte'
+  import Section from '$components/ui/Section.svelte'
   import Picker, { type Pick as Choice } from '$components/ui/Picker.svelte'
   import Pool from '$components/ui/Pool.svelte'
   import Row from '$components/ui/Row.svelte'
@@ -55,11 +58,12 @@
     npcs: api.Character[]
   } = $props()
 
-  let encounters = $state<Encounter[]>([])
+  const encounterRead = getCampaignEncountersQuery(() => campaign.id)
+  const encounters = $derived([...encounterRead.data.value].sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0)))
   let systems = $state<MonsterSystem[]>([])
   let sources = $state<MonsterSource[]>([])
   let rows = $state<Monster[]>([])
-  let chosen = $state('')
+  const chosen = $derived($query.get('encounter') ?? '')
   let title = $state('')
   let seat = $state('')
   let npc = $state('')
@@ -75,7 +79,7 @@
   let count = $state(1)
   let mode = $state('average')
 
-  const isDm = $derived(Boolean($user && campaign.dm_id === $user.user_id))
+  const writes = $derived(holds(campaign.access, 'write'))
   const encounter = $derived(getRunningEncounter(encounters, chosen))
   const combatants = $derived(encounter ? getCombatantOrder(encounter.combatants) : [])
   const turn = $derived(encounter && combatants.length > 0 ? encounter.turn % combatants.length : -1)
@@ -128,15 +132,10 @@
     difficulty?.difficulty ? (difficulty.budgets.find((one) => one.id === difficulty.difficulty?.id) ?? difficulty.budgets.at(-1) ?? null) : null
   )
 
-  $effect(() => {
-    const stop = getCampaignEncountersStream(campaign.id, (found) => {
-      encounters = found.sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0))
-    })
-    return stop
-  })
+  $effect(() => getCampaignEncountersQueryStream(campaign.id))
 
   $effect(() => {
-    const running = isDm
+    const running = writes
     let live = true
     Promise.all([getMonsterSystems(), getMonsterSources(), running ? getMonsters() : Promise.resolve([] as Monster[])])
       .then(([loadedSystems, loadedSources, loadedRows]) => {
@@ -188,7 +187,7 @@
         is_active: true,
         share_campaigns: [campaign.id]
       })
-      chosen = id
+      putQuery({ encounter: id }, 'push')
       title = ''
     })
   }
@@ -364,7 +363,7 @@
     if (!held) return
     void write(async () => {
       await deleteCampaignEncounter(campaign.id, held.id)
-      chosen = ''
+      putQuery({ encounter: null })
     })
   }
 </script>
@@ -415,39 +414,58 @@
     <p class="fray-alarm" role="alert">{error}</p>
   {/if}
 
-  {#if isDm}
-    <Panel title="Encounters">
+  {#if writes}
+    <Section title="Encounters">
+      {#snippet actions()}
+        <IconBtn title="Set a new encounter" disabled={busy || !title.trim()} onclick={create}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+      {/snippet}
       <div class="fray-body">
         {#if encounters.length > 0}
           <Field id="fray-chosen" label="Encounter">
-            <select id="fray-chosen" value={encounter?.id ?? ''} onchange={(event) => (chosen = event.currentTarget.value)}>
-              {#each encounters as entry (entry.id)}
-                <option value={entry.id}>{entry.title}{entry.is_active ? ', running' : ''}</option>
-              {/each}
-            </select>
+            <Dropdown
+              id="fray-chosen"
+              label="Encounter"
+              value={encounter?.id ?? ''}
+              options={encounters.map((entry) => ({ value: entry.id, label: `${entry.title}${entry.is_active ? ', running' : ''}` }))}
+              onchange={(next) => putQuery({ encounter: next || null }, 'push')}
+            />
           </Field>
         {/if}
 
-        <div class="fray-line">
-          <Field id="fray-title" label="Set a new encounter">
-            <input id="fray-title" type="text" placeholder="Ambush on the old road" bind:value={title} disabled={busy} />
-          </Field>
-          <Button variant="secondary" size="sm" disabled={busy || !title.trim()} onclick={create}>Set</Button>
-        </div>
+        <Field id="fray-title" label="Set a new encounter">
+          <input id="fray-title" type="text" placeholder="Ambush on the old road" bind:value={title} disabled={busy} />
+        </Field>
       </div>
-    </Panel>
+    </Section>
   {/if}
 
   {#if !encounter}
     <p class="fray-note">No encounter has been set.</p>
   {:else}
-    <Panel title={encounter.title}>
+    <Section title={encounter.title}>
+      {#snippet actions()}
+        {#if writes && encounter}
+          <IconBtn title="Next turn" disabled={busy || combatants.length === 0 || !encounter.is_active} onclick={step}><Glyph name={ACTION_GLYPHS.open} /></IconBtn>
+          {#if encounter.is_active}
+            <IconBtn title="End the encounter" disabled={busy} onclick={end}><Glyph name={ACTION_GLYPHS.close} /></IconBtn>
+          {:else}
+            <IconBtn title="Run the encounter again" disabled={busy} onclick={() => put({ is_active: true })}><Glyph name={ACTION_GLYPHS.run} /></IconBtn>
+          {/if}
+          <IconBtn title="Roll initiative" disabled={busy || combatants.length === 0} onclick={roll}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
+          <Menu
+            label="Actions for {encounter.title}"
+            glyph="morevert"
+            groups={[{ title: encounter.title, items: [{ value: 'remove', label: 'Delete this encounter' }] }]}
+            onpick={() => !busy && drop()}
+          />
+        {/if}
+      {/snippet}
       <div class="fray-body">
         <p class="fray-state">
           <span>Round {encounter.round}</span>
           <span>{combatants.length} in it</span>
           <span>{encounter.is_active ? 'Running' : 'Ended'}</span>
-          {#if isDm && system && difficulty?.difficulty && band}
+          {#if writes && system && difficulty?.difficulty && band}
             <span class="fray-difficulty">
               {system.labels.difficulty} {difficulty.difficulty.name}, {difficulty.xp.toLocaleString('en-US')} of {band.value.toLocaleString('en-US')} {system.labels.experience}
             </span>
@@ -464,11 +482,11 @@
                 <span class="fray-initiative">{entry.initiative}</span>
                 <span class="fray-who">
                   <span class="fray-name">{entry.name}</span>
-                  {#if isDm && entry.armor_class !== undefined && system}
+                  {#if writes && entry.armor_class !== undefined && system}
                     <span class="fray-armor">{system.labels.armorClass} {entry.armor_class}</span>
                   {/if}
                 </span>
-                {#if isDm}
+                {#if writes}
                   <Field id="fray-hp-{entry.id}" label="Hit points of {entry.max_hit_points}">
                     <input
                       id="fray-hp-{entry.id}"
@@ -488,12 +506,17 @@
                     />
                   </Field>
                   <span class="fray-row-acts">
-                    {#if beast}
-                      <IconBtn title="Add {beast.name} to the bestiary" disabled={busy} onclick={() => bestow(entry)}>
-                        <Glyph name="book" size="md" />
-                      </IconBtn>
-                    {/if}
-                    <Button variant="ghost" size="sm" disabled={busy} onclick={() => remove(entry.id)}>Remove</Button>
+                    <Menu
+                      label="Actions for {entry.name}"
+                      glyph="morevert"
+                      groups={[
+                        {
+                          title: entry.name,
+                          items: [...(beast ? [{ value: 'bestow', label: `Add ${beast.name} to the bestiary` }] : []), { value: 'remove', label: 'Remove from the fight' }]
+                        }
+                      ]}
+                      onpick={(action) => !busy && (action === 'bestow' ? bestow(entry) : remove(entry.id))}
+                    />
                   </span>
                   <div class="fray-row-more">
                     <Picker
@@ -524,55 +547,47 @@
           </ol>
         {/if}
 
-        {#if isDm && current}
+        {#if writes && current}
           {@const rules = getSystem(current.beast)}
           {#if rules}
             <MonsterBlock system={rules} monster={{ ...current.beast, name: current.entry.name }} layout="compact" rolls />
           {/if}
         {/if}
 
-        {#if isDm}
+        {#if writes}
           <p class="fray-note" role="status">{noted}</p>
-          <div class="fray-acts">
-            <Button variant="secondary" size="sm" disabled={busy || combatants.length === 0} onclick={roll}>Roll initiative</Button>
-            <Button variant="primary" size="sm" disabled={busy || combatants.length === 0 || !encounter.is_active} onclick={step}>Next turn</Button>
-            <Button variant="ghost" size="sm" disabled={busy} onclick={() => (encounter?.is_active ? end() : put({ is_active: true }))}>
-              {encounter.is_active ? 'End encounter' : 'Run again'}
-            </Button>
-            <Button variant="danger" size="sm" disabled={busy} onclick={drop}>Delete</Button>
-          </div>
         {/if}
       </div>
-    </Panel>
+    </Section>
 
-    {#if isDm}
-      <Panel title="Join the fight">
+    {#if writes}
+      <Section title="Join the fight">
+        {#snippet actions()}
+          <IconBtn title="Add monsters from the bestiary" disabled={busy || !system} onclick={() => (adding = true)}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
+        {/snippet}
         <div class="fray-body">
           <div class="fray-line">
             <Field id="fray-seat" label="A character of the party">
-              <select id="fray-seat" bind:value={seat} disabled={busy}>
-                <option value="">Choose a character</option>
-                {#each characters as entry (entry.id)}
-                  <option value={entry.id}>{entry.metadata.name}</option>
-                {/each}
-              </select>
+              <Dropdown
+                id="fray-seat"
+                label="A character of the party"
+                bind:value={seat}
+                disabled={busy}
+                options={[{ value: '', label: 'Choose a character' }, ...characters.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+              />
             </Field>
-            <Button variant="secondary" size="sm" disabled={busy || !seat} onclick={joinCharacter}>Add</Button>
-          </div>
-
-          <div class="fray-line">
-            <p class="fray-note">A monster from the bestiary, as many as the fight holds.</p>
-            <Button variant="secondary" size="sm" disabled={busy || !system} onclick={() => (adding = true)}>Add monster</Button>
+            <IconBtn title="Add the character to the fight" disabled={busy || !seat} onclick={joinCharacter}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           </div>
 
           <div class="fray-grid">
             <Field id="fray-npc" label="An NPC of the campaign">
-              <select id="fray-npc" bind:value={npc} disabled={busy}>
-                <option value="">Choose one, or name someone below</option>
-                {#each npcs as entry (entry.id)}
-                  <option value={entry.id}>{entry.metadata.name}</option>
-                {/each}
-              </select>
+              <Dropdown
+                id="fray-npc"
+                label="An NPC of the campaign"
+                bind:value={npc}
+                disabled={busy}
+                options={[{ value: '', label: 'Choose one, or name someone below' }, ...npcs.map((entry) => ({ value: entry.id, label: entry.metadata.name }))]}
+              />
             </Field>
             <Field id="fray-other" label="Or someone unnamed">
               <input id="fray-other" type="text" placeholder="Goblin" bind:value={other} disabled={busy || Boolean(npc)} />
@@ -585,15 +600,15 @@
             </Field>
           </div>
           <div class="fray-acts">
-            <Button variant="secondary" size="sm" disabled={busy || (!npc && !other.trim())} onclick={joinNpc}>Add</Button>
+            <IconBtn title="Add them to the fight" disabled={busy || (!npc && !other.trim())} onclick={joinNpc}><Glyph name={ACTION_GLYPHS.add} /></IconBtn>
           </div>
         </div>
-      </Panel>
+      </Section>
     {/if}
   {/if}
 </div>
 
-<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" width="min(56rem, 94vw)" maxHeight="88vh">
+<BaseDialog bind:isOpen={adding} title="Add monsters to {encounter?.title ?? 'the fight'}" description="Pick a monster from the bestiary, say how many and how their hit points are set; Add puts them in the fight." width="min(56rem, 94vw)" maxHeight="88vh">
   <div class="fray-picker">
     <SearchInput bind:value={hunt} placeholder="Search the bestiary..." label="Search the bestiary" autofocus />
     <span class="fray-count">{found.length} of {offers.length}</span>
@@ -619,19 +634,22 @@
         <input id="fray-count" type="number" min="1" max="20" bind:value={count} disabled={busy} />
       </Field>
       <Field id="fray-rolled" label="Hit points">
-        <select id="fray-rolled" bind:value={mode} disabled={busy}>
-          <option value="average">Average</option>
-          <option value="rolled">Rolled with the hit dice</option>
-        </select>
+        <Dropdown
+          id="fray-rolled"
+          label="Hit points"
+          bind:value={mode}
+          disabled={busy}
+          options={[{ value: 'average', label: 'Average' }, { value: 'rolled', label: 'Rolled with the hit dice' }]}
+        />
       </Field>
     </div>
-    <div class="fray-acts">
-      <Button variant="ghost" size="sm" onclick={() => (adding = false)}>Cancel</Button>
-      <Button variant="primary" size="sm" loading={busy} disabled={!offer} onclick={joinMonsters}>
-        {offer ? (many > 1 ? `Add ${offer.beast.name} \u00d7 ${many}` : `Add ${offer.beast.name}`) : 'Choose a monster'}
-      </Button>
-    </div>
   </div>
+
+  {#snippet actions()}
+    <Button variant="primary" size="sm" loading={busy} disabled={!offer} onclick={joinMonsters}>
+      {offer ? (many > 1 ? `Add ${offer.beast.name} \u00d7 ${many}` : `Add ${offer.beast.name}`) : 'Choose a monster'}
+    </Button>
+  {/snippet}
 </BaseDialog>
 
 <style>
@@ -658,13 +676,6 @@
     --fray-field: calc(var(--space-8) * 3);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--fray-field), 100%), 1fr));
-    gap: var(--space-3);
-  }
-
-  .fray-acts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-3);
   }
 
@@ -762,7 +773,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 
   .fray-count {

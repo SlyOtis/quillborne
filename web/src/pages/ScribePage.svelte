@@ -46,17 +46,21 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { navigate, resolvedRoute, Router, type Routes } from 'sly-svelte-location-router'
-  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaigns, getObjectAssets, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset } from '$lib/api'
-  import type { ObjectAsset } from '$lib/api/types'
+  import { getSlug, putQuery, query } from '$lib/navigation'
+  import { getDateText } from '$lib/dates'
+  import { assetBannerUrl, deleteObjectAsset, getAssets, getCampaignId, getCampaignMaps, getObjectAssets, getResource, IMAGE_TYPE_BANNER, postFile, postObjectAsset, putAsset, getCampaignsQuery } from '$lib/api'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import { getGuard, getRouteSteps } from '$lib/guard'
+  import type { CampaignMap, ObjectAsset } from '$lib/api/types'
   import type { MarMediaAsset } from '@nimling/marblocks/core'
   import { getAll, getChildren, getRoots, getTrail, postOne, putOne } from '$lib/resources'
-  import { currentCampaignId, userCampaigns } from '$lib/stores/campaign.store'
+  import { getMentionTargets, getShownMaps } from '$lib/blocks'
+  import { currentCampaignId } from '$lib/stores/campaign.store'
   import { user, userProfile } from '$lib/stores/auth.store'
   import { postNotice } from '$lib/stores/ui.store'
-  import Shell from '$components/ui/Shell.svelte'
-  import PageHead, { type Crumb } from '$components/ui/PageHead.svelte'
+  import Shell, { type Crumb } from '$components/ui/Shell.svelte'
+  import PageHead from '$components/ui/PageHead.svelte'
   import PageTab, { type PageTabItem } from '$components/ui/PageTab.svelte'
   import StoredImage from '$components/ui/StoredImage.svelte'
   import MediaDialog from '$components/MediaDialog.svelte'
@@ -67,7 +71,8 @@
   import Dropdown, { type DropdownOption } from '$components/ui/Dropdown.svelte'
   import ResourceAccess from '$components/campaign/ResourceAccess.svelte'
 
-  const SAVE_DELAY = 600
+  const campaignList = getCampaignsQuery()
+
   const HOME = '/main/scribe'
   const CRUMB_SCRIBE = 'scribe'
   const GROUPS: FileGroupBy[] = ['kind', 'type', 'modified', 'name', 'tag']
@@ -88,37 +93,42 @@
     { key: 'actions', label: '' }
   ]
 
-  const routes: Routes = {
-    '/': { name: 'scribe-pages', component: () => import('./scribe/ScribeListPage.svelte') },
-    '/:page': { name: 'scribe-page', component: () => import('./scribe/ScribeEntryPage.svelte') },
-    '/:page/edit': { name: 'scribe-page-edit', component: () => import('./scribe/ScribeEntryPage.svelte') }
+  function guardPage(verb: 'read' | 'write'): Promise<string | null> {
+    const id = getRouteSteps()[2] ?? ''
+    return getGuard(`resource/${id}`, () => getResource<{ id: string; access?: AccessClaim }>(id, true), verb, `${HOME}/${id}`)
   }
 
-  let ready = $state(false)
-  const campaign = $derived($userCampaigns.find((one) => one.id === $currentCampaignId) ?? $userCampaigns[0] ?? null)
-  const reader = $derived<Owner | null>(ready && $user ? { at: 'user', id: $user.user_id } : null)
+  const routes: Routes = {
+    '/': { name: 'scribe-pages', component: () => import('./scribe/ScribeListPage.svelte') },
+    '/:page': { name: 'scribe-page', component: () => import('./scribe/ScribeEntryPage.svelte'), guard: () => guardPage('read') },
+    '/:page/edit': { name: 'scribe-page-edit', component: () => import('./scribe/ScribeEntryPage.svelte'), guard: () => guardPage('write') }
+  }
+
+  const ready = $derived(campaignList.status.value !== 'pending')
+  const campaign = $derived(campaignList.data.value.find((one) => one.id === $currentCampaignId) ?? campaignList.data.value[0] ?? null)
+  const player = $derived($query.get('player') ?? '')
+  const reader = $derived<Owner | null>(ready && $user ? { at: 'user', id: player || $user.user_id } : null)
 
   const steps = $derived($resolvedRoute.path.startsWith(`${HOME}/`) ? $resolvedRoute.path.split('/').filter(Boolean).slice(2) : [])
   const openId = $derived(steps[0] ?? '')
   const mode = $derived<Mode>(steps[1] === 'edit' ? 'edit' : 'read')
-  let query = $state(new URLSearchParams(location.search))
-  const view = $derived<View>(query.get('view') === 'tree' || query.get('view') === 'list' ? (query.get('view') as View) : 'grid')
-  const order = $derived(query.get('order') === 'written' ? 'written' : 'title')
-  const descending = $derived(query.get('desc') === '1')
-  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === query.get('by')) ?? 'none')
-  const hidden = $derived((query.get('hide') ?? '').split(',').filter(Boolean))
+  const view = $derived<View>($query.get('layout') === 'tree' || $query.get('layout') === 'list' ? ($query.get('layout') as View) : 'grid')
+  const order = $derived($query.get('sort') === 'written' ? 'written' : 'title')
+  const descending = $derived($query.get('direction') === 'descending')
+  const groupBy = $derived<FileGroupBy>(GROUPS.find((one) => one === $query.get('group')) ?? 'none')
+  const hidden = $derived(($query.get('hide') ?? '').split(',').filter(Boolean))
   const columns = $derived((view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((column) => column.key === 'title' || !hidden.includes(column.key)))
   const columnOptions = $derived<DropdownOption[]>(
     (view === 'tree' ? TREE_COLUMNS : LIST_COLUMNS).filter((column) => column.key !== 'actions').map((column) => ({ value: column.key, label: column.label, disabled: column.key === 'title' }))
   )
-  const picked = $derived((query.get('tags') ?? '').split(',').filter(Boolean))
-  const inId = $derived(query.get('in') ?? '')
+  const picked = $derived(($query.get('tags') ?? '').split(',').filter(Boolean))
+  const inId = $derived($query.get('folder') ?? '')
 
   const rolls = $state({ table: held.table, own: held.own })
   let loading = $state(held.key === '')
   let saving = $state(false)
   let sharingId = $state('')
-  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || query.get('own') === '1')
+  const own = $derived(openId ? rolls.own.some((one) => one.id === openId) : !campaign || Boolean(player) || $query.get('owner') === 'mine')
   const owner = $derived<Owner | null>(own ? reader : ready && campaign ? { at: 'campaign', id: campaign.id } : null)
   const table: Scribe['table'] = {
     get pages() {
@@ -135,39 +145,47 @@
     }
   }
   const sharing = $derived(table.pages.find((one) => one.id === sharingId) ?? null)
-  let hunt = $state(new URLSearchParams(location.search).get('q') ?? '')
-  let huntTimer: ReturnType<typeof setTimeout> | undefined
+  const hunt = $derived($query.get('q') ?? '')
   let loadedFor = ''
 
-  function put(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    query = next
-    const search = next.toString()
-    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}`)
-  }
-
-  function show(id: string, next: Mode = 'read') {
+  function show(id: string, next: Mode = 'read', tab: string | null = null) {
     const path = id ? `${HOME}/${id}${next === 'edit' ? '/edit' : ''}` : HOME
-    if (path === $resolvedRoute.path) return
-    const search = new URLSearchParams(location.search)
-    if (own && campaign) search.set('own', '1')
-    else search.delete('own')
+    if (path === $resolvedRoute.path && tab === $query.get('tab')) return
+    const search = new URLSearchParams($query)
+    if (tab) search.set('tab', tab)
+    else search.delete('tab')
+    if (own && campaign) search.set('owner', 'mine')
+    else search.delete('owner')
     navigate(`${path}${search.size > 0 ? `?${search.toString()}` : ''}`)
   }
 
-  function seekPages(text: string) {
-    hunt = text
-    clearTimeout(huntTimer)
-    huntTimer = setTimeout(() => {
-      if (text !== (query.get('q') ?? '')) put({ q: text || null })
-    }, SAVE_DELAY)
+  function openTab(id: string) {
+    if (!strip) return
+    const one = strip.kids.find((kid) => kid.id === id)
+    const tab = one ? getSlug(one.title) : null
+    if (page?.id === strip.main.id) putQuery({ tab }, 'push')
+    else show(strip.main.id, mode, tab)
   }
 
-  const open = $derived(table.pages.find((one) => one.id === openId) ?? null)
+  function addTab(choice?: string) {
+    if (!strip) return
+    void postPage(choice === 'linked' ? null : strip.main.id)
+  }
+
+  function seekPages(text: string) {
+    putQuery({ q: text || null })
+  }
+
+  const page = $derived(table.pages.find((one) => one.id === openId) ?? null)
+  const strip = $derived.by(() => {
+    if (!page) return null
+    const kids = sort(getChildren(table.pages, page.id))
+    if (kids.length > 0) return { main: page, kids }
+    const above = parentOf(page)
+    return above ? { main: above, kids: sort(getChildren(table.pages, above.id)) } : null
+  })
+  const tabbed = $derived(strip?.kids.find((one) => getSlug(one.title) === $query.get('tab')) ?? null)
+  const open = $derived(tabbed ?? page)
   const inside = $derived(table.pages.find((one) => one.id === inId) ?? null)
   const trail = $derived(open ? getTrail(table.pages, open.id).filter((step) => step.id !== open.id) : [])
   const wanted = $derived(hunt.trim().toLowerCase())
@@ -186,18 +204,10 @@
   const rows = $derived(roots.map(limb))
 
   const crumbs = $derived<Crumb[]>([
-    { id: '', title: campaign && !own ? campaign.name : 'Your own' },
-    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }] : []),
+    ...(open || inside ? [{ id: CRUMB_SCRIBE, title: 'Scribe' }, { id: '', title: campaign && !own ? campaign.name : 'Your own' }] : []),
     ...(open ? trail : inside ? getTrail(table.pages, inside.id) : []).map((step) => ({ id: step.id, title: step.title }))
   ])
 
-  const strip = $derived.by(() => {
-    if (!open) return null
-    const kids = sort(getChildren(table.pages, open.id))
-    if (kids.length > 0) return { main: open, kids }
-    const above = parentOf(open)
-    return above ? { main: above, kids: sort(getChildren(table.pages, above.id)) } : null
-  })
   const tabs = $derived<PageTabItem[]>(
     strip ? [{ id: strip.main.id, label: 'Main' }, ...strip.kids.map((one) => ({ id: one.id, label: one.title }))] : []
   )
@@ -239,7 +249,7 @@
   }
 
   function written(one: Resource): string {
-    return one.created_at ? one.created_at.slice(0, 10) : ''
+    return one.created_at ? getDateText(one.created_at) : ''
   }
 
   function loreOf(one: Resource): string {
@@ -257,7 +267,7 @@
   }
 
   function enter(id: string) {
-    put({ in: id || null })
+    putQuery({ folder: id || null }, 'push')
   }
 
   function openCrumb(id: string) {
@@ -272,15 +282,10 @@
     show(id === CRUMB_SCRIBE ? '' : id)
   }
 
-  async function getTable() {
-    try {
-      if ($userCampaigns.length === 0) userCampaigns.set(await getCampaigns())
-    } catch (reason) {
-      postNotice(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      ready = true
-    }
-  }
+  $effect(() => {
+    const failed = campaignList.error.value
+    if (failed) postNotice(failed.message)
+  })
 
   async function getPages() {
     if (!reader) return
@@ -328,6 +333,7 @@
     if (!open || !owner || !title || open.title === title) return
     const next = { ...open, title }
     putPage(next)
+    if (tabbed) putQuery({ tab: getSlug(title) })
     void putOne(owner, 'entries', open.id, next).catch((reason) => postNotice(reason instanceof Error ? reason.message : String(reason)))
   }
 
@@ -335,7 +341,7 @@
 
   let banner = $state<ObjectAsset | null>(null)
   let picking = $state(false)
-  const bannerId = $derived(openId)
+  const bannerId = $derived(open?.id ?? '')
   const picture = $derived(assetBannerUrl(banner?.asset_id) ?? '')
 
   async function getBanners(id: string) {
@@ -378,17 +384,28 @@
     }
   }
 
+  let charted = $state<CampaignMap[]>([])
+  const maps = $derived(getShownMaps(charted, Boolean(campaign) && campaign?.dm_id === $user?.user_id))
+
+  $effect(() => {
+    const id = campaign?.id
+    charted = []
+    if (!id) return
+    getCampaignMaps(id).then((loaded) => {
+      if (campaign?.id === id) charted = loaded
+    }, fail)
+  })
+
   function follow(mention: { id: string }) {
     const named = mention.id.replace(/\s+/g, '').toLowerCase()
     const here = table.pages.find((one) => one.id === mention.id) ?? table.pages.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
-    if (here) show(here.id)
+    if (here) return show(here.id)
+    const map = maps.find((one) => one.id === mention.id) ?? maps.find((one) => one.title.replace(/\s+/g, '').toLowerCase() === named)
+    if (map && campaign) navigate(`/main/campaign/${campaign.id}?tab=maps&map=${map.id}`)
   }
 
   async function seek(text: string): Promise<MarBlockMention[]> {
-    const named = text.toLowerCase()
-    return table.pages
-      .filter((one) => one.title.toLowerCase().includes(named))
-      .map((one) => ({ id: one.id, label: one.title, href: one.id }))
+    return getMentionTargets(text, table.pages, maps, ['page', 'map']).map((one) => (one.kind === 'map' ? { id: one.id, label: one.label, href: one.id, icon: 'map', type: 'map' } : { id: one.id, label: one.label, href: one.id }))
   }
 
   setContext<Scribe>(KEY, {
@@ -438,11 +455,6 @@
     seek,
     follow
   })
-
-  onMount(() => {
-    void getTable()
-    return () => clearTimeout(huntTimer)
-  })
 </script>
 
 {#snippet backdrop()}
@@ -458,29 +470,23 @@
 {#snippet actions()}
   {#if table.saving}<span class="dnd-spinner scribe-saving"></span>{/if}
   {#if open}
-    <IconBtn title="Share" onclick={() => share(open)}>
-      <Glyph name="share" size="md" />
-    </IconBtn>
     <IconBtn title={picture ? 'Change banner' : 'Set banner'} onclick={() => (picking = true)}>
-      <Glyph name="image" size="md" />
+      <Glyph name="image" />
     </IconBtn>
     {#if picture}
       <IconBtn title="Clear banner" onclick={clearBanner}>
-        <Glyph name="cross" size="md" />
+        <Glyph name="cross" />
       </IconBtn>
     {/if}
     <ToggleGroup label="Mode">
-      <IconBtn title="Edit" active={mode === 'edit'} onclick={() => show(open.id, 'edit')}>
-        <Glyph name="edit" size="md" />
+      <IconBtn title="Edit" active={mode === 'edit'} onclick={() => show(openId, 'edit', $query.get('tab'))}>
+        <Glyph name="edit" />
       </IconBtn>
-      <IconBtn title="Read" active={mode === 'read'} onclick={() => show(open.id, 'read')}>
-        <Glyph name="reveal" size="md" />
+      <IconBtn title="Read" active={mode === 'read'} onclick={() => show(openId, 'read', $query.get('tab'))}>
+        <Glyph name="reveal" />
       </IconBtn>
     </ToggleGroup>
   {/if}
-  <IconBtn title={open || inside ? `New page under ${(open ?? inside)?.title}` : 'New page'} onclick={() => postPage()}>
-    <Glyph name="add" size="md" />
-  </IconBtn>
 {/snippet}
 
 {#snippet center()}
@@ -491,32 +497,19 @@
     placeholder="Search the pages..."
     autofocus={Boolean(hunt)}
     onsearch={seekPages}
-    ontags={(next) => put({ tags: next.join(',') || null })}
+    ontags={(next) => putQuery({ tags: next.join(',') || null })}
   />
-{/snippet}
-
-{#snippet shelves()}
-  {#if campaign}
-    <ToggleGroup label="Pages">
-      <IconBtn title={campaign.name} active={!own} onclick={() => put({ own: null, in: null })}>
-        <Glyph name="campaign" size="md" />
-      </IconBtn>
-      <IconBtn title="Your own" active={own} onclick={() => put({ own: '1', in: null })}>
-        <Glyph name="user" size="md" />
-      </IconBtn>
-    </ToggleGroup>
-  {/if}
 {/snippet}
 
 {#snippet views()}
   <ToggleGroup label="View">
     {#snippet actions()}
       {#if view === 'grid'}
-        <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => put({ order: next === 'title' ? null : next })} />
-        <IconBtn title={descending ? 'Descending' : 'Ascending'} onclick={() => put({ desc: descending ? null : '1' })}>
-          <Glyph name={descending ? 'sortnumericdown' : 'sortnumericup'} size="sm" />
+        <Dropdown label="Sort" glyph="sort" value={order} options={ORDERS} onchange={(next) => putQuery({ sort: next === 'title' ? null : next })} />
+        <IconBtn title={descending ? 'Descending' : 'Ascending'} onclick={() => putQuery({ direction: descending ? null : 'descending' })}>
+          <Glyph name={descending ? 'sortnumericdown' : 'sortnumericup'} />
         </IconBtn>
-        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => put({ by: next === 'none' ? null : next })} />
+        <Dropdown label="Group by" glyph="group" value={groupBy} options={groupings} onchange={(next) => putQuery({ group: next === 'none' ? null : next })} />
       {/if}
       {#if view !== 'grid'}
         <Dropdown
@@ -524,25 +517,35 @@
           glyph="table"
           values={columns.map((column) => column.key)}
           options={columnOptions}
-          onpick={(picked) => put({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
+          onpick={(picked) => putQuery({ hide: columnOptions.map((option) => option.value).filter((key) => !picked.includes(key)).join(',') || null })}
         />
       {/if}
     {/snippet}
-    <IconBtn title="Files" active={view === 'grid'} onclick={() => put({ view: null })}>
-      <Glyph name="file" size="md" />
+    <IconBtn title="Files" active={view === 'grid'} onclick={() => putQuery({ layout: null }, 'push')}>
+      <Glyph name="file" />
     </IconBtn>
-    <IconBtn title="Tree" active={view === 'tree'} onclick={() => put({ view: 'tree' })}>
-      <Glyph name="tree" size="md" />
+    <IconBtn title="Tree" active={view === 'tree'} onclick={() => putQuery({ layout: 'tree' }, 'push')}>
+      <Glyph name="tree" />
     </IconBtn>
-    <IconBtn title="List" active={view === 'list'} onclick={() => put({ view: 'list' })}>
-      <Glyph name="list" size="md" />
+    <IconBtn title="List" active={view === 'list'} onclick={() => putQuery({ layout: 'list' }, 'push')}>
+      <Glyph name="list" />
     </IconBtn>
   </ToggleGroup>
 {/snippet}
 
 {#snippet bottom()}
   {#if strip}
-    <PageTab {tabs} value={openId} addLabel="New page under {strip.main.title}" onchange={show} onadd={() => postPage(strip?.main.id ?? null)} />
+    <PageTab
+      {tabs}
+      value={open?.id ?? null}
+      addLabel="New page"
+      choices={[
+        { value: 'tab', label: `Tab page of ${strip.main.title}` },
+        { value: 'linked', label: 'Linked page' }
+      ]}
+      onchange={openTab}
+      onadd={addTab}
+    />
   {/if}
 {/snippet}
 
@@ -550,17 +553,14 @@
   <StoredImage src={picture} alt="" />
 {/snippet}
 
-<Shell drawers title="Scribe" width="full" {backdrop}>
+<Shell loading={loading} drawers title={open?.title || 'Scribe'} width="full" {backdrop} {crumbs} oncrumb={openCrumb} onshare={open ? () => share(open) : undefined}>
   {#snippet crown()}
     <PageHead
       title="Scribe"
       count={open ? undefined : shown.length}
-      {crumbs}
-      oncrumb={openCrumb}
       heading={open ? heading : undefined}
       {actions}
       center={open ? undefined : center}
-      tools={open ? undefined : shelves}
       view={open ? undefined : views}
       bottom={open && strip ? bottom : undefined}
       banner={open && picture ? cover : undefined}
@@ -568,9 +568,7 @@
   {/snippet}
 
   <div class="scribe">
-    <Router {routes} fallback={() => import('./NotFoundPage.svelte')}>
-      <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-    </Router>
+    <Router {routes} fallback={() => import('./NotFoundPage.svelte')}></Router>
   </div>
 </Shell>
 

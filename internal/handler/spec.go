@@ -4,6 +4,7 @@ import (
 	"encoding"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"reflect"
 	"sort"
@@ -31,13 +32,13 @@ type specOperation struct {
 	record   bool
 	stream   bool
 	blob     bool
-	form     bool
+	form     any
 	bare     bool
 }
 
 var specStatus = map[string]int{http.MethodPost: http.StatusCreated}
 
-var specStringParams = map[string]bool{"kind": true, "slug": true, "item_id": true, "type": true}
+var specStringParams = map[string]bool{"topic": true, "kind": true, "slug": true, "item_id": true, "type": true, "block": true, "path": true}
 
 var specMethods = map[string]bool{
 	http.MethodGet: true, http.MethodHead: true, http.MethodPost: true, http.MethodPut: true, http.MethodPatch: true, http.MethodDelete: true,
@@ -53,6 +54,10 @@ var specOperations = []specOperation{
 	{handler: saecho.PatchMe, body: sdb.SamnaUser{}, response: sdb.SamnaUser{}},
 	{handler: saecho.GetMeClaims, response: []sdb.Claim{}},
 	{handler: saecho.GetMeOrganizations, response: []sdb.Organization{}},
+
+	{handler: GetStream, stream: true},
+	{handler: PutStreamTopic, status: http.StatusOK},
+	{handler: DeleteStreamTopic},
 
 	{handler: GetProfile, response: db.Profile{}, with: true},
 	{handler: PostProfile, body: BodyProfile{}, response: db.Profile{}},
@@ -92,7 +97,7 @@ var specOperations = []specOperation{
 	{handler: PutMonster, body: BodyMonster{}, response: db.Monster{}},
 	{handler: DeleteMonster},
 
-	{handler: GetSpells, query: []string{"owner_id", "user_id"}, response: []db.Spell{}, with: true},
+	{handler: GetSpells, query: []string{"owner_id", "user_id", "homebrew"}, response: []db.Spell{}, with: true},
 	{handler: PostSpell, body: BodySpell{}, response: db.Spell{}},
 	{handler: GetSpell, response: db.Spell{}, with: true},
 	{handler: PutSpell, body: BodySpell{}, response: db.Spell{}},
@@ -118,6 +123,11 @@ var specOperations = []specOperation{
 	{handler: PostMap, body: BodyMap{}, response: db.CampaignMap{}},
 	{handler: PutMap, body: BodyMap{}, response: db.CampaignMap{}},
 	{handler: DeleteMap},
+	{handler: GetCampaignMapMarks, response: []db.CampaignMap{}, with: true},
+	{handler: PostCampaignMapMark, body: BodyMark{}, response: db.CampaignMap{}},
+	{handler: GetCampaignMapMark, response: db.CampaignMap{}, with: true},
+	{handler: PutCampaignMapMark, body: BodyMark{}, response: db.CampaignMap{}},
+	{handler: DeleteCampaignMapMark},
 	{handler: GetEncounters, response: []db.Encounter{}, with: true},
 	{handler: PostEncounter, body: BodyEncounter{}, response: db.Encounter{}},
 	{handler: PutEncounter, body: BodyEncounter{}, response: db.Encounter{}},
@@ -133,6 +143,8 @@ var specOperations = []specOperation{
 	{handler: PostStashItem, body: BodyStashItem{}, response: db.Stash{}, status: http.StatusOK},
 	{handler: DeleteStashItem, body: BodyStashItem{}, response: db.Stash{}},
 	{handler: PutStashCoin, body: BodyStashCoin{}, response: db.Stash{}},
+	{handler: GetCampaignGuards, response: []db.Guard{}},
+	{handler: PostCampaignGuard, body: BodyGuard{}, response: db.Guard{}},
 
 	{handler: GetResources, query: []string{"kind", "reach", "owner_id", "user_id"}, response: []db.Resource{}, with: true, record: true},
 	{handler: PostResource, body: map[string]any{}, response: db.Resource{}, record: true},
@@ -144,12 +156,27 @@ var specOperations = []specOperation{
 	{handler: PostResourceUpdate, body: BodyUpdate{}, response: db.ResourceUpdate{}},
 	{handler: PutResourceUpdates, body: BodyUpdate{}, response: db.ResourceUpdate{}},
 	{handler: DeleteResourceUpdates},
+	{handler: PostResourceHidden, body: BodyHidden{}, response: db.Hidden{}},
+	{handler: GetResourceHidden, response: db.Hidden{}},
+	{handler: PutResourceHidden, body: BodyHidden{}, response: db.Hidden{}},
+	{handler: DeleteResourceHidden},
 
 	{handler: GetAssets, query: []string{"mime_type", "q", "type", "exclude_types", "exclude_object_types", "reserved", "tag", "tag_id", "parent_id", "offset", "limit", "column", "order"}, response: []db.Asset{}, with: true},
-	{handler: PostAsset, body: BodyAsset{}, response: db.Asset{}, form: true},
+	{handler: PostAsset, body: BodyAsset{}, response: db.Asset{}, form: struct {
+		Name        string               `json:"name"`
+		MimeType    string               `json:"mime_type"`
+		Description string               `json:"description,omitempty"`
+		Index       int                  `json:"index,omitempty"`
+		Type        string               `json:"type,omitempty"`
+		ParentID    uuid.UUID            `json:"parent_id,omitempty"`
+		OwnerID     uuid.UUID            `json:"owner_id,omitempty"`
+		File        multipart.FileHeader `json:"file"`
+	}{}},
 	{handler: GetObjectAssets, query: []string{"object_type", "object_id"}, response: []db.ObjectAsset{}},
 	{handler: GetAsset, response: db.Asset{}, with: true},
-	{handler: PostAssetUpload, response: db.Asset{}, form: true, status: http.StatusOK},
+	{handler: PostAssetUpload, response: db.Asset{}, form: struct {
+		File multipart.FileHeader `json:"file"`
+	}{}, status: http.StatusOK},
 	{handler: PutAsset, body: BodyAsset{}, response: db.Asset{}},
 	{handler: DeleteAsset, response: db.Asset{}},
 	{handler: GetAssetData, blob: true},
@@ -169,7 +196,7 @@ var specOperations = []specOperation{
 	{handler: PostTagObject, body: BodyTagObject{}, response: db.TagObject{}},
 	{handler: DeleteTagObject, query: []string{"object_type", "object_id"}, response: db.TagObject{}},
 
-	{handler: PostAI, blob: true, status: http.StatusOK},
+	{handler: PostAI, body: map[string]any{}, response: map[string]any{}, bare: true},
 
 	{handler: GetCatalogEntries, query: []string{"digest"}, response: []db.CatalogEntry{}, with: true, record: true},
 	{handler: GetCatalogEntry, response: db.CatalogEntry{}, with: true, record: true},
@@ -201,6 +228,7 @@ var (
 	specRaw       = reflect.TypeFor[json.RawMessage]()
 	specMarshaler = reflect.TypeFor[json.Marshaler]()
 	specText      = reflect.TypeFor[encoding.TextMarshaler]()
+	specFile      = reflect.TypeFor[multipart.FileHeader]()
 )
 
 func getSpecRef(name string) map[string]any {
@@ -217,6 +245,8 @@ func (s *specSchemas) getSchema(t reflect.Type, body bool) map[string]any {
 		return map[string]any{"type": "string", "format": "date-time", "nullable": true}
 	case t == specRaw:
 		return map[string]any{}
+	case t == specFile:
+		return map[string]any{"type": "string", "format": "binary"}
 	}
 	if t.Kind() == reflect.Pointer {
 		inner := s.getSchema(t.Elem(), body)
@@ -337,6 +367,9 @@ func getSpecPath(path string) (string, []string) {
 	parts := strings.Split(path, "/")
 	params := make([]string, 0)
 	for i, part := range parts {
+		if part == "*" {
+			part = ":path"
+		}
 		if name, ok := strings.CutPrefix(part, ":"); ok {
 			parts[i] = "{" + name + "}"
 			params = append(params, name)
@@ -399,8 +432,8 @@ func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb 
 	if op.body != nil && !read {
 		content[echo.MIMEApplicationJSON] = map[string]any{"schema": s.getSchema(reflect.TypeOf(op.body), true)}
 	}
-	if op.form {
-		content[echo.MIMEMultipartForm] = map[string]any{"schema": map[string]any{"type": "object", "properties": map[string]any{"file": map[string]any{"type": "string", "format": "binary"}}}}
+	if op.form != nil {
+		content[echo.MIMEMultipartForm] = map[string]any{"schema": s.getSchema(reflect.TypeOf(op.form), false)}
 	}
 	if len(content) > 0 {
 		operation["requestBody"] = map[string]any{"content": content}
@@ -428,8 +461,14 @@ func (s *specSchemas) getOperation(route echo.RouteInfo, op specOperation, verb 
 		answer = map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(payload)}}
 	}
 	responses := map[string]any{fmt.Sprint(status): map[string]any{"description": http.StatusText(status), "content": answer}}
-	if !op.bare {
-		responses["default"] = map[string]any{"description": "Error", "content": map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(nil)}}}
+	refused := map[string]any{"description": "Error", "content": map[string]any{echo.MIMEApplicationJSON: map[string]any{"schema": s.getEnvelope(nil)}}}
+	switch {
+	case op.bare:
+	case op.stream || op.blob:
+		responses["4XX"] = refused
+		responses[fmt.Sprint(http.StatusInternalServerError)] = refused
+	default:
+		responses["default"] = refused
 	}
 	operation["responses"] = responses
 	return path, operation

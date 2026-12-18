@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { EditorAction, EditorView } from '$lib/nimap-editor/editor.svelte'
   import type { LevelsControl } from '$lib/nimap-editor/levels'
-  import Button from '$components/ui/Button.svelte'
   import Field from '$components/ui/Field.svelte'
+  import Dropdown from '$components/ui/Dropdown.svelte'
   import IconBtn from '$components/ui/IconBtn.svelte'
-  import Glyph, { type GlyphName } from '$components/ui/Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from '$components/ui/Glyph.svelte'
 
   const {
     view,
@@ -40,12 +40,14 @@
       <span class="dnd-stage-bar-title">{title}</span>
     {/if}
     {#if levels && levels.levels.length > 1}
-      <Field label="Level" id={`${id}-level`}>
-        <select id={`${id}-level`} value={levels.current} onchange={e => levels.switchTo(e.currentTarget.value)}>
-          {#each levels.levels as level (level.id)}
-            <option value={level.id}>{level.name || 'Unnamed'}</option>
-          {/each}
-        </select>
+      <Field label="Level" layout="inline" id={`${id}-level`}>
+        <Dropdown
+          id={`${id}-level`}
+          label="Level"
+          value={levels.current}
+          options={levels.levels.map((level) => ({ value: level.id, label: level.name || 'Unnamed' }))}
+          onchange={(next) => levels.switchTo(next)}
+        />
       </Field>
     {/if}
   </span>
@@ -58,7 +60,7 @@
       {/each}
     </span>
     {#each actions as action (action.label)}
-      <Button size="sm" variant={action.primary ? 'primary' : 'secondary'} onclick={() => action.run()}>{action.label}</Button>
+      <IconBtn title={action.label} tone={action.primary ? 'ember' : 'metal'} onclick={() => action.run()}><Glyph name={ACTION_GLYPHS.confirm} /></IconBtn>
     {/each}
   </span>
 </header>
@@ -69,9 +71,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-3);
     background: var(--ground);
-    border-bottom: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
+    white-space: nowrap;
   }
 
   .dnd-stage-bar-start,
@@ -79,18 +81,24 @@
   .dnd-stage-bar-views {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
   }
 
   .dnd-stage-bar-views {
-    gap: var(--space-1);
+    gap: var(--space-0);
+    padding: var(--space-0);
+    background: var(--ground-raised);
+    border-radius: var(--radius-pill);
   }
 
   .dnd-stage-bar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     color: var(--ink);

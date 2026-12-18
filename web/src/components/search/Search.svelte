@@ -1,15 +1,18 @@
 <script lang="ts">
-  import { getCampaignId, getTags, postSearch, type SearchHit } from '$lib/api'
+  import { getCampaignId, getReachedCampaignId, getResource, getTags, postSearch, type SearchHit, getCampaignsQuery } from '$lib/api'
   import BaseDialog from "../BaseDialog.svelte";
   import Glyph, { type GlyphName } from "$components/ui/Glyph.svelte";
   import { navigate } from "sly-svelte-location-router";
   import { uiStore, isSearchDialogOpen, searchSeed } from "$lib/stores/ui.store";
   import { user, userProfile } from "$lib/stores/auth.store";
-  import { currentCampaignId, userCampaigns } from "$lib/stores/campaign.store";
+  import { currentCampaignId } from "$lib/stores/campaign.store";
   import { ACTIONS, actionBlocks, putShortcuts, shortcuts } from "$lib/actions";
   import IconBtn from "$components/ui/IconBtn.svelte";
+  import Chip from "$components/ui/Chip.svelte";
   import { RESOURCES, getWorldItems, type Item, type ResourceKind } from "$lib/resources";
   import { deltaText, marDocumentFromJson } from "@nimling/marblocks/core";
+
+  const campaignList = getCampaignsQuery()
 
   interface Hit {
     id: string;
@@ -55,8 +58,7 @@
     '^': { type: 'monster', word: 'monster', label: 'Monsters', glyph: 'claw' }
   };
 
-  const SYNTAX: { cap: string; word?: string; does: string }[] = [
-    ...Object.entries(SIGILS).map(([cap, one]) => ({ cap, word: `${one.word}:`, does: one.label.toLowerCase() })),
+  const MODIFIERS: { cap: string; does: string }[] = [
     { cap: '#', does: 'tag' },
     { cap: '-', does: 'exclude' }
   ];
@@ -110,7 +112,7 @@
   const excluded = $derived(plain.filter((one) => one.startsWith('-') && one.length > 1).map((one) => one.slice(1)));
   const words = $derived(plain.filter((one) => !one.startsWith('#') && !one.startsWith('-')));
   let scoped = $state(true);
-  const campaign = $derived($userCampaigns.find((one) => one.id === $currentCampaignId) ?? null);
+  const campaign = $derived(campaignList.data.value.find((one) => one.id === $currentCampaignId) ?? null);
   const table = $derived(scoped ? campaign : null);
 
   const browse = $derived<Hit[]>(
@@ -234,7 +236,8 @@
     }
     const kind = (one.kind === 'locations' ? 'places' : one.kind ?? 'entries') as ResourceKind;
     const campaignId = getCampaignId(one, $userProfile);
-    const under = campaignId ? `/main/campaign/${campaignId}` : '/main';
+    const reached = getReachedCampaignId(one, campaignList.data.value);
+    const under = reached ? `/main/campaign/${reached}` : '/main';
     return {
       id: `${under}/${kind}/${one.id}`,
       title: name,
@@ -246,8 +249,18 @@
       tags: [],
       token: '',
       hay,
-      run: () => navigate(`${under}/${kind}/${one.id}`)
+      run: () => void openPage(one.id, kind, reached || !campaignId ? under : null)
     };
+  }
+
+  /** Opens a page a hit names; a page of a campaign the reader does not sit at is read first, since the hit carries no share list, and opens under the campaign it is shared into. */
+  async function openPage(id: string, kind: ResourceKind, under: string | null): Promise<void> {
+    if (under === null) {
+      const row = await getResource<{ id: string; owner_id?: string; share_campaigns?: string[] }>(id).catch(() => null);
+      const reached = row ? getReachedCampaignId(row, campaignList.data.value) : null;
+      under = reached ? `/main/campaign/${reached}` : '/main';
+    }
+    navigate(`${under}/${kind}/${id}`);
   }
 
   function getWorldHit(one: Item): Hit {
@@ -417,22 +430,24 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<BaseDialog isOpen={isOpen} onClose={uiStore.closeSearchDialog} width="min(40rem, 92vw)" place="top" showCloseButton={false} closeOnEscape={false}>
+<BaseDialog isOpen={isOpen} onClose={uiStore.closeSearchDialog} width="min(40rem, 92vw)" place="top" showCloseButton={false} closeOnEscape={false} padded={false}>
   <div class="head">
-    <span class="head-glyph"><Glyph name="search" size="sm" /></span>
+    <span class="head-glyph"><Glyph name="search" /></span>
     {#if scoped && campaign}
-      <span class="chip" title={campaign.name}>
-        <span class="chip-glyph"><Glyph name="campaign" size="sm" /></span>
-        <span class="chip-name">{campaign.name}</span>
-        <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" size="sm" /></IconBtn>
-      </span>
+      <Chip on glyph="campaign">
+        {campaign.name}
+        {#snippet action()}
+          <IconBtn title="Search every table" tone="ink" onclick={() => (scoped = false)}><Glyph name="close" /></IconBtn>
+        {/snippet}
+      </Chip>
     {/if}
     {#each chips as chip, at (chip)}
-      <span class="chip" title={chip}>
-        <span class="chip-glyph"><Glyph name="key" size="sm" /></span>
-        <span class="chip-name">{chip.slice(1)}</span>
-        <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" size="sm" /></IconBtn>
-      </span>
+      <Chip on glyph="key">
+        {chip.slice(1)}
+        {#snippet action()}
+          <IconBtn title="Drop {chip.slice(1)}" tone="ink" onclick={() => deleteChip(at)}><Glyph name="close" /></IconBtn>
+        {/snippet}
+      </Chip>
     {/each}
     <input
       class="field"
@@ -465,7 +480,7 @@
           onmouseenter={() => (selectedIndex = index)}
           onclick={() => invoke(hit)}
         >
-          <span class="rite-glyph"><Glyph name={hit.glyph} size="sm" /></span>
+          <span class="rite-glyph"><Glyph name={hit.glyph} /></span>
           <span class="rite-lines">
             <span class="rite-name">{#each getParts(hit.title) as part}<span class:rite-mark={part.mark}>{part.text}</span>{/each}</span>
             {#if hit.sub}
@@ -487,7 +502,7 @@
           {/if}
           {#if hit.group === 'Actions'}
             <span class="rite-pin" class:rite-pin-held={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length))}>
-              <IconBtn title={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length)) ? 'Unpin from the navigator' : 'Pin to the navigator'} onclick={(event) => togglePin(event, hit)}><Glyph name="key" size="sm" /></IconBtn>
+              <IconBtn title={$shortcuts.some((pin) => pin.action === hit.id.slice('action/'.length)) ? 'Unpin from the navigator' : 'Pin to the navigator'} onclick={(event) => togglePin(event, hit)}><Glyph name="key" /></IconBtn>
             </span>
           {/if}
         </button>
@@ -503,8 +518,13 @@
 
   <div class="foot">
     <span class="syntax">
-      {#each SYNTAX as one (one.cap)}
-        <span class="keys"><kbd class="cap">{one.cap}</kbd>{#if one.word}<kbd class="cap">{one.word}</kbd>{/if} {one.does}</span>
+      {#each Object.entries(SIGILS) as [cap, one] (cap)}
+        <span class="kind" title="{cap} or {one.word}: finds {one.label.toLowerCase()}"><kbd class="cap">{cap}</kbd>{one.word}</span>
+      {/each}
+    </span>
+    <span class="mods">
+      {#each MODIFIERS as one (one.cap)}
+        <span class="mod"><kbd class="cap">{one.cap}</kbd>{one.does}</span>
       {/each}
     </span>
     <span class="foot-keys">
@@ -542,34 +562,6 @@
   .head-esc:hover {
     color: var(--ink);
     background: color-mix(in srgb, var(--ink) 10%, transparent);
-  }
-
-  .chip {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    max-width: 40%;
-    padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--metal-wash);
-    color: var(--metal-bright);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-  }
-
-  .chip-glyph {
-    display: flex;
-    flex: none;
-    color: var(--metal);
-  }
-
-  .chip-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 600;
   }
 
   .field {
@@ -770,8 +762,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-2) var(--space-4);
     padding: var(--space-2) var(--space-4);
     border-top: var(--border-hair) solid color-mix(in srgb, var(--ink) 8%, transparent);
     font-size: var(--text-xs);
@@ -779,17 +770,44 @@
   }
 
   .syntax,
+  .mods,
   .foot-keys {
     display: inline-flex;
     flex-wrap: wrap;
-    flex-shrink: 0;
     max-width: 100%;
     align-items: center;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-1);
   }
 
   .foot-keys {
+    gap: var(--space-1) var(--space-3);
     margin-inline-start: auto;
+  }
+
+  .kind,
+  .mod {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-end: var(--space-2);
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+  }
+
+  .kind > .cap,
+  .mod > .cap {
+    padding-inline-end: var(--space-1);
+    background: none;
+    color: inherit;
+  }
+
+  .kind {
+    background: var(--metal-wash);
+    color: var(--metal-bright);
+  }
+
+  .mod {
+    background: color-mix(in srgb, var(--verdigris) 13%, transparent);
+    color: var(--verdigris);
   }
 
   .keys {

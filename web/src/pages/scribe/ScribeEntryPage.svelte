@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { getAssets, getAssetTab, postFile } from '$lib/api'
+  import { getAssets, getAssetTab, getResources, postFile } from '$lib/api'
+  import type { AccessClaim } from '$lib/api/generated_auth'
+  import { holds } from '$lib/access'
   import type { MarMediaAsset, MarMediaKind } from '@nimling/marblocks/core'
   import { MarBlockEditor, MarBlockReader } from '@nimling/marblocks/svelte'
-  import { createPoll, slashCommands } from '$lib/blocks'
+  import { createPoll, getGuardedBlock, setBlockHost, slashCommands } from '$lib/blocks'
   import { putOne, type Resource } from '$lib/resources'
   import { postNotice } from '$lib/stores/ui.store'
   import MediaDialog from '$components/MediaDialog.svelte'
@@ -41,6 +43,27 @@
     }
   }
 
+  let writable = $state(false)
+  const openId = $derived(scribe.open?.id ?? '')
+
+  $effect(() => {
+    const id = openId
+    const owner = scribe.owner
+    writable = false
+    if (!id || !owner) return
+    getResources<{ id: string; access?: AccessClaim }>(owner, 'entries', true).then(
+      (rows) => (writable = holds(rows.find((row) => row.id === id)?.access, 'write')),
+      (reason) => postNotice(reason instanceof Error ? reason.message : String(reason))
+    )
+  })
+
+  setBlockHost({
+    get writable() {
+      return writable
+    },
+    write
+  })
+
   function getMedia(kind: MarMediaKind, current?: string): Promise<MarMediaAsset | null> {
     return new Promise((resolve) => (media = { kind, current, resolve }))
   }
@@ -56,9 +79,7 @@
 </script>
 
 <section class="scribe-page" aria-label="Page">
-  {#if scribe.table.loading}
-    <div class="dnd-loading"><span class="dnd-spinner"></span></div>
-  {:else if scribe.open}
+  {#if scribe.open}
     {#key scribe.open.id}
       {#if scribe.mode === 'edit'}
         <MarBlockEditor
@@ -73,9 +94,10 @@
           requestMedia={getMedia}
           uploadFile={postMedia}
           openAsset={getAssetTab}
+          resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)}
         />
       {:else}
-        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} />
+        <MarBlockReader value={scribe.open.content} readonlyDisplay="block" onopenmention={scribe.follow} openAsset={getAssetTab} resolveGuarded={(block) => getGuardedBlock(scribe.open?.id ?? '', block)} />
       {/if}
     {/key}
   {/if}
@@ -98,5 +120,17 @@
   .scribe-page {
     min-width: 0;
     padding: var(--space-3) var(--space-6) var(--space-6);
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-be-text:empty) {
+    min-height: 1lh;
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-block-surface [data-type='column']) {
+    min-height: 2.5rem;
+  }
+
+  .scribe-page :global(.mar-block-editor-readonly .mar-be-feature:hover) {
+    transform: none;
   }
 </style>

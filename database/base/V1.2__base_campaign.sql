@@ -19,17 +19,28 @@ COMMENT ON COLUMN campaign.sa_created_at IS 'When the row was created';
 COMMENT ON COLUMN campaign.sa_updated_at IS 'When the row last changed';
 COMMENT ON COLUMN campaign.sa_deleted_at IS 'When the row was soft deleted';
 
+DO $$ BEGIN
+    CREATE TYPE campaign_map_kind AS ENUM ('map', 'pin', 'area');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+COMMENT ON TYPE campaign_map_kind IS 'What a campaign_map row is: map, a map of a campaign, or pin and area, a mark kept under the map it is placed on';
+
 CREATE TABLE IF NOT EXISTS campaign_map (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    kind           campaign_map_kind NOT NULL DEFAULT 'map',
     user_id        UUID NOT NULL,
     title          TEXT NOT NULL DEFAULT '',
     image_url      TEXT NOT NULL DEFAULT '',
     layers         JSONB NOT NULL DEFAULT '[]'::jsonb,
     markers        JSONB NOT NULL DEFAULT '[]'::jsonb,
-    is_visible     BOOLEAN NOT NULL DEFAULT FALSE,
     min_zoom       DOUBLE PRECISION NOT NULL DEFAULT 1,
     max_zoom       DOUBLE PRECISION NOT NULL DEFAULT 8,
     plan           JSONB,
+    fields         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    unit           TEXT NOT NULL DEFAULT '',
+    unit_per_px    NUMERIC NOT NULL DEFAULT 0,
+    grid           NUMERIC NOT NULL DEFAULT 0,
     sa_owner_id    UUID NOT NULL,
     sa_parent_id   UUID NOT NULL,
     sa_root_id     UUID NOT NULL,
@@ -41,20 +52,19 @@ CREATE TABLE IF NOT EXISTS campaign_map (
 
 CREATE INDEX IF NOT EXISTS idx_campaign_map_owner ON campaign_map (sa_owner_id);
 
-COMMENT ON TABLE campaign_map IS 'A map of a campaign with its layers and markers, nested under a parent map';
+COMMENT ON TABLE campaign_map IS 'A map of a campaign with its layers and markers, nested under a parent map, or a pin or an area marked on a map and kept under that map';
 COMMENT ON COLUMN campaign_map.id IS 'The map id';
 COMMENT ON COLUMN campaign_map.user_id IS 'The dungeon master who drew it';
 COMMENT ON COLUMN campaign_map.title IS 'The map title';
 COMMENT ON COLUMN campaign_map.image_url IS 'The stored address of the map picture';
 COMMENT ON COLUMN campaign_map.layers IS 'The image layers drawn over the map';
 COMMENT ON COLUMN campaign_map.markers IS 'The markers placed on the map, each pointing at a resource';
-COMMENT ON COLUMN campaign_map.is_visible IS 'Whether the players see the map';
 COMMENT ON COLUMN campaign_map.min_zoom IS 'The smallest zoom the map allows';
 COMMENT ON COLUMN campaign_map.max_zoom IS 'The largest zoom the map allows';
 COMMENT ON COLUMN campaign_map.plan IS 'The drawn plan of the map as a stored nimap document, shown in 3D, null when none is drawn';
 COMMENT ON COLUMN campaign_map.sa_owner_id IS 'The organization that owns the map, the organization of the campaign the map belongs to';
-COMMENT ON COLUMN campaign_map.sa_parent_id IS 'The map this map sits inside, itself for a top map';
-COMMENT ON COLUMN campaign_map.sa_root_id IS 'The top map of the tree';
+COMMENT ON COLUMN campaign_map.sa_parent_id IS 'The map this map sits inside, itself for a top map, or the map a pin or an area is marked on';
+COMMENT ON COLUMN campaign_map.sa_root_id IS 'The top map of the tree, for a pin or an area the top map of the map it is marked on';
 COMMENT ON COLUMN campaign_map.sa_created_by IS 'The user_claim of the creator';
 COMMENT ON COLUMN campaign_map.sa_created_at IS 'When the row was created';
 COMMENT ON COLUMN campaign_map.sa_updated_at IS 'When the row last changed';
@@ -104,7 +114,6 @@ CREATE TABLE IF NOT EXISTS chat_entry (
     kind           TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'roll')),
     body           TEXT NOT NULL DEFAULT '',
     query          TEXT NOT NULL DEFAULT '',
-    is_hidden      BOOLEAN NOT NULL DEFAULT FALSE,
     card_kind      TEXT NOT NULL DEFAULT '',
     roll_kind      TEXT NOT NULL DEFAULT '',
     formula        TEXT NOT NULL DEFAULT '',
@@ -127,7 +136,6 @@ COMMENT ON COLUMN chat_entry.author_name IS 'The name the author posted under';
 COMMENT ON COLUMN chat_entry.kind IS 'message or roll';
 COMMENT ON COLUMN chat_entry.body IS 'The message text';
 COMMENT ON COLUMN chat_entry.query IS 'The question asked of the assistant';
-COMMENT ON COLUMN chat_entry.is_hidden IS 'Whether only the dungeon master and the author read the entry';
 COMMENT ON COLUMN chat_entry.card_kind IS 'The card the entry is drawn as';
 COMMENT ON COLUMN chat_entry.roll_kind IS 'What the roll was for';
 COMMENT ON COLUMN chat_entry.formula IS 'The dice formula rolled';

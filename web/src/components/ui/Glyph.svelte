@@ -1,12 +1,9 @@
 <script lang="ts">
   const {
-    name,
-    size = 'md'
+    name
   }: {
-    /** Picks which mark is drawn. */
+    /** Picks which mark is drawn; it is 1em of the place it sits in. */
     name: GlyphName
-    /** Scales the mark against the type scale. */
-    size?: 'sm' | 'md' | 'lg'
   } = $props()
 
   const drawn = $derived(icons.get(name))
@@ -45,6 +42,13 @@
   export type GlyphName =
     | IconName
     | 'dice'
+    | 'd4'
+    | 'd6'
+    | 'd8'
+    | 'd10'
+    | 'd12'
+    | 'd20'
+    | 'd100'
     | 'menu'
     | 'anchor'
     | 'chat'
@@ -63,6 +67,8 @@
     | 'campaign'
     | 'home'
     | 'gear'
+    | 'coin'
+    | 'flame'
     | 'fold'
     | 'unfold'
     | 'add'
@@ -121,6 +127,41 @@
     | 'cube'
     | 'bestiary'
 
+  /** The one glyph of each action, used by every icon button that does it, so the same action never wears two glyphs. */
+  export const ACTION_GLYPHS = {
+    add: 'add',
+    remove: 'remove',
+    close: 'close',
+    edit: 'edit',
+    confirm: 'check',
+    save: 'save',
+    back: 'back',
+    open: 'forward',
+    run: 'play',
+    share: 'share',
+    settings: 'gear',
+    revert: 'revert',
+    fold: 'chevrondown',
+    search: 'search',
+    roll: 'dice',
+    use: 'bolt',
+    upload: 'upload',
+    export: 'export',
+    copy: 'copy',
+    link: 'link',
+    pin: 'mappin',
+    seat: 'userplus',
+    unseat: 'userminus',
+    give: 'gift',
+    split: 'scale',
+    more: 'morevert',
+    signout: 'signout',
+    reveal: 'reveal',
+    conceal: 'conceal'
+  } as const satisfies Record<string, GlyphName>
+
+  export type GlyphAction = keyof typeof ACTION_GLYPHS
+
   export function getMimeGlyph(mimeType: string): GlyphName {
     if (mimeType.startsWith('image/')) return 'picture'
     if (mimeType.startsWith('video/')) return 'play'
@@ -131,8 +172,9 @@
 </script>
 
 <svg
-  class="dnd-glyph dnd-glyph-{size}"
+  class="dnd-glyph"
   {...attrs}
+  data-glyph={name}
   aria-hidden="true"
   focusable="false"
 >
@@ -181,8 +223,8 @@
     <path d="M9 11h6" opacity="0.7" />
 
   {:else if name === 'send'}
-    <path d="M4 12 20 6l-4 6 4 6Z" />
-    <path d="M4 12h9" opacity="0.75" />
+    <path d="M20 12 4 6l4 6-4 6Z" />
+    <path d="M20 12h-9" opacity="0.75" />
 
   {:else if name === 'export'}
     <path d="M12 4v10" />
@@ -364,6 +406,36 @@
     <path d="M12 4 2.5 20h19Z" />
     <path d="M12 11l-3.5 9h7Z" opacity="0.7" />
 
+  {:else if name === 'd4'}
+    <path d="M12 3 21.5 19.5h-19Z" />
+    <text x="12" y="17" text-anchor="middle" font-size="6.5" font-weight="600" fill="currentColor" stroke="none">4</text>
+
+  {:else if name === 'd6'}
+    <path d="M4.5 4.5h15v15h-15Z" />
+    <text x="12" y="15" text-anchor="middle" font-size="8" font-weight="600" fill="currentColor" stroke="none">6</text>
+
+  {:else if name === 'd8'}
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
+    <text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="600" fill="currentColor" stroke="none">8</text>
+
+  {:else if name === 'd10'}
+    <path d="M12 2.5 21 10.5 12 21.5 3 10.5Z" />
+    <text x="12" y="14.2" text-anchor="middle" font-size="6" font-weight="600" fill="currentColor" stroke="none">10</text>
+
+  {:else if name === 'd12'}
+    <path d="M12 2.5 21.5 9.4 17.9 20.5H6.1L2.5 9.4Z" />
+    <text x="12" y="15" text-anchor="middle" font-size="6" font-weight="600" fill="currentColor" stroke="none">12</text>
+
+  {:else if name === 'd20'}
+    <path d="M12 2 20.7 7v10L12 22 3.3 17V7Z" />
+    <path d="M12 2 6.4 15.5h11.2Z" opacity="0.5" />
+    <text x="12" y="13.8" text-anchor="middle" font-size="5" font-weight="600" fill="currentColor" stroke="none">20</text>
+
+  {:else if name === 'd100'}
+    <path d="M7 3.5 11.2 9.5 7 20.5 2.8 9.5ZM17 3.5 21.2 9.5 17 20.5 12.8 9.5Z" />
+    <text x="7" y="13.4" text-anchor="middle" font-size="4.5" font-weight="600" fill="currentColor" stroke="none">00</text>
+    <text x="17" y="13.4" text-anchor="middle" font-size="4.5" font-weight="600" fill="currentColor" stroke="none">0</text>
+
   {:else if name === 'dice'}
     <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7Z" />
     <path d="M12 2.5 7 15h10ZM3.5 7 7 15l5 6.5 5-6.5 3.5-8M7 15l-3.5 2M17 15l3.5 2" opacity="0.7" />
@@ -382,12 +454,12 @@
     <path d="M7 7l1 13h8l1-13" />
 
   {:else if name === 'back'}
-    <path d="M9 8 5 12l4 4" />
-    <path d="M5 12h9a5 5 0 0 1 0 10h-2" />
+    <path d="M9 5 5 9l4 4" />
+    <path d="M5 9h9a5 5 0 0 1 0 10h-2" />
 
   {:else if name === 'forward'}
-    <path d="M15 8l4 4-4 4" />
-    <path d="M19 12h-9a5 5 0 0 0 0 10h2" />
+    <path d="M15 5l4 4-4 4" />
+    <path d="M19 9h-9a5 5 0 0 0 0 10h2" />
 
   {:else if name === 'revert'}
     <path d="M4 5v5h5" />
@@ -397,6 +469,13 @@
     <path d="M5 5h11l3 3v11H5Z" />
     <path d="M9 5v5h6V5" opacity="0.8" />
     <path d="M8 19v-5h8v5" opacity="0.7" />
+
+  {:else if name === 'flame'}
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z" />
+
+  {:else if name === 'coin'}
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="5" opacity="0.6" />
 
   {:else if name === 'gear'}
     <path d="M12 4.2 13.6 6h2.3l.6 2.2 2 1.2-.8 2.1.8 2.1-2 1.2-.6 2.2h-2.3L12 19.8 10.4 18H8.1l-.6-2.2-2-1.2.8-2.1-.8-2.1 2-1.2.6-2.2h2.3L12 4.2Z" />
@@ -469,20 +548,9 @@
 <style>
   .dnd-glyph {
     display: block;
-    width: var(--glyph-d);
-    height: var(--glyph-d);
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-sm {
-    --glyph-d: 0.9375rem;
-  }
-
-  .dnd-glyph-md {
-    --glyph-d: 1.25rem;
-  }
-
-  .dnd-glyph-lg {
-    --glyph-d: 1.625rem;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    max-block-size: 100%;
   }
 </style>

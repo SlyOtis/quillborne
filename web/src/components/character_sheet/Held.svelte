@@ -4,9 +4,8 @@
   import type {CharacterContext} from "$lib/types";
   import type {RulesState} from "$lib/rules/store";
   import {deleteHeld, getConcentrationDc, getHeld, rollConcentration} from "$lib/engine";
-  import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
-  import Glyph from "$components/ui/Glyph.svelte";
+  import Glyph, {ACTION_GLYPHS} from "$components/ui/Glyph.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
 
   const {info} = getContext<CharacterContext>('character')
@@ -40,10 +39,10 @@
                 {/if}
                 {#if one.kind === 'concentration' && one.damage !== undefined && $rules.system}
                     <span class="dnd-held-save">Took {one.damage}, save DC {getConcentrationDc($rules.system, one.damage)}</span>
-                    <Button variant="secondary" size="sm" disabled={!$rules.resolved} onclick={save}>Roll save</Button>
+                    <IconBtn title="Roll a concentration save" disabled={!$rules.resolved} onclick={save}><Glyph name={ACTION_GLYPHS.roll} /></IconBtn>
                 {/if}
                 <IconBtn title="Drop {one.title}" tone="ink" onclick={() => deleteHeld(one.id)}>
-                    <Glyph name="close" size="sm" />
+                    <Glyph name="close" />
                 </IconBtn>
             </span>
         {/each}

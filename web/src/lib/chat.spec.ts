@@ -1,5 +1,5 @@
 import { getCharacter, getVehicle } from './api'
-import type { CardKind, ChatEntry, Profile, SamnaUser } from './api/types'
+import type { Campaign, CardKind, ChatEntry, Profile, SamnaUser } from './api/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 import type { Readable, Unsubscriber, Writable } from 'svelte/store'
@@ -23,7 +23,8 @@ const wire = vi.hoisted(() => {
   return {
     posted: [] as Array<{ campaignId: string, entry: Record<string, unknown> }>,
     listeners: [] as Array<{ campaignId: string, onChange: (entries: ChatEntry[]) => void }>,
-    stopped: [] as string[]
+    stopped: [] as string[],
+    deleted: [] as string[]
   }
 })
 
@@ -44,10 +45,14 @@ vi.mock('./api', async (original) => ({
   },
   getCharacter: () => Promise.resolve({ owner_id: 'home' }),
   getVehicle: (id: string) => Promise.resolve(id === 'ship-1' ? { owner_id: 'camp-9' } : null),
-  getCsrfHeaders: () => ({})
+  getCampaignChat: () => Promise.resolve([{ id: 'mine', author_id: 'lars' }, { id: 'theirs', author_id: 'dis' }]),
+  deleteCampaignChat: (campaignId: string, entryId: string) => {
+    wire.deleted.push(`${campaignId}/${entryId}`)
+    return Promise.resolve()
+  }
 }))
 
-import { getChatLog, getRollGroups, getRollStats, rollFormula } from './chat'
+import { deleteChatLog, getCalc, getChatLog, getInputEdit, getRecallAt, getRollGroups, getRollStats, getSentLines, putInputEdit, putSentLine, rollFormula } from './chat'
 import { detectAction, getBuildMessage, getCombatActionsMessage, getFeatRecommendations, getInventoryItem, getSpellsMessage, getStatsMessage, getUIActionBlock, getUnusedItems, getUnusedItemsMessage, postUIAction, setUIActionDispatcher, type SourceFeat, type UIAction } from './chat'
 import dnd5e from '../../public/sources/systems/dnd5e.json'
 import lars from './character.fixture'
@@ -58,7 +63,7 @@ import type { RuleSystem } from './rules/spec.types'
 import { currentCharacterId } from './stores/character.store'
 import { getRollLog, writeRollLog } from './engine'
 import { user, userProfile } from './stores/auth.store'
-import { currentCampaignId } from './stores/campaign.store'
+import { chatCampaignId, currentCampaignId, putChatCampaign } from './stores/campaign.store'
 
 const { rollStore } = getRollLog()
 
@@ -137,6 +142,8 @@ beforeEach(() => {
   wire.stopped.length = 0
   rollStore.set([])
   currentCampaignId.set(null)
+  putChatCampaign([])
+  chatCampaignId.set(null)
   user.set(null)
   userProfile.set(null)
 })
@@ -234,6 +241,28 @@ describe('the shared roll log inside a campaign', () => {
     })
   })
 
+  it('sends a plain line to the table as a message, never to the AI', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('Ready when you are')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.query, one.entry.body])).toEqual([['message', 'Ready when you are', '']])
+  })
+
+  it('writes a /calc sum to the table as a calc entry', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    await detectAction('/c 2 * (3 + 4)')
+
+    expect(wire.posted.map((one) => [one.entry.kind, one.entry.roll_kind, one.entry.total])).toEqual([['roll', 'calc', 14]])
+  })
+
   it('publishes a roll once and shows it through the stream, never twice', () => {
     signedIn('lars', 'Lars')
     const log = getChatLog()
@@ -262,7 +291,7 @@ describe('the shared roll log inside a campaign', () => {
     expect(get(log.chatStore)).toEqual([])
   })
 
-  it('subscribes once per campaign and stops the stream when the campaign is left', () => {
+  it('subscribes once per campaign and stops the stream when the player leaves the campaign', () => {
     const log = getChatLog()
     close = log.unsubscribeChat
 
@@ -271,6 +300,7 @@ describe('the shared roll log inside a campaign', () => {
     expect(wire.listeners).toHaveLength(1)
 
     currentCampaignId.set(null)
+    putChatCampaign([])
     expect(wire.stopped).toEqual(['camp-1'])
     expect(wire.listeners).toHaveLength(1)
   })
@@ -287,6 +317,28 @@ describe('the roll log outside a campaign', () => {
     expect(wire.listeners).toEqual([])
   })
 
+  it('clears only your own entries at a campaign table', async () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+    wire.deleted.length = 0
+
+    currentCampaignId.set('camp-1')
+    await deleteChatLog()
+
+    expect(wire.deleted).toEqual(['camp-1/mine'])
+  })
+
+  it('clears the rolls kept on the device', () => {
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    rollStore.set([rolled('2026-09-06T10:03:00.000Z', 'Lars rolls alone')])
+    deleteChatLog()
+
+    expect(get(log.chatStore)).toEqual([])
+  })
+
   it('keeps showing the local roll log', () => {
     const log = getChatLog()
     close = log.unsubscribeChat
@@ -296,7 +348,7 @@ describe('the roll log outside a campaign', () => {
     expect(items(log.chatStore).map((item) => item.data.text)).toEqual(['Lars rolls alone'])
   })
 
-  it('drops back to the local log when the campaign is left', () => {
+  it('drops back to the local log when the player leaves the campaign', () => {
     signedIn('lars', 'Lars')
     const log = getChatLog()
     close = log.unsubscribeChat
@@ -307,8 +359,31 @@ describe('the roll log outside a campaign', () => {
 
     rollStore.set([rolled('2026-09-06T10:04:00.000Z', 'Lars rolls alone')])
     currentCampaignId.set(null)
+    putChatCampaign([])
 
     expect(items(log.chatStore).map((item) => item.data.text)).toEqual(['Lars rolls alone'])
+  })
+
+  it('keeps the campaign log on a page that names no campaign', () => {
+    signedIn('lars', 'Lars')
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    currentCampaignId.set('camp-1')
+    wire.listeners[0].onChange([shared({})])
+    currentCampaignId.set(null)
+
+    expect(get(log.chatStore)).toHaveLength(1)
+    expect(wire.stopped).toEqual([])
+  })
+
+  it("opens the player's one campaign when the page names none", () => {
+    const log = getChatLog()
+    close = log.unsubscribeChat
+
+    putChatCampaign([{ id: 'camp-7' } as unknown as Campaign])
+
+    expect(wire.listeners.map((one) => one.campaignId)).toEqual(['camp-7'])
   })
 })
 
@@ -321,7 +396,8 @@ describe('the card payload another member reads off the shared log', () => {
         sentAt: new Date('2026-09-06T10:00:00.000Z'),
         returnedAt: new Date('2026-09-06T10:00:00.000Z'),
         hidden: false,
-        query: 'Dis: Lookup Item: longsword',
+        author: 'Dis',
+        query: 'Lookup Item: longsword',
         response: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         message: '**Longsword**\n\nVersatile (1d10), 15 gp.',
         data: { type: 'item_card' }
@@ -614,10 +690,10 @@ const logged = (author: string | undefined, fields: Partial<RollLogItem> = {}): 
   data: { type: 'skill', text: 'A roll', formula: '1d20+3', roll: 14, total: 17, details: '14', rolledAt: '2026-12-16T10:00:00.000Z', author, ...fields }
 })
 
-const said = (query: string): ChatLog[number] => ({
+const said = (query: string, author?: string): ChatLog[number] => ({
   createdAt: new Date('2026-12-16T10:00:00.000Z'),
   type: 'chat',
-  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20' }
+  data: { sentAt: new Date('2026-12-16T10:00:00.000Z'), returnedAt: new Date('2026-12-16T10:00:00.000Z'), query, message: 'Rolled 1d20 for 20', author }
 })
 
 describe('the roll stats of one author', () => {
@@ -681,23 +757,117 @@ describe('the roll stats of one author', () => {
   })
 })
 
-describe('the roll groups of the log', () => {
-  it('folds consecutive rolls by one author into one group', () => {
-    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')], true)
+describe('the author runs of the log', () => {
+  it('gathers consecutive rolls by one author into one run', () => {
+    const groups = getRollGroups([logged('Dis'), logged('Dis'), logged('Lars')])
 
     expect(groups.map((group) => group.items.length)).toEqual([2, 1])
     expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars'])
   })
 
-  it('breaks a run of one author at a chat item', () => {
-    expect(getRollGroups([logged('Dis'), said('Hello'), logged('Dis')], true)).toHaveLength(3)
+  it('keeps a message in the run of its author, between their rolls', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Dis'), logged('Dis')])
+
+    expect(groups.map((group) => group.items.length)).toEqual([3])
   })
 
-  it('never folds a chat item, even beside another', () => {
-    expect(getRollGroups([said('Hello'), said('Again')], true)).toHaveLength(2)
+  it('gathers consecutive messages by one author into one run', () => {
+    expect(getRollGroups([said('Hello', 'Dis'), said('Again', 'Dis')])).toHaveLength(1)
   })
 
-  it('keeps every item its own group when grouping is off', () => {
-    expect(getRollGroups([logged('Dis'), logged('Dis'), logged('Dis')], false)).toHaveLength(3)
+  it('starts a new run at every change of author', () => {
+    const groups = getRollGroups([logged('Dis'), said('Hello', 'Lars'), logged('Dis')])
+
+    expect(groups.map((group) => group.author)).toEqual(['Dis', 'Lars', 'Dis'])
+  })
+})
+
+describe('the calculator of the chat', () => {
+  it('reads a sum with brackets, powers and the order a player expects', () => {
+    expect(getCalc('2 + 3 * (4 - 1)')).toBe(11)
+    expect(getCalc('2^3^2')).toBe(512)
+    expect(getCalc('-7 % 3 + 10 / 4')).toBe(1.5)
+  })
+
+  it('reads nothing that is not a sum', () => {
+    expect(getCalc('2 + x')).toBeNull()
+    expect(getCalc('(2 + 3')).toBeNull()
+    expect(getCalc('1 / 0')).toBeNull()
+    expect(getCalc('')).toBeNull()
+  })
+})
+
+describe('the lines a player sent from the composer', () => {
+  it('keeps each sent line once, in order, per player', () => {
+    putSentLine('history-a', '/r 1d20')
+    putSentLine('history-a', '/r 1d20')
+    putSentLine('history-a', 'Ready')
+    putSentLine('history-b', 'Elsewhere')
+
+    expect(getSentLines('history-a')).toEqual(['/r 1d20', 'Ready'])
+    expect(getSentLines('history-b')).toEqual(['Elsewhere'])
+  })
+
+  it('keeps no blank line in a player\'s history', () => {
+    putSentLine('history-blank', 'Ready')
+    putSentLine('history-blank', '  ')
+
+    expect(getSentLines('history-blank')).toEqual(['Ready'])
+  })
+
+  it('keeps only a player\'s last hundred sent lines', () => {
+    for (let at = 0; at < 101; at++) putSentLine('history-full', `line ${at}`)
+
+    const held = getSentLines('history-full')
+    expect(held).toHaveLength(100)
+    expect(held[0]).toBe('line 1')
+  })
+
+  it('reads a stored history that is not a list of lines as no history', () => {
+    localStorage.setItem('chat_sent:history-odd', '{"line":1}')
+    localStorage.setItem('chat_sent:history-torn', 'not json')
+
+    expect(getSentLines('history-odd')).toEqual([])
+    expect(getSentLines('history-torn')).toEqual([])
+  })
+
+  it('walks up to the oldest line and down back to the draft, never past either end', () => {
+    expect(getRecallAt(2, 2, -1)).toBe(1)
+    expect(getRecallAt(2, 0, -1)).toBe(0)
+    expect(getRecallAt(2, 1, 1)).toBe(2)
+    expect(getRecallAt(2, 2, 1)).toBe(2)
+    expect(getRecallAt(0, 0, -1)).toBe(0)
+  })
+})
+
+describe('the edits of the composer input', () => {
+  it('undoes an edit and a recall, then redoes them in order', () => {
+    let edits = putInputEdit({ past: [], future: [] }, '')
+    edits = putInputEdit(edits, 'Hel')
+
+    const back = getInputEdit(edits, '/r 2d6', true)
+    expect(back?.text).toBe('Hel')
+    const further = getInputEdit(back!.edits, 'Hel', true)
+    expect(further?.text).toBe('')
+    expect(getInputEdit(further!.edits, '', true)).toBeNull()
+
+    const again = getInputEdit(further!.edits, '', false)
+    expect(again?.text).toBe('Hel')
+    expect(getInputEdit(again!.edits, 'Hel', false)?.text).toBe('/r 2d6')
+  })
+
+  it('clears what could be redone once a new edit is made', () => {
+    const back = getInputEdit(putInputEdit({ past: [], future: [] }, 'one'), 'two', true)
+    expect(putInputEdit(back!.edits, 'one').future).toEqual([])
+  })
+
+  it('records an unchanged text as one edit, not two', () => {
+    const edits = putInputEdit(putInputEdit({ past: [], future: [] }, 'same'), 'same')
+
+    expect(edits.past).toEqual(['same'])
+  })
+
+  it('redoes nothing when nothing was undone', () => {
+    expect(getInputEdit({ past: ['a'], future: [] }, 'b', false)).toBeNull()
   })
 })

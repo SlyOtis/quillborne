@@ -1,14 +1,18 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { collapse } from '$lib/collapse'
+  import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
-  import Glyph from './Glyph.svelte'
+  import Glyph, { ACTION_GLYPHS } from './Glyph.svelte'
   import IconBtn from './IconBtn.svelte'
-  import { unfold } from '$lib/unfold'
 
-  const {
+  let {
     title,
     note,
-    count = 0,
+    peek = false,
+    fold = false,
+    open = $bindable(false),
+    name,
     actions,
     children
   }: {
@@ -16,53 +20,65 @@
     title: string
     /** A short line written beside the name. */
     note?: string
-    /** How many things the body lists. Anything there can be folded to its first row under a fade, with Show all under it. */
-    count?: number
+    /** The body is a grid that, when it runs past its first row, opens on that row and a sliver of the next under a fade, with Show all under it. */
+    peek?: boolean
+    /** The divide carries a button that folds the whole body away and opens it again. */
+    fold?: boolean
+    /** Whether a peeking grid shows all it holds; bound by a page that opens it to reach a mark inside. */
+    open?: boolean
+    /** Drawn as the name in place of the title text, for a name made of its own controls; the title still names the section for a reader. */
+    name?: Snippet
     /** Controls placed at the tail of the divide, after the fold. */
     actions?: Snippet
     /** What the section holds. */
     children: Snippet
   } = $props()
 
-  let open = $state(true)
-  let fold = $state<HTMLElement>()
-  let row = $state(0)
+  const mark = $derived(getSlug(title))
+  let seen: boolean | null = null
 
   $effect(() => {
-    const box = fold
-    if (!box || count === 0) return
-    const watch = new ResizeObserver(() => (row = getRow(box)))
-    watch.observe(box)
-    return () => watch.disconnect()
+    const now = open
+    if (seen === false && now) putHash(mark)
+    seen = now
   })
 
-  function getRow(box: HTMLElement) {
-    const list = box.firstElementChild
-    if (!(list instanceof HTMLElement)) return 0
-    const items = [...list.children].filter((one): one is HTMLElement => one instanceof HTMLElement)
-    if (items.length === 0) return list.offsetHeight
-    const top = items[0].offsetTop
-    const base = items[0].offsetParent === list ? 0 : list.offsetTop
-    return Math.max(...items.filter((one) => one.offsetTop === top).map((one) => one.offsetTop + one.offsetHeight)) - base
+  let shut = $state(false)
+  let sliver = $state(0)
+  const more = $derived(sliver > 0)
+
+  function getRows(body: HTMLElement) {
+    const cards = [...(body.firstElementChild?.children ?? [])].map((card) => card.getBoundingClientRect())
+    const first = cards[0]
+    const next = first && cards.find((card) => card.top >= first.bottom)
+    if (!next) return { reach: body.scrollHeight, sliver: 0 }
+    return { reach: next.top - body.getBoundingClientRect().top + first.height * 0.2, sliver: first.height * 0.2 }
+  }
+
+  function measureRows(body: HTMLElement) {
+    sliver = getRows(body).sliver
   }
 </script>
 
 <section class="dnd-section" aria-label={title}>
   <header class="dnd-section-divide">
-    <h2 class="dnd-section-title">{title}</h2>
-    {#if note}<span class="dnd-section-note">{note}</span>{/if}
+    <h2 class="dnd-section-title" id={mark}>{#if name}{@render name()}{:else}{title}{/if}</h2>
     <span class="dnd-section-run"></span>
-    {#if count > 0}
-      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" onclick={() => (open = !open)}><Glyph name={open ? 'fold' : 'unfold'} size="sm" /></IconBtn>
+    {#if note}<span class="dnd-section-note">{note}</span>{/if}
+    {#if more}
+      <IconBtn title="{open ? 'Collapse' : 'Expand'} {title}" expanded={open} onclick={() => (open = !open)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
+    {/if}
+    {#if fold}
+      <IconBtn title="{shut ? 'Open' : 'Close'} {title}" expanded={!shut} onclick={() => (shut = !shut)}><Glyph name={ACTION_GLYPHS.fold} /></IconBtn>
     {/if}
     {@render actions?.()}
   </header>
 
-  <div bind:this={fold} class="dnd-section-fold" class:dnd-section-shut={!open} style:--section-row="{row}px" use:unfold={open}>
+  <div class="dnd-section-fold" class:dnd-section-bleed={peek && !shut} class:dnd-section-shut={more && !open && !shut} style:--section-sliver="{sliver}px" inert={shut} use:collapse={{ open: !shut && (open || !peek), closed: (body) => (shut ? 0 : getRows(body).reach), onmeasure: peek ? measureRows : undefined }}>
     {@render children()}
   </div>
 
-  {#if !open}
+  {#if more && !open && !shut}
     <Button variant="plain" size="sm" fill onclick={() => (open = true)}>Show all</Button>
   {/if}
 </section>
@@ -71,7 +87,7 @@
   .dnd-section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: 1em;
     min-width: 0;
   }
 
@@ -90,7 +106,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: var(--text-xl);
+    font-size: 1.5em;
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.2;
@@ -107,7 +123,8 @@
 
   .dnd-section-note {
     font-family: var(--font-body);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    white-space: nowrap;
     color: var(--ink-faint);
   }
 
@@ -133,18 +150,18 @@
     --icon-tone: var(--ink);
   }
 
-  .dnd-section-fold {
+  .dnd-section-fold :global(.dnd-section-title) {
+    font-size: 1em;
+  }
+
+  .dnd-section-bleed {
     --section-bleed: var(--space-4);
-    --section-fade: calc(var(--space-8) * 1.5);
-    --unfold-rest: calc(var(--section-bleed) + var(--section-row, 0px) + var(--section-fade));
-    --unfold-time: 0.48s;
-    min-width: 0;
     margin: calc(var(--section-bleed) * -1);
     padding: var(--section-bleed);
   }
 
   .dnd-section-shut {
-    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
-    mask-image: linear-gradient(180deg, var(--ground-deep) calc(var(--section-bleed) + var(--section-row, 0px)), transparent var(--unfold-rest));
+    -webkit-mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-sliver)), transparent);
+    mask-image: linear-gradient(180deg, var(--ground-deep) calc(100% - var(--section-sliver)), transparent);
   }
 </style>

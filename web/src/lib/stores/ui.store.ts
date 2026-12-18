@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 import { writable } from 'svelte/store';
 import type { CharacterContext } from '$lib/types';
 import type { GlyphName } from '$components/ui/Glyph.svelte';
+import type { Crumb } from '$components/ui/Shell.svelte';
 
 interface UIState {
   isSearchDialogOpen: boolean;
@@ -9,6 +10,7 @@ interface UIState {
   menuOpen: boolean;
   menuView: 'menu' | 'soundboard' | 'music';
   chatOpen: boolean;
+  drawersHeld: { menu: boolean; chat: boolean } | null;
   anyDialogOpen: boolean;
 }
 
@@ -18,6 +20,7 @@ const initialState: UIState = {
   menuOpen: false,
   menuView: 'menu',
   chatOpen: false,
+  drawersHeld: null,
   anyDialogOpen: false
 };
 
@@ -40,6 +43,12 @@ function createUIStore() {
     }),
     openMenu: () => update(state => ({ ...state, menuOpen: true, menuView: 'menu', chatOpen: false })),
     toggleChat: () => update(state => ({ ...state, chatOpen: !state.chatOpen, menuOpen: state.chatOpen && state.menuOpen })),
+    openChat: () => update(state => ({ ...state, chatOpen: true, menuOpen: false })),
+    cycleDrawers: () => update(state => {
+      if (state.menuOpen || state.chatOpen) return { ...state, drawersHeld: { menu: state.menuOpen, chat: state.chatOpen }, menuOpen: false, chatOpen: false };
+      const held = state.drawersHeld ?? { menu: true, chat: false };
+      return { ...state, menuOpen: held.menu, chatOpen: held.chat, drawersHeld: null };
+    }),
 
     // General dialog state management
     setDialogState: (isOpen: boolean) => update(state => ({ ...state, anyDialogOpen: isOpen })),
@@ -72,6 +81,11 @@ export interface ShellParts {
   crown?: Snippet;
   band?: Snippet;
   tools?: Snippet;
+  side?: Snippet;
+  crumbs?: Crumb[];
+  oncrumb?: (id: string) => void;
+  onshare?: () => void;
+  loading?: boolean;
 }
 
 export const shell = writable<ShellParts>({ title: '', width: 'wide', flush: false, drawers: false });

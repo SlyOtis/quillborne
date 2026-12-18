@@ -15,7 +15,7 @@ import (
 var specParam = regexp.MustCompile(`:([A-Za-z_]+)`)
 
 func TestTheSpecListsEveryRouteOfTheRouteTable(t *testing.T) {
-	e := echo.New()
+	e := handler.GetEcho(echo.Config{})
 	handler.PutRoutes(e.Group("/api"), func(next echo.HandlerFunc) echo.HandlerFunc { return next })
 	rec := httptest.NewRecorder()
 	if err := handler.GetSpec(e.NewContext(httptest.NewRequest(http.MethodGet, "/api/status/spec/spec.json", nil), rec)); err != nil {
@@ -41,7 +41,7 @@ func TestTheSpecListsEveryRouteOfTheRouteTable(t *testing.T) {
 			continue
 		}
 		routes++
-		path := specParam.ReplaceAllString(route.Path, "{$1}")
+		path := strings.ReplaceAll(specParam.ReplaceAllString(route.Path, "{$1}"), "/*", "/{path}")
 		operation, ok := document.Paths[path][strings.ToLower(route.Method)]
 		if !ok {
 			t.Errorf("%s %s is in the route table and not in the spec", route.Method, route.Path)

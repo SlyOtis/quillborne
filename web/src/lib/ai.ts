@@ -1,4 +1,5 @@
-import { getCsrfHeaders, getProfileDetails } from './api'
+import { guardedFetch } from '@nimling/samna-auth-middleware'
+import { ApiError, getAI, getProfileDetails, postAI } from './api'
 import { derived, get, type Readable } from "svelte/store";
 import { userDetails } from "./stores/auth.store";
 
@@ -33,8 +34,17 @@ export interface ClassOption {
   savingThrows: string;
 }
 
+/** What a model reads in a picture kept in a character's gallery. */
+export interface PictureReading {
+  isMap?: boolean;
+  title?: string;
+  description?: string;
+  tags?: string[];
+}
+
 const MODEL = "anthropic/claude-4-sonnet";
-const ENDPOINT = "/api/ai";
+/** Where Replicate answers a prediction, which the service stands in for at /api/ai. */
+const REPLICATE_ADDRESS = "https://api.replicate.com/v1/";
 const POLL_ATTEMPTS = 40;
 const POLL_DELAY = 1500;
 
@@ -64,21 +74,10 @@ class AIService {
 
     if (request.image) input.image = request.image;
 
-    const started = await fetch(`${ENDPOINT}/models/${model}/predictions`, {
-      method: "POST",
-      headers: { ...getCsrfHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ stream: false, input })
+    const prediction = await postAI<{ urls?: { get?: string } }>(`models/${model}/predictions`, { stream: false, input }).catch((error: ApiError) => {
+      throw new Error(`Replicate answered ${error.status}: ${error.message}`);
     });
-
-    if (!started.ok) {
-      throw new Error(`Replicate answered ${started.status}: ${await started.text()}`);
-    }
-
-    const prediction = await started.json();
-    const pollUrl = (prediction?.urls?.get as string | undefined)?.replace(
-      "https://api.replicate.com/v1",
-      ENDPOINT
-    );
+    const pollUrl = prediction?.urls?.get?.replace(REPLICATE_ADDRESS, "");
 
     if (!pollUrl) {
       throw new Error("Replicate returned no polling address.");
@@ -91,14 +90,9 @@ class AIService {
     for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, POLL_DELAY));
 
-      const answer = await fetch(pollUrl, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" }
-      });
+      const body = await getAI<{ status?: string; output?: string | string[]; error?: string }>(pollUrl).catch(() => null);
 
-      if (!answer.ok) continue;
-
-      const body = await answer.json();
+      if (!body) continue;
 
       if (body.status === "succeeded") {
         const output = Array.isArray(body.output) ? body.output.join("") : body.output;
@@ -123,6 +117,14 @@ class AIService {
     }
 
     return JSON.parse(match[0]) as T;
+  }
+
+  async postPictureReading(address: string): Promise<PictureReading> {
+    return this.postJson<PictureReading>({
+      image: await getPictureData(address),
+      maxTokens: 600,
+      prompt: `This is an image kept in a fantasy tabletop character sheet. Look at it and answer with JSON only: {"isMap": true if the image is a map of any kind (world map, region map, city map, dungeon map, battle map, floor plan, treasure map, star chart), otherwise false, "title": a short name of two to five words, "description": one or two plain sentences describing what the image shows, "tags": up to eight lowercase tags of one or two words each, covering the subject, setting, mood, colours and notable items. If it is a map, include the tag map and a second tag for its kind.}`
+    });
   }
 
   async postImageReading(image: string): Promise<string> {
@@ -188,4 +190,27 @@ Use 5e rules. List only classes the source adds beyond the Player's Handbook, an
 }
 
 export const aiService = new AIService();
+
+/** A stored picture drawn down to at most 640 pixels on its long side, as a JPEG data address a model can read. */
+async function getPictureData(address: string): Promise<string> {
+  const answer = await guardedFetch(address);
+  if (!answer.ok) throw new Error(`The picture could not be read: ${answer.status}`);
+  const bitmap = await createImageBitmap(await answer.blob());
+  const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+/** Lays what a model read in a picture over the picture: its title and description where it has none or when told to, its tags added to its own, a map leading with the map tag. */
+export function getReadPicture<T extends { title?: string; description?: string; tags?: string[] }>(picture: T, reading: PictureReading, force: boolean, clean: (word: string) => string, most: number): T {
+  const title = reading.title && (force || !picture.title) ? String(reading.title).slice(0, 60) : picture.title;
+  const description = reading.description && (force || !picture.description) ? String(reading.description).slice(0, 400) : picture.description;
+  const words = [...(reading.isMap ? ["map"] : []), ...(picture.tags ?? []).filter((one) => !reading.isMap || one !== "map"), ...(reading.tags ?? []).map(clean)];
+  const tags = words.filter((one, at) => one && words.indexOf(one) === at).slice(0, most);
+  return { ...picture, title, description, tags };
+}
 
