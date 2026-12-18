@@ -61,10 +61,10 @@ There is no rule file and no readers list. Access is a claim bound to the row, g
 - A campaign makes two claims when it is created. **Owner** is granted to the one who runs it, the dungeon master. **Player** is the default claim of every seated player. Every binding names its own mask, so the table reads what is bound read and writes only what is bound write.
 - No claim inherits, so a binding never cascades. A row made under another copies that row's bindings when it is created; a guarded block is the one row that does not, and is bound as `claimius.md` 29.2 says.
 - What only some may see is a binding left out: a hidden roll is not bound to the Player claim, so it reaches the dungeon master alone.
-- A row with a crew or readers of its own makes its own claim for them, granted to the players it names, read from the rows and never from the body.
+- A row with a crew or readers of its own makes its own claim for them, granted to the players it names, read from what is stored, the row or the claim's grants, and never from the body.
 - Public or not is one binding: entry only for what its maker alone reads, entry and read once public.
 - A locked item is open to whoever reads it and answered as its head alone to the rest of the table that keeps it. The lock is never stored; the service derives it from the bindings.
-- Sharing is `share_users` and `share_campaigns`. A shared campaign binds its Owner and Player claims read, the named players get the row's own readers claim, and every change reconciles bindings and grants in one transaction. Sharing a page reaches the assets attached to it.
+- Sharing is `share_users` and `share_campaigns` in a row's body and answer, never columns. A shared campaign binds its Owner and Player claims read, the named players are granted the row's one readers claim, found on the row by its bits and never by a stored id, and the answer reads both lists back from those bindings and grants. Every change reconciles them in one transaction. Sharing a page reaches the assets attached to it.
 - A player's integration keys are Samna Auth secrets bound to a claim they alone hold. The api answers only which keys are held.
 
 A claim, a binding or a grant is made only through the claim helpers the handlers share and the claim routes, never by SQL against claimius.
