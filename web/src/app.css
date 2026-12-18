@@ -584,6 +584,7 @@ a:hover {
 
 .mar-block-editor {
   font-family: var(--mar-font-sans);
+  font-size: var(--text-lg);
   color: var(--mar-text-color);
 }
 
