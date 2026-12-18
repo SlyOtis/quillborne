@@ -106,7 +106,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-variation-settings: var(--font-display-axes);
-    font-size: 1.5em;
+    font-size: 1.25em;
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.2;
