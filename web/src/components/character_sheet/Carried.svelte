@@ -4,10 +4,17 @@
   import type {CharacterContext} from "$lib/types";
   import type {Currency} from "$lib/character.types";
   import type {RulesState} from "$lib/rules/store";
-  import {getCarriedWeight, getEncumbrance} from "$lib/rules/sheet";
+  import {getCarriedWeight, getCoinValue, getEncumbrance, getInventoryValue} from "$lib/rules/sheet";
+  import {addCurrencies} from "$lib/engine";
+  import type {CharacterCurrency} from "$lib/character.types";
   import {putHash, putQuery} from "$lib/navigation";
   import Glyph from "$components/ui/Glyph.svelte";
   import Meter from "$components/ui/Meter.svelte";
+
+  const {party}: {
+    /** The coin the whole party holds, the stash and every seated sheet, drawn as its worth beside your own; without it no party figure is drawn. */
+    party?: CharacterCurrency
+  } = $props()
 
   const {inventory, info, currency} = getContext<CharacterContext>('character')
   const rules = getContext<Readable<RulesState>>('rules')
@@ -18,6 +25,9 @@
   let carried = $derived($rules.system ? Number(getCarriedWeight($inventory, $currency, $rules.system).toFixed(2)) : 0)
   let encumbrance = $derived($rules.resolved ? getEncumbrance(carried, $rules.resolved) : null)
   let held = $derived(coins.filter(coin => ($currency[coin.id] ?? 0) > 0))
+  let coinWorth = $derived($rules.system ? getCoinValue($currency, $rules.system) : 0)
+  let allWorth = $derived($rules.system ? getCoinValue(addCurrencies(getInventoryValue($inventory), $currency), $rules.system) : 0)
+  let partyWorth = $derived($rules.system && party ? getCoinValue(party, $rules.system) : 0)
 
   async function openCoin() {
     putQuery({tab: 'items', inventory: null}, 'push')
@@ -44,6 +54,25 @@
         <span class="dnd-carried-figure">0<span class="dnd-carried-quiet"> {priced}</span></span>
       {/each}
     </button>
+    <span class="dnd-carried-sep dnd-carried-extra" aria-hidden="true"></span>
+    <span class="dnd-carried-part dnd-carried-extra" title="Your coin is worth {coinWorth} {priced}">
+      <span class="dnd-carried-word">Coin</span>
+      <span class="dnd-carried-figure">{coinWorth}<span class="dnd-carried-quiet"> {priced}</span></span>
+    </span>
+    <span class="dnd-carried-part dnd-carried-extra" title="Your coin and everything you carry are worth {allWorth} {priced}">
+      <span class="dnd-carried-word">Valuables</span>
+      <span class="dnd-carried-figure">{allWorth}<span class="dnd-carried-quiet"> {priced}</span></span>
+    </span>
+    {#if party}
+      <span class="dnd-carried-part dnd-carried-extra" title="The whole party's coin, the stash and every seated sheet, is worth {partyWorth} {priced}">
+        <span class="dnd-carried-word">Party</span>
+        <span class="dnd-carried-figure">{partyWorth}<span class="dnd-carried-quiet"> {priced}</span></span>
+      </span>
+    {/if}
+    <span class="dnd-carried-part dnd-carried-extra" title="You carry {$inventory.length} {$inventory.length === 1 ? 'item' : 'items'}">
+      <span class="dnd-carried-word">Items</span>
+      <span class="dnd-carried-figure">{$inventory.length}</span>
+    </span>
   {/if}
 </div>
 
@@ -148,6 +177,12 @@
 
   .dnd-carried-heavy .dnd-carried-word {
     color: var(--state-warn);
+  }
+
+  @media (max-width: 48rem) {
+    .dnd-carried-extra {
+      display: none;
+    }
   }
 
   .dnd-carried-sep {

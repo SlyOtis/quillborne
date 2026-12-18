@@ -38,7 +38,8 @@ export const sheetLayout = derived(userProfile, ($profile): SheetLayout =>
 
 export const DETAIL_VIEWS: { id: DetailView; title: string; note: string }[] = [
   { id: 'panel', title: 'Panel', note: 'What you open for more slides in from the side' },
-  { id: 'dialog', title: 'Dialog', note: 'What you open for more opens over the page' }
+  { id: 'dialog', title: 'Dialog', note: 'What you open for more opens over the page' },
+  { id: 'scroll', title: 'Scroll to it', note: 'What you open for more is scrolled to where it stands on the page, its group opened' }
 ];
 
 export const detailView = derived(userProfile, ($profile): DetailView =>

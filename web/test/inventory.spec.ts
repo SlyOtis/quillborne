@@ -37,7 +37,7 @@ describe('an item name occupies one line', () => {
 
     expect(heading).toHaveLength(1)
     expect(tab.attribute(heading[0], 'title')).toBe('{item.title}')
-    expect(tab.content(heading[0])).toContain("onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : reach(anchors.get(item.id) ?? ''))}>{item.title}</Button>")
+    expect(tab.content(heading[0])).toContain("onclick={() => (shared ? openParty(item) : anchored ? openDrawer(item) : showItem(item))}>{item.title}</Button>")
   })
 })
 
@@ -92,8 +92,8 @@ describe('the weight carried and the purse live in one component', () => {
     expect(carried.source).toContain('getEncumbrance')
   })
 
-  it('takes no props and reads the sheet it sits on', () => {
-    expect(carried.source).not.toContain('$props()')
+  it('reads the sheet it sits on, taking only the party coin the Items tab knows', () => {
+    expect(carried.source).toContain('const {party}: {')
     expect(carried.source).toContain("getContext<CharacterContext>('character')")
   })
 })
