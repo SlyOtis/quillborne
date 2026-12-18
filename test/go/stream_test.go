@@ -722,6 +722,39 @@ func TestHidingAMapTellsTheTableToDropItAndAHiddenMapIsNeverHeard(t *testing.T) 
 	}
 }
 
+func TestHidingAChatEntryTellsTheTableToDropItAndShowingItNamesIt(t *testing.T) {
+	requireBroker(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	entryID := postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"message","body":"The door creaks"}`)
+	server := streamServer(t)
+	dm := openCampaignStream(t, server, dungeonMaster, campaignID)
+	pip := openCampaignStream(t, server, player, campaignID)
+	put := func(body string) {
+		t.Helper()
+		if status := putChatEntry(t, dungeonMaster, campaignID, entryID, body); status != http.StatusOK {
+			t.Fatalf("PutChatEntry %s: %d", body, status)
+		}
+	}
+
+	put(`{"is_hidden":true}`)
+	wantCampaignEvent(t, "a seated player told the entry was hidden", pip, broker.KindChat, broker.OpUpdate, campaignID, entryID)
+	wantCampaignEvent(t, "the dungeon master told the entry was hidden", dm, broker.KindChat, broker.OpUpdate, campaignID, entryID)
+
+	put(`{"body":"The door creaks open"}`)
+	if line, ok := next(dm, broker.KindChat, wait); !ok || getEvent(t, line).ID != entryID || getEvent(t, line).Op != broker.OpUpdate {
+		t.Fatalf("the dungeon master did not hear the hidden entry's edit by its id: %q", line)
+	}
+	if line, ok := next(pip, broker.KindChat, time.Second); ok {
+		t.Fatalf("a seated player heard an edit of a hidden entry: %q", line)
+	}
+
+	put(`{"is_hidden":false}`)
+	if line, ok := next(pip, broker.KindChat, wait); !ok || getEvent(t, line).ID != entryID || getEvent(t, line).Op != broker.OpUpdate {
+		t.Fatalf("a seated player did not hear the entry shown by its id: %q", line)
+	}
+}
+
 func TestADeleteNamesTheCampaignSoAPlayerNeverSeesTheIdOfARowTheyCouldNotRead(t *testing.T) {
 	requireBroker(t)
 	campaignID := postCampaign(t)

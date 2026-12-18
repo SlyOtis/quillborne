@@ -345,6 +345,81 @@ func TestOnlyTheAuthorEditsAChatEntry(t *testing.T) {
 	}
 }
 
+func postChatEntry(t testing.TB, actor uuid.UUID, campaignID, body string) string {
+	t.Helper()
+	status, made := call(t, actor, http.MethodPost, "/", body, map[string]string{"id": campaignID}, handler.PostChatEntry)
+	if status != http.StatusCreated {
+		t.Fatalf("PostChatEntry: %d %+v", status, made.Error)
+	}
+	return id(t, made)
+}
+
+func putChatEntry(t testing.TB, actor uuid.UUID, campaignID, entryID, body string) int {
+	t.Helper()
+	status, _ := call(t, actor, http.MethodPut, "/", body, map[string]string{"id": campaignID, "entry_id": entryID}, handler.PutChatEntry)
+	return status
+}
+
+func getChatEntry(t *testing.T, actor uuid.UUID, campaignID, entryID string) map[string]any {
+	t.Helper()
+	_, chat := call(t, actor, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetChatEntries)
+	return found(t, chat, entryID)
+}
+
+func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorShowsOrHidesIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	pipsID := postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"message","body":"A whisper","is_hidden":true}`)
+	testysID := postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"roll","is_hidden":true,"formula":"1d20","dice":[3],"roll":3,"total":3}`)
+	lists := func(when, who string, actor uuid.UUID, entryID string, hidden any) {
+		t.Helper()
+		row := getChatEntry(t, actor, campaignID, entryID)
+		if hidden == nil {
+			if row != nil {
+				t.Fatalf("%s: %s lists an entry kept from the table: %v", when, who, row)
+			}
+			return
+		}
+		if row == nil || row["is_hidden"] != hidden {
+			t.Fatalf("%s: %s does not list the entry with is_hidden %v: %v", when, who, hidden, row)
+		}
+	}
+
+	lists("posted hidden", "its author", player, pipsID, true)
+	lists("posted hidden", "the dungeon master", dungeonMaster, pipsID, true)
+	lists("posted hidden", "its author, the dungeon master,", dungeonMaster, testysID, true)
+	lists("posted hidden", "a seated player", player, testysID, nil)
+
+	if status := putChatEntry(t, player, campaignID, testysID, `{"is_hidden":false}`); status != http.StatusForbidden {
+		t.Fatalf("a seated player showed the dungeon master's hidden entry: %d", status)
+	}
+	if status := putChatEntry(t, dungeonMaster, campaignID, pipsID, `{"is_hidden":false}`); status != http.StatusForbidden {
+		t.Fatalf("the dungeon master showed a player's hidden entry: %d", status)
+	}
+	lists("after the refused reveals", "a seated player", player, testysID, nil)
+	lists("after the refused reveals", "the dungeon master", dungeonMaster, pipsID, true)
+
+	for _, step := range []struct {
+		when, body string
+		seen       any
+	}{
+		{"shown by its author", `{"is_hidden":false}`, false},
+		{"hidden again by its author", `{"is_hidden":true}`, nil},
+	} {
+		if status := putChatEntry(t, dungeonMaster, campaignID, testysID, step.body); status != http.StatusOK {
+			t.Fatalf("%s: PutChatEntry %s: %d", step.when, step.body, status)
+		}
+		lists(step.when, "a seated player", player, testysID, step.seen)
+		lists(step.when, "its author", dungeonMaster, testysID, step.seen == nil)
+	}
+
+	if status := putChatEntry(t, player, campaignID, pipsID, `{"is_hidden":false}`); status != http.StatusOK {
+		t.Fatalf("a player could not show their own hidden entry: %d", status)
+	}
+	lists("shown by its author", "the dungeon master", dungeonMaster, pipsID, false)
+}
+
 func TestACampaignIsAnOrganizationThatOwnsItsRows(t *testing.T) {
 	requireStack(t)
 	ctx := context.Background()
