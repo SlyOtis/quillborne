@@ -1,7 +1,7 @@
 import { marDocumentFromJson, type MarMediaAsset, type MarMediaKind } from '@nimling/marblocks/core'
 import { getLogoutUrl, guardedFetch, startLogin } from '@nimling/samna-auth-middleware'
 import type { Character as CharacterSheet, CharacterCurrency, CharacterInventoryItem } from '../character.types'
-import { ApiError, baseURL, getApi, getData, getQueries, getQueryStream, getServiceFailure, getSession, getSessionId, getStream, putSession, type ServiceFailure } from './core'
+import { ApiError, baseURL, getApi, getData, getQueries, getQueryStream, getServiceFailure, getSession, getSessionId, getStream, pageGuard, putSession, type ServiceFailure } from './core'
 import type {
   Tag,
   Asset,
@@ -32,7 +32,7 @@ import type {
   VehicleFields
 } from './types'
 
-export { ApiError, baseURL, getServiceFailure, getSession, getSessionId, getStream }
+export { ApiError, baseURL, getServiceFailure, getSession, getSessionId, getStream, pageGuard }
 export type { ServiceFailure }
 
 export type Unsubscribe = () => void
