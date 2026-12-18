@@ -1,5 +1,5 @@
 import { createClient, createQueryClient, type Client } from '@nimling/nimquery/svelte'
-import { configureEdge, csrfHeader, EDGE_MODE_BFF, handleUnauthenticated } from '@nimling/samna-auth-middleware'
+import { configureEdge, createPageGuard, csrfHeader, EDGE_MODE_BFF, handleUnauthenticated } from '@nimling/samna-auth-middleware'
 import { entities, operations, type EntityTypes, type Paths } from './paths.gen'
 import type { SamnaUser, StreamEvent } from './types'
 
@@ -45,7 +45,10 @@ export function getSessionId(): string {
 
 let client: Client<Paths> | null = null
 
-/** The client nimquery generates from the service's spec: every call carries the session cookie, a write carries the middleware's CSRF header, and only a 401 starts the middleware's login; a write that succeeds refetches every read the query cache holds on screen. */
+/** The pages guarded by what their reads answered, learned from every read the generated client makes while a page is open; a blocked page is the router's not-found, which lands on `/main`, and a 401 is the login. */
+export const pageGuard = createPageGuard({ blockedPath: '/main', signInPath: '/api/auth/login' })
+
+/** The client nimquery generates from the service's spec: every call carries the session cookie, a write carries the middleware's CSRF header, and only a 401 starts the middleware's login; a write that succeeds refetches every read the query cache holds on screen, and every read is counted by the page guard under the page it was made from. */
 export function getApi(): Client<Paths> {
   if (client) return client
   const held = createClient<Paths>({
@@ -59,6 +62,7 @@ export function getApi(): Client<Paths> {
     }
   })
   client = { ...held, post: getRefetching(held.post), put: getRefetching(held.put), patch: getRefetching(held.patch), delete: getRefetching(held.delete) }
+  pageGuard.attach(client)
   return client
 }
 

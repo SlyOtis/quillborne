@@ -1,8 +1,8 @@
 import { get, writable } from 'svelte/store'
-import { erroneousRoute, resolvedRoute } from 'sly-svelte-location-router'
+import { erroneousRoute, resolvedRoute, type RouteGuard } from 'sly-svelte-location-router'
 import type { AccessClaim } from './api/generated_auth'
 import { holds } from './access'
-import { getAbsent, getServiceFailure, type ServiceFailure } from './api'
+import { getAbsent, getServiceFailure, pageGuard, type ServiceFailure } from './api'
 
 /** A row as a guard reads it: what the api answered, with the access it answered when asked for it; nothing when the api refused or found nothing. */
 export type GuardedRow = { access?: AccessClaim | null } | null
@@ -51,4 +51,19 @@ export async function getGuard(key: string, read: () => Promise<GuardedRow>, ver
   if (answer !== 'open') return answer
   kept = { key, row }
   return null
+}
+
+/** Runs a route's guard, then the page guard for the page it opens: a page whose every read answered no access the last time it ran draws the router's not-found as a denied row does, else the page is entered so its reads are counted under it. */
+export function guardPage(page: () => string, guard: RouteGuard): RouteGuard {
+  return async () => {
+    const answer = await guard()
+    if (answer || get(erroneousRoute)) return answer
+    const key = page()
+    if ((await pageGuard.check(key)) === 'blocked') {
+      erroneousRoute.set({ error: 'Not found', path: get(resolvedRoute).path })
+      return null
+    }
+    pageGuard.enter(key)
+    return null
+  }
 }

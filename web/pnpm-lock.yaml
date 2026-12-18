@@ -192,8 +192,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0(svelte@5.61.1)
       '@nimling/samna-auth-middleware':
-        specifier: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0162/nimling-samna-auth-middleware-2.0.0-alpha0162.tgz
-        version: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0162/nimling-samna-auth-middleware-2.0.0-alpha0162.tgz
+        specifier: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
+        version: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
       '@octokit/rest':
         specifier: ^22.0.1
         version: 22.0.1
@@ -436,9 +436,17 @@ packages:
       svelte: ^5.61.0
       vue: '>=3.5'
 
-  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0162/nimling-samna-auth-middleware-2.0.0-alpha0162.tgz':
-    resolution: {integrity: sha512-p6fuX5MMlX15oQ4hVNmMuEaMciJzT4sxrOEQEUOgp4xf0QdXB67YzcofQJiE2I9IdvAIFmMCGAfy8H0bMY51tA==, tarball: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0162/nimling-samna-auth-middleware-2.0.0-alpha0162.tgz}
-    version: 2.0.0-alpha0162
+  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
+    resolution: {integrity: sha512-SqSjjsIXwOf0tiYi5zyHjLQPKbZSlrDqu2T7eB5ZAtr3keXSA3Xr7twuHpLhe7EqNuf87k8gzJcPI8O7nIJL1g==, tarball: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz}
+    version: 2.0.0-alpha0168
+    peerDependencies:
+      react: '>=18'
+      vue: ^3.3
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
 
   '@octokit/auth-token@6.0.0':
     resolution: {integrity: sha512-P4YJBPdPSpWTQ1NU4XYdvHvXJJDxM6YwpS0FZHRgP7YFkdVxsWcpWGy/NVqlAA7PcPCnMacXlRm1y2PFZRWL/w==}
@@ -1732,7 +1740,7 @@ snapshots:
       '@vue/devtools-kit': 8.2.1
       svelte: 5.61.1
 
-  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0162/nimling-samna-auth-middleware-2.0.0-alpha0162.tgz':
+  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
     dependencies:
       jose: 5.10.0
       rrweb-snapshot: 2.1.4
