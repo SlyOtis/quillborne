@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@nimling/marblocks':
-        specifier: https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz
-        version: https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz(svelte@5.61.1)(yjs@13.6.33)
+        specifier: https://github.com/nimling/marblocks/releases/download/v0.1.19/nimling-marblocks-0.1.19.tgz
+        version: https://github.com/nimling/marblocks/releases/download/v0.1.19/nimling-marblocks-0.1.19.tgz(svelte@5.61.1)(yjs@13.6.33)
       '@nimling/nimquery':
         specifier: 0.6.0
         version: 0.6.0(svelte@5.61.1)
@@ -404,9 +404,9 @@ packages:
     resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
 
-  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz':
-    resolution: {integrity: sha512-gpP+k4x9/kK9HkwaX5m5cC4pYBeoOomxPngXn/3RpH/845zTkYyRMhDWIkwVif8K3xudwMecAPzQdlx88y0N2g==, tarball: https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz}
-    version: 0.1.18
+  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.19/nimling-marblocks-0.1.19.tgz':
+    resolution: {integrity: sha512-hvJ5eMcGDx9wxAkNeQnOrj6U6JKIrkBh75XDFfjoGktW8JJYtJ3Dwn1cuOk0LMU/izCFge3VHBgEDAiKlebZUA==, tarball: https://github.com/nimling/marblocks/releases/download/v0.1.19/nimling-marblocks-0.1.19.tgz}
+    version: 0.1.19
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -1719,7 +1719,7 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
 
-  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.18/nimling-marblocks-0.1.18.tgz(svelte@5.61.1)(yjs@13.6.33)':
+  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.19/nimling-marblocks-0.1.19.tgz(svelte@5.61.1)(yjs@13.6.33)':
     dependencies:
       js-yaml: 5.6.0
     optionalDependencies:
