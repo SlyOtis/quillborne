@@ -150,8 +150,8 @@ github.com/nimling/nimbody/v2 v2.4.0 h1:S1HgMXnEBFygN70UAhf0FkXTXuh7/eArSmQ2LW91
 github.com/nimling/nimbody/v2 v2.4.0/go.mod h1:B6hvTbvb5A5LOSBJWR/8Bcq6ot7U0C0ph91rs/RSFZ0=
 github.com/nimling/nimtel v1.0.2 h1:jj90URvXHT4zDE9z0TL4ev+GuXnL2mFtN8crgYhajXQ=
 github.com/nimling/nimtel v1.0.2/go.mod h1:rki1/PZ55zugbX5XzCkgR+piS8xq26LHFVlnXr8/4kE=
-github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0162 h1:7bpcpOZVszKJuYY9+MIr5/oxWTntyzsPPGnjx+mcGr0=
-github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0162/go.mod h1:7eqMPwnE1RE/2XK0YUQMwGJpZBMw2Nv7s0dvkG464Aw=
+github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0168 h1:fXEpyTleULDoVGJ8x8BLTqX+89y91DkIHYIcSWtwQr4=
+github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0168/go.mod h1:dEGbXMMio2JKVAaQg1X6pnsVaKmZLshmzwGyQK6YI6E=
 github.com/oklog/run v1.2.0 h1:O8x3yXwah4A73hJdlrwo/2X6J62gE5qTMusH0dvz60E=
 github.com/oklog/run v1.2.0/go.mod h1:mgDbKRSwPhJfesJ4PntqFUbKQRZ50NgmZTSPlFA0YFk=
 github.com/pierrec/lz4/v4 v4.1.35 h1:gb6cKNrUwWd1R9W3Vo5o+ahQ61JgPMQmNJQqPkmrW7I=
