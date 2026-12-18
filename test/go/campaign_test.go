@@ -317,31 +317,65 @@ func TestACreateWhoseClientLeftIsNeverAnsweredAsARefusal(t *testing.T) {
 	}
 }
 
-func TestOnlyTheAuthorEditsAChatEntry(t *testing.T) {
+func TestAChatEntryIsEditedAndDeletedByItsAuthorAndNeverByAnotherSeatedPlayer(t *testing.T) {
 	requireStack(t)
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
-	params := map[string]string{"id": campaignID}
-	status, own := call(t, player, http.MethodPost, "/", `{"author_name":"Pip","kind":"message","body":"Hello"}`, params, handler.PostChatEntry)
-	if status != http.StatusCreated {
-		t.Fatalf("PostChatEntry: %d %+v", status, own.Error)
+	entries := []struct {
+		name    string
+		author  uuid.UUID
+		refused bool
+		id      string
+	}{
+		{"Pip's shown entry", player, false, postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"message","body":"Hello"}`)},
+		{"Pip's hidden entry", player, false, postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"message","body":"A whisper","is_hidden":true}`)},
+		{"Testy's shown entry", dungeonMaster, true, postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"message","body":"Welcome"}`)},
+		{"Testy's hidden entry", dungeonMaster, true, postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"message","body":"A secret","is_hidden":true}`)},
 	}
-	entryParams := map[string]string{"id": campaignID, "entry_id": id(t, own)}
-	if status, _ := call(t, dungeonMaster, http.MethodPut, "/", `{"body":"Rewritten"}`, entryParams, handler.PutChatEntry); status != http.StatusForbidden {
-		t.Fatalf("the dungeon master edited a player's entry: %d", status)
+
+	for _, entry := range entries {
+		if !entry.refused {
+			continue
+		}
+		if status := putChatEntry(t, player, campaignID, entry.id, `{"body":"Rewritten"}`); status != http.StatusForbidden {
+			t.Fatalf("a seated player edited %s: %d", entry.name, status)
+		}
+		if status := deleteChatEntry(t, player, campaignID, entry.id); status != http.StatusForbidden {
+			t.Fatalf("a seated player deleted %s: %d", entry.name, status)
+		}
+		if row := getChatEntry(t, entry.author, campaignID, entry.id); row == nil || row["body"] == "Rewritten" {
+			t.Fatalf("%s changed after the refusals: %v", entry.name, row)
+		}
 	}
-	status, edited := call(t, player, http.MethodPut, "/", `{"body":"Hello again"}`, entryParams, handler.PutChatEntry)
-	if status != http.StatusOK {
-		t.Fatalf("the author could not edit their entry: %d %+v", status, edited.Error)
+
+	for _, entry := range entries {
+		status, edited := call(t, entry.author, http.MethodPut, "/", `{"body":"Said again"}`, map[string]string{"id": campaignID, "entry_id": entry.id}, handler.PutChatEntry)
+		if status != http.StatusOK {
+			t.Fatalf("the author could not edit %s: %d %+v", entry.name, status, edited.Error)
+		}
+		var answered struct {
+			Body string `json:"body"`
+		}
+		if err := json.Unmarshal(edited.Data, &answered); err != nil || answered.Body != "Said again" {
+			t.Fatalf("the edit of %s did not land: %s", entry.name, string(edited.Data))
+		}
+		if row := getChatEntry(t, entry.author, campaignID, entry.id); row == nil || row["body"] != "Said again" {
+			t.Fatalf("the next read of %s does not answer the edit: %v", entry.name, row)
+		}
+		if status := deleteChatEntry(t, entry.author, campaignID, entry.id); status != http.StatusOK {
+			t.Fatalf("the author could not delete %s: %d", entry.name, status)
+		}
+		if row := getChatEntry(t, entry.author, campaignID, entry.id); row != nil {
+			t.Fatalf("%s is still listed after its author deleted it: %v", entry.name, row)
+		}
 	}
-	var entry struct {
-		Body string `json:"body"`
-	}
-	if err := json.Unmarshal(edited.Data, &entry); err != nil || entry.Body != "Hello again" {
-		t.Fatalf("the edit did not land: %s", string(edited.Data))
-	}
-	if status, _ := call(t, player, http.MethodPut, "/", `{"body":"Gone"}`, map[string]string{"id": campaignID, "entry_id": uuid.NewString()}, handler.PutChatEntry); status != http.StatusNotFound {
+
+	unknown := uuid.NewString()
+	if status := putChatEntry(t, player, campaignID, unknown, `{"body":"Gone"}`); status != http.StatusNotFound {
 		t.Fatalf("an unknown entry was edited: %d", status)
+	}
+	if status := deleteChatEntry(t, player, campaignID, unknown); status != http.StatusNotFound {
+		t.Fatalf("an unknown entry was deleted: %d", status)
 	}
 }
 
@@ -360,13 +394,19 @@ func putChatEntry(t testing.TB, actor uuid.UUID, campaignID, entryID, body strin
 	return status
 }
 
+func deleteChatEntry(t testing.TB, actor uuid.UUID, campaignID, entryID string) int {
+	t.Helper()
+	status, _ := call(t, actor, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "entry_id": entryID}, handler.DeleteChatEntry)
+	return status
+}
+
 func getChatEntry(t *testing.T, actor uuid.UUID, campaignID, entryID string) map[string]any {
 	t.Helper()
 	_, chat := call(t, actor, http.MethodGet, "/", "", map[string]string{"id": campaignID}, handler.GetChatEntries)
 	return found(t, chat, entryID)
 }
 
-func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorShowsOrHidesIt(t *testing.T) {
+func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndNeverShownByAnotherSeatedPlayer(t *testing.T) {
 	requireStack(t)
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
@@ -394,11 +434,7 @@ func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorSho
 	if status := putChatEntry(t, player, campaignID, testysID, `{"is_hidden":false}`); status != http.StatusForbidden {
 		t.Fatalf("a seated player showed the dungeon master's hidden entry: %d", status)
 	}
-	if status := putChatEntry(t, dungeonMaster, campaignID, pipsID, `{"is_hidden":false}`); status != http.StatusForbidden {
-		t.Fatalf("the dungeon master showed a player's hidden entry: %d", status)
-	}
-	lists("after the refused reveals", "a seated player", player, testysID, nil)
-	lists("after the refused reveals", "the dungeon master", dungeonMaster, pipsID, true)
+	lists("after the refused reveal", "a seated player", player, testysID, nil)
 
 	for _, step := range []struct {
 		when, body string
@@ -418,6 +454,56 @@ func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorSho
 		t.Fatalf("a player could not show their own hidden entry: %d", status)
 	}
 	lists("shown by its author", "the dungeon master", dungeonMaster, pipsID, false)
+}
+
+func TestTheDungeonMasterOwnsEveryRollAndRevealsHidesEditsAndDeletesIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	lists := func(when string, actor uuid.UUID, entryID string, field string, want any) {
+		t.Helper()
+		row := getChatEntry(t, actor, campaignID, entryID)
+		if row == nil || row[field] != want {
+			t.Fatalf("%s: the entry is not listed with %s %v: %v", when, field, want, row)
+		}
+	}
+
+	rollID := postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"roll","is_hidden":true,"formula":"1d20","dice":[3],"roll":3,"total":3}`)
+	lists("posted hidden", player, rollID, "is_hidden", true)
+	for _, step := range []struct {
+		when, body string
+		hidden     bool
+	}{
+		{"revealed by the dungeon master", `{"is_hidden":false}`, false},
+		{"hidden again by the dungeon master", `{"is_hidden":true}`, true},
+	} {
+		if status := putChatEntry(t, dungeonMaster, campaignID, rollID, step.body); status != http.StatusOK {
+			t.Fatalf("%s: PutChatEntry %s: %d", step.when, step.body, status)
+		}
+		lists(step.when, dungeonMaster, rollID, "is_hidden", step.hidden)
+		lists(step.when, player, rollID, "is_hidden", step.hidden)
+	}
+
+	messageID := postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"message","body":"Hello"}`)
+	if status := putChatEntry(t, dungeonMaster, campaignID, messageID, `{"body":"Said by the table"}`); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not edit a player's entry: %d", status)
+	}
+	lists("edited by the dungeon master", player, messageID, "body", "Said by the table")
+	if status := deleteChatEntry(t, dungeonMaster, campaignID, messageID); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not delete a player's entry: %d", status)
+	}
+	if row := getChatEntry(t, player, campaignID, messageID); row != nil {
+		t.Fatalf("a player's entry is still listed after the dungeon master deleted it: %v", row)
+	}
+
+	testysID := postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"message","body":"Welcome"}`)
+	if status := putChatEntry(t, player, campaignID, testysID, `{"body":"Rewritten"}`); status != http.StatusForbidden {
+		t.Fatalf("a seated player edited the dungeon master's entry: %d", status)
+	}
+	if status := deleteChatEntry(t, player, campaignID, testysID); status != http.StatusForbidden {
+		t.Fatalf("a seated player deleted the dungeon master's entry: %d", status)
+	}
+	lists("after the refusals", player, testysID, "body", "Welcome")
 }
 
 func TestACampaignIsAnOrganizationThatOwnsItsRows(t *testing.T) {

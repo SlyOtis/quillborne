@@ -1732,7 +1732,7 @@ func PostChatEntry(ctx *echo.Context) error {
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
 		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
-			want[*ownerClaim] = sdb.ACCESS_READ
+			want[*ownerClaim] = sdb.ACCESS_ALL
 		}
 		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil && !entry.IsHidden {
 			want[*memberClaim] = sdb.ACCESS_READ
@@ -1790,7 +1790,7 @@ func PutChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
@@ -1905,7 +1905,7 @@ func DeleteChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
