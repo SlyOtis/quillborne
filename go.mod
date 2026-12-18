@@ -8,7 +8,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/labstack/echo/v5 v5.5.0
-	github.com/nimling/nimbody/v2 v2.3.0
+	github.com/nimling/nimbody/v2 v2.4.0
 	github.com/nimling/nimtel v1.0.2
 	github.com/nimling/samna-auth-middleware/v2 v2.0.0-alpha0162
 	github.com/spf13/cobra v1.10.2
