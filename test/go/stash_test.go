@@ -70,19 +70,29 @@ func TestTheDungeonMasterDropsLootAndCoinInTheStashAndTheTableReadsIt(t *testing
 	}
 }
 
-func TestASeatedPlayerOpensTheStashTheDungeonMasterNeverOpened(t *testing.T) {
+func TestOnlyTheDungeonMasterOpensTheStashASeatedPlayerCannot(t *testing.T) {
 	requireStack(t)
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
-	status, made := putStash(t, player, campaignID, stashLoot)
+	if status, _ := putStash(t, player, campaignID, stashLoot); status != http.StatusForbidden {
+		t.Fatalf("a seated player opened the stash with PUT stash: %d", status)
+	}
+	params := map[string]string{"id": campaignID}
+	if status, _ := call(t, player, http.MethodPost, "/", `{"revision":0,"item":{"id":"rope-1","title":"Hempen Rope","quantity":1}}`, params, handler.PostStashItem); status != http.StatusForbidden {
+		t.Fatalf("a seated player opened the stash with stash/items: %d", status)
+	}
+	if status, _ := call(t, player, http.MethodPut, "/", `{"revision":0,"coin":{"gp":5}}`, params, handler.PutStashCoin); status != http.StatusForbidden {
+		t.Fatalf("a seated player opened the stash with stash/coin: %d", status)
+	}
+	if status, empty := getStash(t, player, campaignID); status != http.StatusOK || empty.Revision != 0 {
+		t.Fatalf("a refused open left a stash behind: %d %+v", status, empty)
+	}
+	status, made := putStash(t, dungeonMaster, campaignID, stashLoot)
 	if status != http.StatusCreated || made.Revision != 1 || len(made.Items) != 2 {
-		t.Fatalf("a seated player could not open the stash: %d %+v", status, made)
+		t.Fatalf("the dungeon master could not open the stash: %d %+v", status, made)
 	}
-	if status, read := getStash(t, dungeonMaster, campaignID); status != http.StatusOK || read.ID != made.ID || read.Coin["gp"] != 120 {
-		t.Fatalf("the dungeon master does not read the stash a player opened: %d %+v", status, read)
-	}
-	if status, put := putStash(t, dungeonMaster, campaignID, `{"revision":1,"coin":{"gp":100}}`); status != http.StatusOK || put.Coin["gp"] != 100 {
-		t.Fatalf("the dungeon master could not write the stash a player opened: %d %+v", status, put)
+	if status, put := putStash(t, player, campaignID, `{"revision":1,"coin":{"gp":100}}`); status != http.StatusOK || put.Coin["gp"] != 100 {
+		t.Fatalf("a seated player could not write the stash the dungeon master opened: %d %+v", status, put)
 	}
 }
 
@@ -240,11 +250,11 @@ func TestASeatedPlayerAddsAndRemovesOneStashItemAndOnlyTheTableReachesIt(t *test
 	remove := func(actor uuid.UUID, revision int, itemID string) (int, envelope) {
 		return call(t, actor, http.MethodDelete, "/", `{"revision":`+strconv.Itoa(revision)+`}`, map[string]string{"id": campaignID, "item_id": itemID}, handler.DeleteStashItem)
 	}
-	if status, answer := add(player, 0, `{"id":"rope","title":"Hempen Rope","quantity":1}`); status != http.StatusCreated {
-		t.Fatalf("a seated player's first add did not open the stash: %d %+v", status, answer.Error)
+	if status, answer := add(dungeonMaster, 0, `{"id":"torch","title":"Torch","quantity":10}`); status != http.StatusCreated {
+		t.Fatalf("the dungeon master's first add did not open the stash: %d %+v", status, answer.Error)
 	}
-	if status, answer := add(dungeonMaster, 1, `{"id":"torch","title":"Torch","quantity":10}`); status != http.StatusOK {
-		t.Fatalf("PostStashItem: %d %+v", status, answer.Error)
+	if status, answer := add(player, 1, `{"id":"rope","title":"Hempen Rope","quantity":1}`); status != http.StatusOK {
+		t.Fatalf("a seated player could not add to the stash the dungeon master opened: %d %+v", status, answer.Error)
 	}
 	for _, item := range []string{`{"id":"rope","quantity":1}`, `{"id":"lamp","quantity":0}`, `{"id":"lamp","quantity":1.5}`, `{"title":"No id"}`} {
 		if status, _ := add(player, 2, item); status != http.StatusBadRequest {
@@ -290,8 +300,8 @@ func TestASeatedPlayerSetsTheStashCoinAndOnlyTheCoinNamedChanges(t *testing.T) {
 	set := func(revision int, coin string) (int, envelope) {
 		return call(t, player, http.MethodPut, "/", `{"revision":`+strconv.Itoa(revision)+`,"coin":`+coin+`}`, params, handler.PutStashCoin)
 	}
-	if status, answer := set(0, `{"gp":30}`); status != http.StatusCreated {
-		t.Fatalf("a seated player's first coin set did not open the stash: %d %+v", status, answer.Error)
+	if status, answer := call(t, dungeonMaster, http.MethodPut, "/", `{"revision":0,"coin":{"gp":30}}`, params, handler.PutStashCoin); status != http.StatusCreated {
+		t.Fatalf("the dungeon master's first coin set did not open the stash: %d %+v", status, answer.Error)
 	}
 	if status, answer := call(t, dungeonMaster, http.MethodPost, "/", `{"revision":1,"item":{"id":"rope"}}`, params, handler.PostStashItem); status != http.StatusOK {
 		t.Fatalf("PostStashItem: %d %+v", status, answer.Error)

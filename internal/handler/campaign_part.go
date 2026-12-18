@@ -1568,11 +1568,11 @@ func PutStash(ctx *echo.Context) error {
 
 func postStash(ctx *echo.Context, name string, actorID, campaignID uuid.UUID, revision int, items []map[string]any, coin map[string]int) error {
 	rctx := ctx.Request().Context()
-	if _, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_READ); err != nil {
+	if ac, err := sdb.Instance().MutationAccess(rctx, actorID, campaignID, db.OBJECT_TYPE_CAMPAIGN, sdb.ACCESS_WRITE); err != nil || ac == nil {
 		if errors.Is(err, sdb.ErrNotFound) {
 			return respond.Error(ctx, http.StatusNotFound, "Not found")
 		}
-		if errors.Is(err, sdb.ErrNoAccess) {
+		if err == nil || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
 		ctx.Logger().Error(fmt.Sprintf("%s: %v", name, err))
