@@ -459,6 +459,85 @@ func TestTheStashImportUpsertsByKeyAndAPlayerAwayFromTheTableExportsNone(t *test
 	}
 }
 
+func TestAnImportSessionAnswersOnlyThePlayerWhoOpenedIt(t *testing.T) {
+	requireStack(t)
+	e := echo.New()
+	access := func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ctx *echo.Context) error {
+			actor, err := uuid.Parse(ctx.Request().Header.Get("Test-Actor-ID"))
+			if err != nil {
+				return echo.NewHTTPError(http.StatusUnauthorized, "no actor")
+			}
+			ctx.Set("user_id", actor)
+			return next(ctx)
+		}
+	}
+	if err := state.Register(e, access, "test", nil); err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	server := httptest.NewServer(e)
+	t.Cleanup(server.Close)
+	sendAs := func(actor uuid.UUID, method, path, contentType string, body []byte) (int, []byte) {
+		t.Helper()
+		req, err := http.NewRequest(method, server.URL+path, bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("%s %s: %v", method, path, err)
+		}
+		req.Header.Set("Test-Actor-ID", actor.String())
+		req.Header.Set(echo.HeaderContentType, contentType)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("%s %s: %v", method, path, err)
+		}
+		defer res.Body.Close()
+		out, _ := io.ReadAll(res.Body)
+		return res.StatusCode, out
+	}
+
+	status, out := sendAs(dungeonMaster, http.MethodPost, "/api/state/import/session", echo.MIMEApplicationJSON, []byte("{}"))
+	if status != http.StatusCreated {
+		t.Fatalf("opening an import session answered %d: %s", status, out)
+	}
+	var opened struct {
+		Data nstate.Session `json:"data"`
+	}
+	if err := json.Unmarshal(out, &opened); err != nil || opened.Data.ID == "" {
+		t.Fatalf("the import session answered no id: %s", out)
+	}
+	path := "/api/state/import/session/" + opened.Data.ID
+	key := "state-opener-" + uuid.NewString()[:8]
+	header := `{"format": "2", "service": "quillborne"}`
+	campaign := `{"group":"campaign","key":"` + key + `","data":{"dm_id":"` + dungeonMaster.String() + `","name":"Opened","description":"","is_active":true,"player_ids":[]}}`
+	if status, out := sendAs(dungeonMaster, http.MethodPut, path+"/part/1", nstate.MIMENDJSON, []byte(header+"\n"+campaign)); status != http.StatusOK {
+		t.Fatalf("the opener's part answered %d: %s", status, out)
+	}
+
+	stranger := `{"group":"campaign","key":"` + key + `-pip","data":{"dm_id":"` + player.String() + `","name":"Slipped in","description":"","is_active":true,"player_ids":[]}}`
+	if status, out := sendAs(player, http.MethodPut, path+"/part/2", nstate.MIMENDJSON, []byte(stranger)); status != http.StatusNotFound {
+		t.Fatalf("another player's part answered %d: %s", status, out)
+	}
+	if status, out := sendAs(player, http.MethodPost, path+"/commit", echo.MIMEApplicationJSON, []byte("{}")); status != http.StatusNotFound {
+		t.Fatalf("another player's commit answered %d: %s", status, out)
+	}
+	if status, out := sendAs(player, http.MethodDelete, path, echo.MIMEApplicationJSON, nil); status != http.StatusNotFound {
+		t.Fatalf("another player's drop answered %d: %s", status, out)
+	}
+
+	status, out = sendAs(dungeonMaster, http.MethodPost, path+"/commit", echo.MIMEApplicationJSON, []byte("{}"))
+	if status != http.StatusOK {
+		t.Fatalf("the opener's commit answered %d: %s", status, out)
+	}
+	var committed struct {
+		Data nstate.ImportResponse `json:"data"`
+	}
+	if err := json.Unmarshal(out, &committed); err != nil {
+		t.Fatalf("commit: %v: %s", err, out)
+	}
+	if len(committed.Data.Results) != 1 || committed.Data.Results[0].Key != key || committed.Data.Results[0].Outcome != nstate.OutcomeCreated {
+		t.Fatalf("the opener's commit did not import its own part alone: %+v", committed.Data)
+	}
+}
+
 func TestTheInventoryCurrencyAndStashVerbsReachTheirRoutesAsTools(t *testing.T) {
 	want := map[string]struct {
 		method string
