@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, redirectToLogin, type ServiceFailure } from '$lib/api'
+  import { getCampaign, getCharacter, getMonster, getProfile, getResource, getSpell, getVehicle, isCampaignPage, redirectToLogin, type ServiceFailure } from '$lib/api'
   import { getGuard, getRouteSteps, routeError, type GuardedRow } from '$lib/guard'
   import type { AccessClaim } from '$lib/api/generated_auth'
   import {erroneousRoute, resolvedRoute, Router, type RouteComponent, type RouteGuard, type Routes} from "sly-svelte-location-router";
@@ -36,9 +36,25 @@
   }
 
   const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
+
+  type CampaignPageRow = { id: string; owner_id?: string; share_campaigns?: string[]; access?: AccessClaim };
+
+  /** A page under a campaign: the reader needs read on the campaign and on the page, each as the api answers it, and the campaign in the path owns the page or has it shared into it, else the page is not found there. */
+  const guardCampaignPage: RouteGuard = async () => {
+    const campaignAnswer = await guardCampaign();
+    if (campaignAnswer || get(erroneousRoute)) return campaignAnswer;
+    const [, , campaignId, , id] = getRouteSteps();
+    if (!id || id === 'create') return null;
+    const read = getResource<CampaignPageRow>(id, true);
+    const answer = await getGuard(`resource/${id}`, () => read, 'read');
+    const row = answer || get(erroneousRoute) ? null : await read;
+    if (!row || isCampaignPage(row, campaignId)) return answer;
+    erroneousRoute.set({ error: 'Not found', path: get(resolvedRoute).path });
+    return null;
+  };
   const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id));
   const guardVehicleDesign = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id, true), 'write', (id) => `/main/vehicles/${id}`);
-  const guardCharacter = guardRow(2, (id) => `character/${id}`, getCharacter);
+  const guardCharacter = guardRow(2, (id) => `character/${id}`, (id) => getCharacter(id, true));
 
   /** A vessel docked on a sheet: the sheet is read as every dock route reads it, and the design stop needs write on the vessel, else the reader goes to its deck. */
   const guardDock: RouteGuard = async () => {
@@ -264,7 +280,7 @@
       routes[`${under}/:resourceId`] = {
         name: `${kind}-view`,
         component: page(`${held.name}Page`, held.one),
-        guard: guardRow(under.split('/').length - 1, (id) => `resource/${id}`, (id) => getResource<{ id: string; access?: AccessClaim }>(id, true))
+        guard: under.startsWith('/main/campaign/') ? guardCampaignPage : guardRow(2, (id) => `resource/${id}`, (id) => getResource<CampaignPageRow>(id, true))
       };
     }
   }

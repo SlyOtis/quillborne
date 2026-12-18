@@ -12,12 +12,12 @@
   import SearchInput from '$components/ui/SearchInput.svelte'
   import { navigate, resolvedRoute } from 'sly-svelte-location-router'
   import { putQuery, query } from '$lib/navigation'
-  import { getCampaignCharacters, getCampaignId, isNpc, getCampaignsQuery } from '$lib/api'
+  import { getCampaignCharacters, getReachedCampaignId, isCampaignPage, isNpc, getCampaignsQuery } from '$lib/api'
   import type { Character } from '$lib/api/types'
   import type { CharacterCurrency } from '$lib/character.types'
   import { postCoinShares, postGift } from '$lib/engine'
   import type { RuleSystem } from '$lib/rules/spec.types'
-  import { user, userProfile } from '$lib/stores/auth.store'
+  import { holds } from '$lib/access'
   import { getEmptyItemFilter, getGivenItem, getItemLine, getItemRoom, getItemSystem, isItemShown, type Item, type ItemFilter, type Rarity, type Resource } from '$lib/resources'
 
   const campaignList = getCampaignsQuery()
@@ -25,7 +25,7 @@
   const steps = $derived($resolvedRoute.path.split('/').filter(Boolean).slice(1))
   const room = $derived(steps[0] !== 'campaign')
   const campaignId = $derived(room ? '' : (steps[1] ?? ''))
-  const isDm = $derived(Boolean(campaignId && $user && campaignList.data.value.find((one) => one.id === campaignId)?.dm_id === $user.user_id))
+  const isDm = $derived(Boolean(campaignId && holds(campaignList.data.value.find((one) => one.id === campaignId)?.access, 'write')))
   const listed = $derived($query.get('layout') === 'list')
 
   const filter = $derived<ItemFilter>({
@@ -111,8 +111,8 @@
   function address(one: Resource): string | null {
     const it = one as Item
     if (it.locked) return null
-    const campaignId = getCampaignId(it, $userProfile)
-    return campaignId ? `/main/campaign/${campaignId}/items/${it.id}` : `/main/items/${it.id}`
+    const reached = campaignId && isCampaignPage(it, campaignId) ? campaignId : getReachedCampaignId(it, campaignList.data.value)
+    return reached ? `/main/campaign/${reached}/items/${it.id}` : `/main/items/${it.id}`
   }
 </script>
 

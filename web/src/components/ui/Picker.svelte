@@ -219,7 +219,7 @@
     border-radius: var(--radius-md);
     background: var(--ground-veil);
     cursor: text;
-    transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+    transition: background-color var(--speed) var(--ease);
   }
 
   .dnd-picker-well:hover {
@@ -227,7 +227,7 @@
   }
 
   .dnd-picker-well:focus-within {
-    box-shadow: var(--focus-ring);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .dnd-picker-tag {
