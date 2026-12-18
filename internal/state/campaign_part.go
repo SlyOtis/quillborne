@@ -207,7 +207,7 @@ func exportCampaignMaps(ctx *nstate.Context, query nstate.Query) ([]nstate.Recor
 	}
 	visible := make(map[uuid.UUID]bool, len(rows))
 	for campaignID, mapIDs := range campaigns {
-		shown, err := handler.GetVisibleMaps(ctx.Request().Context(), campaignID, mapIDs)
+		shown, err := handler.GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CAMPAIGN_MAP, campaignID, mapIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -582,7 +582,7 @@ func getChatEntryGroup() nstate.Group[ChatEntryData] {
 			"kind":        getProperty("string", "message or roll."),
 			"body":        getProperty("string", "The message text."),
 			"query":       getProperty("string", "The question asked of the assistant."),
-			"is_hidden":   getProperty("boolean", "Whether only the dungeon master and the author read the entry."),
+			"is_hidden":   getProperty("boolean", "Whether the table is kept from the entry: the Player claim reads it only while it is false."),
 			"card_kind":   getProperty("string", "The card the entry is drawn as."),
 			"roll_kind":   getProperty("string", "What the roll was for."),
 			"formula":     getProperty("string", "The dice formula rolled."),
@@ -606,6 +606,20 @@ func exportChatEntries(ctx *nstate.Context, query nstate.Query) ([]nstate.Record
 	if err := getRows(ctx, query, db.OBJECT_TYPE_CHAT_ENTRY, "chat_entry", &rows, "chat_entry.sa_created_at ASC, chat_entry.id ASC"); err != nil {
 		return nil, err
 	}
+	campaigns := map[uuid.UUID][]uuid.UUID{}
+	for _, row := range rows {
+		campaigns[row.OwnerID] = append(campaigns[row.OwnerID], row.ID)
+	}
+	visible := make(map[uuid.UUID]bool, len(rows))
+	for campaignID, entryIDs := range campaigns {
+		shown, err := handler.GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CHAT_ENTRY, campaignID, entryIDs)
+		if err != nil {
+			return nil, err
+		}
+		for entryID := range shown {
+			visible[entryID] = true
+		}
+	}
 	return getRecords(ctx, GroupChatEntry, query, rows, func(row db.ChatEntry) uuid.UUID { return row.ID }, func(row db.ChatEntry) ChatEntryData {
 		return ChatEntryData{
 			OwnerID:    row.OwnerID.String(),
@@ -614,7 +628,7 @@ func exportChatEntries(ctx *nstate.Context, query nstate.Query) ([]nstate.Record
 			Kind:       row.Kind,
 			Body:       row.Body,
 			Query:      row.Query,
-			IsHidden:   row.IsHidden,
+			IsHidden:   !visible[row.ID],
 			CardKind:   row.CardKind,
 			RollKind:   row.RollKind,
 			Formula:    row.Formula,

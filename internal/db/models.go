@@ -236,7 +236,7 @@ type ChatEntry struct {
 	Kind       string           `bun:"kind" json:"kind"`
 	Body       string           `bun:"body" json:"body"`
 	Query      string           `bun:"query" json:"query"`
-	IsHidden   bool             `bun:"is_hidden" json:"is_hidden"`
+	IsHidden   bool             `bun:"-" json:"is_hidden"`
 	CardKind   string           `bun:"card_kind" json:"card_kind"`
 	RollKind   string           `bun:"roll_kind" json:"roll_kind"`
 	Formula    string           `bun:"formula" json:"formula"`

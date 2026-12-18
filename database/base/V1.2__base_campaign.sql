@@ -114,7 +114,6 @@ CREATE TABLE IF NOT EXISTS chat_entry (
     kind           TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'roll')),
     body           TEXT NOT NULL DEFAULT '',
     query          TEXT NOT NULL DEFAULT '',
-    is_hidden      BOOLEAN NOT NULL DEFAULT FALSE,
     card_kind      TEXT NOT NULL DEFAULT '',
     roll_kind      TEXT NOT NULL DEFAULT '',
     formula        TEXT NOT NULL DEFAULT '',
@@ -137,7 +136,6 @@ COMMENT ON COLUMN chat_entry.author_name IS 'The name the author posted under';
 COMMENT ON COLUMN chat_entry.kind IS 'message or roll';
 COMMENT ON COLUMN chat_entry.body IS 'The message text';
 COMMENT ON COLUMN chat_entry.query IS 'The question asked of the assistant';
-COMMENT ON COLUMN chat_entry.is_hidden IS 'Whether only the dungeon master and the author read the entry';
 COMMENT ON COLUMN chat_entry.card_kind IS 'The card the entry is drawn as';
 COMMENT ON COLUMN chat_entry.roll_kind IS 'What the roll was for';
 COMMENT ON COLUMN chat_entry.formula IS 'The dice formula rolled';

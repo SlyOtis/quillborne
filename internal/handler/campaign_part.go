@@ -169,7 +169,7 @@ func GetMaps(ctx *echo.Context) error {
 	for _, item := range maps {
 		ids = append(ids, item.ID)
 	}
-	visible, err := GetVisibleMaps(ctx.Request().Context(), campaign.ID, ids)
+	visible, err := GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, ids)
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("GetMaps: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -422,7 +422,7 @@ func PutMap(ctx *echo.Context) error {
 		}
 		held = memberships[campaign.ID]
 	}
-	visible, err := GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID})
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID})
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutMap: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -770,7 +770,7 @@ func PostCampaignMapMark(ctx *echo.Context) error {
 			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
 		}
 	}
-	visible, err := GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID})
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID})
 	if err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PostCampaignMapMark: %v", err))
 		return respond.ErrorInternal(ctx)
@@ -919,7 +919,7 @@ func PutCampaignMapMark(ctx *echo.Context) error {
 		if body.GuardID != nil && getGuard(held.guards, *body.GuardID) == nil {
 			return respond.Error(ctx, http.StatusBadRequest, "guard_id is not a guard of the map's campaign")
 		}
-		if visible, err = GetVisibleMaps(rctx, campaign.ID, []uuid.UUID{item.ID}); err != nil {
+		if visible, err = GetVisible(rctx, db.OBJECT_TYPE_CAMPAIGN_MAP, campaign.ID, []uuid.UUID{item.ID}); err != nil {
 			ctx.Logger().Error(fmt.Sprintf("PutCampaignMapMark: %v", err))
 			return respond.ErrorInternal(ctx)
 		}
@@ -1625,6 +1625,18 @@ func GetChatEntries(ctx *echo.Context) error {
 		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
+	ids := make([]uuid.UUID, 0, len(entries))
+	for _, entry := range entries {
+		ids = append(ids, entry.ID)
+	}
+	visible, err := GetVisible(ctx.Request().Context(), db.OBJECT_TYPE_CHAT_ENTRY, campaign.ID, ids)
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("GetChatEntries: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	for i := range entries {
+		entries[i].IsHidden = !visible[entries[i].ID]
+	}
 	return respond.JSON(ctx, http.StatusOK, entries, len(entries))
 }
 
@@ -1720,7 +1732,7 @@ func PostChatEntry(ctx *echo.Context) error {
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
 		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
-			want[*ownerClaim] = sdb.ACCESS_READ
+			want[*ownerClaim] = sdb.ACCESS_ALL
 		}
 		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil && !entry.IsHidden {
 			want[*memberClaim] = sdb.ACCESS_READ
@@ -1778,7 +1790,7 @@ func PutChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}
@@ -1798,17 +1810,58 @@ func PutChatEntry(ctx *echo.Context) error {
 		entry.CardKind = *body.CardKind
 		columns = append(columns, "card_kind")
 	}
+	var w *Writer
+	var held membership
+	if body.IsHidden != nil {
+		if w, err = postWriter(rctx, actorID, &entry.OwnerID); err != nil {
+			if errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) || errors.Is(err, errNoOwner) {
+				return respond.Error(ctx, http.StatusForbidden, "Forbidden")
+			}
+			ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		memberships, err := getMemberships(rctx, []uuid.UUID{campaign.ID})
+		if err != nil {
+			ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+			return respond.ErrorInternal(ctx)
+		}
+		held = memberships[campaign.ID]
+	}
+	visible, err := GetVisible(rctx, db.OBJECT_TYPE_CHAT_ENTRY, campaign.ID, []uuid.UUID{entry.ID})
+	if err != nil {
+		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
+		return respond.ErrorInternal(ctx)
+	}
+	wasHidden := !visible[entry.ID]
+	entry.IsHidden = wasHidden
+	if w != nil && held.memberClaim != nil {
+		entry.IsHidden = *body.IsHidden
+	}
 	entry.UpdatedAt = time.Now()
 	if err := db.Instance().RunInTx(rctx, nil, func(tctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewUpdate().Model(&entry).Column(columns...).WherePK().Exec(tctx); err != nil {
 			return err
 		}
-		return sdb.Write(tctx, tx, "PutChatEntry", "update", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind)
+		if err := sdb.Write(tctx, tx, "PutChatEntry", "update", db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, entry.OwnerID, ac.UserClaimID, entry.Kind); err != nil {
+			return err
+		}
+		if w == nil || held.memberClaim == nil {
+			return nil
+		}
+		want := map[uuid.UUID]sdb.ClaimAccess{}
+		if !*body.IsHidden {
+			want[*held.memberClaim] = sdb.ACCESS_READ
+		}
+		return putBindings(tctx, tx, w, db.OBJECT_TYPE_CHAT_ENTRY, entry.ID, want, []uuid.UUID{*held.memberClaim})
 	}); err != nil {
 		ctx.Logger().Error(fmt.Sprintf("PutChatEntry: %v", err))
 		return respond.ErrorInternal(ctx)
 	}
-	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, entry.ID.String(), broker.OpUpdate)
+	eventID := entry.ID.String()
+	if !wasHidden && entry.IsHidden {
+		eventID = campaign.ID.String()
+	}
+	broker.Post(ctx.Request().Context(), broker.CampaignTopic(campaign.ID), broker.KindChat, eventID, broker.OpUpdate)
 	return respond.JSON(ctx, http.StatusOK, entry, 1)
 }
 
@@ -1852,7 +1905,7 @@ func DeleteChatEntry(ctx *echo.Context) error {
 		return respond.ErrorInternal(ctx)
 	}
 	ac, err := sdb.Instance().MutationAccess(rctx, actorID, entryID, db.OBJECT_TYPE_CHAT_ENTRY, sdb.ACCESS_WRITE)
-	if err != nil || ac == nil || entry.AuthorID != actorID {
+	if err != nil || ac == nil {
 		if err == nil || errors.Is(err, sdb.ErrNotFound) || errors.Is(err, sdb.ErrNoAccess) {
 			return respond.Error(ctx, http.StatusForbidden, "Forbidden")
 		}

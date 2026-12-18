@@ -934,7 +934,7 @@
             "type": "string"
           },
           "is_hidden": {
-            "description": "Whether only the dungeon master and the author read the entry.",
+            "description": "Whether the table is kept from the entry: the Player claim reads it only while it is false.",
             "type": "boolean"
           },
           "kind": {

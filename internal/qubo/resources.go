@@ -262,8 +262,8 @@ func Resources() []cli.Resource {
 					Short: "The messages and rolls of a campaign's table",
 					Verbs: []cli.Verb{
 						getOp("List the chat of a campaign", "", apiPrefix+"/campaign/{campaign_id}/chat"),
-						createOp("Post a message or a roll, body {kind, body, is_hidden, formula, dice, roll, total}", "", apiPrefix+"/campaign/{campaign_id}/chat"),
-						replaceOp("Edit your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
+						createOp("Post a message or a roll, body {kind, body, is_hidden, formula, dice, roll, total}; is_hidden true keeps it from the table", "", apiPrefix+"/campaign/{campaign_id}/chat"),
+						replaceOp("Edit your entry; is_hidden hides it from the table or shows it", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
 						deleteOp("Delete your entry", "", "", apiPrefix+"/campaign/{campaign_id}/chat/{entry_id}"),
 					},
 				},

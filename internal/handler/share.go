@@ -230,9 +230,9 @@ func getMemberships(ctx context.Context, campaignIDs []uuid.UUID) (map[uuid.UUID
 	return held, nil
 }
 
-func GetVisibleMaps(ctx context.Context, campaignID uuid.UUID, mapIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
-	visible := make(map[uuid.UUID]bool, len(mapIDs))
-	if len(mapIDs) == 0 {
+func GetVisible(ctx context.Context, objectType string, campaignID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
+	visible := make(map[uuid.UUID]bool, len(ids))
+	if len(ids) == 0 {
 		return visible, nil
 	}
 	memberships, err := getMemberships(ctx, []uuid.UUID{campaignID})
@@ -244,8 +244,8 @@ func GetVisibleMaps(ctx context.Context, campaignID uuid.UUID, mapIDs []uuid.UUI
 		return visible, nil
 	}
 	bindings, err := sdb.Instance().GetBindings(ctx, sdb.BindingFilters{
-		ObjectType: sdb.ObjectType(db.OBJECT_TYPE_CAMPAIGN_MAP),
-		ObjectIDs:  mapIDs,
+		ObjectType: sdb.ObjectType(objectType),
+		ObjectIDs:  ids,
 		ClaimIDs:   []uuid.UUID{*memberClaim},
 	})
 	if err != nil {
