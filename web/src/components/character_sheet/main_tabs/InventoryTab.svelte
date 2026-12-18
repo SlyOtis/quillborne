@@ -442,13 +442,14 @@
   }
 
   function getPlaces(item: InventoryItem): {value: string, label: string}[] {
-    return [{value: '', label: 'Carried loose'}, ...getContainers($inventory, item).map(one => ({value: one.id, label: `In ${one.title}`})), ...($currentCampaignId ? [{value: PARTY, label: 'Party inventory'}] : [])]
+    return [{value: '', label: 'Carried loose'}, ...getContainers($inventory, item).map(one => ({value: one.id, label: `In ${one.title}`})), ...($currentCampaignId && !partyShut ? [{value: PARTY, label: 'Party inventory'}] : [])]
   }
 
   const PARTY = 'party'
   let side = $derived($currentCampaignId && $query.get('inventory') === PARTY ? PARTY : 'mine')
   let party = $state<Party | null>(null)
   let stash = $derived(party?.stash ?? null)
+  let partyShut = $derived(stash?.revision === 0 && ((campaignList.data.value.find(one => one.id === $currentCampaignId)?.access.access ?? 0) & ACCESS_WRITE) === 0)
   let told = $derived(party?.told ?? '')
   let moving = $derived(party?.moving ?? false)
   let partyName = $derived(campaignList.data.value.find(one => one.id === $currentCampaignId)?.name ?? '')
@@ -467,7 +468,7 @@
   let addPlaces = $derived([
     {value: '', label: 'Carried loose'},
     ...$inventory.filter(one => (one.properties?.capacity ?? 0) > 0).map(one => ({value: one.id, label: `In ${one.title}`})),
-    ...($currentCampaignId && party ? [{value: PARTY, label: 'Party inventory'}] : [])
+    ...($currentCampaignId && party && !partyShut ? [{value: PARTY, label: 'Party inventory'}] : [])
   ])
 
   function pick(one: Item) {
@@ -664,9 +665,11 @@
     {#if side === PARTY}
         <Section title="Party inventory" name={whose}>
             {#snippet actions()}
-                <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
+                {#if !partyShut}
+                    <IconBtn title="Add item" onclick={() => openRoom()}><Glyph name="add" /></IconBtn>
+                {/if}
             {/snippet}
-            {#if $rules.system && stash}
+            {#if $rules.system && stash && !partyShut}
                 <Purse bind:change={partyAdjust} title="The party's coin" id="party-coin" coins={coins} held={stash.coin} worth={[{label: 'Coin held', value: `${getCoinValue(stash.coin, $rules.system)} ${priced}`}]} onsubmit={() => moveCoin(true)} onstep={stepPartyCoin}>
                 {#snippet acts()}
                     <Button variant="secondary" size="sm" disabled={!partyAdjusting || moving} title="Move this coin from your purse to the party" onclick={() => moveCoin(false)}>Give</Button>
@@ -686,7 +689,7 @@
                     {#each partyItems as item (item.id)}
                         {@render card(item, true, false)}
                     {:else}
-                        <li class="cards-empty">{asked ? 'Nothing in the party inventory answers to that.' : 'The party inventory is empty. Add an item, or move one here from your own under Stored in.'}</li>
+                        <li class="cards-empty">{asked ? 'Nothing in the party inventory answers to that.' : partyShut ? 'The dungeon master opens the party inventory.' : 'The party inventory is empty. Add an item, or move one here from your own under Stored in.'}</li>
                     {/each}
                 </ul>
             {/if}
@@ -1013,7 +1016,7 @@
 {/snippet}
 
 {#snippet table(items: InventoryItem[], shared: boolean)}
-    <Table columns={COLUMNS} rows={getRows(items)} emptyMessage={shared ? 'The party inventory is empty.' : 'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
+    <Table columns={COLUMNS} rows={getRows(items)} emptyMessage={shared ? (partyShut ? 'The dungeon master opens the party inventory.' : 'The party inventory is empty.') :'Nothing in the inventory answers to that.'} onrow={row => { const item = items.find(one => one.id === row.id); if (item) (shared ? openParty(item) : openDrawer(item)) }}>
         {#snippet cell(key, row)}
             {@const item = items.find(one => one.id === row.id)}
             {#if key === 'name' && item}
