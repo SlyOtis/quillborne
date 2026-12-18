@@ -1732,7 +1732,7 @@ func PostChatEntry(ctx *echo.Context) error {
 		}
 		want := map[uuid.UUID]sdb.ClaimAccess{}
 		if ownerClaim := memberships[campaign.ID].ownerClaim; ownerClaim != nil {
-			want[*ownerClaim] = sdb.ACCESS_READ
+			want[*ownerClaim] = sdb.ACCESS_ALL
 		}
 		if memberClaim := memberships[campaign.ID].memberClaim; memberClaim != nil && !entry.IsHidden {
 			want[*memberClaim] = sdb.ACCESS_READ

@@ -406,7 +406,7 @@ func getChatEntry(t *testing.T, actor uuid.UUID, campaignID, entryID string) map
 	return found(t, chat, entryID)
 }
 
-func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorShowsOrHidesIt(t *testing.T) {
+func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndNeverShownByAnotherSeatedPlayer(t *testing.T) {
 	requireStack(t)
 	campaignID := postCampaign(t)
 	seatPlayer(t, campaignID)
@@ -434,11 +434,7 @@ func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorSho
 	if status := putChatEntry(t, player, campaignID, testysID, `{"is_hidden":false}`); status != http.StatusForbidden {
 		t.Fatalf("a seated player showed the dungeon master's hidden entry: %d", status)
 	}
-	if status := putChatEntry(t, dungeonMaster, campaignID, pipsID, `{"is_hidden":false}`); status != http.StatusForbidden {
-		t.Fatalf("the dungeon master showed a player's hidden entry: %d", status)
-	}
-	lists("after the refused reveals", "a seated player", player, testysID, nil)
-	lists("after the refused reveals", "the dungeon master", dungeonMaster, pipsID, true)
+	lists("after the refused reveal", "a seated player", player, testysID, nil)
 
 	for _, step := range []struct {
 		when, body string
@@ -458,6 +454,56 @@ func TestAHiddenChatEntryIsReadByItsAuthorAndTheDungeonMasterAndOnlyItsAuthorSho
 		t.Fatalf("a player could not show their own hidden entry: %d", status)
 	}
 	lists("shown by its author", "the dungeon master", dungeonMaster, pipsID, false)
+}
+
+func TestTheDungeonMasterOwnsEveryRollAndRevealsHidesEditsAndDeletesIt(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	lists := func(when string, actor uuid.UUID, entryID string, field string, want any) {
+		t.Helper()
+		row := getChatEntry(t, actor, campaignID, entryID)
+		if row == nil || row[field] != want {
+			t.Fatalf("%s: the entry is not listed with %s %v: %v", when, field, want, row)
+		}
+	}
+
+	rollID := postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"roll","is_hidden":true,"formula":"1d20","dice":[3],"roll":3,"total":3}`)
+	lists("posted hidden", player, rollID, "is_hidden", true)
+	for _, step := range []struct {
+		when, body string
+		hidden     bool
+	}{
+		{"revealed by the dungeon master", `{"is_hidden":false}`, false},
+		{"hidden again by the dungeon master", `{"is_hidden":true}`, true},
+	} {
+		if status := putChatEntry(t, dungeonMaster, campaignID, rollID, step.body); status != http.StatusOK {
+			t.Fatalf("%s: PutChatEntry %s: %d", step.when, step.body, status)
+		}
+		lists(step.when, dungeonMaster, rollID, "is_hidden", step.hidden)
+		lists(step.when, player, rollID, "is_hidden", step.hidden)
+	}
+
+	messageID := postChatEntry(t, player, campaignID, `{"author_name":"Pip","kind":"message","body":"Hello"}`)
+	if status := putChatEntry(t, dungeonMaster, campaignID, messageID, `{"body":"Said by the table"}`); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not edit a player's entry: %d", status)
+	}
+	lists("edited by the dungeon master", player, messageID, "body", "Said by the table")
+	if status := deleteChatEntry(t, dungeonMaster, campaignID, messageID); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not delete a player's entry: %d", status)
+	}
+	if row := getChatEntry(t, player, campaignID, messageID); row != nil {
+		t.Fatalf("a player's entry is still listed after the dungeon master deleted it: %v", row)
+	}
+
+	testysID := postChatEntry(t, dungeonMaster, campaignID, `{"author_name":"DM","kind":"message","body":"Welcome"}`)
+	if status := putChatEntry(t, player, campaignID, testysID, `{"body":"Rewritten"}`); status != http.StatusForbidden {
+		t.Fatalf("a seated player edited the dungeon master's entry: %d", status)
+	}
+	if status := deleteChatEntry(t, player, campaignID, testysID); status != http.StatusForbidden {
+		t.Fatalf("a seated player deleted the dungeon master's entry: %d", status)
+	}
+	lists("after the refusals", player, testysID, "body", "Welcome")
 }
 
 func TestACampaignIsAnOrganizationThatOwnsItsRows(t *testing.T) {

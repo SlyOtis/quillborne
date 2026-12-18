@@ -221,8 +221,8 @@ func TestAHiddenRollIsReadByTheDungeonMasterAlone(t *testing.T) {
 		t.Fatalf("the dungeon master misses an entry")
 	}
 	ownID := id(t, own)
-	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "entry_id": ownID}, handler.DeleteChatEntry); status != http.StatusForbidden {
-		t.Fatalf("the dungeon master deleted a player's entry: %d", status)
+	if status, _ := call(t, dungeonMaster, http.MethodDelete, "/", "", map[string]string{"id": campaignID, "entry_id": ownID}, handler.DeleteChatEntry); status != http.StatusOK {
+		t.Fatalf("the dungeon master could not delete a player's entry: %d", status)
 	}
 }
 
