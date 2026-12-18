@@ -10,7 +10,7 @@ import { getAttributeId, getAttunedInventory, getCoinShares, getRecharging, getR
 import { getExpressionValue } from "./rules/expression";
 import { getCarriedItem, getRoomItem } from "./resources";
 import { getSystemStack } from "./rules/system";
-import { getWhenText } from "./dates";
+import { getDateTimeText, getWhenText } from "./dates";
 import type { OmenReading, OmenSpec, RechargeSpec, ResolvedCharacter, Rest, RuleSystem } from "./rules/spec.types";
 import type { ItemSpell } from "./rules/item.types";
 import { user, userProfile } from "./stores/auth.store";
@@ -773,6 +773,13 @@ export function getCountedEntry<T extends Statistics>(entry: T, count: { use?: n
 export function getUseLine(entry: Statistics, now: Date = new Date()): string {
   if (!entry.last_used_at) return 'Not used yet';
   return `Last used ${getWhenText(entry.last_used_at, now)}`;
+}
+
+/** The tooltip of a use line: when it was last used in full, and how many times. */
+export function getUseTitle(entry: Statistics): string {
+  const count = entry.use_count ?? 0;
+  const times = `Used ${count} ${count === 1 ? 'time' : 'times'}`;
+  return entry.last_used_at ? `Last used ${getDateTimeText(entry.last_used_at)}. ${times}.` : `Not used yet. ${times}.`;
 }
 
 /** The statistics of an entry as the lines of its detail, each one it holds; a line that is a moment carries it as `at`. */

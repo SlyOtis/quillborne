@@ -11,7 +11,7 @@
   import type {ItemSpell} from "$lib/rules/item.types";
   import Pool from "$components/ui/Pool.svelte";
   import {getChargesLine, getItemSpellLine} from "$lib/resources";
-  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSlots, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
+  import {counted, deleteSpell, getCastingLines, getFeatLeft, getPreparedCounts, getPreparedLine, getPreparingClass, getSpellCasting, getStatisticLines, getUseLine, getUseTitle, hasPreparedRoom, postCast, postItemCast, postSpell, putCharges, putSlots, putSpell, putSpellcasting, rollAttack, rollDamage} from "$lib/engine";
   import {getCampaigns} from "$lib/api";
   import type {Spell} from "$lib/api/types";
   import {getCarriedSpell, getCastingKind, getReachedSpells, getSpellLevel} from "$lib/resources";
@@ -21,6 +21,7 @@
   import Dropdown from "$components/ui/Dropdown.svelte";
   import Field from "$components/ui/Field.svelte";
   import Glyph, {type GlyphName} from "$components/ui/Glyph.svelte";
+  import Picture from "$components/ui/Picture.svelte";
   import FrameBtn from "$components/ui/FrameBtn.svelte";
   import IconBtn from "$components/ui/IconBtn.svelte";
   import Fold from "$components/ui/Fold.svelte";
@@ -508,7 +509,7 @@
         <span class="spell-quiet">{getQuiet(row.casting_time, row.range_area, row.duration)}</span>
     {/if}
     <span class="spell-foot">
-        <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={spell.last_used_at ? getWhenTitle(spell.last_used_at, $clock) : undefined} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
+        <button type="button" class="spell-stamp dnd-when" aria-expanded={statted[spell.id] === true} title={getUseTitle(spell)} onclick={() => (statted = {...statted, [spell.id]: statted[spell.id] !== true})}>{getUseLine(spell, $clock)}</button>
         <div inert={statted[spell.id] !== true} use:collapse={{ open: statted[spell.id] === true }}>
             <dl class="dnd-facts">{#each getStatisticLines(spell, $clock) as stat (stat.label)}<dt>{stat.label}</dt><dd class="dnd-when" title={getWhenTitle(stat.at ?? '', $clock)}>{stat.value}</dd>{/each}</dl>
         </div>
@@ -575,11 +576,12 @@
     </li>
     {:else}
     <li class="spell" use:counted={{part: 'spells', id: spell.id}}>
-        <span class="spell-school" title={spell.school || 'Spell'}><Glyph name={getSchoolGlyph(spell.school)} /></span>
+        <span class="spell-school"><Picture src={spell.image ?? ''} glyph={getSchoolGlyph(spell.school)} alt={spell.title} onput={(address) => putSpell({...spell, image: address})} /></span>
         <span class="spell-name">
             <b class="spell-label" title={spell.title}>{spell.title}</b>
         </span>
         <span class="spell-acts">
+            <Menu label="More for {spell.title}" glyph="morevert" groups={[{title: spell.title, items: [{value: 'edit', label: 'Edit the spell'}, {value: 'remove', label: 'Remove the spell'}]}]} onpick={actSpell} />
             <IconBtn title="{opened[spell.id] ? 'Hide' : 'Show'} what {spell.title} does" expanded={opened[spell.id] === true} onclick={() => (opened = {...opened, [spell.id]: !opened[spell.id]})}>
                 <Glyph name="info" />
             </IconBtn>
@@ -593,7 +595,20 @@
                     <Glyph name="flame" />
                 </IconBtn>
             {/if}
-            <Menu label="More for {spell.title}" glyph="morevert" groups={[{title: spell.title, items: more.filter(one => one.value !== 'attack' && one.value !== 'damage')}]} onpick={actSpell} />
+            {#if spell.level > 0 && open.length > 1}
+                {#each open.filter(level => level !== getSlot(spell)) as level (level)}
+                    <IconBtn count={level} title="Cast {spell.title} with a level {level} slot" onclick={() => actSpell(`slot:${level}`)}><Glyph name="sparkles" /></IconBtn>
+                {/each}
+            {/if}
+            {#if free}
+                <IconBtn count={free.left} disabled={free.left === 0} title="Cast {spell.title} free from {free.title}, {free.left} left" onclick={() => cast(spell, true)}><Glyph name="star" /></IconBtn>
+            {/if}
+            {#if isRitual(spell) && spell.level > 0}
+                <IconBtn title="Cast {spell.title} as a ritual, no slot spent, ten minutes longer" onclick={() => castRitual(spell)}><Glyph name="scroll" /></IconBtn>
+            {/if}
+            {#if !spell.alwaysPrepared && (spell.prepared || hasRoom(spell))}
+                <IconBtn title={spell.prepared ? `Unprepare ${spell.title}` : `Prepare ${spell.title}`} onclick={() => putPrepared(spell)}><Glyph name={spell.prepared ? 'close' : 'add'} /></IconBtn>
+            {/if}
             <FrameBtn
                 filled
                 title="Cast {spell.title}{spell.level > 0 && open.length ? ` with a level ${getSlot(spell)} slot` : ''}"
