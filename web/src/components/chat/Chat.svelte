@@ -1,14 +1,20 @@
 <script lang="ts">
-  import { getCampaign, getCampaignEncountersQuery, getCampaignEncountersQueryStream, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
-  import type { Encounter, EncounterCombatant, UserPreferences } from '$lib/api/types'
+  import { getAssetTab, getCampaign, getCampaignEncountersQuery, getCampaignEncountersQueryStream, getCampaignMaps, getProfiles, postFile, putCampaignEncounter, putProfilePreferences } from '$lib/api'
+  import type { CampaignMap, Encounter, EncounterCombatant, MapMarker, UserPreferences } from '$lib/api/types'
   import { getCombatantOrder, getRunningEncounter } from "$lib/rules/monster";
   import {onDestroy, getContext} from "svelte";
-  import {type ChatLog, type LogItem, deleteChatLog, detectAction, getChatLog, getRollGroups, getRollMark, getRollStats, isOwnRoll, postChatMessage, postUIAction, rollFormula} from "$lib/chat";
+  import {type ChatLog, type InputEdits, type LogItem, deleteChatLog, detectAction, getChatLog, getInputEdit, getRecallAt, getRollGroups, getRollMark, getRollStats, getSentLines, isOwnRoll, postChatMessage, postUIAction, putInputEdit, putSentLine, rollFormula} from "$lib/chat";
   import ChatItem from "./ChatItem.svelte";
   import { user, userProfile } from "$lib/stores/auth.store";
   import IconBtn from "$components/ui/IconBtn.svelte";
-  import Glyph, { ACTION_GLYPHS } from "$components/ui/Glyph.svelte";
+  import Glyph, { ACTION_GLYPHS, type GlyphName } from "$components/ui/Glyph.svelte";
   import { collapse } from "$lib/collapse";
+  import { getAll, type Resource } from "$lib/resources";
+  import { getMentionLink, getMentionTargets, getShownMaps, type MentionKind } from "$lib/blocks";
+  import { MarBlockReader } from "@nimling/marblocks/svelte";
+  import { navigate } from "sly-svelte-location-router";
+  import Drawer from "$components/ui/Drawer.svelte";
+  import StoredImage from "$components/ui/StoredImage.svelte";
   import Menu from "$components/ui/Menu.svelte";
   import Button from "$components/ui/Button.svelte";
   import Chip from "$components/ui/Chip.svelte";
@@ -123,6 +129,11 @@
       .catch((err: unknown) => (stateError = err instanceof Error ? err.message : String(err)))
   }
 
+  function rollTray(die: number, amount = 1, bonus = 0) {
+    trayOpen = false
+    rollDie(die, amount, bonus)
+  }
+
   let trayOpen = $state(false)
   let ownAmount = $state(1)
   let ownDie = $state(20)
@@ -165,16 +176,39 @@
 
   const asking = $derived(/(^|\s)([@#])([^@#\n]{0,30})$/.exec(chatInput.slice(0, caret)))
 
+  let pages = $state<Resource[]>([])
+  let maps = $state<CampaignMap[]>([])
+
+  $effect(() => {
+    const campaignId = $chatCampaignId
+    pages = []
+    maps = []
+    if (!campaignId) return
+    getAll({ at: 'campaign', id: campaignId }, 'entries').then((found) => {
+      if ($chatCampaignId === campaignId) pages = found
+    }, () => {})
+    getCampaignMaps(campaignId).then((found) => {
+      if ($chatCampaignId === campaignId) maps = found
+    }, () => {})
+  })
+
+  const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
+  const shownMaps = $derived(getShownMaps(maps, isDm))
+  const MENTION_GLYPHS: Record<MentionKind, GlyphName> = { page: 'scroll', map: 'map', pin: 'mappin' }
+
   const offers = $derived.by(() => {
     if (!asking) return []
     const words = asking[3].toLowerCase()
     if (asking[2] === '@') {
-      return members.filter((one) => one.name.toLowerCase().includes(words)).slice(0, 8).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', link: `[@${one.name}](#player:${one.id})` }))
+      return [
+        ...members.filter((one) => one.name.toLowerCase().includes(words)).map((one) => ({ label: one.name, note: one.id === dmOf ? 'Dungeon master' : 'Player', glyph: 'user' as GlyphName, link: getMentionLink({ label: one.name, href: `#player:${one.id}` }) })),
+        ...getMentionTargets(words, pages, shownMaps, ['page', 'pin']).map((one) => ({ label: one.label, note: one.note, glyph: MENTION_GLYPHS[one.kind], link: getMentionLink(one) }))
+      ].slice(0, 10)
     }
     return [...chatLog].reverse().flatMap((item) => (item.type === 'roll' ? [item] : []))
       .filter((item) => item.data.text.toLowerCase().includes(words))
       .slice(0, 8)
-      .map((item) => ({ label: item.data.text, note: `${item.data.author ?? ''} ${item.data.total}`.trim(), link: `[#${item.data.text}](#roll:${item.createdAt.getTime()})` }))
+      .map((item) => ({ label: item.data.text, note: `${item.data.author ?? ''} ${item.data.total}`.trim(), glyph: 'dice' as GlyphName, link: `[#${item.data.text}](#roll:${item.createdAt.getTime()})` }))
   })
 
   function readCaret() {
@@ -185,18 +219,45 @@
   function putOffer(link: string) {
     if (!asking) return
     const start = caret - asking[0].length + asking[1].length
+    edits = putInputEdit(edits, chatInput)
     chatInput = `${chatInput.slice(0, start)}${link} ${chatInput.slice(caret)}`
+    typed = chatInput
     caret = start + link.length + 1
     requestAnimationFrame(() => composer?.setSelectionRange(caret, caret))
   }
 
+  let detail = $state<{ kind: 'page'; page: Resource } | { kind: 'pin'; map: CampaignMap; pin: MapMarker } | null>(null)
+  let detailOpen = $state(false)
+  const detailName = $derived(detail?.kind === 'page' ? detail.page.title || 'Untitled' : detail?.kind === 'pin' ? detail.pin.title : '')
+
+  function openDetail() {
+    if (!detail) return
+    detailOpen = false
+    navigate(detail.kind === 'page' ? `/main/campaign/${$chatCampaignId}/entries/${detail.page.id}` : `/main/campaign/${$chatCampaignId}?tab=maps&map=${detail.map.id}&pin=${detail.pin.id}`)
+  }
+
   function showReference(event: MouseEvent) {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"]')
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#roll:"], a[href^="#player:"], a[href^="#page:"], a[href^="#pin:"]')
     if (!link) return
     event.preventDefault()
-    const at = link.getAttribute('href')?.slice('#roll:'.length)
-    if (!link.getAttribute('href')?.startsWith('#roll:') || !at) return
-    const found = scroller?.querySelector<HTMLElement>(`[data-at="${at}"]`)
+    const [kind, ...ids] = (link.getAttribute('href') ?? '').slice(1).split(':')
+    if (kind === 'page') {
+      const page = pages.find((one) => one.id === ids[0])
+      if (!page) return
+      detail = { kind: 'page', page }
+      detailOpen = true
+      return
+    }
+    if (kind === 'pin') {
+      const map = shownMaps.find((one) => one.id === ids[0])
+      const pin = map?.markers.find((one) => one.id === ids[1])
+      if (!map || !pin) return
+      detail = { kind: 'pin', map, pin }
+      detailOpen = true
+      return
+    }
+    if (kind !== 'roll' || !ids[0]) return
+    const found = scroller?.querySelector<HTMLElement>(`[data-at="${ids[0]}"]`)
     if (!found) return
     found.scrollIntoView({ block: 'center', behavior: 'smooth' })
     found.classList.remove('dnd-flash')
@@ -210,7 +271,6 @@
     return () => held?.removeEventListener('click', showReference)
   })
 
-  const isDm = $derived(Boolean($user?.user_id) && dmOf === $user?.user_id)
   let scroller = $state<HTMLElement | null>(null)
   
 
@@ -250,6 +310,46 @@
 
 
 
+  let sent = $state<string[]>([])
+  let recallAt = $state(0)
+  let draft = ''
+  let edits = $state<InputEdits>({ past: [], future: [] })
+  let typed = ''
+
+  $effect(() => {
+    const lines = getSentLines($user?.user_id ?? '')
+    sent = lines
+    recallAt = lines.length
+  })
+
+  function putTyped() {
+    edits = putInputEdit(edits, typed)
+    typed = chatInput
+  }
+
+  function putInput(text: string, recorded: boolean) {
+    if (recorded) edits = putInputEdit(edits, chatInput)
+    chatInput = text
+    typed = text
+    requestAnimationFrame(() => composer?.setSelectionRange(text.length, text.length))
+  }
+
+  function putRecall(by: -1 | 1): boolean {
+    const next = getRecallAt(sent.length, recallAt, by)
+    if (next === recallAt) return false
+    if (recallAt === sent.length) draft = chatInput
+    recallAt = next
+    putInput(next === sent.length ? draft : sent[next], true)
+    return true
+  }
+
+  function putEdit(back: boolean) {
+    const stepped = getInputEdit(edits, chatInput, back)
+    if (!stepped) return
+    edits = stepped.edits
+    putInput(stepped.text, false)
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (offers.length) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -268,6 +368,22 @@
         return
       }
     }
+    const chord = e.metaKey || e.ctrlKey
+    if (chord && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
+      e.preventDefault()
+      putEdit(e.key === 'z' && !e.shiftKey)
+      return
+    }
+    const start = composer?.selectionStart ?? 0
+    const end = composer?.selectionEnd ?? 0
+    if (e.key === 'ArrowUp' && !chatInput.slice(0, start).includes('\n') && putRecall(-1)) {
+      e.preventDefault()
+      return
+    }
+    if (e.key === 'ArrowDown' && !chatInput.slice(end).includes('\n') && putRecall(1)) {
+      e.preventDefault()
+      return
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       onSend(e)
     }
@@ -281,6 +397,10 @@
       return
     }
 
+    sent = putSentLine($user?.user_id ?? '', chatInput)
+    recallAt = sent.length
+    draft = ''
+    edits = { past: [], future: [] }
     stateError = undefined
     stateThinking = "Thinking about it"
     detectAction(chatInput).then(() => stateThinking = undefined).catch((err: any) => {
@@ -288,6 +408,7 @@
       stateError = err.message || 'An error occurred'
     })
     chatInput = ''
+    typed = ''
   }
 
   let picture = $state<HTMLInputElement>()
@@ -305,6 +426,7 @@
       const asset = await postFile(file, campaignId ? { kind: 'campaignFile', campaignId } : { kind: 'user' })
       postChatMessage('', `![${caption || file.name}](${asset.url})${caption ? `\n\n${caption}` : ''}`)
       chatInput = ''
+      typed = ''
     } catch (err) {
       stateError = err instanceof Error ? err.message : String(err)
     } finally {
@@ -494,7 +616,7 @@
                 {#each groups as group (group.key)}
                     {@const folds = $rollView.grouped && group.items.length > 1}
                     {@const open = !folds || opened.includes(group.key)}
-                    <li class="run" class:run-own={group.author === getAuthor().author_name}>
+                    <li class="run">
                         {#if group.author}
                             <span class="run-author">{group.author}</span>
                         {/if}
@@ -526,13 +648,13 @@
                 <div class="compose-offers" role="listbox" aria-label={asking?.[2] === '@' ? 'Players to mention' : 'Rolls to point at'}>
                     {#each offers as one, at (one.link)}
                         <button type="button" role="option" class="compose-offer" aria-selected={at === picking} onmousedown={(event) => { event.preventDefault(); putOffer(one.link) }}>
-                            <span>{one.label}</span><small>{one.note}</small>
+                            <Glyph name={one.glyph} /><span>{one.label}</span><small>{one.note}</small>
                         </button>
                     {/each}
                 </div>
             {/if}
             <span class="compose-field" data-value={chatInput}>
-                <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={readCaret} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
+                <textarea bind:this={composer} bind:value={chatInput} onkeydown={onKeyDown} oninput={() => { putTyped(); readCaret() }} onclick={readCaret} onkeyup={(event) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) readCaret() }} rows="1" placeholder="Message or /roll 2d6+3" aria-label="Message or command"></textarea>
             </span>
             <IconBtn title="Add an image to the chat, its caption from the message" tone="ink" onclick={() => picture?.click()}>
                 <Glyph name="image" />
@@ -569,7 +691,7 @@
         {/if}
         <div class="tray-dice" role="group" aria-label="Roll a die">
             {#each DICE as die (die)}
-                <Stat value="d{die}" label="" title="Roll a d{die}" onclick={() => rollDie(die)} />
+                <IconBtn title="Roll a d{die}" tone="ink" onclick={() => rollTray(die)}><Glyph name={`d${die}` as GlyphName} /></IconBtn>
             {/each}
         </div>
         <div class="tray-own" role="group" aria-label="Your own dice">
@@ -590,19 +712,48 @@
         </div>
     </div>
     {#snippet actions()}
-        {#if isDm}
-            <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Your rolls are hidden' : 'Your rolls are open'}</Chip>
-        {/if}
-        <ToggleGroup label="Advantage or disadvantage, kept until changed">
-            {#each MODES as mode (mode.id)}
-                <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
-                    <Glyph name={mode.glyph} />
-                </IconBtn>
-            {/each}
-        </ToggleGroup>
-        <Button variant="primary" onclick={() => rollDie(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        <div class="tray-foot">
+            {#if isDm}
+                <Chip on={$rollHidden} glyph={$rollHidden ? 'conceal' : 'reveal'} title={$rollHidden ? 'Your rolls reach only you; press to show them to the table' : 'Your rolls reach the whole table; press to keep them to yourself'} onclick={() => rollHidden.update((hidden) => !hidden)}>{$rollHidden ? 'Hidden' : 'Open'}</Chip>
+            {/if}
+            <ToggleGroup label="Advantage or disadvantage, kept until changed">
+                {#each MODES as mode (mode.id)}
+                    <IconBtn title={mode.title} tone="ink" active={$rollView.mode === mode.id} onclick={() => putRollMode($rollView.mode === mode.id ? 'normal' : mode.id)}>
+                        <Glyph name={mode.glyph} />
+                    </IconBtn>
+                {/each}
+            </ToggleGroup>
+            <Button variant="primary" onclick={() => rollTray(ownDie, Math.min(20, Math.max(1, ownAmount || 1)), ownBonus || 0)}>Roll {ownAmount || 1}d{ownDie}{ownBonus > 0 ? `+${ownBonus}` : ownBonus < 0 ? ownBonus : ''}</Button>
+        </div>
     {/snippet}
 </BaseDialog>
+
+<Drawer bind:open={detailOpen} title={detailName}>
+    {#snippet actions()}
+        {#if detail}
+            <IconBtn title={detail.kind === 'page' ? `Open ${detailName} in Scribe` : `Open ${detail.map.title} on ${detailName}`} tone="ink" onclick={openDetail}>
+                <Glyph name="opennew" />
+            </IconBtn>
+        {/if}
+    {/snippet}
+    {#if detail?.kind === 'page'}
+        <div class="detail">
+            <MarBlockReader value={detail.page.content} readonlyDisplay="block" openAsset={getAssetTab} />
+        </div>
+    {:else if detail?.kind === 'pin'}
+        {@const map = detail.map}
+        {@const pin = detail.pin}
+        <div class="detail">
+            <figure class="detail-map">
+                <StoredImage src={map.image_url} alt={map.title} />
+                <span class="detail-pin" style:left="{pin.x * 100}%" style:top="{pin.y * 100}%" aria-hidden="true"></span>
+            </figure>
+            {#if pin.description}
+                <p class="detail-note">{pin.description}</p>
+            {/if}
+        </div>
+    {/if}
+</Drawer>
 
 <style>
     .root {
@@ -691,9 +842,44 @@
         max-height: 14rem;
         overflow-y: auto;
         padding: var(--space-1);
-        border-radius: var(--radius-md);
-        background: var(--ground-raised);
-        box-shadow: var(--shadow-md);
+        border-radius: var(--radius-sm);
+        background: var(--ground-deep);
+        box-shadow: var(--shadow-float);
+    }
+
+    .detail {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .detail-map {
+        position: relative;
+        margin: 0;
+        overflow: hidden;
+        border-radius: var(--radius-sm);
+    }
+
+    .detail-map :global(img) {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+    }
+
+    .detail-pin {
+        position: absolute;
+        inline-size: 1em;
+        aspect-ratio: 1;
+        border-radius: var(--radius-pill);
+        background: var(--metal);
+        box-shadow: 0 0 0 var(--border-width) var(--ground-raised);
+        translate: -50% -50%;
+    }
+
+    .detail-note {
+        margin: 0;
+        font-family: var(--font-prose);
+        color: var(--ink-dim);
     }
 
     .compose-offer {
@@ -725,9 +911,13 @@
         color: var(--ink-faint);
     }
 
-    .compose-offer[aria-selected='true'],
     .compose-offer:hover {
+        background: var(--ground-veil);
+    }
+
+    .compose-offer[aria-selected='true'] {
         background: var(--metal-wash);
+        color: var(--metal-bright);
     }
 
     .compose-pick {
@@ -991,10 +1181,6 @@
         color: var(--ink);
     }
 
-    .run-own .run-author {
-        color: var(--metal);
-    }
-
     .run-items {
         display: flex;
         flex-direction: column;
@@ -1043,11 +1229,19 @@
         color: var(--state-bad);
     }
 
+    .tray-foot {
+        display: grid;
+        flex: 1 1 100%;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+        gap: var(--space-2);
+    }
+
     .tray-dice {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        justify-items: center;
         gap: var(--space-1);
-        font-size: calc(2.5rem / 5.5);
+        font-size: calc(2.75rem / 1.75);
     }
 
     .tray-own {

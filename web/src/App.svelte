@@ -36,7 +36,24 @@
   }
 
   const guardCampaign = guardRow(2, (id) => `campaign/${id}`, (id) => getCampaign(id, true));
-  const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, getVehicle);
+  const guardVehicle = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id));
+  const guardVehicleDesign = guardRow(2, (id) => `vehicle/${id}`, (id) => getVehicle(id, true), 'write', (id) => `/main/vehicles/${id}`);
+  const guardCharacter = guardRow(2, (id) => `character/${id}`, getCharacter);
+
+  /** A vessel docked on a sheet: the sheet is read as every dock route reads it, and the design stop needs write on the vessel, else the reader goes to its deck. */
+  const guardDock: RouteGuard = async () => {
+    const answer = await guardCharacter();
+    const [, , characterId, , vehicleId, stop] = getRouteSteps();
+    if (answer || get(erroneousRoute) || stop !== 'design') return answer;
+    return getGuard(`vehicle/${vehicleId}`, () => getVehicle(vehicleId, true), 'write', `/main/character/${characterId}/dock/${vehicleId}`);
+  };
+
+  /** The creator opened for a campaign: the campaign is read with access and the reader needs read on it, as the character post into it demands. */
+  const guardCreateCharacter: RouteGuard = async () => {
+    if (!get(isAuthenticated)) return redirectToLogin();
+    const id = new URLSearchParams(get(resolvedRoute).search ?? '').get('campaign');
+    return id ? getGuard(`campaign/${id}`, () => getCampaign(id, true), 'read') : null;
+  };
 
   const guardPlayer: RouteGuard = async () => {
     if (!get(isAuthenticated)) return redirectToLogin();
@@ -79,7 +96,7 @@
     "/main/create/character": {
       name: "character-create",
       component: page("CharacterCreatePage", () => import("./pages/CharacterCreatePage.svelte")),
-      guard: requireSignIn
+      guard: guardCreateCharacter
     },
     "/main/sources/:kind/:id": {
       name: "source-view",
@@ -95,7 +112,7 @@
     "/main/character/:id": {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
+      guard: guardCharacter
     },
     "/main/scribe": {
       name: "scribe",
@@ -197,7 +214,7 @@
     routes[`/main/character/:id/${tail}`] = {
       name: "character-view",
       component: page("CharacterPage", () => import("./pages/CharacterPage.svelte")),
-      guard: guardRow(2, (id) => `character/${id}`, getCharacter)
+      guard: guardDock
     }
   }
 
@@ -205,7 +222,7 @@
     routes[`/main/vehicles/:id/${stop}`] = {
       name: `vehicle-${stop}`,
       component: page("VehiclePage", () => import("./pages/VehiclePage.svelte")),
-      guard: guardVehicle
+      guard: stop === "design" ? guardVehicleDesign : guardVehicle
     }
   }
 
