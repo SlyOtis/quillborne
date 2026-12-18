@@ -690,7 +690,6 @@
       grid-column: 1;
       align-items: baseline;
       padding: 0;
-      font-size: var(--text-sm);
       line-height: 1.5;
     }
 
