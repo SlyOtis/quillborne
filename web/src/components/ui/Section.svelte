@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { getContext, type Snippet } from 'svelte'
   import { collapse } from '$lib/collapse'
   import { getSlug, putHash } from '$lib/navigation'
   import Button from './Button.svelte'
@@ -34,12 +34,13 @@
     children: Snippet
   } = $props()
 
-  const mark = $derived(getSlug(title))
+  const drawn = getContext<boolean>('drawer') === true
+  const mark = $derived(drawn ? undefined : getSlug(title))
   let seen: boolean | null = null
 
   $effect(() => {
     const now = open
-    if (seen === false && now) putHash(mark)
+    if (seen === false && now && mark) putHash(mark)
     seen = now
   })
 
