@@ -1182,3 +1182,46 @@ func TestTheReachedItemsAnswerTheMakerWriteAndAPlayerItIsSharedWithReadAlone(t *
 	}
 	wantAccess(t, "a player it is shared with", getAccess(t, row), false)
 }
+
+func TestAMapPostedWithItsLayersAndPinsAnswersThemOnRead(t *testing.T) {
+	requireStack(t)
+	campaignID := postCampaign(t)
+	seatPlayer(t, campaignID)
+	params := map[string]string{"id": campaignID}
+	pins := `"layers":[{"id":"ground","title":"Ground"}],"markers":[{"id":"camp","title":"Camp","kind":"camp","x":0.5,"y":0.5,"is_visible":true,"min_zoom":1,"max_zoom":8}]`
+	post := func(title string, shown bool) string {
+		t.Helper()
+		body := `{"title":"` + title + `","is_visible":` + fmt.Sprint(shown) + `,` + pins + `}`
+		status, made := call(t, dungeonMaster, http.MethodPost, "/", body, params, handler.PostMap)
+		if status != http.StatusCreated {
+			t.Fatalf("PostMap: %d %+v", status, made.Error)
+		}
+		return id(t, made)
+	}
+	shownID := post("The vale", true)
+	hiddenID := post("The crypt", false)
+
+	for who, actor := range map[string]uuid.UUID{"the dungeon master": dungeonMaster, "a seated player": player} {
+		_, seen := call(t, actor, http.MethodGet, "/", "", params, handler.GetMaps)
+		row := found(t, seen, shownID)
+		if row == nil {
+			t.Fatalf("%s does not list the shown map", who)
+		}
+		layers, _ := row["layers"].([]any)
+		markers, _ := row["markers"].([]any)
+		if len(layers) != 1 || len(markers) != 1 {
+			t.Fatalf("%s reads layers %v and markers %v, not the ones posted", who, row["layers"], row["markers"])
+		}
+		if marker, _ := markers[0].(map[string]any); marker["id"] != "camp" {
+			t.Fatalf("%s reads the marker %v, not camp", who, marker)
+		}
+	}
+	_, seen := call(t, player, http.MethodGet, "/", "", params, handler.GetMaps)
+	if listed(t, seen, hiddenID) {
+		t.Fatalf("a seated player lists a hidden map posted with its markers")
+	}
+	_, all := call(t, dungeonMaster, http.MethodGet, "/", "", params, handler.GetMaps)
+	if !listed(t, all, hiddenID) {
+		t.Fatalf("the dungeon master does not list the hidden map")
+	}
+}
