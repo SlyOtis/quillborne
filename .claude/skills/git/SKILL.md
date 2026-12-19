@@ -39,4 +39,4 @@ Use the current git repository and branch from the working directory for all ope
 
 2. Never use `--no-verify` or `--amend` unless explicitly asked.
 
-3. Everything is the work of the current system git user. Never set an author, never add a trailer or a footer, and never name a tool or a model anywhere. `~/.claude/rules/git.md` carries this and binds whether or not this skill is loaded.
+3. Everything is the work of the current system git user. Never set an author, never add a trailer or a footer, and never name a tool or a model anywhere. `~/.claude/shared/git.md` carries this and binds whether or not this skill is loaded.

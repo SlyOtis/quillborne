@@ -12,9 +12,8 @@ has run this before, every step through 5 is a check that passes.
 
 Never print `.env`, because it holds the seed. Check a key by its name and length only.
 
-Every worktree runs a stack of its own on its own slot, `setup.md` Several checkouts at once; step 2 picks the slot
-when it writes `.env`. Below, `$name` is `$(basename "$PWD")`, the folder the containers and the database image are
-named after.
+Only the main checkout runs a stack, on slot 2, `setup.md` One server; a worktree never starts one. Below, `$name` is
+`$(basename "$PWD")`, the folder the containers and the database image are named after.
 
 The commands are for macOS. On Linux, install with the package manager, and use `sed -i` for `sed -i ''` and
 `xdg-open` for `open`.
@@ -163,7 +162,7 @@ Tell the user:
 
 ## The latest server
 
-The main checkout is the one server on http://localhost:5175, slot 2, and it always runs the newest `main`. After every merge to `main`, and whenever the user asks for the latest, run from any checkout:
+The main checkout is the one server on http://localhost:5175, slot 2, always running, on the local branch `verify/all`: the newest `main` with every finished task branch merged into it (`setup.md` One server). A worktree never runs one. After every merge to `main`, and whenever the user asks for the latest, run from any checkout:
 
 ```sh
 bash .claude/skills/run/scripts/latest.sh

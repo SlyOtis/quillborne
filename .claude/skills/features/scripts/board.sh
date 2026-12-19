@@ -21,6 +21,7 @@ else
     echo "  none"
 fi
 
+git fetch -q origin main 2> /dev/null || true
 echo "trees"
 git worktree list --porcelain | awk '/^worktree /{tree=$2} /^branch /{sub("refs/heads/","",$2); print tree "\t" $2}' | while IFS=$'\t' read -r tree branch; do
     [ "$tree" = "$main" ] && continue
