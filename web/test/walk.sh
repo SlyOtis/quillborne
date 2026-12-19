@@ -234,16 +234,61 @@ else
   wait_for "!document.querySelector('.fray').textContent.includes('Walk Ambush')" "the struck encounter to leave the tracker"
 fi
 
-page="bestiary"
+page="menu"
 if [ -n "$campaign_id" ]; then
+  open_menu() { js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null; }
+  part() { echo "document.querySelector('.dnd-menu section[aria-label=\"$1\"]')"; }
+  fold_named() { echo "[...($(part "$1"))?.querySelectorAll('.dnd-fold') ?? []].find((e) => e.querySelector('.dnd-fold-title')?.textContent.trim() === '$2')"; }
+
+  for stop in "Characters|/main|#characters" "Monsters|/main/monsters|" "Bestiary|/main/bestiary|" "Spells|/main/spells|" "Items|/main/items|" "Vehicles|/main/vehicles|" "Maps|/main/maps|" "Places|/main/places|" "Sessions|/main/sessions|"; do
+    IFS='|' read -r title path hash <<<"$stop"
+    goto "$base/main"
+    open_menu
+    lower="$(tr '[:upper:]' '[:lower:]' <<<"$title")"
+    opener="$(part Content)?.querySelector('[title=\"Open the $lower\"]')"
+    if wait_for "$opener != null" "the list button of $title under Content"; then
+      js "$opener.click() ?? null" >/dev/null
+      wait_for "location.pathname === '$path' && location.hash === '$hash'" "the list $title opens from Content"
+      [ "$title" = Bestiary ] && wait_for "document.querySelector('.dnd-shell-hold .pages, .dnd-shell-hold .dnd-empty') !== null" "the reader's own beasts or the empty bestiary"
+    fi
+  done
+
   goto "$base/main"
-  js "(async () => { const { uiStore } = await import('/src/lib/stores/ui.store.ts'); uiStore.openMenu(); return null })()" >/dev/null
-  mark="[...document.querySelectorAll('.dnd-menu .dnd-fold-head')].find((e) => e.querySelector('.dnd-fold-title')?.textContent.trim() === 'Bestiary')"
-  if wait_for "$mark != null" "the Bestiary entry in the menu, with no character open"; then
-    js "$mark.click() ?? null" >/dev/null
-    wait_for "location.pathname === '/main/bestiary'" "the bestiary's own address"
-    wait_for "document.querySelector('.dnd-shell-hold .pages, .dnd-shell-hold .dnd-empty') !== null" "the reader's own beasts or the empty bestiary"
+  open_menu
+  beasts="$(fold_named Content Monsters)"
+  if wait_for "$beasts != null" "the Monsters fold under Content"; then
+    js "$beasts.querySelector('.dnd-fold-head').click() ?? null" >/dev/null
+    wait_for "$beasts.classList.contains('dnd-fold-open') && $beasts.querySelector('.dnd-loader') === null" "the Monsters fold to open on its tree"
+    wait_for "(new URLSearchParams(location.search).get('folds') ?? '').split(',').includes('monsters')" "the open Monsters fold kept in the address"
+    goto "$(js "location.href")"
+    open_menu
+    wait_for "$beasts?.classList.contains('dnd-fold-open') === true" "an open fold stays open after a reload"
   fi
+
+  goto "$base/main/campaign/$campaign_id"
+  open_menu
+  fleet="$(part 'In play')?.querySelector('[title=\"Open the vehicles\"]')"
+  if wait_for "$fleet != null" "the campaign's Vehicles under In play"; then
+    js "$fleet.click() ?? null" >/dev/null
+    wait_for "location.pathname === '/main/campaign/$campaign_id/vehicles'" "the campaign's vehicles open from In play"
+  fi
+  goto "$base/main/campaign/$campaign_id"
+  open_menu
+  charts="$(part 'In play')?.querySelector('[title=\"Open the maps\"]')"
+  if wait_for "$charts != null" "the campaign's Maps under In play"; then
+    js "$charts.click() ?? null" >/dev/null
+    wait_for "location.pathname === '/main/campaign/$campaign_id' && new URLSearchParams(location.search).get('tab') === 'maps'" "the campaign's maps open from In play"
+  fi
+  wait_for "$(fold_named 'In play' Bestiary) != null" "the campaign's Bestiary under In play"
+
+  goto "$base/main"
+  open_menu
+  news="[...($(part Lore))?.querySelectorAll('.dnd-tree-stem') ?? []].find((e) => e.textContent.trim() === 'What is new')"
+  if wait_for "$news != null" "What is new at the end of Lore"; then
+    js "$news.click() ?? null" >/dev/null
+    wait_for "location.pathname === '/main/changelog'" "the changelog opens from Lore"
+  fi
+
   goto "$base/main"
   js "(async () => { const { deleteCampaign, deleteCharacter } = await import('/src/lib/api/index.ts'); if ('$walk_hero_id') await deleteCharacter('$walk_hero_id'); await deleteCampaign('$campaign_id'); return true })()" >/dev/null
 fi

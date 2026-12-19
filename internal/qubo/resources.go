@@ -191,7 +191,7 @@ func Resources() []cli.Resource {
 			Name:  "song",
 			Short: "The music library: a campaign's songs and each player's own",
 			Verbs: []cli.Verb{
-				getOp("List your own songs, or a campaign's with --query owner_id=...", apiPrefix+"/song"),
+				getOp("List your own songs, or a campaign's with --query owner_id=..., or read one", apiPrefix+"/song", apiPrefix+"/song/{id}"),
 				createOp("Add a song, body {title, address, duration, owner_id, share_users, share_campaigns}", apiPrefix+"/song"),
 				replaceOp("Change a song", "", apiPrefix+"/song/{id}"),
 				deleteOp("Delete a song", "", apiPrefix+"/song/{id}"),
@@ -251,7 +251,7 @@ func Resources() []cli.Resource {
 					Name:  "encounter",
 					Short: "The encounters of a campaign",
 					Verbs: []cli.Verb{
-						getOp("List the encounters of a campaign", "", apiPrefix+"/campaign/{campaign_id}/encounter"),
+						getOp("List the encounters of a campaign, or read one", "", apiPrefix+"/campaign/{campaign_id}/encounter", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),
 						createOp("Set up an encounter, body {title, combatants, round, turn, is_active, share_users, share_campaigns}", "", apiPrefix+"/campaign/{campaign_id}/encounter"),
 						replaceOp("Change an encounter", "", "", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),
 						deleteOp("Delete an encounter", "", "", apiPrefix+"/campaign/{campaign_id}/encounter/{encounter_id}"),
@@ -272,10 +272,10 @@ func Resources() []cli.Resource {
 					Short: "The party stash of a campaign: the loot and coin the table shares",
 					Verbs: []cli.Verb{
 						{Name: verbGet, Short: "Read the stash of a campaign; revision 0 until the dungeon master opens it", Method: http.MethodGet, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash"}, Access: mcp.AccessRead, Example: `qubo campaign stash get <campaign_id>`},
-						{Name: verbReplace, Short: "Set the stash's items and coin, body {revision, items, coin {pp, gp, ep, sp, cp}}; the first write by anyone seated opens it", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash replace <campaign_id> --data '{"revision":1,"coin":{"gp":120}}'`},
+						{Name: verbReplace, Short: "Set the stash's items and coin, body {revision, items, coin {pp, gp, ep, sp, cp}}; the first write by the dungeon master opens it", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash replace <campaign_id> --data '{"revision":1,"coin":{"gp":120}}'`},
 						{Name: verbTake, Short: "Move an item or coin from the stash into a sheet at this table, body {revision, character_id, character_revision, item_id, quantity, coin}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/take"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash take <campaign_id> --data '{"revision":2,"character_id":"<character_id>","character_revision":7,"item_id":"potion-1","quantity":1}'`},
 						{Name: verbGive, Short: "Move an item or coin from a sheet at this table into the stash, body {revision, character_id, character_revision, item_id, quantity, coin}", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/give"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash give <campaign_id> --data '{"revision":3,"character_id":"<character_id>","character_revision":8,"coin":{"gp":10}}'`},
-						{Name: verbAdd, Short: "Put one item in the stash, body {revision, item}; the first write by anyone seated opens it", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/items"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash add <campaign_id> --data '{"revision":2,"item":{"id":"rope-1","title":"Hempen Rope","type":"adventuring gear","quantity":1}}'`},
+						{Name: verbAdd, Short: "Put one item in the stash, body {revision, item}; the first write by the dungeon master opens it", Method: http.MethodPost, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/items"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash add <campaign_id> --data '{"revision":2,"item":{"id":"rope-1","title":"Hempen Rope","type":"adventuring gear","quantity":1}}'`},
 						{Name: verbRemove, Short: "Take one item out of the stash, body {revision}", Method: http.MethodDelete, Paths: []string{"", "", apiPrefix + "/campaign/{campaign_id}/stash/items/{item_id}"}, Body: true, Access: mcp.AccessDestructive, Example: `qubo campaign stash remove <campaign_id> <item_id> --data '{"revision":3}'`},
 					},
 					Children: []cli.Resource{
@@ -283,7 +283,7 @@ func Resources() []cli.Resource {
 							Name:  "coin",
 							Short: "The coin in a campaign's stash",
 							Verbs: []cli.Verb{
-								{Name: verbSet, Short: "Set the stash's coin, body {revision, coin {pp, gp, ep, sp, cp}}; only the coins named change, and the first write by anyone seated opens it", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/coin"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash coin set <campaign_id> --data '{"revision":4,"coin":{"gp":125}}'`},
+								{Name: verbSet, Short: "Set the stash's coin, body {revision, coin {pp, gp, ep, sp, cp}}; only the coins named change, and the first write by the dungeon master opens it", Method: http.MethodPut, Paths: []string{"", apiPrefix + "/campaign/{campaign_id}/stash/coin"}, Body: true, Access: mcp.AccessWrite, Example: `qubo campaign stash coin set <campaign_id> --data '{"revision":4,"coin":{"gp":125}}'`},
 							},
 						},
 					},

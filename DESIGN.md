@@ -310,10 +310,10 @@ The compact form of a tag is its mark: a tiny glyph in a tone, one per tag, read
 A titled divide inside a page: the name in Fraunces at 1.25em of the text it sits in, 1em with a smaller diamond when it sits inside another Section, a note beside it in `--ink-faint`, a fold button and actions at the tail, and no rule under it. Folded, the body shows its first row in full and fades out under it, with Show all below.
 
 ### What is new
-The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Scribe view ends on it.
+The changelog shipped in `web/public/changelog.json`, read through the block reader at `/main/changelog`, newest first. The hearth's welcome links to it and the menu's Lore section ends on it.
 
 ### Inputs / Fields
-A `--ground-veil` fill at `--radius-md`, no border, `--focus-ring` on focus. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
+A `--ground-veil` fill at `--radius-md`, no border; focus deepens the fill by a light ink tone, never a ring, a border or a frame. The label is Figtree above the control or beside it when there is room; a help line or an error sits under it, and a small round mark takes `--state-good` or `--state-bad`.
 
 ### Tabs
 Pill tabs and page tabs are one look: no track, the word in display-face caps at `--text-xs` in `--ink-faint` with its glyph, a `--ground-veil` hover at `--radius-sm`, and the chosen tab a simple rounded ground, `--metal-wash` at `--radius-sm`, with `--metal-bright` ink; no underline, no corner marks. Page tabs run along the bottom of a page head.
