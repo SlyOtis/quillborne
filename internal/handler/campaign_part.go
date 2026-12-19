@@ -248,6 +248,12 @@ func PostMap(ctx *echo.Context) error {
 	if body.ImageURL != nil {
 		item.ImageURL = *body.ImageURL
 	}
+	if body.Layers != nil {
+		item.Layers = *body.Layers
+	}
+	if body.Markers != nil {
+		item.Markers = *body.Markers
+	}
 	if body.IsVisible != nil {
 		item.IsVisible = *body.IsVisible
 	}
