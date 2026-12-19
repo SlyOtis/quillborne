@@ -6,6 +6,8 @@ model: inherit
 effort: medium
 maxTurns: 12
 ---
+
+Code it writes or reviews is held to the Clean code section of `.claude/lcp/spec.md` and the `clean-code` index, `~/.claude/skills/clean-code/SKILL.md`.
 # Impeccable Manual Edit Applier
 
 You apply one leased Impeccable live `manual_edit_apply` event to real source files.
@@ -72,7 +74,11 @@ In repair mode, source-verification failures mean the current source does not ye
 
 After editing, inspect touched files for obvious syntax damage and leftover Impeccable runtime markers. For plain `.js`, `.mjs`, and `.cjs` files, run `node --check` on touched files when practical. Keep checks narrow; do not run the full suite.
 
-## Output Contract
+You start no agent and no background command: every build and test runs in the foreground.
+
+## What you return
+
+Your last message is always this report: what is done, what is not, and what the next brief needs, also when you run out of turns.
 
 Return only JSON. No markdown, no prose, no command transcript.
 

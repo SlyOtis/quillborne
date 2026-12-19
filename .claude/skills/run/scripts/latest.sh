@@ -11,11 +11,14 @@ export PATH="$PATH:$(go env GOPATH)/bin"
 
 echo "main: fetching origin/main"
 git fetch -q origin main
-if [ "$(git branch --show-current)" != "main" ]; then
+if [ "$(git branch --show-current)" = "verify/all" ]; then
+    git merge -q --no-edit origin/main
+    echo "verify/all: the newest main merged in"
+else
     git checkout -q main
+    git pull -q --ff-only origin main
 fi
-git pull -q --ff-only origin main
-echo "main: $(git log --oneline -1)"
+echo "serving: $(git branch --show-current), $(git log --oneline -1)"
 
 echo "env: slot $slot, service $service, postgres $db, azurite $blob, vite $vite"
 [ -f .env ] || cp .env.example .env

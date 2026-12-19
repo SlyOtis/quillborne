@@ -42,3 +42,5 @@ build-errors.log
 tmp/
 .vite/
 .claude/skills/impeccable/scripts/bin/
+.nimonstrate/
+.nimon/

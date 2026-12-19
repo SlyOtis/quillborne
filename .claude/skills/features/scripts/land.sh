@@ -30,18 +30,19 @@ for pid in $(pgrep -fx 'just dev' || true); do
         echo "dev: stopped the run in $tree"
     fi
 done
-docker rm -f "$name-$slug-db" "$name-$slug-blob" > /dev/null 2>&1 || true
-docker volume rm "$name-$slug-db-data" > /dev/null 2>&1 || true
-docker volume rm "$name-$slug-blob-data" > /dev/null 2>&1 || true
-docker image rm "$name-$slug-db" > /dev/null 2>&1 || true
 
 git worktree remove "$tree"
 git branch -d "$branch"
-git push -q origin --delete "$branch" 2> /dev/null || true
+git push -q origin --delete "$branch" 2> /dev/null || echo "remote: $branch is still on origin"
 echo "landed: $branch, $tree removed"
-for task in "$main"/.claude/tasks/features/*-"$slug".md; do
+for task in "$main"/.claude/tasks/features/[0-9]*-"$slug".md; do
+    [[ "$(basename "$task")" =~ ^[0-9]+-"$slug"\.md$ ]] || continue
     [ -f "$task" ] && sed -i '' "s/^state: .*/state: done/" "$task" && echo "task $(basename "$task" .md): done"
 done
 
-git checkout -q main && git pull -q --ff-only origin main
-echo "main: $(git log --oneline -1)"
+if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then
+    git pull -q --ff-only origin main
+else
+    git fetch -q origin main:main
+fi
+echo "main: $(git log --oneline -1 main), checkout on $(git rev-parse --abbrev-ref HEAD)"

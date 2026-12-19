@@ -1,0 +1,71 @@
+{
+  "skills": [
+    {
+      "name": "bash-defensive-patterns",
+      "repo": "wshobson/agents",
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "path": "plugins/shell-scripting/skills/bash-defensive-patterns",
+      "files": [
+        "SKILL.md",
+        "references/details.md"
+      ]
+    },
+    {
+      "name": "docker-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/docker-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "golang-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/golang-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "golang-testing",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/golang-testing",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "postgres-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/postgres-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "typescript-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/typescript-patterns",
+      "files": [
+        "SKILL.md",
+        "references/type-design.md",
+        "references/type-level-testing.md"
+      ]
+    },
+    {
+      "name": "vite-patterns",
+      "repo": "affaan-m/ECC",
+      "commit": "841ad29277cb5f35cf7051cb72e1cbb9c9246659",
+      "path": "skills/vite-patterns",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ],
+  "mined": "2026-12-17T11:34:34Z"
+}

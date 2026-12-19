@@ -30,15 +30,23 @@ The secrets are `SAUTH_APP_SECRET`, `SAUTH_DEBUG_PRIVATE_SEED`, `PGPASSWORD` and
 
 A per player key, such as the Replicate key, is never a key in `.env`, locally or on tst. It is a Samna Auth secret bound to that player's own **Keys** claim, which no one else holds, and the profile records only which claim it is; it is set and removed on `/main/user`, and what the api answers about it is `data.md` Claims. `web/src/lib/integrations.ts` is the one list of services, what each is for and which key it uses. Add a service there before writing code that calls it.
 
-## Several checkouts at once
+## Install and commands
 
-Every worktree runs a local stack of its own, side by side with the others, so each one can open and test its own changes. A checkout's slot `n` sets its ports: the service on `4290 + n`, Postgres on `5490 + n`, Azurite on `10000 + n`, and Vite on `5173 + n`. `.env.example` carries slot 0; the main checkout runs on slot 2.
+- `just install` installs Go, smig and sauth at no less than the versions `go.mod`, the `Dockerfile` and the deploy workflow pin, every other tool, nimon included, only when it is missing, then the web and Go dependencies, the `qubo` cli and the `qubo` and `nimon` skills under `.claude/skills/`. sauth is a private nimling module and installs only with read access to it.
+- `just env` fails when `.env` is missing a key `.env.example` names; `just dev`, `just build` and `just build-web` depend on it.
+- `just migrate <args>` is smig on the local database only; no recipe reaches a deployed database.
+- `just gen-types` has tygo write `web/src/lib/api/generated.ts` and `generated_auth.ts` from the Go models; `just gen-api` has nimquery read the running local service's spec, keep its copy in `web/src/lib/api/spec.json` and write the web's client beside it.
+- `just walk` runs the browser walk in `web/test/walk.sh`, driven through `nimon`; a page that has to be seen is driven with the `nimon` skill.
+- `just setup <env>`, `just apps <env>` and `just domains <env>` make the Azure resources and the database of an environment, its container app and its host name from `.env.<env>`, on the owner's word: `deploy.md`.
 
-- The ports live in the checkout's own `.env`: `SERVER_PORT`, `PGPORT` and the port of the `BlobEndpoint`. The service reads `.env` itself and over the environment, so a port is changed there and nowhere else. Vite takes `5173 + SERVER_PORT - 4290` and holds it strictly, failing rather than moving to a port that belongs to another checkout.
-- The containers, the volume and the database image are named after the checkout's folder: `<folder>-db`, `<folder>-db-data` and `<folder>-blob`. `just build-db` builds the image with this checkout's migrations and its `PGPORT`, and `just dev` and `just clean` touch only this checkout's.
-- The main checkout is the latest server: slot 2, http://localhost:5175, always the newest `main`, and the only run on that address. `bash .claude/skills/run/scripts/latest.sh` brings it there and is run after every merge to `main`; what it does is the `run` skill, The latest server. A worktree never takes slot 2.
-- A new worktree takes its slot when step 2 of the `run` skill writes its `.env`: the lowest from 1 that no other worktree's `.env` holds and on which nothing listens, so slot 2 is skipped while the main checkout's `.env` holds it. It keeps that `.env` until the worktree is removed.
-- Stop a run by the `just dev` whose working directory is this checkout, never by the first one found.
+## One server
+
+There is one server: the main checkout on slot 2, http://localhost:5175, always running. The service on `4290 + 2`, Postgres on `5490 + 2`, Azurite on `10000 + 2` and Vite on `5173 + 2`; `.env.example` carries slot 0 and `scripts/latest.sh` writes slot 2.
+
+- A worktree never runs a server, a stack, Vite or a container. Its `.env` is a copy of the main checkout's and its `web/node_modules` its own install from the pnpm store, never a link to the main checkout's; it never updates or adds a package. `go test` in a worktree uses the main checkout's Postgres, where it builds and drops a database of its own.
+- The main checkout runs on the local branch `verify/all`: the newest `main` with every finished task branch merged into it, aligned there locally, so all the work is seen together; Vite reloads and air restarts the service as a merge lands, and the server is never stopped for it. The pull requests are cut once the user has seen it, `features` skill 7 and 8.
+- `bash .claude/skills/run/scripts/latest.sh` brings the main checkout's server up on `verify/all` over the newest `main`, and is run after every merge to `main`.
+- The containers, the volume and the database image are named after the main checkout's folder: `<folder>-db`, `<folder>-db-data` and `<folder>-blob`.
 
 ## Local test data
 
@@ -48,7 +56,7 @@ Every worktree runs a local stack of its own, side by side with the others, so e
 
 The local table and its files survive a restart and a database change: `just dev-db` keeps the volume `<folder>-db-data` and `just dev-blob` keeps `<folder>-blob-data`, each made only when missing, and a stop removes only the containers. `just build-db` rebuilds the image and keeps the volume, and `just dev` runs the image's `smig upgrade` and `smig up` against a kept table before the service starts, the way the image runs them on a fresh one. Only `just clean` drops both volumes, and the next run starts from `local.ndjson` again. A kept table is not seeded, so what is changed by hand stays; `just seed` applies `local.ndjson` to it, finding each record by the key `state_key` kept, so it updates in place, never duplicates, and sets a record the document names back to the document. A field the import cannot change, such as a campaign's `dm_id`, answers 409 against a kept row: that change takes `just clean` once. A document over 4 MiB, such as a tst export with `--blobs`, goes up through `/api/state/import/session` in parts and is committed as one import.
 
-A change that adds or alters something a player sees adds or updates its records in the same branch. A new kind of row gets one or two records, in the campaign it belongs to, and a changed body changes the records that carry it. When the DM and a player see it differently, the records show both sides, the way the Ember Road keeps one page from its players and makes one roll hidden. Keep it small: enough to show each feature once. A file's bytes travel as a blob in the document when it is exported with `--blobs`.
+The local table holds only real data: Age of Threads, the campaign Pål runs, and George Gloomie. Nothing invented is added to it; a change that alters something a player sees shows on that real data, and a test makes the records it needs for itself. A file's bytes travel as a blob in the document when it is exported with `--blobs`.
 
 `test/go/state_test.go`, run by `just test`, pins `internal/qubo/state.json` to the state groups, proves an import upserts by key and that a player exports only what their claims bind. `just dev` is what proves the local table imports.
 
