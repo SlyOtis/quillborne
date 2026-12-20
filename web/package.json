@@ -30,7 +30,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@nimling/marblocks": "https://github.com/nimling/marblocks/releases/download/v2.0.1/nimling-marblocks-2.0.1.tgz",
+    "@nimling/marblocks": "https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz",
     "@nimling/nimquery": "https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz",
     "@nimling/samna-auth-middleware": "https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz",
     "@octokit/rest": "^22.0.1",

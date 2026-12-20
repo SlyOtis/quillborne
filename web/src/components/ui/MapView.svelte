@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { MarBlock } from '@nimling/marblocks/core'
-  import { readerContext as editorReaderContext, type BlockReaderContext } from '@nimling/marblocks/svelte'
-  import { readerContext as readOnlyReaderContext } from '@nimling/marblocks/svelte/reader'
+  import { readerContext, type BlockReaderContext } from '@nimling/marblocks/svelte'
   import type { CampaignMap, MapMarker, MapMarkerKind } from '$lib/api/types'
   import { getBlockHost } from '$lib/blocks'
   import MapCanvas from '$components/campaign/MapCanvas.svelte'
@@ -26,7 +25,7 @@
     updateAttributes?: (patch: Record<string, unknown>) => void
   } = $props()
 
-  const reader: BlockReaderContext | undefined = editorReaderContext() ?? readOnlyReaderContext()
+  const reader: BlockReaderContext | undefined = readerContext()
 
   const id = $derived(block?.id ?? node?.id ?? '')
   const options = $derived((block ?? node)?.options ?? {})
