@@ -19,7 +19,7 @@
     type ResourceKind
   } from '$lib/resources'
   import { SECTIONS, getSection } from '$components/campaign/CampaignBar.svelte'
-  import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { MarBlockReader } from '@nimling/marblocks/svelte/reader'
   import { getGuardedBlock } from '$lib/blocks'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph, { ACTION_GLYPHS } from '$components/ui/Glyph.svelte'

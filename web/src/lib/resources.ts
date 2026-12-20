@@ -1,4 +1,5 @@
-import { marDocumentFromJson, marDocumentFromMarkdown, marDocumentToMarkdown } from '@nimling/marblocks/core'
+import { marDocumentFromJson } from '@nimling/marblocks/core'
+import { marDocumentFromMarkdown, marDocumentToMarkdown } from '@nimling/marblocks/formats/markdown'
 import { deleteFile, deleteResource, getReachedCampaignId, getReachedResources, getResource, getResources, getSpells, isCampaignPage, isStoredFile, postResource, putResource } from './api'
 import type { AccessClaim } from './api/generated_auth'
 import type { Access, Campaign, Owner, Spell } from './api/types'

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { navigate } from 'sly-svelte-location-router'
-  import { marDocumentFromMarkdown } from '@nimling/marblocks/core'
-  import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { marDocumentFromMarkdown } from '@nimling/marblocks/formats/markdown'
+  import { MarBlockReader } from '@nimling/marblocks/svelte/reader'
   import { getAssetTab } from '$lib/api'
   import Shell from '$components/ui/Shell.svelte'
   import PageHead from '$components/ui/PageHead.svelte'

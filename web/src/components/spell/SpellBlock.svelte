@@ -2,7 +2,7 @@
   import { getAssetTab } from '$lib/api'
   import type { Spell } from '$lib/api/types'
   import { getSpellLevel } from '$lib/resources'
-  import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { MarBlockReader } from '@nimling/marblocks/svelte/reader'
   import Chip from '$components/ui/Chip.svelte'
 
   const {

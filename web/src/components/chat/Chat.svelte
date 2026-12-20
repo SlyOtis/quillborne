@@ -11,7 +11,7 @@
   import { collapse } from "$lib/collapse";
   import { getAll, type Resource } from "$lib/resources";
   import { getMentionLink, getMentionTargets, getShownMaps, type MentionKind } from "$lib/blocks";
-  import { MarBlockReader } from "@nimling/marblocks/svelte";
+  import { MarBlockReader } from '@nimling/marblocks/svelte/reader';
   import { navigate } from "sly-svelte-location-router";
   import Drawer from "$components/ui/Drawer.svelte";
   import StoredImage from "$components/ui/StoredImage.svelte";
