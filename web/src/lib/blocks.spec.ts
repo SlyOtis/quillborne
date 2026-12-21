@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { marked } from 'marked'
-import { childIds, deltaText, makeBlock, marDocumentFromJson, marDocumentToMarkdown, normalize, putGuarded, type MarDocument } from '@nimling/marblocks/core'
+import { childIds, deltaText, loadBlockPlugins, loadFormats, makeBlock, marDocumentFromJson, normalize, putGuarded, type MarDocument } from '@nimling/marblocks/core'
+import { marDocumentToMarkdown } from '@nimling/marblocks/formats/markdown'
 import { createPoll, getInline, getMentionLink, getMentionTargets, getSafeHtml, getShownMaps, putSnapshotContent, slashCommands } from './blocks'
 import { converted } from './blocks.fixture'
 import type { CampaignMap } from '$lib/api/types'
 import type { Resource } from '$lib/resources'
+
+await loadBlockPlugins([() => import('@nimling/marblocks/plugins/containers'), () => import('@nimling/marblocks/plugins/media'), () => import('@nimling/marblocks/plugins/data')])
+await loadFormats([() => import('@nimling/marblocks/formats/markdown')])
 
 const read = (value: string): MarDocument => normalize(marDocumentFromJson(value))
 const kinds = (document: MarDocument, ids: string[] = document.root): string[] => ids.map((id) => document.blocks[id]?.kind ?? '')

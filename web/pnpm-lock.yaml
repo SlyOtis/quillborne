@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@nimling/marblocks':
-        specifier: https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz
-        version: https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz(svelte@5.61.1)(yjs@13.6.33)
+        specifier: https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz
+        version: https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz(svelte@5.61.1)(yjs@13.6.33)
       '@nimling/nimquery':
         specifier: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz
         version: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz(svelte@5.61.1)
@@ -404,9 +404,9 @@ packages:
     resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
 
-  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz':
-    resolution: {integrity: sha512-9bp+3NLr8IYrS9s4doKEP41gPRb64Fz7kDuJwnxl2ix2DOvqlGvKjZiqwjQJ3HaYYGz3sh5Z/EpL7LpMK3I2dA==, tarball: https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz}
-    version: 0.1.22
+  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz':
+    resolution: {integrity: sha512-sp7Y5S7x3eJByvoTywAibJuX1g6ByBj0nJ/1xIYuUKsyjPenH+TqtyPV9VX7Oq5SmsDNV91Ln9rF0Uj71x8XWA==, tarball: https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz}
+    version: 2.0.3
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -1733,7 +1733,7 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
 
-  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v0.1.22/nimling-marblocks-0.1.22.tgz(svelte@5.61.1)(yjs@13.6.33)':
+  '@nimling/marblocks@https://github.com/nimling/marblocks/releases/download/v2.0.3/nimling-marblocks-2.0.3.tgz(svelte@5.61.1)(yjs@13.6.33)':
     dependencies:
       js-yaml: 5.6.0
     optionalDependencies:

@@ -12,7 +12,7 @@
   import AccessDialog, { getPublicClaim, PUBLIC_CLAIM, type AccessGrant } from '$components/AccessDialog.svelte'
   import BaseDialog from '$components/BaseDialog.svelte'
   import MonsterBlock from '$components/monster/MonsterBlock.svelte'
-  import { MarBlockReader } from '@nimling/marblocks/svelte'
+  import { MarBlockReader } from '@nimling/marblocks/svelte/reader'
   import Button from '$components/ui/Button.svelte'
   import Chip from '$components/ui/Chip.svelte'
   import Glyph from '$components/ui/Glyph.svelte'
