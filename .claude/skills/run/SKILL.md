@@ -162,7 +162,7 @@ Tell the user:
 
 ## The latest server
 
-The main checkout is the one server on http://localhost:5175, slot 2, always running, on the local branch `verify/all`: the newest `main` with every finished task branch merged into it (`setup.md` One server). A worktree never runs one. After every merge to `main`, and whenever the user asks for the latest, run from any checkout:
+The main checkout is the one server on http://localhost:5175, slot 2, always running (`setup.md` One server). A worktree never runs one. After every merge to `main`, and whenever the user asks for the latest, run from any checkout:
 
 ```sh
 bash .claude/skills/run/scripts/latest.sh

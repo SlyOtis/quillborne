@@ -44,8 +44,8 @@ A per player key, such as the Replicate key, is never a key in `.env`, locally o
 There is one server: the main checkout on slot 2, http://localhost:5175, always running. The service on `4290 + 2`, Postgres on `5490 + 2`, Azurite on `10000 + 2` and Vite on `5173 + 2`; `.env.example` carries slot 0 and `scripts/latest.sh` writes slot 2.
 
 - A worktree never runs a server, a stack, Vite or a container. Its `.env` is a copy of the main checkout's and its `web/node_modules` its own install from the pnpm store, never a link to the main checkout's; it never updates or adds a package. `go test` in a worktree uses the main checkout's Postgres, where it builds and drops a database of its own.
-- The main checkout runs on the local branch `verify/all`: the newest `main` with every finished task branch merged into it, aligned there locally, so all the work is seen together; Vite reloads and air restarts the service as a merge lands, and the server is never stopped for it. The pull requests are cut once the user has seen it, `features` skill 7 and 8.
-- `bash .claude/skills/run/scripts/latest.sh` brings the main checkout's server up on `verify/all` over the newest `main`, and is run after every merge to `main`.
+- The main checkout serves the branch that is checked out. What other people merged is seen by pulling `main` from the remote (`workflow.md` 11), never by merging branches together locally; Vite reloads and air restarts the service as the pull lands.
+- `bash .claude/skills/run/scripts/latest.sh` brings the main checkout's server up on the newest `main`, and is run after every merge to `main`.
 - The containers, the volume and the database image are named after the main checkout's folder: `<folder>-db`, `<folder>-db-data` and `<folder>-blob`.
 
 ## Local test data
