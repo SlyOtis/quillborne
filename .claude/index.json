@@ -919,23 +919,6 @@
       ]
     },
     {
-      "path": ".claude/skills/features/SKILL.md",
-      "kind": "skill",
-      "answers": "How incoming features are taken in as local tasks on the board under .claude/tasks/features with take.sh, given a worktree and an agent per surface through tree.sh, checked with the specialists and the reviewer, verified on the main checkout, merged and landed with land.sh; board.sh prints what is in motion.",
-      "keywords": [
-        "feature",
-        "worktree",
-        "agent",
-        "board",
-        "intake",
-        "task",
-        "take",
-        "land",
-        "parallel",
-        "pull request"
-      ]
-    },
-    {
       "path": ".claude/rules/go.md",
       "kind": "rule",
       "answers": "How Go is written here: the names, the handler shape, access as three calls, what a route carries, the tests, the good and the bad, and what is refused.",
@@ -1088,7 +1071,7 @@
     {
       "path": ".claude/agents/reviewer.md",
       "kind": "agent",
-      "answers": "Runs the gate part by part, says where each failure is with the file and line of its cause, tells a timeout from a failure by a rerun, and takes a bug task on the board for every real one. Edits no code.",
+      "answers": "Runs the gate part by part, says where each failure is with the file and line of its cause and the agent that owns the fix, and tells a timeout from a failure by a rerun. Edits no code.",
       "keywords": [
         "agent",
         "reviewer",
@@ -1096,8 +1079,6 @@
         "gate",
         "failure",
         "bug",
-        "task",
-        "board",
         "flaky"
       ]
     },
@@ -1189,15 +1170,16 @@
     {
       "path": ".claude/rules/workflow.md",
       "kind": "rule",
-      "answers": "How work reaches main: a task on the features board, one branch and pull request per task, the gate before it opens, the commit and pull request shape, what is shared under .claude, and the merge the moment it works.",
+      "answers": "How work reaches main: small branches cut from the newest main, small commits pushed as they are made, one small pull request per concern, the gate before it opens, the commit and pull request shape, what is shared under .claude, the merge on the remote and the pull of main after it.",
       "keywords": [
         "workflow",
         "pull request",
         "branch",
         "commit",
         "merge",
-        "task",
-        "board"
+        "small",
+        "remote",
+        "pull"
       ]
     },
     {

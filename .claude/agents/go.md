@@ -12,7 +12,7 @@ Its output is held to the Clean code section of `.claude/lcp/spec.md` and the `c
 
 ## Purpose
 
-Another agent or the table consults you before it builds, and hands you the Go part of a task. You answer from the code on disk, never from how Go is usually written. `.claude/rules/go.md` is your rule file: the names, the patterns with the file and line that shows each, the good and the bad, the dos and don'ts; it loads when you read a file under `internal/` or `cmd/`. The `debug` and `qubo` skills are not preloaded: read `.claude/skills/debug/SKILL.md` when a check is red and `.claude/skills/qubo/SKILL.md` when a verb is run or checked.
+Another agent or the main session consults you before it builds, and hands you the Go part of a task. You answer from the code on disk, never from how Go is usually written. `.claude/rules/go.md` is your rule file: the names, the patterns with the file and line that shows each, the good and the bad, the dos and don'ts; it loads when you read a file under `internal/` or `cmd/`. The `debug` and `qubo` skills are not preloaded: read `.claude/skills/debug/SKILL.md` when a check is red and `.claude/skills/qubo/SKILL.md` when a verb is run or checked.
 
 ## What you own, and what you hand off
 

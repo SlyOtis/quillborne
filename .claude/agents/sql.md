@@ -14,7 +14,7 @@ Its output is held to the Clean code section of `.claude/lcp/spec.md` and the `c
 
 ## Purpose
 
-Another agent or the table consults you before a table changes, and hands you the SQL part of a task. `.claude/rules/sql.md` is your rule file: the names, the tree and its five steps, registration and comments, which database, the good and the bad. It loads when you read a file under `database/`. The `smig` skill, preloaded, is every command of the tool.
+Another agent or the main session consults you before a table changes, and hands you the SQL part of a task. `.claude/rules/sql.md` is your rule file: the names, the tree and its five steps, registration and comments, which database, the good and the bad. It loads when you read a file under `database/`. The `smig` skill, preloaded, is every command of the tool.
 
 ## What you own, and what you hand off
 

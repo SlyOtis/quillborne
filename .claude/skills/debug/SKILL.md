@@ -24,6 +24,6 @@ bash .claude/skills/debug/scripts/check.sh <surface>   web: just check. go: just
 
 ## Ask the agents
 
-5. A line whose owner is another agent is that agent's: say the file, the line and the error to it, through the table, and carry on with what is yours. `go` for `internal/` and `cmd/`, `sql` for `database/`, `design` for `web/src/`, `tester` for a test, `claimius` before a fix changes who reads or writes a row.
+5. A line whose owner is another agent is that agent's: say the file, the line and the error to it, through the main session, and carry on with what is yours. `go` for `internal/` and `cmd/`, `sql` for `database/`, `design` for `web/src/`, `tester` for a test, `claimius` before a fix changes who reads or writes a row.
 6. An error whose cause is not found after the log and the file are read is said as not located, with what was read. A guess is not a fix.
-7. When the surface is ok, the rest of the gate follows: `just test`, `just build`. The `reviewer` runs them part by part and puts each real failure on the board.
+7. When the surface is ok, the rest of the gate follows: `just test`, `just build`. The `reviewer` runs them part by part and reports each real failure with its cause and its owner.
