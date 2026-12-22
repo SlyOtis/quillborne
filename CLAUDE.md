@@ -34,17 +34,7 @@ Quillborne is the table's character sheets, campaigns, maps and vessels as a hos
 
 ## Commands
 
-Never hand roll a step the justfile owns.
-
-- `just install`: the tools, dependencies, the `qubo` cli and the `qubo` and `nimon` skills (`setup.md` Install).
-- `just dev`: database, blob store, service and web together, then the local table imported. `just dev-db`, `just dev-blob`, `just dev-server`, `just dev-web` run one each; `just seed` and `just seed-state <name>` import a state document.
-- `just gate`: `just check`, `just test`, `just build` and `just vet`. `just walk` is the browser walk through `nimon`.
-- `just qubo <args>` runs the cli from source; `just build-cli`, `just install-cli`, `just install-cli-completion`, `just install-cli-skill` build and install it.
-- `just migrate <args>` is smig on the local database only; `just build-db` rebuilds the local database image.
-- `just gen-types` writes the web's types from the Go models; `just gen-api` writes the web's client from the running service's spec.
-- `just env`, `just build`, `just build-web`, `just build-docker`, `just preview`, `just update`, `just clean`.
-- `just setup <env>`, `just apps <env>`, `just domains <env>`: Azure, on the owner's word (`deploy.md`).
-- `just reference <kind>`: the reference readings under `reference/`, which is ignored.
+Never hand roll a step the justfile owns. `just --list` prints the recipes, `setup.md` Install and commands says what each does, and `deploy.md` which are the owner's.
 
 ## Conventions
 
