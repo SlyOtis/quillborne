@@ -91,7 +91,7 @@ jobs:
           GOPRIVATE: github.com/nimling/*
         run: |
           git config --global url."https://${GH_REPO_TOKEN}@github.com/".insteadOf "https://github.com/"
-          go install github.com/nimling/samna-auth/cmd/sauth@v1.0.0-alpha0397
+          go install github.com/nimling/samna-auth/cmd/sauth@v1.0.0-alpha0366
 
       - name: Upload the login page
         run: sauth app page replace login --app quillborne --upload deploy/sauth/pages/login.html --yes
