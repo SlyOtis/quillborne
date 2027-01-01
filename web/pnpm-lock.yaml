@@ -192,8 +192,8 @@ importers:
         specifier: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz
         version: https://github.com/nimling/nimquery/releases/download/v0.6.0/nimling-nimquery-0.6.0.tgz(svelte@5.61.1)
       '@nimling/samna-auth-middleware':
-        specifier: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
-        version: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz
+        specifier: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0177/nimling-samna-auth-middleware-2.0.0-alpha0177.tgz
+        version: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0177/nimling-samna-auth-middleware-2.0.0-alpha0177.tgz
       '@octokit/rest':
         specifier: ^22.0.1
         version: 22.0.1
@@ -442,13 +442,19 @@ packages:
       vue:
         optional: true
 
-  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
-    resolution: {integrity: sha512-SqSjjsIXwOf0tiYi5zyHjLQPKbZSlrDqu2T7eB5ZAtr3keXSA3Xr7twuHpLhe7EqNuf87k8gzJcPI8O7nIJL1g==, tarball: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz}
-    version: 2.0.0-alpha0168
+  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0177/nimling-samna-auth-middleware-2.0.0-alpha0177.tgz':
+    resolution: {integrity: sha512-caWAMWn7FwhK3DKxrcSlAAGEbLTWkLeFfv48Uvg02Y2vFTVls5OCluqY2k78J4WdejECcSWaf76aBcX1N5oQ7w==, tarball: https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0177/nimling-samna-auth-middleware-2.0.0-alpha0177.tgz}
+    version: 2.0.0-alpha0177
     peerDependencies:
+      bcryptjs: '>=2'
+      pg: '>=8'
       react: '>=18'
       vue: ^3.3
     peerDependenciesMeta:
+      bcryptjs:
+        optional: true
+      pg:
+        optional: true
       react:
         optional: true
       vue:
@@ -1747,7 +1753,7 @@ snapshots:
     optionalDependencies:
       svelte: 5.61.1
 
-  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0168/nimling-samna-auth-middleware-2.0.0-alpha0168.tgz':
+  '@nimling/samna-auth-middleware@https://github.com/nimling/samna-auth-middleware/releases/download/v2.0.0-alpha0177/nimling-samna-auth-middleware-2.0.0-alpha0177.tgz':
     dependencies:
       jose: 5.10.0
       rrweb-snapshot: 2.1.4
